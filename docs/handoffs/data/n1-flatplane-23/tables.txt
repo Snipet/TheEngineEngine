@@ -1,0 +1,5 @@
+p00-2ad8e81    n7 | retard 7.0 adv 20.3 | step at shift 0.118 (before 0.123) | over before: low +3.5 mid +2.9 high +7.4 dB | the half second after, absolute: low 16.8 mid 12.7 high 1.8 dB
+p24-1d41b0ad   n7 | retard 1.9 adv 21.1 | step at shift 0.095 (before 0.184) | over before: low -0.7 mid +1.7 high +4.8 dB | the half second after, absolute: low 17.6 mid 13.3 high 4.1 dB
+v-knock-main   n7 | retard 6.8 adv 20.4 | step at shift 0.103 (before 0.127) | over before: low +0.2 mid +0.5 high +4.8 dB | the half second after, absolute: low 17.5 mid 13.5 high 3.6 dB
+v-cam-main     n7 | retard 2.4 adv 20.7 | step at shift 0.104 (before 0.119) | over before: low +0.5 mid +3.3 high +7.7 dB | the half second after, absolute: low 17.3 mid 13.8 high 3.2 dB
+v-both-main    n7 | retard 6.9 adv 20.9 | step at shift 0.118 (before 0.110) | over before: low +2.4 mid +4.1 high +8.0 dB | the half second after, absolute: low 17.0 mid 13.0 high 2.3 dB

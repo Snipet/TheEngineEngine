@@ -58,44 +58,62 @@ namespace
                 CHECK_MSG(times == 1, std::string(state) + ": " + path + " is shown or absent " + std::to_string(times) + " times");
             }
         };
-        const std::string kinds = "THE ENGINE: >toPreset* >toCustom =words", own = "THE ENGINE: >toPreset >toCustom* =words";
+        // what runs, by name; under it the rows: a shape, its counts, its cranks where there are some; then the crank by hand
+        const auto rows = [](int shape, const char* counts, const char* after) {
+            std::string out = "LAYOUT:";
+            for (int k = 0; k < 5; ++k)
+                out += " >shape." + std::to_string(k) + (k == shape ? "*" : "");
+            return out + counts + after;
+        };
+        const char* vees = " =Cylinders >count.2 >count.4 >count.6 >count.8* >count.10 >count.12 >count.16 =Crank";
+        const char* rotors = " =Rotors >count.2* >count.3 >count.4";
+        const std::string kinds = rows(1, vees, " >kind.0* >kind.1");
+        // (its eight on one pin, all firing together: refused, and the list's V8 runs; then a row of two of its own)
+        const std::string refused = rows(1, vees, " >kind.0* >kind.1");
+        const std::string own = rows(0, " =Cylinders >count.1 >count.2* >count.3 >count.4 >count.5 >count.6 >count.8 =Crank",
+                                     " >kind.0 >kind.1 >kind.2*");
+        const std::string runs = "THE ENGINE: =Runs", ownRuns = runs + " cycle", refusedRuns = runs + " =Layout cycle";
+        const std::string listedHand = "BY HAND: >toCustom layout", twoHand = "BY HAND: layout rotors", rotaryHand = "BY HAND: layout rotors bankAngle[0] [pin] [place]";
         const std::string parts = "MOVING PARTS: pistonMass rodMass rodRecip balance1 balance2";
         const std::string friction = " fricConst fricPeak fricSpeed fricSpeed2 fricBearing frictionValvetrain alternator airCon";
         const std::string running = "RUNNING: flywheel idleTrim redlineTrim rough benchLoad wallHeat", redline = " =Redline =words";
 
         // an engine of the layout list; its friction by part once the burn is the physical one
         const std::string size = "SIZE: displacement boreStroke =In cc =A cylinder =Bore x stroke";
-        holds("listed", "", { kinds, "LAYOUT: layout", size, "CYLINDER: compression", running + redline });
-        holds("listed", "engine.layout", { kinds, "LAYOUT: layout" });
+        holds("listed", "", { runs, kinds, listedHand, size, "CYLINDER: compression", running + redline });
+        holds("listed", "engine.layout", { runs, kinds, listedHand });
         holds("listed", "engine.bore", { size, "CYLINDER: compression" });
         holds("listed", "engine.cylinder[2]", { "CYLINDER 3: =words" });
         everyField("listed");
         set({ { "fuel.model", 1.0 } });
-        holds("listed, the physical burn", "", { kinds, "LAYOUT: layout", size, "CYLINDER: compression", running + redline, "FRICTION BY PART: =words" + friction });
+        holds("listed, the physical burn", "", { runs, kinds, listedHand, size, "CYLINDER: compression", running + redline, "FRICTION BY PART: =words" + friction });
         everyField("listed, the physical burn");
         set({ { "fuel.model", 0.0 } });
 
         // one's own, sized by its displacement, then by its bore and stroke
-        const std::string cylinders = "CYLINDERS: cycle rotors cylinders bankAngle[0] [bank] [pin] [fireRev] [place]";
+        const std::string hand = "BY HAND: layout rotors cylinders bankAngle[0] [bank] [pin] [fireRev] [place]";
         const std::string byDials = "SIZE: =words displacement boreStroke =In cc =A cylinder =Bore x stroke >sizeByBoreStroke";
         const std::string byBore = "SIZE: =words bore stroke =Displacement =A cylinder >sizeByDisplacement";
         const std::string rod = "CYLINDER: compression rodLength", ownRunning = running + " redlineSpeed flywheelInertia" + redline;
         set({ { "engine.custom", 1.0 } });
-        holds("own", "", { own, "BASED ON: layout", cylinders, byDials, rod, ownRunning, parts, "FRICTION BY PART:" + friction });
-        holds("own", "engine.layout", { own, "BASED ON: layout", cylinders });
+        holds("own, refused", "engine.layout", { refusedRuns, refused, "BY HAND: =words" + hand.substr(8) });
+        everyField("own, refused");
+        set({ { "engine.cylinders", 2.0 }, { "engine.pin[1]", 180.0 } });
+        holds("own", "", { ownRuns, own, hand, byDials, rod, ownRunning, parts, "FRICTION BY PART:" + friction });
+        holds("own", "engine.layout", { ownRuns, own, hand });
         holds("own", "engine.bore", { byDials, rod });
-        holds("own", "engine.cylinder[2]", { "CYLINDER 3: bank[2] pin[2] fireRev[2] place[2]" });
+        holds("own", "engine.cylinder[1]", { "CYLINDER 2: bank[1] pin[1] fireRev[1] place[1]" });
         everyField("own");
         set({ { "engine.bore", 0.086 }, { "engine.stroke", 0.086 } });
-        holds("own, by its bore", "", { own, "BASED ON: layout", cylinders, byBore, rod, ownRunning, parts, "FRICTION BY PART:" + friction });
+        holds("own, by its bore", "", { ownRuns, own, hand, byBore, rod, ownRunning, parts, "FRICTION BY PART:" + friction });
         holds("own, by its bore", "engine.bore", { byBore, rod });
         everyField("own, by its bore");
 
         // one's own two-stroke
         set({ { "engine.cycle", 1.0 } });
-        const std::string tsCylinders = "CYLINDERS: =words cycle rotors tsCylinders tsFiring", tsSize = "SIZE: =words bore stroke =Displacement =The cylinder";
+        const std::string twos = "THE ENGINE: =Runs =words cycle tsCylinders tsFiring", tsSize = "SIZE: =words bore stroke =Displacement =The cylinder";
         const auto twoStroke = [&](const std::string& sized) {
-            return Lines{ own, "BASED ON: layout", tsCylinders, sized, rod,
+            return Lines{ twos, twoHand, sized, rod,
                           ownRunning, parts, "FRICTION BY PART:" + friction,
                           "PORTS: tsExhaustDur tsExhaustWidth tsExhaustRadius tsTransferDur tsTransferWidth tsTransferRadius tsPortCd",
                           "POWER VALVE: tsValveDur tsValveFrom tsValveTo",
@@ -105,14 +123,14 @@ namespace
                           " tsConeSteps tsChamber tsSilencer tsSilencerLen tsSilencerDiam tsSilencerPack" };
         };
         holds("a two-stroke", "", twoStroke(tsSize));
-        holds("a two-stroke", "engine.layout", { own, "BASED ON: layout", tsCylinders });
+        holds("a two-stroke", "engine.layout", { twos, twoHand });
         holds("a two-stroke", "engine.bore", { tsSize, rod });
         holds("a two-stroke", "engine.cylinder[0]", { "CYLINDER 1: =words" });
         everyField("a two-stroke");
         // one with no bore and stroke set has 71 fields: seven more than a page of text had room for
         set({ { "engine.bore", 0.0 }, { "engine.stroke", 0.0 } });
         Lines unset = twoStroke("SIZE: =words displacement boreStroke bore stroke =Runs as =The cylinder =Bore x stroke");
-        unset.insert(unset.begin() + 4, "'A TWO-STROKE NEEDS ITS BORE AND STROKE SET'");
+        unset.insert(unset.begin() + 3, "'A TWO-STROKE NEEDS ITS BORE AND STROKE SET'");
         holds("a two-stroke with no bore and stroke", "", unset);
         everyField("a two-stroke with no bore and stroke");
         CHECK_MSG(fieldsOf(outlineOfPage("")).size() == 71, std::to_string(fieldsOf(outlineOfPage("")).size()) + " fields");
@@ -121,13 +139,14 @@ namespace
         // a rotary: one's own, then the list's
         const std::string rotarySize = "SIZE: displacement =Displacement =Counted as a four-stroke";
         set({ { "engine.rotors", 2.0 }, { "engine.cylinders", 2.0 }, { "engine.pin[1]", 180.0 } });
-        holds("one's own rotary", "", { own, "BASED ON: layout", "ROTORS: rotors bankAngle[0] [pin] [place]", rotarySize, "CYLINDER: compression", ownRunning,
+        const std::string rotary = rows(4, rotors, "");
+        holds("one's own rotary", "", { runs, rotary, rotaryHand, rotarySize, "CYLINDER: compression", ownRunning,
                                         "FRICTION BY PART:" + friction, "ROTARY PORTS: portExOpen portExDur portInOpen portInDur" });
-        holds("one's own rotary", "engine.layout", { own, "BASED ON: layout", "ROTORS: rotors bankAngle[0] [pin] [place]" });
+        holds("one's own rotary", "engine.layout", { runs, rotary, rotaryHand });
         holds("one's own rotary", "engine.cylinder[1]", { "CYLINDER 2: =words" });
         everyField("one's own rotary");
         set({ { "engine.custom", 0.0 }, { "engine.layout", 16.0 } });
-        holds("the list's rotary", "", { kinds, "LAYOUT: layout", rotarySize, "CYLINDER: compression", running + redline });
+        holds("the list's rotary", "", { runs, rotary + " =words", listedHand, rotarySize, "CYLINDER: compression", running + redline });
         everyField("the list's rotary");
         return 0;
     }

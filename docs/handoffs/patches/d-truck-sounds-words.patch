@@ -1,0 +1,48 @@
+From 33c87aaf81b3d5c6289bbf48a06671bd70cbb9e4 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 31 Dec 2026 23:07:37 +0000
+Subject: [PATCH] tests: vehicle: the trucks' sounds: how far one truck's
+ reading moves with the moment, in the comment
+
+It said 2 to 5 dB(A), a figure VER-E has withdrawn. By five moments from 10 to 18 s of idle, at the wheel and over the bay, it
+is up to 1, and 2.5 on the mechanical over the bay. Words only.
+
+Card D, the lead's order of 31 Dec 23:06.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgTFpHiA9YGryQgFytL
+---
+ tests/sim/vehicle/TruckSoundsTest.cpp | 10 +++++-----
+ 1 file changed, 5 insertions(+), 5 deletions(-)
+
+diff --git a/tests/sim/vehicle/TruckSoundsTest.cpp b/tests/sim/vehicle/TruckSoundsTest.cpp
+index 5febe861..f599c395 100644
+--- a/tests/sim/vehicle/TruckSoundsTest.cpp
++++ b/tests/sim/vehicle/TruckSoundsTest.cpp
+@@ -185,10 +185,10 @@ namespace
+ 
+     // Each sound's loudest tenth over the idle's in dB(A) by the older listener, on each truck and at each view: a pin, 2.5 dB
+     // each side, which holds the gains and the sources (twice or half either is red). Its distance from the newer listener's
+-    // is held on the three trucks' mean, as the gains were set, and loosely on each at this one moment: one truck's moves by 2
+-    // to 5 dB(A) with the moment, for its idle does (VER-E, 31 Dec; the mechanical's governor hunts, every 0.6 s some 10 dB(A) over its quiet). In dB(A): a truck's idle
+-    // is mostly under 100 Hz, which an ear hardly hears, and by plain energy a sound 18 dB(A) too loud passed. The plain
+-    // figures are printed beside, and hold nothing
++    // is held on the three trucks' mean, as the gains were set, and loosely on each at this one moment: one truck's moves with
++    // the moment, for its idle does: by up to 1 dB(A), and over the bay by 2.5 on the mechanical, whose governor hunts, every
++    // 0.6 s some 10 dB(A) over its quiet. In dB(A): a truck's idle is mostly under 100 Hz, which an ear hardly hears, and by
++    // plain energy a sound 18 dB(A) too loud passed. The plain figures are printed beside, and hold nothing
+     struct Truck
+     {
+         const char* build;
+@@ -242,7 +242,7 @@ namespace
+                 mean[a] += (over[0][a] - over[1][a]) / 3.0;
+             }
+         }
+-        // (on 31 Dec within 0.8, the cabin's grind 1.2 over by the lead's ruling; the mean moves 1.5 at most with the moment)
++        // (on 31 Dec within 0.8, the cabin's grind 1.2 over by the lead's ruling; the mean moves less than 1 with the moment)
+         for (int a = 0; a < 3; ++a)
+         {
+             std::printf("truck sounds: %-7s %-6s the older less the newer, the three trucks' mean: %+.1f dB(A)\n", kViews[v], kSounds[a], mean[a]);
+-- 
+2.43.0
+

@@ -8,6 +8,8 @@
 include(Catch)
 file(GLOB _tee_shell_tests CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/*.cpp")
 add_executable(tee-shell-tests ${_tee_shell_tests})
+# the input probe itself (app/InputProbe.cpp, the window program's): WheelProbeTest.cpp's SIGNAL case runs it
+target_sources(tee-shell-tests PRIVATE "${PROJECT_SOURCE_DIR}/app/InputProbe.cpp")
 tee_target_defaults(tee-shell-tests)
 target_include_directories(tee-shell-tests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
 target_link_libraries(tee-shell-tests PRIVATE tee_app Tee::shell_core Tee::shell_settings Tee::shell_files Tee::shell_ref Tee::shell_sdl Tee::shell_wheel
@@ -38,7 +40,7 @@ add_test(NAME shell.sim.cases COMMAND tee-shell-tests "[sharedsim]~[nightly]" WO
 set_tests_properties(shell.sim.cases PROPERTIES TIMEOUT 600 LABELS shell ENVIRONMENT "SDL_AUDIODRIVER=dummy")
 # (the cases that compile the program again, a QUALITY change's two: the soak tier's, one process of their own; the
 # window's edits across a QUALITY change are shell.window.edits and shell.window.twostage, nightly too)
-add_test(NAME shell.sim.cases.nightly COMMAND tee-shell-tests "[sharedsim][nightly]" WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
+add_test(NAME shell.sim.cases.nightly COMMAND tee-shell-tests "[sharedsim][nightly]" -d yes WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
 set_tests_properties(shell.sim.cases.nightly PROPERTIES TIMEOUT 600 LABELS "shell;nightly" ENVIRONMENT "SDL_AUDIODRIVER=dummy")
 catch_discover_tests(tee-shell-tests DISCOVERY_MODE PRE_TEST ADD_TAGS_AS_LABELS TEST_SPEC "~[sharedsim]"
   PROPERTIES TIMEOUT 600 ENVIRONMENT "SDL_AUDIODRIVER=dummy")
@@ -54,6 +56,18 @@ add_test(NAME shell.headless.sim
   COMMAND tee-headless --engine sim --sim "${PROJECT_SOURCE_DIR}/sim" --script "${_scripts}/sim-start-rev-stop.txt"
           --wav "${_out}/sim-start-rev-stop.wav" --shot "${_out}/sim-end.png"
   WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
+# An engine stalled on the BENCH is switched off, and START starts it again (scripts/bench-stall.txt; the V10, which
+# stops at the idle speed's least)
+add_test(NAME shell.headless.stall
+  COMMAND tee-headless --engine sim --sim "${PROJECT_SOURCE_DIR}/sim"
+          --preset "${PROJECT_SOURCE_DIR}/content/builds/archetypes/v10-52.json" --script "${_scripts}/bench-stall.txt"
+  WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
+set_tests_properties(shell.headless.stall PROPERTIES TIMEOUT 600 LABELS shell)
+# The mode button's round on a running engine: it runs in each mode, and DYNO holds its speed (scripts/mode-round.txt)
+add_test(NAME shell.headless.modes
+  COMMAND tee-headless --engine sim --sim "${PROJECT_SOURCE_DIR}/sim" --script "${_scripts}/mode-round.txt"
+  WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
+set_tests_properties(shell.headless.modes PROPERTIES TIMEOUT 600 LABELS shell)
 # The window's wait for the engine's compile, in tee-headless: the compile held back a second (--hold-compile), the frame
 # drawn meanwhile with START doing nothing and the status line counting, then the engine started (scripts/hold-compile.txt)
 add_test(NAME shell.headless.hold
@@ -121,6 +135,16 @@ set_tests_properties(shell.headless.ref shell.headless.sim shell.headless.drive 
 set_tests_properties(shell.headless.sim shell.headless.drive shell.headless.ref PROPERTIES LABELS "shell;nightly")
 
 # The garage's Library as the shell implements it (app/GarageLibrary.h): an executable of its own, where the frame is.
+# A picture of CAR is of the build as it is (headless/CarPicture.cpp): three runs of tee-headless and the chart in their pictures.
+if(TARGET tee_ui_build AND NOT TEE_PLACEHOLDER_PANEL)
+  add_executable(tee-car-picture "${CMAKE_CURRENT_SOURCE_DIR}/headless/CarPicture.cpp")
+  tee_target_defaults(tee-car-picture)
+  add_dependencies(tee-car-picture tee-headless)
+  add_test(NAME shell.headless.car COMMAND tee-car-picture "$<TARGET_FILE:tee-headless>" "${PROJECT_SOURCE_DIR}/sim" "${_out}/car"
+    WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
+  set_tests_properties(shell.headless.car PROPERTIES TIMEOUT 600 LABELS shell)
+endif()
+
 if(TARGET tee_ui_build AND TARGET tee_ui_test_funkgui AND NOT TEE_PLACEHOLDER_PANEL)
   add_executable(tee-shell-frame-tests "${CMAKE_CURRENT_SOURCE_DIR}/frame/GarageLibraryTest.cpp"
                                        "${CMAKE_CURRENT_SOURCE_DIR}/frame/LoadWordsTest.cpp"
@@ -143,7 +167,8 @@ if(TARGET tee_ui_build AND NOT TEE_PLACEHOLDER_PANEL AND COMMAND tee_app_gui)
     "${CMAKE_CURRENT_SOURCE_DIR}/app/KeysTypingTest.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/app/EngineChatTest.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/app/BakeUndoTest.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/app/WindowStateTest.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/app/DetachedKeysTest.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/app/DynoFailTest.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/app/GarageCurveTest.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/app/FaultStopTest.cpp")
+    "${CMAKE_CURRENT_SOURCE_DIR}/app/FaultStopTest.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/app/QualityBakeTest.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/app/BakeLoweredTest.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/app/FullRateCurveTest.cpp")
   # SDL3 in every tree (the wake's case needs its events and timers only), not just through FunkGui::desktop below
   target_link_libraries(tee-shell-app-tests PRIVATE FunkGui::core SDL3::SDL3 tee_shell_sdl Catch2::Catch2WithMain)
   tee_app_gui(tee-shell-app-tests)
@@ -189,8 +214,29 @@ if(TARGET tee_ui_build AND NOT TEE_PLACEHOLDER_PANEL AND COMMAND tee_app_gui)
         ENVIRONMENT "SDL_AUDIODRIVER=dummy;TEE_CONTENT_DIR=${PROJECT_SOURCE_DIR}/content;TEE_SETTINGS_DIR=${PROJECT_SOURCE_DIR}/out/shell/app-settings${_own};TEE_USER_DIR=${PROJECT_SOURCE_DIR}/out/shell/app-user${_own}")
     endforeach()
   endfunction()
-  tee_shell_app_entry(shell.app.cases "~[garage]~[assistant]~[window-state]~[window-commands]~[nightly]~[pilot]" ""
-                      "shell;app" 5)
+  # 8 shards (K, 24 Dec, on the round after the application's): the 23 cases sum to 199.5 s here; at 5 the last
+  # shard, where the fault-stop cases lie together, took 76.4 s alone and 78.6 s beside the others; at 8 the slowest is
+  # 49.3 s by the cases' own times (6 and 7 leave it at 67.3)
+  tee_shell_app_entry(shell.app.cases "~[garage]~[assistant]~[window-state]~[window-commands]~[quality]~[fullrate]~[nightly]~[pilot]" ""
+                      "shell;app" 8)
+  # (what a bake begun by a new program says, across QUALITY changes: QualityBakeTest's by-day cases, each in a shard of
+  # its own: side by side at the cases' list's end they made its last shard 138 s, VER-S, 24 Dec; split by K's word into
+  # cases of some 40 s or less. Their sim/ copies are folders of their own, so they run side by side. The roadster's
+  # case, which needs a bake that outlasts the QUALITY's compile, is [nightly]: shell.app.cases.nightly takes it)
+  # ((i) and (ii) cases of their own, (ii) and (iv) nightly: the lead and K, 30 Dec, on the default run's time; two by
+  # day, a shard each)
+  tee_shell_app_entry(shell.app.quality "[quality]~[nightly]~[pilot]" "-quality" "shell;app" 2)
+  # (the DYNO card's and GARAGE's curves at the full rate whatever QUALITY plays, FullRateCurveTest. By day eight, with
+  # the bakes and the full-rate compile lowered as shipped, in four shards: the switch keeps the cards on their program
+  # (19 s here; its curve kept to the bit and never dropped, with the launch bake waited out, is nightly: K, 31 Dec); no
+  # program asked while not wanted (17 s); with the ribbon folded each page that reads the curve gets it at FULL (a case
+  # a page, one in a window of its own, and a wait for it: some 7 to 9 s each). The full forms (curves across two
+  # launches, to the bit; a sim/ reloaded; the first need's whole walk; each page at ECONOMY; the switch's curve) are
+  # nightly, an entry of their own beside shell.app.cases.nightly. One sim/ copy, in one case)
+  tee_shell_app_entry(shell.app.fullrate "[fullrate]~[nightly]~[pilot]" "-fullrate" "shell;app" 4)
+  # (the nightly forms in two shards, K's rule for night entries, 31 Dec: 319.8 s whole here, past two thirds of the
+  # 600 s limit on the soak's runner; alone here .1 120.7 s, .2 198.1 s)
+  tee_shell_app_entry(shell.app.fullrate.nightly "[fullrate][nightly]~[pilot]" "-fullrate-nightly" "shell;app;nightly" 2)
   tee_shell_app_entry(shell.app.window "[window-state]~[nightly]~[pilot]" "-window" "shell;app" 4)
   tee_shell_app_entry(shell.app.commands "[window-commands]~[nightly]~[pilot]" "-commands" "shell;app" 1)
   tee_shell_app_entry(shell.app.assistant "[assistant]~[nightly]~[pilot]" "-assistant" "shell;app" 4)
@@ -203,7 +249,7 @@ if(TARGET tee_ui_build AND NOT TEE_PLACEHOLDER_PANEL AND COMMAND tee_app_gui)
   # so its entries never run side by side)
   tee_shell_app_entry(shell.app.bake "[garage][bake]~[undo]~[nightly]~[pilot]" "-bake" "shell;app" 3)
   set_tests_properties(shell.app.bake.1 shell.app.bake.2 shell.app.bake.3 PROPERTIES RESOURCE_LOCK app-bake-stale)
-  tee_shell_app_entry(shell.app.cases.nightly "[nightly]~[pilot]" "-nightly" "shell;app;nightly" 1)
+  tee_shell_app_entry(shell.app.cases.nightly "[nightly]~[pilot]~[fullrate]" "-nightly" "shell;app;nightly" 2)
   # The same garage and keys cases with GARAGE's pilot in its slot (card UI-P1: the GarageView, --pilot garage), in an
   # entry of their own so that the present cases' entry keeps its time; the bake's (a minute) in the soak tier.
   tee_shell_app_entry(shell.app.pilot "[pilot]~[nightly]" "-pilot" "shell;app" 4)
@@ -585,6 +631,14 @@ if(TARGET TheEngineEngine AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
       WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
     add_test(NAME shell.probe.virtual COMMAND $<TARGET_FILE:TheEngineEngine> --probe-input --probe-seconds 0.6
       WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
+    # --probe-wheel (input/g29/WheelProbe.h, its cases in WheelProbeTest.cpp over a stand-in): on a machine with no
+    # wheel it reads nothing and writes nothing. Its switch's flag is the owner's alone to type: no entry passes it (a
+    # case searches the tree)
+    add_test(NAME shell.probe.wheel COMMAND $<TARGET_FILE:TheEngineEngine> --probe-input --probe-wheel --probe-seconds 0.5
+      WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
+    set_tests_properties(shell.probe.wheel PROPERTIES TIMEOUT 60 LABELS "shell;probe"
+      ENVIRONMENT "SDL_AUDIODRIVER=dummy;SDL_JOYSTICK_DISABLE_UDEV=1"
+      PASS_REGULAR_EXPRESSION "wheel: nothing is sent to any device.*wheel: no G29 to read.*output reports written: 0.*probe: done")
     set_tests_properties(shell.probe.none PROPERTIES TIMEOUT 60 LABELS "shell;probe"
       ENVIRONMENT "SDL_AUDIODRIVER=dummy;SDL_JOYSTICK_DISABLE_UDEV=1"
       PASS_REGULAR_EXPRESSION "none seen.*summary:.*none seen.*probe: done")

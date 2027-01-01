@@ -72,6 +72,7 @@ namespace tee
         int shiftDown = 0;
         int buttons = 0;      // held switches, a bit each
         int mode = 0;
+        float dynoSpeed = 0;  // the speed DYNO (mode 2) holds the crank at, rad/s; 0 in the other modes
     };
 
     // Any thread; the newest frame wins.
@@ -126,6 +127,7 @@ namespace tee
     {
         inline constexpr std::string_view kState = "engine.state";             // 0 off, 1 cranking, 2 running, 3 running down
         inline constexpr std::string_view kSpeed = "engine.speed";             // the crank, rad/s
+        inline constexpr std::string_view kIdle = "engine.idle";               // the idle speed asked, rad/s
         inline constexpr std::string_view kRedline = "engine.redline";         // rad/s
         inline constexpr std::string_view kThrottle = "engine.throttle";       // the plate, 0 to 1
         inline constexpr std::string_view kManifold = "engine.manifold";       // Pa absolute

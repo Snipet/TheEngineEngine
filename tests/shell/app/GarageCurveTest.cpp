@@ -2,8 +2,9 @@
 // GARAGE's card shows the predictor's curve (the default PredictOptions: to the redline less 300, steady, warm), not a
 // sweep cut at 6,207 rpm. The current build's card is DYNO's predicted curve itself, and says so ("predicted, to N rpm",
 // "of the unsaved edits" while unsaved); another build's is the same predictor on its file, the chosen card's first;
-// a QUALITY change (another program) makes them again; a peak at a curve still rising at its end is marked. Over the
-// application's own frame (app::makePanel over the simulator), its engine and panel frames ticked.
+// a QUALITY change keeps them (the cards are of the full-rate program, the same across it); a peak at a curve still
+// rising at its end is marked. Over the application's own frame (app::makePanel over the simulator), its engine and
+// panel frames ticked.
 #include "Engine.h"
 #include "Offline.h"
 #include "Options.h"
@@ -217,31 +218,38 @@ TEST_CASE("GARAGE's card of a 9,000 rpm build runs past 6,207 rpm", "[app][garag
     CHECK(ui::garage::curveSource(*b, false).rfind("predicted, to ", 0) == 0);
 }
 
-// (the lead, 18 Dec: the QUALITY half is the soak tier's, and it stops at the curve asked again, not made: the same
-// predictor as above makes it) QUALITY to economy is another program: the curves of the one before are dropped, and the
-// chosen card's is the first asked on this one.
-TEST_CASE("GARAGE's card: a QUALITY change drops the curves and asks the chosen card's again", "[app][garage][power][nightly]")
+// (the lead, 18 Dec: the QUALITY half is the soak tier's) A measure of a build is a function of the build, not of its
+// history (the lead's ruling of 24 Dec, M's find): the cards are made on the playing program's full-rate program, and a
+// QUALITY change plays another program with the same full-rate one. So QUALITY to economy keeps the 9,000 rpm card's
+// curve, never dropped on the way, and asks for it no more (FullRateCurveTest: the same of an ordinary card by day,
+// and a program compiled anew from sim/ making the cards again).
+TEST_CASE("GARAGE's card: a QUALITY change keeps the curves and asks the chosen card's no more", "[app][garage][power][nightly]")
 {
     Rig rig;
     const std::string id = chooseNineThousand(rig);
     auto* lib = dynamic_cast<app::GarageLibrary*>(&rig.garage->library());
     REQUIRE(lib != nullptr);
     REQUIRE(rig.engine.sim != nullptr);
-    const std::uint64_t asked = lib->curvesAsked();
+    const ui::DynoTrace before = rig.card(id)->curve;
     rig.engine.sim->requestQuality(1);
-    // the switch: its compile, then the new program played (the card's curve seen dropped on the way, or after)
+    // the switch: its compile, then the new program played (the card's curve watched on the way, and after)
     bool dropped = false, switching = false;
     const auto watch = [&] {
         const auto* b = rig.card(id);
-        dropped = dropped || (b != nullptr && b->curve.empty());
+        dropped = dropped || b == nullptr || b->curve.empty();
         switching = switching || rig.engine.sim->qualitySwitching();
     };
     REQUIRE(rig.until([&] { watch(); return switching && !rig.engine.sim->qualitySwitching(); }, 600.0) >= 0.0);
-    rig.until([&] { watch(); return dropped; }, 5.0);
-    CHECK(dropped);
-    // then the chosen card's curve is the first asked on the new program
-    CHECK(rig.until([&] { return lib->curvesAsked() > asked; }, 60.0) >= 0.0);
-    CHECK(lib->lastAsked() == id);
+    const std::uint64_t asked = lib->curvesAsked();
+    rig.until([&] { watch(); return false; }, 5.0);
+    CHECK_FALSE(dropped);
+    const auto* b = rig.card(id);
+    REQUIRE(b != nullptr);
+    CHECK(b->curve.speed == before.speed);
+    CHECK(b->curve.torque == before.torque);
+    CHECK(b->curve.power == before.power);
+    // (other cards' curves may still be coming: none of them is the chosen card's again)
+    CHECK_FALSE((lib->curvesAsked() > asked && lib->lastAsked() == id));
 }
 
 // The cost bounded (the lead, 22:15): the library makes curves only while GARAGE is shown; on another workspace it asks

@@ -1,0 +1,256 @@
+From 2a65ab7c65c508aac319b9cdf151f0c5850582ab Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Fri, 1 Jan 2027 07:57:09 +0000
+Subject: [PATCH] host: a stopped engine ends the silence over an opened build,
+ and an angle nudged after an opening glides
+
+The silence falls for 20 ms, and the fields of what was opened wait for it. An engine stopped by its third fault in a row
+within those 20 ms falls no further: the fields waited for as long as it stood stopped, every later edit behind them, and what
+was left of the silence lay over the next start. The silence ends with the engine. Found where VER-S asked one-road and the
+silence to meet.
+
+An angle nudged just after a build is opened glides, as at any other time (VER3): for half a second after an opening the
+engine refused to, and was made a second time as the sound came back, the host having asked for no silence. Nothing needed
+that refusal.
+
+Tests only, beside them: a small move after a pick is a drag again once the pick's engine is made (VER-G); a machine switched on in a running engine is the same in calls of 64 and of 4096 (D's finding; cured
+by the switches' keeping the engine, held by nothing until now).
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgSLu6F6S88BzyErb2B
+---
+ host/src/SimHost.cpp             |   4 +
+ sim/engine.fm                    |   2 +-
+ tests/host/OpenDuckTest.cpp      | 125 +++++++++++++++++++++++++++++++
+ tests/sim/core/ModelFlipTest.cpp |  40 ++++++++++
+ 4 files changed, 170 insertions(+), 1 deletion(-)
+
+diff --git a/host/src/SimHost.cpp b/host/src/SimHost.cpp
+index 25b7dfcdb..07d4eb684 100644
+--- a/host/src/SimHost.cpp
++++ b/host/src/SimHost.cpp
+@@ -1278,6 +1278,10 @@ namespace tee
+                 }
+                 lastLeft_ = lastRight_ = 0.0f;
+                 fadeInLeft_ = 0;
++                // (a duck ends with the engine: nothing falls any more, and the fields that wait for its fall would wait for good)
++                ducked_ = false;
++                duckGain_ = 1.0f;
++                duckSilent_ = duckRise_ = 0;
+                 continue;
+             }
+             bool ok = !live->dead && runChunk(*live, l, r, n);
+diff --git a/sim/engine.fm b/sim/engine.fm
+index 62e73852e..440be7a62 100644
+--- a/sim/engine.fm
++++ b/sim/engine.fm
+@@ -920,7 +920,7 @@ module Engine
+     bool anglesInPlace(float d16)
+     {
+         if (customUse == 0 || spec.engine.custom == 0 || layoutRefused != 0 || splitByFiring != 0 || lay.rotary != 0 || cycleUse != 0
+-            || ecu.state != 2 || countGeometry() != countSig || opened > 0.0f)     // (stepIs: a drag is an edit, no opening)
++            || ecu.state != 2 || countGeometry() != countSig)
+             return false;
+         geoTo.derive(&spec.engine);
+         if (geoTo.ok == 0)
+diff --git a/tests/host/OpenDuckTest.cpp b/tests/host/OpenDuckTest.cpp
+index 630fcbe17..f907adfdb 100644
+--- a/tests/host/OpenDuckTest.cpp
++++ b/tests/host/OpenDuckTest.cpp
+@@ -513,6 +513,47 @@ TEST_CASE("a silence asked for is taken back by nobody else, and no step is reme
+         }
+ }
+ 
++// A hand on an angle just after a build is opened (VER3): the engine made by the opening glides as any other, and is not made again as
++// the sound comes back. And just after a pick, once its engine is made, a small move is a drag again and not the pick going on (VER-G).
++// Fails under: no glide for half a second after an opening; the memory of a pick kept for its second though the engine is made
++TEST_CASE("an angle nudged just after an opening or a pick makes no engine of its own, and is heard", "[engine][simhost][open]")
++{
++    const auto sim = engine();
++    for (const char* build : {"engines/vtwin-90", "engines/v4-90", "archetypes/v6-35-na"})
++        for (const int ms : {300, 350, 800})
++        {
++            INFO(build << ", nudged " << ms << " ms after");
++            Rig rig(sim, true);
++            rig.open("first");
++            rig.start();
++            const auto made = [&] {
++                double v = 0.0;
++                REQUIRE(rig.host.readState("nMade", v));
++                return v;
++            };
++            const auto heard = [&] {
++                TelemetryFrame t;
++                REQUIRE(rig.host.telemetry(t));
++                return t.host.madeHeard;
++            };
++            const double was = made();
++            rig.open(build);
++            rig.play(ms * 0.001);
++            REQUIRE(made() == was + 1.0);
++            REQUIRE(rig.build.set("engine.pin", rig.build.get("engine.pin", 1) + 3.0, 1));
++            rig.play(1.5);
++            CHECK(made() == was + 1.0);
++            REQUIRE(rig.build.set("engine.pin", rig.build.get("engine.pin", 1) + 12.0, 1));
++            rig.play(0.8);
++            CHECK(made() == was + 2.0);
++            REQUIRE(rig.build.set("engine.pin", rig.build.get("engine.pin", 1) + 3.0, 1));
++            CHECK(peak(rig.play(0.3), 0.03, 0.3) > 0.0);
++            CHECK_FALSE(ducked(rig.play(0.5), 0.3));
++            CHECK(made() == was + 2.0);
++            CHECK(heard() == 0);
++        }
++}
++
+ // A quick hand (VER-G): the window hands on every motion, so one frame holds several small moves, which the engine finds as one. Ten
+ // degrees or more of them is a pick and ducked as one, whatever follows; no engine is made that is heard (HostStats::madeHeard)
+ TEST_CASE("an angle dragged by a quick hand, several moves to a block, makes no engine that is heard", "[engine][simhost][open]")
+@@ -851,3 +892,87 @@ TEST_CASE("an opening's switch is under an idle, and what follows is no louder t
+     std::sort(names.begin(), names.end());
+     openings(names, 1);
+ }
++
++// The duck and a fault's restart share the host's audio thread, and each was written without the other. Where they meet
++// (VER-S), on the stand-in: what is heard after is the engine, and neither leaves the other waiting. 5 ms to a block.
++namespace
++{
++    struct Meeting
++    {
++        SimHost host;
++        SimControls c;
++        std::vector<float> left = std::vector<float>(240), right = std::vector<float>(240);
++
++        explicit Meeting(std::shared_ptr<Sim> sim)
++        {
++            std::string error;
++            REQUIRE(host.attach(std::move(sim), offline(kRate, 240), error));
++            c.ignition = 2;
++            c.throttle = 0.4f;
++            play(200);
++            c.ignition = 1;
++            REQUIRE(play(40) > 0.001);
++            REQUIRE(frame().host.restarts == 0);
++        }
++        double play(int blocks)     // the loudest sample of them
++        {
++            double p = 0.0;
++            for (int i = 0; i < blocks; ++i)
++            {
++                host.setControls(c);
++                host.process(left.data(), right.data(), 240);
++                host.service();
++                for (const float v : left)
++                    p = std::fmax(p, std::fabs(double(v)));
++            }
++            return p;
++        }
++        int until(const std::function<bool()>& done, int blocks)        // the blocks it took
++        {
++            for (int i = 0; i < blocks; ++i)
++            {
++                if (done())
++                    return i;
++                play(1);
++            }
++            return -1;
++        }
++        TelemetryFrame frame() const
++        {
++            TelemetryFrame t;
++            REQUIRE(host.telemetry(t));
++            return t;
++        }
++        bool runs() const { return tel(host, frame(), "tel.engine.state") == 2; }
++    };
++}
++
++// The engine's faults stop it (LoadOptions::faultsToStop) while the sound still falls, and the fields of what was opened wait
++// for the fall: nothing falls in a stopped engine, and they waited for good, with every edit behind them, until the queue was
++// full; and what was left of the silence lay over the next start. Fails under: the duck kept over a stop
++TEST_CASE("an engine its faults stop in the duck's fall takes what is set, and is heard at the next start", "[simhost][open][guard]")
++{
++    Program::Files files = standinFiles();
++    files["engine.fm"] = replaced(files["engine.fm"], "tel.engine.flags = cut;", "tel.engine.flags = ctl.throttle > 0.95f ? 4 : cut;");
++    std::string error;
++    auto sim = Sim::compileFiles(std::move(files), {}, error);
++    INFO(error);
++    REQUIRE(sim != nullptr);
++    Meeting m(std::move(sim));
++    m.host.openingBuild();
++    m.play(1);
++    m.c.throttle = 1.0f;                        // (FLAG_FAULT at each block: the third is 15 ms in)
++    REQUIRE(m.until([&] { return m.host.faultStopped(); }, 4) >= 0);
++    m.c.throttle = 0.4f;
++    m.play(2);
++    const std::uint32_t before = m.frame().host.commandsApplied;
++    REQUIRE(m.host.set(ref(m.host, "spec.engine.idle"), 110.0));
++    m.play(2);
++    CHECK(m.frame().host.commandsApplied == before + 1);
++    m.c.ignition = 2;
++    const int pressed = m.until([&] { return m.play(1) > 0.0; }, 40);
++    CHECK(pressed >= 0);
++    CHECK(pressed < 10);
++    m.play(200);
++    CHECK(m.runs());
++}
+diff --git a/tests/sim/core/ModelFlipTest.cpp b/tests/sim/core/ModelFlipTest.cpp
+index 6eb207092..0130bf29c 100644
+--- a/tests/sim/core/ModelFlipTest.cpp
++++ b/tests/sim/core/ModelFlipTest.cpp
+@@ -8,6 +8,7 @@
+ #include <algorithm>
+ #include <cmath>
+ #include <cstdio>
++#include <cstring>
+ #include <filesystem>
+ #include <fstream>
+ #include <regex>
+@@ -329,6 +330,45 @@ TEST_CASE("a model switch flipped back within the fade leaves the engine as it w
+     CHECK(ends[0] == ends[1]);
+ }
+ 
++// A switch is made in the middle of a call, and what the Spec sizes by it was sized before, where the call began: the turbine and
++// the compressor ran unsized to the call's end, longer the longer the call (D's finding, docs/handoffs/d-switch-blocks.md: every
++// build with a turbo fitted). Fails under: remodel() without its reading of the Spec
++TEST_CASE("a machine switched on in a running engine is the same in calls of 64 and of 4096, to the bit", "[core][engine][flip]")
++{
++    std::vector<float> heard[2];
++    double shaft[2] = {};
++    for (int k = 0; k < 2; ++k)
++    {
++        Bench b("truck-15l-six");
++        std::string e;
++        REQUIRE(b.player().setSpec("boost.model", 0.0, e));
++        b.start(1.0);
++        REQUIRE(b.field("ecu.state") == 2.0);
++        const int n = k == 0 ? 64 : 4096;
++        std::vector<float> l(4096), r(4096);
++        b.ctl().throttle = 0.6f;
++        const auto calls = [&](int of4096) {
++            for (int i = 0; i < of4096; ++i)
++                for (int at = 0; at < 4096; at += n)
++                {
++                    b.player().process(l.data(), r.data(), n);
++                    heard[k].insert(heard[k].end(), l.begin(), l.begin() + n);
++                }
++        };
++        calls(4);
++        REQUIRE(b.player().setSpec("boost.model", 1.0, e));
++        calls(20);
++        CHECK(b.field("modelUse[2]") == 1.0);
++        shaft[k] = b.field("crank.rpm");
++    }
++    long apart = 0;
++    for (std::size_t i = 0; i < heard[0].size(); ++i)
++        apart += std::memcmp(&heard[0][i], &heard[1][i], 4) != 0 ? 1 : 0;
++    INFO(apart << " samples apart of " << heard[0].size());
++    CHECK(apart == 0);
++    CHECK(shaft[0] == shaft[1]);
++}
++
+ // Another engine opened while the manifold is still steered after a flip: it is not steered toward the last one's air (VER3)
+ TEST_CASE("another engine made just after the cams' model is flipped has no air of the last one's to keep", "[core][engine][flip]")
+ {
+-- 
+2.43.0
+

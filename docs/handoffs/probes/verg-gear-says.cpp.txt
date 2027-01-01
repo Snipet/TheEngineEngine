@@ -1,0 +1,113 @@
+// verg-gear-says.cpp.txt: VER-G's probe on ie1-gear-says (docs/handoffs/ver-g.md). The hidden cases go at the end of
+// tests/shell/GearboxDrivingTest.cpp (with <cmath>), the layout's at the end of tests/shell/app/GearRefusedTest.cpp (<cstdio>).
+#include <cmath>
+
+namespace
+{
+    struct Said { std::string last; int frame = 0, from = 0; void see(Car& c, const char* who, const char* when) { const GearAsk a = c.controls->gearAsk(); const std::string now = a.what.empty() ? "" : a.what + " | " + a.todo; if (now != last) { if (!last.empty()) std::printf("    %s, %s: SAID %.2f s: %s\n", who, when, (frame - from) / 60.0, last.c_str()); from = frame; last = now; } ++frame; } };
+    void go(Car& c, Said& s, const char* who, const char* when, int n) { for (int i = 0; i < n; ++i) { c.frames(1); s.see(c, who, when); } }
+    void tap(Car& c, Said& s, const char* who, const char* when, int key, int after) { c.controls->key(key, true); go(c, s, who, when, 6); c.controls->key(key, false); go(c, s, who, when, after); }
+}
+TEST_CASE("vg gear ordinary", "[.vggear]")
+{
+    for (const char* b : { "cars/rwd-v8-coupe.json", "archetypes/inline-five-turbo-rally.json", "cars/awd-turbo-six.json", "diesel-pickup-tuned.json", "archetypes/v6-35-na.json", "archetypes/economy-four-15.json", "bike-superbike.json", "bike-cruiser.json", "v8.json", "archetypes/flat-plane-v8-45.json" })
+    {
+        Car c(b); Said s; std::printf("  %s\n", b); const int kmh = c.sim->findValue("car.speed"); const auto v = [&] { return std::fabs(c.sim->value(kmh)) * 3.6; };
+        tap(c, s, b, "first in", input::key::kE, 20); c.controls->key(input::key::kW, true); int top = 0;
+        for (int g = 0; g < 4; ++g) { go(c, s, b, "pulling", 130); tap(c, s, b, "up", input::key::kE, 20); top = std::max(top, c.geared()); } const double fast = v();
+        c.controls->key(input::key::kW, false); c.controls->key(input::key::kS, true); for (int g = 0; g < 4; ++g) { go(c, s, b, "braking", 40); tap(c, s, b, "down", input::key::kQ, 10); } go(c, s, b, "to a stop", 400); c.controls->key(input::key::kS, false); const double stop = v();
+        tap(c, s, b, "neutral", input::key::kN, 30); c.controls->driver().requestGear(-1); go(c, s, b, "reverse at rest", 60); const int rev = c.geared(); c.controls->key(input::key::kW, true); go(c, s, b, "backwards", 100); c.controls->key(input::key::kW, false); const double back = v();
+        c.controls->driver().requestGear(1); go(c, s, b, "forward again while rolling back", 90); const int fwd = c.geared(); c.controls->key(input::key::kS, true); go(c, s, b, "stop", 240); c.controls->key(input::key::kS, false); tap(c, s, b, "neutral", input::key::kN, 30);
+        std::printf("    gear %d, %.0f km/h, stopped at %.1f, reverse %d, back %.1f km/h, then gear %d, state %.0f\n", top, fast, stop, rev, back, fwd, c.sim->value(c.state));
+    }
+}
+TEST_CASE("vg gear told", "[.vggear]")
+{
+    // in gear, switched off, START: what is said, and whether doing it starts the engine
+    for (const char* b : { "cars/rwd-v8-coupe.json", "archetypes/inline-five-turbo-rally.json", "cars/awd-turbo-six.json", "diesel-pickup-tuned.json", "archetypes/economy-four-15.json", "truck-15l-six.json", "bike-superbike.json", "bike-cruiser.json", "v8.json" }) for (const bool yours : { false, true }) for (const int how : { 0, 1 })
+    {
+        Car c(b); input::DriverSettings st = c.controls->driver().settings(); st.autoClutch = !yours; c.controls->driver().setSettings(st); Said s; std::string w = std::string(b) + (yours ? " clutch yours" : " clutch automatic");
+        c.controls->key(input::key::kLeftShift, true); c.frames(30); c.controls->driver().requestGear(1); c.frames(60); const int g0 = c.geared(); c.controls->key(input::key::kSpace, true);
+        c.controls->key(input::key::kReturn, true); c.frames(90); c.controls->key(input::key::kReturn, false); c.controls->key(input::key::kLeftShift, false); c.frames(500); const double off = c.sim->value(c.state); const int g1 = c.geared();
+        c.controls->key(input::key::kReturn, true); c.frames(60); const GearAsk a = c.controls->gearAsk(); c.controls->key(input::key::kReturn, false); c.frames(30);
+        if (how == 0) { c.controls->key(input::key::kLeftShift, true); c.frames(30); } else { c.controls->key(input::key::kN, true); c.frames(6); c.controls->key(input::key::kN, false); c.frames(30); }
+        const GearAsk after = c.controls->gearAsk(); c.controls->key(input::key::kReturn, true); c.frames(200); const double st2 = c.sim->value(c.state); c.controls->key(input::key::kReturn, false);
+        std::printf("  %-60s gear %d, off (state %.0f, gear %d): \"%s | %s\"; then %s: said \"%s\", START gives state %.0f gear %d\n", w.c_str(), g0, off, g1, a.what.c_str(), a.todo.c_str(), how == 0 ? "Left Shift" : "N", after.what.c_str(), st2, c.geared());
+    }
+}
+TEST_CASE("vg gear stall", "[.vggear]")
+{
+    Car c("cars/rwd-v8-coupe.json"); input::DriverSettings st = c.controls->driver().settings(); st.autoClutch = false; c.controls->driver().setSettings(st); Said s; const char* b = "manual, clutch yours";
+    c.controls->key(input::key::kLeftShift, true); go(c, s, b, "clutch", 30); c.controls->driver().requestGear(1); go(c, s, b, "first", 40); c.controls->key(input::key::kLeftShift, false); go(c, s, b, "clutch dropped, no throttle", 200); std::printf("  stalled: state %.0f gear %d\n", c.sim->value(c.state), c.geared());
+    c.controls->key(input::key::kReturn, true); go(c, s, b, "START on a stall in gear", 60); std::printf("  said now: %s | %s\n", c.controls->gearAsk().what.c_str(), c.controls->gearAsk().todo.c_str()); c.controls->key(input::key::kLeftShift, true); go(c, s, b, "clutch down, START still held", 200); std::printf("  state %.0f\n", c.sim->value(c.state)); c.controls->key(input::key::kReturn, false);
+    // the wheel, the gate a moment before the clutch
+    for (const int early : { 0, 6, 10, 14, 20 }) { Car d("cars/rwd-v8-coupe.json"); Wheel w(d); Said q; char n[40]; std::snprintf(n, sizeof n, "gate %d frames early", early); const auto f = [&](int k, const char* when) { for (int i = 0; i < k; ++i) { w.frames(1); q.see(d, n, when); } };
+        w.clutch(true); f(30, "clutch"); w.s.gear = 1; f(30, "first"); d.controls->key(input::key::kW, true); w.clutch(false); f(150, "pull"); for (int g = 2; g < 5; ++g) { w.s.gear = 0; f(6, "out"); w.s.gear = g; f(early, "early"); w.clutch(true); f(20, "clutch down"); w.clutch(false); f(100, "on"); } std::printf("  %s: gear %d\n", n, d.geared()); }
+    // the truck by the book
+    Car t("truck-15l-six.json"); Said q; b = "truck by the book"; t.controls->key(input::key::kLeftShift, true); go(t, q, b, "clutch", 30); tap(t, q, b, "E", input::key::kE, 60); t.controls->key(input::key::kW, true); go(t, q, b, "gas", 20); t.controls->key(input::key::kLeftShift, false); go(t, q, b, "away", 200);
+    for (int g = 0; g < 5; ++g) { t.controls->key(input::key::kW, false); t.controls->key(input::key::kLeftShift, true); go(t, q, b, "clutch", 10); tap(t, q, b, "E up", input::key::kE, 70); t.controls->key(input::key::kLeftShift, false); t.controls->key(input::key::kW, true); go(t, q, b, "on", 160); } std::printf("  truck: gear %d\n", t.geared());
+}
+TEST_CASE("vg gear starts", "[.vggear]")
+{
+    // what is said of a start: a tap, held 1 s, held 5 s
+    std::string errors; for (const char* b : { "combo/findings/x007-heavy-piston.json", "engines/ref-01-twin-360.json", "large-diesel.json", "first.json" }) for (const int held : { 6, 60, 300 })
+    {
+        auto sim = test::sharedAdapter(errors); REQUIRE(sim != nullptr); sim->prepare(48000.0, 800); REQUIRE(sim->waitReady(600.0)); sim->frame(); { files::BuildFile doc(sim->build()); std::vector<std::string> w; std::string e; REQUIRE(doc.open(std::filesystem::path(TEE_SOURCE_DIR) / "content" / "builds" / b, BuildPart::Whole, w, e)); } sim->frame(); input::Controls c(*sim, *sim); std::vector<float> l(800), r(800); std::string all, last;
+        const auto f = [&](int n) { for (int i = 0; i < n; ++i) { c.tick(1.0f / 60.0f); sim->frame(); sim->process(l.data(), r.data(), 800); const GearAsk a = c.gearAsk(); if (a.what != last) { last = a.what; if (!last.empty()) all += "[" + a.what + " | " + a.todo + "]"; } } }; f(10); c.key(input::key::kReturn, true); f(held); c.key(input::key::kReturn, false); f(400);
+        std::printf("  %s, START held %.1f s: state %.0f, said %s\n", b, held / 60.0, sim->value(sim->findValue(telemetry::kState)), all.empty() ? "nothing" : all.c_str());
+    }
+}
+TEST_CASE("vg gear reversing", "[.vggear]")
+{
+    for (const char* b : { "cars/rwd-v8-coupe.json", "diesel-pickup-tuned.json", "archetypes/v6-35-na.json", "archetypes/economy-four-15.json", "archetypes/inline-five-turbo-rally.json", "cars/awd-turbo-six.json", "v8.json", "truck-15l-six.json" }) for (const int way : { 0, 1 })
+    {
+        Car c(b); const int kmh = c.sim->findValue("car.speed"), sh = c.sim->findValue("car.shift"); const auto v = [&] { return std::fabs(c.sim->value(kmh)) * 3.6; };
+        const bool truck = std::string(b).starts_with("truck"); if (truck) { c.controls->key(input::key::kLeftShift, true); c.frames(40); }
+        if (way == 0) c.controls->driver().requestGear(-1); else { c.controls->key(input::key::kR, true); c.frames(6); c.controls->key(input::key::kR, false); }
+        c.frames(60); const int in = c.geared(); c.controls->key(input::key::kW, true); if (truck) { c.frames(20); c.controls->key(input::key::kLeftShift, false); }
+        int said = 0, saidIn = 0; double from = -1; std::string w; for (int i = 0; i < 420; ++i) { c.frames(1); const GearAsk a = c.controls->gearAsk(); if (!a.what.empty()) { ++said; if (c.geared() == -1) ++saidIn; if (from < 0) { from = v(); w = a.what + " | " + a.todo; } } }
+        std::printf("  %-42s %s: reverse %d; 7 s back, to %.1f km/h, gear %d, lever %d, car.shift %.0f: said %.2f s, %.2f of it with reverse IN, from %.1f km/h: %s\n", b, way ? "key R" : "asked", in, v(), c.geared(), c.controls->driver().frame().lever, sh >= 0 ? c.sim->value(sh) : -1, said / 60.0, saidIn / 60.0, from, w.c_str());
+    }
+}
+TEST_CASE("vg gear backtrace", "[.vggear]")
+{
+    for (const char* b : { "cars/rwd-v8-coupe.json", "diesel-pickup-tuned.json", "archetypes/inline-five-turbo-rally.json", "cars/awd-turbo-six.json", "truck-15l-six.json", "large-diesel.json" }) for (const float th : { 0.3f, 1.0f })
+    {
+        Car c(b); const int kmh = c.sim->findValue("car.speed"); const auto v = [&] { return std::fabs(c.sim->value(kmh)) * 3.6; };
+        const bool truck = c.controls->driver().gearbox() == input::Gearbox::eighteen; if (truck) { c.controls->key(input::key::kLeftShift, true); c.frames(40); }
+        c.controls->driver().requestGear(-1); c.frames(60); PanelControls p; (void) p; (void) th;
+        std::printf("  %s, throttle %s: in %d;", b, th < 1 ? "tapped (0.3 s of each 1 s)" : "held", c.geared()); int gearWas = c.geared(); std::string saidWas; double top = 0;
+        for (int i = 0; i < 900; ++i) { c.controls->key(input::key::kW, th == 1.0f || i % 60 < 18); if (truck && i == 30) c.controls->key(input::key::kLeftShift, false); c.frames(1); top = std::max(top, v()); const GearAsk a = c.controls->gearAsk(); if (c.geared() != gearWas) { gearWas = c.geared(); std::printf(" %.2fs gear %d at %.1f;", i / 60.0, gearWas, v()); } if (a.what + a.todo != saidWas) { saidWas = a.what + a.todo; std::printf(" %.2fs [%s|%s];", i / 60.0, a.what.c_str(), a.todo.c_str()); } }
+        std::printf(" top %.1f km/h\n", top);
+    }
+}
+TEST_CASE("vg gear wheel", "[.vggear]")
+{
+    for (const int early : { 0, 3, 6, 9, 12, 15, 20 }) for (const bool wait : { true })
+    {
+        (void) wait; Car d("cars/rwd-v8-coupe.json"); Wheel w(d); int said = 0, frames = 0, spells = 0; bool was = false; std::string gears, words;
+        const auto f = [&](int k) { for (int i = 0; i < k; ++i) { w.frames(1); ++frames; const GearAsk a = d.controls->gearAsk(); const bool on = !a.what.empty(); if (on) { ++said; words = a.what + " | " + a.todo; } if (on && !was) ++spells; was = on; } };
+        const auto up = [&] { for (int k = 0; k < 40; ++k) { w.s.v14[3] = input::g29::kMost - k * input::g29::kMost / 40; f(1); } w.clutch(false); };
+        w.clutch(true); f(20); w.s.gear = 1; f(10); w.s.v14[1] = input::g29::kMost / 2; up(); f(120);
+        for (int g = 2; g < 5; ++g) { w.s.v14[1] = 0; w.s.gear = 0; f(6); w.s.gear = g; f(early); w.clutch(true); f(12); w.s.v14[1] = input::g29::kMost / 2; up(); f(150); gears += std::to_string(d.geared()) + " "; }
+        std::printf("  the gate %d ms before the clutch: gears %s, state %.0f, said %d times, %.2f s: %s\n", early * 1000 / 60, gears.c_str(), d.sim->value(d.state), spells, said / 60.0, words.c_str());
+    }
+}
+TEST_CASE("vg gear lever reverse", "[.vggear]")
+{
+    Car d("cars/rwd-v8-coupe.json"); Wheel w(d); w.clutch(true); w.frames(20); w.s.gear = -1; w.frames(10); w.s.v14[1] = input::g29::kMost / 2; for (int k = 0; k < 40; ++k) { w.s.v14[3] = input::g29::kMost - k * input::g29::kMost / 40; w.frames(1); } w.clutch(false); w.frames(300);
+    std::printf("  coupe by the shifter's lever: gear %d, %.1f km/h, said %s\n", d.geared(), std::fabs(d.sim->value(d.sim->findValue("car.speed"))) * 3.6, d.controls->gearAsk().what.c_str());
+}
+#include <cstdio>
+TEST_CASE("vg gear layout", "[.vglayout]")
+{
+    for (const bool longKey : { false, true }) for (const char* b : { "truck-15l-six.json", "cars/rwd-v8-coupe.json", "first.json" })
+    {
+        Rig rig(b); if (longKey) { for (auto& x : rig.controls->bindings()) if (x.action == input::Action::clutch) x.key = input::key::kPageDown; }
+        const bool truck = std::string(b).starts_with("truck");
+        rig.controls->driver().requestGear(0); if (truck) { rig.start(0.1, 3.0); rig.controls->driver().requestGear(-1); rig.run(0.6); }
+        else { auto st = rig.controls->driver().settings(); st.autoClutch = false; rig.controls->driver().setSettings(st); rig.controls->driver().requestGear(1); rig.run(0.6); rig.start(1.5, 0.2); }
+        std::printf("%s key %d state %.0f gear %.0f\n", b, longKey, rig.value("engine.state"), rig.value("car.gear")); std::string last; 
+        for (int w = ui::AppFrame::kMinW; w <= 2000; w += 10) { rig.host->resize(w, ui::AppFrame::kMinH); rig.run(0.034); const std::string s = rig.beside(); float rpm = 0; std::string shown; for (const funkgui::A11yItem& it : rig.host->accessibility()) { if (it.title == "Engine speed") rpm = it.bounds.w; } const auto ws = rig.words(); for (const char* k : { "LAMBDA", "OIL", "BOOST", "ENGINEBRAKE", "BRAKE" }) if (rig.find(ws, k)) shown += std::string(k) + " "; const std::string now = s + " / " + shown; if (now != last || w % 200 == 0) std::printf("  %d: %s, rpm bar %.0f\n", w, now.c_str(), rpm); last = now; }
+    }
+}

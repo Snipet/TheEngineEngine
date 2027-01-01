@@ -1,0 +1,50 @@
+# g-pipe-mean again (1 Jan): the port's pressure with the flow against the reading at rest. [.gport] in wtTW's EngineExplore (1d41b0ad + the mend); sims: pristine-pcq (1d41b0ad's sim) and off-pcq (my off form, law/tree-off), each with the counters below. Per cylinder: at rest (open) / with the flow, whole cycle / with the flow, open; lowest over mean.
+## off-0 (solve 0 = the passes, 1 = converged)
+PORT solve 0 archetypes/turbo-four-20-gdi at 5759 rpm, torque 303.7 N m: lowest over mean: at rest (open) 0.004..0.004 | WITH THE FLOW, whole cycle 0.425..0.453 | with the flow, open 0.425..0.453 | c0 0.004/0.432/0.432 (mean 339 kPa) c1 0.004/0.436/0.436 (mean 341 kPa) c2 0.004/0.425/0.425 (mean 337 kPa) c3 0.004/0.453/0.453 (mean 340 kPa)
+PORT solve 0 archetypes/straight-six-twin-turbo-30 at 5954 rpm, torque 462.0 N m: lowest over mean: at rest (open) 0.152..0.181 | WITH THE FLOW, whole cycle 0.631..0.696 | with the flow, open 0.631..0.696 | c0 0.170/0.692/0.692 (mean 319 kPa) c1 0.152/0.664/0.664 (mean 322 kPa) c2 0.168/0.631/0.631 (mean 319 kPa) c3 0.181/0.678/0.678 (mean 321 kPa) c4 0.160/0.649/0.649 (mean 321 kPa) c5 0.161/0.696/0.696 (mean 322 kPa)
+PORT solve 0 archetypes/inline-five-turbo-rally at 5949 rpm, torque 419.7 N m: lowest over mean: at rest (open) 0.035..0.058 | WITH THE FLOW, whole cycle 0.587..0.614 | with the flow, open 0.588..0.614 | c0 0.035/0.608/0.608 (mean 338 kPa) c1 0.045/0.605/0.605 (mean 338 kPa) c2 0.058/0.614/0.614 (mean 336 kPa) c3 0.040/0.587/0.588 (mean 340 kPa) c4 0.050/0.608/0.608 (mean 337 kPa)
+PORT solve 0 archetypes/flat-plane-v8-39-twin-turbo at 6791 rpm, torque 665.6 N m: lowest over mean: at rest (open) 0.135..0.189 | WITH THE FLOW, whole cycle 0.570..0.614 | with the flow, open 0.570..0.614 | c0 0.178/0.585/0.585 (mean 375 kPa) c1 0.135/0.595/0.595 (mean 377 kPa) c2 0.169/0.607/0.607 (mean 374 kPa) c3 0.143/0.590/0.590 (mean 376 kPa) c4 0.157/0.604/0.604 (mean 378 kPa) c5 0.147/0.570/0.570 (mean 379 kPa) c6 0.156/0.585/0.585 (mean 379 kPa) c7 0.189/0.614/0.614 (mean 377 kPa)
+PORT solve 0 archetypes/twin-turbo-hot-vee-v8-40 at 5779 rpm, torque 650.1 N m: lowest over mean: at rest (open) 0.004..0.068 | WITH THE FLOW, whole cycle 0.338..0.525 | with the flow, open 0.338..0.525 | c0 0.036/0.338/0.338 (mean 386 kPa) c1 0.004/0.427/0.427 (mean 352 kPa) c2 0.004/0.442/0.442 (mean 347 kPa) c3 0.068/0.431/0.431 (mean 405 kPa) c4 0.012/0.525/0.525 (mean 388 kPa) c5 0.041/0.342/0.342 (mean 390 kPa) c6 0.052/0.430/0.430 (mean 404 kPa) c7 0.015/0.523/0.523 (mean 389 kPa)
+## off-1 (solve 0 = the passes, 1 = converged)
+PORT solve 1 archetypes/turbo-four-20-gdi at 5767 rpm, torque 290.7 N m: lowest over mean: at rest (open) 0.016..0.016 | WITH THE FLOW, whole cycle 0.452..0.469 | with the flow, open 0.452..0.469 | c0 0.016/0.459/0.459 (mean 337 kPa) c1 0.016/0.452/0.452 (mean 339 kPa) c2 0.016/0.453/0.453 (mean 335 kPa) c3 0.016/0.469/0.469 (mean 337 kPa)
+PORT solve 1 archetypes/straight-six-twin-turbo-30 at 5959 rpm, torque 460.1 N m: lowest over mean: at rest (open) 0.172..0.205 | WITH THE FLOW, whole cycle 0.653..0.699 | with the flow, open 0.653..0.699 | c0 0.205/0.695/0.695 (mean 319 kPa) c1 0.183/0.668/0.668 (mean 322 kPa) c2 0.200/0.653/0.653 (mean 319 kPa) c3 0.194/0.688/0.688 (mean 321 kPa) c4 0.203/0.655/0.655 (mean 321 kPa) c5 0.172/0.699/0.699 (mean 322 kPa)
+PORT solve 1 archetypes/inline-five-turbo-rally at 5956 rpm, torque 411.1 N m: lowest over mean: at rest (open) 0.072..0.103 | WITH THE FLOW, whole cycle 0.661..0.673 | with the flow, open 0.661..0.673 | c0 0.076/0.667/0.667 (mean 336 kPa) c1 0.079/0.673/0.673 (mean 336 kPa) c2 0.103/0.666/0.666 (mean 334 kPa) c3 0.072/0.661/0.661 (mean 338 kPa) c4 0.083/0.666/0.666 (mean 335 kPa)
+PORT solve 1 archetypes/flat-plane-v8-39-twin-turbo at 6792 rpm, torque 665.9 N m: lowest over mean: at rest (open) 0.185..0.239 | WITH THE FLOW, whole cycle 0.596..0.622 | with the flow, open 0.596..0.622 | c0 0.207/0.596/0.596 (mean 376 kPa) c1 0.185/0.616/0.616 (mean 378 kPa) c2 0.225/0.622/0.622 (mean 375 kPa) c3 0.215/0.607/0.607 (mean 377 kPa) c4 0.220/0.614/0.614 (mean 378 kPa) c5 0.189/0.604/0.604 (mean 379 kPa) c6 0.201/0.609/0.609 (mean 379 kPa) c7 0.239/0.618/0.618 (mean 377 kPa)
+PORT solve 1 archetypes/twin-turbo-hot-vee-v8-40 at 5775 rpm, torque 660.2 N m: lowest over mean: at rest (open) 0.011..0.172 | WITH THE FLOW, whole cycle 0.424..0.592 | with the flow, open 0.424..0.592 | c0 0.091/0.435/0.435 (mean 383 kPa) c1 0.011/0.515/0.515 (mean 344 kPa) c2 0.013/0.538/0.538 (mean 340 kPa) c3 0.172/0.483/0.483 (mean 400 kPa) c4 0.034/0.592/0.592 (mean 384 kPa) c5 0.073/0.424/0.424 (mean 386 kPa) c6 0.159/0.474/0.474 (mean 400 kPa) c7 0.037/0.586/0.586 (mean 384 kPa)
+## pristine-0 (solve 0 = the passes, 1 = converged)
+PORT solve 0 archetypes/turbo-four-20-gdi at 5778 rpm, torque 301.3 N m: lowest over mean: at rest (open) 0.549..0.561 | WITH THE FLOW, whole cycle 0.730..0.748 | with the flow, open 0.730..0.748 | c0 0.561/0.748/0.748 (mean 308 kPa) c1 0.550/0.743/0.743 (mean 309 kPa) c2 0.551/0.730/0.730 (mean 308 kPa) c3 0.549/0.744/0.744 (mean 308 kPa)
+PORT solve 0 archetypes/straight-six-twin-turbo-30 at 5954 rpm, torque 442.8 N m: lowest over mean: at rest (open) 0.711..0.722 | WITH THE FLOW, whole cycle 0.891..0.907 | with the flow, open 0.891..0.907 | c0 0.717/0.907/0.907 (mean 299 kPa) c1 0.711/0.901/0.901 (mean 300 kPa) c2 0.712/0.891/0.891 (mean 299 kPa) c3 0.722/0.906/0.906 (mean 302 kPa) c4 0.717/0.900/0.900 (mean 302 kPa) c5 0.720/0.907/0.907 (mean 303 kPa)
+PORT solve 0 archetypes/inline-five-turbo-rally at 5947 rpm, torque 400.2 N m: lowest over mean: at rest (open) 0.668..0.682 | WITH THE FLOW, whole cycle 0.830..0.847 | with the flow, open 0.830..0.847 | c0 0.682/0.847/0.847 (mean 316 kPa) c1 0.668/0.835/0.835 (mean 316 kPa) c2 0.681/0.830/0.830 (mean 315 kPa) c3 0.670/0.842/0.842 (mean 317 kPa) c4 0.677/0.834/0.834 (mean 316 kPa)
+PORT solve 0 archetypes/flat-plane-v8-39-twin-turbo at 6793 rpm, torque 649.4 N m: lowest over mean: at rest (open) 0.733..0.753 | WITH THE FLOW, whole cycle 0.807..0.823 | with the flow, open 0.807..0.823 | c0 0.753/0.823/0.823 (mean 361 kPa) c1 0.739/0.816/0.816 (mean 361 kPa) c2 0.749/0.807/0.807 (mean 360 kPa) c3 0.745/0.811/0.812 (mean 361 kPa) c4 0.741/0.811/0.811 (mean 362 kPa) c5 0.749/0.821/0.821 (mean 363 kPa) c6 0.733/0.808/0.808 (mean 362 kPa) c7 0.745/0.807/0.807 (mean 362 kPa)
+PORT solve 0 archetypes/twin-turbo-hot-vee-v8-40 at 5780 rpm, torque 664.9 N m: lowest over mean: at rest (open) 0.700..0.758 | WITH THE FLOW, whole cycle 0.807..0.847 | with the flow, open 0.807..0.846 | c0 0.758/0.847/0.846 (mean 359 kPa) c1 0.717/0.840/0.840 (mean 346 kPa) c2 0.719/0.827/0.827 (mean 342 kPa) c3 0.740/0.831/0.831 (mean 367 kPa) c4 0.700/0.807/0.807 (mean 358 kPa) c5 0.745/0.846/0.846 (mean 361 kPa) c6 0.743/0.829/0.829 (mean 366 kPa) c7 0.705/0.809/0.809 (mean 360 kPa)
+## pristine-1 (solve 0 = the passes, 1 = converged)
+PORT solve 1 archetypes/turbo-four-20-gdi at 5777 rpm, torque 298.2 N m: lowest over mean: at rest (open) 0.553..0.571 | WITH THE FLOW, whole cycle 0.735..0.754 | with the flow, open 0.735..0.754 | c0 0.571/0.754/0.754 (mean 308 kPa) c1 0.553/0.749/0.749 (mean 309 kPa) c2 0.555/0.735/0.735 (mean 308 kPa) c3 0.554/0.751/0.751 (mean 308 kPa)
+PORT solve 1 archetypes/straight-six-twin-turbo-30 at 5956 rpm, torque 443.5 N m: lowest over mean: at rest (open) 0.711..0.730 | WITH THE FLOW, whole cycle 0.893..0.910 | with the flow, open 0.893..0.910 | c0 0.719/0.904/0.904 (mean 299 kPa) c1 0.711/0.903/0.903 (mean 300 kPa) c2 0.718/0.893/0.893 (mean 299 kPa) c3 0.730/0.908/0.908 (mean 302 kPa) c4 0.722/0.903/0.903 (mean 302 kPa) c5 0.720/0.910/0.910 (mean 303 kPa)
+PORT solve 1 archetypes/inline-five-turbo-rally at 5949 rpm, torque 398.7 N m: lowest over mean: at rest (open) 0.671..0.681 | WITH THE FLOW, whole cycle 0.830..0.853 | with the flow, open 0.830..0.853 | c0 0.679/0.853/0.853 (mean 316 kPa) c1 0.671/0.836/0.836 (mean 316 kPa) c2 0.681/0.835/0.835 (mean 315 kPa) c3 0.673/0.842/0.842 (mean 317 kPa) c4 0.673/0.830/0.830 (mean 316 kPa)
+PORT solve 1 archetypes/flat-plane-v8-39-twin-turbo at 6790 rpm, torque 648.6 N m: lowest over mean: at rest (open) 0.741..0.759 | WITH THE FLOW, whole cycle 0.808..0.829 | with the flow, open 0.808..0.830 | c0 0.746/0.829/0.830 (mean 361 kPa) c1 0.749/0.818/0.818 (mean 361 kPa) c2 0.758/0.808/0.808 (mean 360 kPa) c3 0.757/0.820/0.820 (mean 361 kPa) c4 0.741/0.811/0.812 (mean 362 kPa) c5 0.759/0.824/0.824 (mean 363 kPa) c6 0.742/0.810/0.810 (mean 362 kPa) c7 0.745/0.809/0.809 (mean 362 kPa)
+PORT solve 1 archetypes/twin-turbo-hot-vee-v8-40 at 5787 rpm, torque 663.2 N m: lowest over mean: at rest (open) 0.699..0.758 | WITH THE FLOW, whole cycle 0.808..0.849 | with the flow, open 0.808..0.849 | c0 0.758/0.849/0.849 (mean 359 kPa) c1 0.719/0.841/0.841 (mean 345 kPa) c2 0.724/0.828/0.828 (mean 343 kPa) c3 0.736/0.833/0.833 (mean 367 kPa) c4 0.699/0.812/0.812 (mean 359 kPa) c5 0.753/0.847/0.847 (mean 361 kPa) c6 0.745/0.829/0.829 (mean 366 kPa) c7 0.704/0.808/0.808 (mean 359 kPa)
+## the counters (Valve::flow, after the solve)
+1013a1014,1019
+>     float gQMin;        // SCRATCH (G, 1 Jan): the port's pressure WITH the flow (the solve's own), whole cycle and open
+>     float gQSum;
+>     float gQN;
+>     float gQMinO;
+>     float gQSumO;
+>     float gQNO;
+1331a1338,1353
+>         }
+>         if (ex != 0)
+>         {
+>             // (the port's pressure with the flow: the converged solve's faceP(pl + z g q); the passes' max(pl, 8000) + z g q;
+>             // shut: the pipe at rest)
+>             const float pl = outside() + 2.0f * b;
+>             const float gq = area <= 1.0e-9f ? pl : (conv != 0 ? faceP(pl + z * g * q) : fmaxf(pl, 8000.0f) + z * g * q);
+>             gQMin = gQN > 0.5f ? fminf(gQMin, gq) : gq;
+>             gQSum += gq;
+>             gQN += 1.0f;
+>             if (area > 1.0e-9f)
+>             {
+>                 gQMinO = gQNO > 0.5f ? fminf(gQMinO, gq) : gq;
+>                 gQSumO += gq;
+>                 gQNO += 1.0f;
+>             }

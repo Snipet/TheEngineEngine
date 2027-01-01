@@ -101,7 +101,7 @@ module ExhaustSpec
         [[ui::help("The pipe after the resonator")]]
         [[ui::quantity("length")]];
     int mufKind [[fminus::range(0, 3)]] [[fminus::default(2)]] [[ui::label("Muffler kind")]]
-        [[ui::help("Each side's muffler: none, straight-through (loud), chambered, or three-pass (quiet)")]]
+        [[ui::help("Each side's muffler: none, straight-through, chambered, or three-pass (its chambers packed); at idle and the same size (from 0.2 up) the chambered is the quietest, then the three-pass, the straight-through, and none")]]
         [[ui::choices("None", "Straight-through", "Chambered", "Three-pass")]] [MAX_SIDES];
     float mufSize [[fminus::range(-1, 1)]] [[fminus::default(-1)]] [[ui::label("Muffler size")]]
         [[ui::quantity("fraction")]] [[ui::help("-1: the Muffler dial's")]] [MAX_SIDES];

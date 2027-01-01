@@ -1,0 +1,926 @@
+From 21976d4e3543456da3a0513ef009fe7400085da5 Mon Sep 17 00:00:00 2001
+From: TEE K <noreply@anthropic.com>
+Date: Thu, 31 Dec 2026 09:12:17 +0000
+Subject: [PATCH] ci: the long run in two parts on Linux, each from a list in
+ the tree (HELD for the owner's word)
+
+The lead's ruling, 31 Dec: X's judge v4 takes the long run from some 216
+to some 396 minutes on a 7763 (K's reckoning), over one job's 350 and a
+hosted runner's 360. Nothing of this lands before the owner says yes.
+
+- The matrix: Linux's soak is two jobs, linux-x64-soak-1 and -2 (the
+  stem kept); a soak on the Mac or Windows stays one job.
+- Each part runs `ctest --preset nightly --tests-from-file` with its
+  list, tests/night-parts/part-1.txt or part-2.txt, after
+  scripts/night-parts.py check: the step is red when an entry of
+  `ctest --preset nightly -N` is in neither list or both, or a list
+  names an entry the night has not got.
+- The lists are dealt by v4's weights (tests/night-parts/weights.tsv:
+  X's v4 night x1.63 for the combo entries, tonight's soak for the
+  rest, the two new ui entries timed here): 137 and 138 entries,
+  40,942 and 40,941 s of entry time on the soak's runner.
+- The window's nine and the bench: part 1 only. The warnings and the
+  summary: both; the skip guard reads each part's own share
+  (soak-summary.py --part).
+- The concurrency group and the test artifact take the part.
+- The night reads a run's two parts as one: open while either is,
+  ended only when both have ended (red counts as had, as before),
+  cancelled if either was, and "partial", never had, with one of the
+  two missing.
+- timeout-minutes back to 300.
+
+Red on its breaks, here: an entry taken out of both lists, an entry in
+both, a list naming an entry the night has not got: each exit 1, named.
+The night's reading on job lists made up for each case: one part in
+progress (open: the night skips), one cancelled (not had), one missing
+(partial: not had), both ended with one red (had).
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgPuDhrgAnggttDA8nH
+---
+ .github/workflows/build.yml   |  62 +++++---
+ scripts/night-parts.py        |  88 +++++++++++
+ scripts/soak-summary.py       |  14 +-
+ tests/night-parts/part-1.txt  | 138 +++++++++++++++++
+ tests/night-parts/part-2.txt  | 139 +++++++++++++++++
+ tests/night-parts/weights.tsv | 276 ++++++++++++++++++++++++++++++++++
+ 6 files changed, 698 insertions(+), 19 deletions(-)
+ create mode 100644 scripts/night-parts.py
+ create mode 100644 tests/night-parts/part-1.txt
+ create mode 100644 tests/night-parts/part-2.txt
+ create mode 100644 tests/night-parts/weights.tsv
+
+diff --git a/.github/workflows/build.yml b/.github/workflows/build.yml
+index 13cbf429c..31dbcb83e 100644
+--- a/.github/workflows/build.yml
++++ b/.github/workflows/build.yml
+@@ -47,7 +47,9 @@
+ #   each night      03:23 UTC, the integration branch's tip, Linux (a schedule runs main's copy of this file, so the
+ #                   build job checks out claude/awesome-gates-ntdb58 for it): the commit named when the run begins,
+ #                   and skipped when that commit has had its long run or one is running or waiting on the branch
+-# The soak summary names the commit it ran on.
++# The soak summary names the commit it ran on. Linux's long run is two jobs, linux-x64-soak-1 and -2, each the entries
++# of its list (tests/night-parts/part-N.txt, ctest --tests-from-file; scripts/night-parts.py checks that the two lists
++# are the night's entries exactly); the window's nine and the bench are part 1's. A soak elsewhere is one job.
+ #
+ # On Linux the preset's tree is built right after the configure, before the application: a compile error anywhere
+ # fails the run in about three minutes instead of eight (every session's push lands here; docs/plan/01-rules.md §3).
+@@ -186,13 +188,23 @@ jobs:
+               echo "sha=$sha" >> "$GITHUB_OUTPUT"
+               # every linux-x64-soak job of the branch's last 30 runs: its commit and its status. Each read is an
+               # assignment of its own, so that one that fails fails the step (bash -e), as the sha's does: a night
+-              # is never run on a list that could not be read
++              # is never run on a list that could not be read. A run's long run in two parts (linux-x64-soak-1 and
++              # -2, k-soak-two-parts) reads as one line: open while either part is; ended only when both have ended,
++              # cancelled if either was, green only if both were; with one part of the two missing it is neither
++              # open nor ended ("partial"), so it never counts as had
++              joined='[.jobs[] | select(.name | test("^linux-x64-soak(-[0-9]+)?$"))] | select(length > 0)
++                | (map(select(.name | test("-[0-9]+$"))) | length) as $parts
++                | (map(select(.status != "completed")) | .[0].status // null) as $open
++                | "\(.[0].head_sha) " + (if $parts > 0 and $parts < 2 then "partial null"
++                    elif $open then "\($open) null"
++                    elif any(.[]; .conclusion == "cancelled") then "completed cancelled"
++                    elif all(.[]; .conclusion == "success") then "completed success"
++                    else "completed failure" end)'
+               ids=$(gh api "repos/$REPO/actions/runs?branch=$branch&per_page=30" --jq '.workflow_runs[] | "\(.id) \(.created_at)"')
+               [ -n "$ids" ] || { echo "::error::the branch's runs read as none"; exit 1; }
+               soaks=
+               while read -r r at; do
+-                jobs=$(gh api "repos/$REPO/actions/runs/$r/jobs" \
+-                  --jq '.jobs[] | select(.name == "linux-x64-soak") | "\(.head_sha) \(.status) \(.conclusion)"')
++                jobs=$(gh api "repos/$REPO/actions/runs/$r/jobs" --jq "$joined")
+                 [ -z "$jobs" ] || soaks+=$(sed "s/^/$at /" <<< "$jobs")$'\n'
+               done <<< "$ids"
+               # and the scheduled nights' own long runs (K, 30 Dec; found by the night of 28 Dec, which soaked
+@@ -205,7 +217,7 @@ jobs:
+               while read -r r at; do
+                 [ -n "$r" ] || continue
+                 jobs=$(gh api "repos/$REPO/actions/runs/$r/jobs" --jq '.jobs[] | "\(.id) \(.name) \(.status) \(.conclusion)"')
+-                night=$(grep -E '^[0-9]+ linux-x64-soak ' <<< "$jobs" || true)
++                night=$(gh api "repos/$REPO/actions/runs/$r/jobs" --jq "$joined")
+                 [ -n "$night" ] || continue
+                 pid=$(awk '$2 == "platforms" { print $1 }' <<< "$jobs")
+                 log=$(gh api "repos/$REPO/actions/jobs/$pid/logs")
+@@ -214,7 +226,7 @@ jobs:
+                 # cannot be matched to a commit; it is left out)
+                 [ -n "$named" ] || continue
+                 full=$(gh api "repos/$REPO/commits/$named" --jq .sha)
+-                read -r _ _ st co <<< "$night"
++                read -r _ st co <<< "$night"
+                 soaks+="$at $full $st $co"$'\n'
+               done <<< "$nights"
+               # newest first across both lists, then without the time
+@@ -262,15 +274,16 @@ jobs:
+           esac
+           matrix=$(jq -c --argjson soak "$soak" --argjson fast "$fast" \
+             '(if $fast then map(. + {tier: "fast"}) else [] end)
+-             + map(select(.platform as $p | $soak | index($p)) + {tier: "soak"})' <<< "$matrix")
++             + [ .[] | select(.platform as $p | $soak | index($p)) | . + {tier: "soak"}
++                 | if .platform == "linux-x64" then (. + {part: 1}), (. + {part: 2}) else . end ]' <<< "$matrix")
+           [ "$(jq length <<< "$matrix")" -gt 0 ] || { echo "::error::nothing to build"; exit 1; }
+-          echo "building: $(jq -r 'map(.platform + " " + .tier) | join(", ")' <<< "$matrix")"
++          echo "building: $(jq -r 'map(.platform + " " + .tier + (if .part then " part \(.part)" else "" end)) | join(", ")' <<< "$matrix")"
+           echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
+           # the address-sanitized job (asan, below) goes with the fast tier's Linux job, and only with it
+           echo "asan=$(jq -r 'any(.[]; .platform == "linux-x64" and .tier == "fast")' <<< "$matrix")" >> "$GITHUB_OUTPUT"
+ 
+   build:
+-    name: ${{ matrix.platform }}${{ matrix.tier == 'soak' && '-soak' || '' }}
++    name: ${{ matrix.platform }}${{ matrix.tier == 'soak' && '-soak' || '' }}${{ matrix.part && format('-{0}', matrix.part) || '' }}
+     needs: platforms
+     if: needs.platforms.outputs.matrix != '[]'
+     runs-on: ${{ matrix.os }}
+@@ -280,14 +293,16 @@ jobs:
+     # 300 left more than a quarter over that. It gets 350 with the tables' window (2026-12-31): its 269 nightly entries
+     # read some 240 to 260 min on a 7763 by the gauge (K), past two thirds of 300, and a soak stopped at its limit is
+     # four hours lost with nothing reported. 350 stays ten minutes under a hosted runner's own 360. The mend is the long
+-    # run in two jobs (the owner's question); this only keeps a slow runner's from being stopped meanwhile
+-    timeout-minutes: ${{ matrix.tier == 'soak' && 350 || 90 }}
++    # run in two jobs (the owner's question); this only keeps a slow runner's from being stopped meanwhile. In two
++    # parts (k-soak-two-parts, the owner's word): Linux's long run is two jobs of some 200 min each on a 7763 with
++    # X's judge v4 (K's reckoning, 31 Dec), so 300 again, with a third over
++    timeout-minutes: ${{ matrix.tier == 'soak' && 300 || 90 }}
+     permissions:
+       contents: read
+     # a platform's job in flight finishes; only its newest waiting one is kept (a pull request's newer push replaces
+     # even the one in flight)
+     concurrency:
+-      group: ${{ matrix.tier == 'soak' && 'soak' || 'build' }}-${{ github.event_name == 'schedule' && 'refs/heads/claude/awesome-gates-ntdb58' || github.ref }}-${{ matrix.platform }}
++      group: ${{ matrix.tier == 'soak' && 'soak' || 'build' }}-${{ github.event_name == 'schedule' && 'refs/heads/claude/awesome-gates-ntdb58' || github.ref }}-${{ matrix.platform }}${{ matrix.part && format('-{0}', matrix.part) || '' }}
+       cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+     strategy:
+       fail-fast: false
+@@ -860,11 +875,23 @@ jobs:
+       - name: Test
+         env:
+           TIER: ${{ matrix.tier }}
++          PART: ${{ matrix.part }}
+         run: |
+           preset="$PRESET"; [ "$TIER" = soak ] && preset=nightly
+           log="$RUNNER_TEMP/ctest-$TIER.log"
++          # a part of the long run in two (k-soak-two-parts): its list's entries only, and first the check that the
++          # two lists together are the night's entries exactly, none in neither and none in both
++          # (scripts/night-parts.py; a new nightly entry is dealt to a list in the patch that brings it)
++          from=()
++          if [ "$TIER" = soak ] && [ -n "$PART" ]; then
++            py=python3; command -v python3 > /dev/null || py=python
++            ctest --preset nightly -N > "$RUNNER_TEMP/night-names.txt"
++            "$py" scripts/night-parts.py check "$RUNNER_TEMP/night-names.txt" \
++              tests/night-parts/part-1.txt tests/night-parts/part-2.txt
++            from=(--tests-from-file "$PWD/tests/night-parts/part-$PART.txt")
++          fi
+           set +e
+-          ctest --preset "$preset" --parallel ${{ matrix.tests }} 2>&1 | tee "$log"
++          ctest --preset "$preset" --parallel ${{ matrix.tests }} "${from[@]}" 2>&1 | tee "$log"
+           rc=${PIPESTATUS[0]}
+           set -e
+           if [ "$TIER" = fast ]; then
+@@ -895,7 +922,8 @@ jobs:
+             echo "soak tier at $head"
+             # and the Skipped entries by name against scripts/soak-skips.txt: exit 3 when they differ makes the job red
+             # (ctest counts a Skipped entry among the passed: the lead, 31 Dec); any other failure is a warning
+-            src=0; "$py" scripts/soak-summary.py "$log" --skips scripts/soak-skips.txt >> "$GITHUB_STEP_SUMMARY" || src=$?
++            part=(); [ -z "$PART" ] || part=(--part "tests/night-parts/part-$PART.txt")
++            src=0; "$py" scripts/soak-summary.py "$log" --skips scripts/soak-skips.txt "${part[@]}" >> "$GITHUB_STEP_SUMMARY" || src=$?
+             if [ $src -eq 3 ]; then
+               echo "::error::the soak's skips are not the ones written down in scripts/soak-skips.txt (the job's summary names them)"
+               rc=1
+@@ -918,7 +946,7 @@ jobs:
+       # up to 1.9 times (the soaks of 26 Nov, 65 min and 2 h 29 min, code that did not change running 1.74 to 1.96
+       # times as long; the lead's ruling, 27 Nov 03:42). After the test, on its own, so it never delays a failure's report
+       - name: The bench, quickly (the soak's runner)
+-        if: ${{ matrix.tier == 'soak' && !cancelled() && steps.build.outcome == 'success' }}
++        if: ${{ matrix.tier == 'soak' && matrix.part != 2 && !cancelled() && steps.build.outcome == 'success' }}
+         run: |
+           bench="build-$PRESET/bin/tee-bench"
+           [ -f "$bench" ] || bench="$bench.exe"
+@@ -934,7 +962,7 @@ jobs:
+       # gauge or a failure's report. About 175 s on a 4-core container. Their log is kept beside the preset's
+       # (build-app/Testing/Temporary). The soak's wall is read with this step timed on its own (docs/testing.md).
+       - name: The window's nightly tests (Linux soak, the application's tree)
+-        if: ${{ matrix.tier == 'soak' && runner.os == 'Linux' && !cancelled() && steps.app.outcome == 'success' }}
++        if: ${{ matrix.tier == 'soak' && matrix.part != 2 && runner.os == 'Linux' && !cancelled() && steps.app.outcome == 'success' }}
+         # (as the fast job's: --no-tests=error and the count make a run with fewer than the eight red)
+         run: |
+           log="$RUNNER_TEMP/ctest-window-soak.log"
+@@ -1046,7 +1074,7 @@ jobs:
+         if: failure() || matrix.tier == 'soak'
+         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+         with:
+-          name: tests-${{ matrix.platform }}${{ matrix.tier == 'soak' && '-soak' || '' }}
++          name: tests-${{ matrix.platform }}${{ matrix.tier == 'soak' && '-soak' || '' }}${{ matrix.part && format('-{0}', matrix.part) || '' }}
+           path: |
+             build-${{ env.PRESET }}/Testing/Temporary/LastTest*.log
+             build-app/Testing/Temporary/LastTest*.log
+diff --git a/scripts/night-parts.py b/scripts/night-parts.py
+new file mode 100644
+index 000000000..277d1fb37
+--- /dev/null
++++ b/scripts/night-parts.py
+@@ -0,0 +1,88 @@
++#!/usr/bin/env python3
++"""scripts/night-parts.py: the long run's two parts (the soak in two jobs, k-soak-two-parts).
++
++The nightly entries (ctest --preset nightly) are run in two jobs, each from a list of names in the tree,
++tests/night-parts/part-1.txt and part-2.txt, read by ctest --tests-from-file. Two modes:
++
++  scripts/night-parts.py check <names> <part-1> <part-2>
++      <names>: the night's entries, one a line, or `ctest --preset nightly -N`'s own output. Exits 1, naming
++      each, when an entry is in neither list, in both, or a list names an entry the night does not have: so
++      a new nightly entry cannot fall out of both parts unseen, and none runs twice.
++
++  scripts/night-parts.py deal <weights> <names> <part-1> <part-2>
++      Deals the entries, longest first, each to the part with less time so far, by tests/night-parts/
++      weights.tsv (name, seconds on the soak's runner, where the figure comes from); an entry with no weight
++      is dealt at the weights' median and named. Each list is written longest first.
++
++The lists are dealt by hand when the night changes much, and checked on every soak (build.yml)."""
++import re
++import statistics
++import sys
++
++
++def names_of(path):
++    """ctest -N's output (its "Test #N: name" lines), or else a plain list, one name a line."""
++    lines = [l.rstrip("\n") for l in open(path, encoding="utf-8", errors="replace")]
++    tests = [m.group(1) for m in (re.match(r"^\s*Test\s+#\d+: (.+)$", l) for l in lines) if m]
++    return tests if tests else [l for l in lines if l.strip() and not l.startswith("#")]
++
++
++def listed(path):
++    return [l.rstrip("\n") for l in open(path, encoding="utf-8") if l.strip() and not l.startswith("#")]
++
++
++def check(names_path, p1, p2):
++    night = names_of(names_path)
++    a, b = listed(p1), listed(p2)
++    bad = []
++    for n in night:
++        if n not in a and n not in b:
++            bad.append(f"the night's entry {n} is in neither {p1} nor {p2}")
++        elif n in a and n in b:
++            bad.append(f"the night's entry {n} is in both {p1} and {p2}")
++    for p, l in ((p1, a), (p2, b)):
++        for n in l:
++            if n not in night:
++                bad.append(f"{p} names {n}, which is not a nightly entry")
++        for n in sorted(set(x for x in l if l.count(x) > 1)):
++            bad.append(f"{p} names {n} twice")
++    for m in bad:
++        print(f"::error::{m}")
++    if bad:
++        return 1
++    print(f"night-parts: the night's {len(night)} entries are each in one part ({len(a)} and {len(b)})")
++    return 0
++
++
++def deal(weights_path, names_path, p1, p2):
++    w = {}
++    for line in open(weights_path, encoding="utf-8"):
++        if line.startswith("#") or not line.strip():
++            continue
++        name, s = line.rstrip("\n").split("\t")[:2]
++        w[name] = float(s)
++    night = names_of(names_path)
++    med = statistics.median(w.values())
++    for n in night:
++        if n not in w:
++            print(f"night-parts: no weight for {n}: dealt at the median, {med:.0f} s")
++    parts = [[0.0, []], [0.0, []]]
++    for n in sorted(night, key=lambda n: -w.get(n, med)):
++        p = min(parts, key=lambda p: p[0])
++        p[0] += w.get(n, med)
++        p[1].append(n)
++    head = "# The long run's part {} (scripts/night-parts.py deal; tests/night-parts/weights.tsv): {} entries, {:.0f} s of entry time\n"
++    for i, (s, l) in enumerate(parts, 1):
++        with open((p1, p2)[i - 1], "w", encoding="utf-8") as f:
++            f.write(head.format(i, len(l), s))
++            f.write("\n".join(l) + "\n")
++        print(f"part {i}: {len(l)} entries, {s:.0f} s")
++    return 0
++
++
++if __name__ == "__main__":
++    if len(sys.argv) == 5 and sys.argv[1] == "check":
++        sys.exit(check(*sys.argv[2:]))
++    if len(sys.argv) == 6 and sys.argv[1] == "deal":
++        sys.exit(deal(*sys.argv[2:]))
++    sys.exit(__doc__)
+diff --git a/scripts/soak-summary.py b/scripts/soak-summary.py
+index 30d2fc27f..848f43a35 100755
+--- a/scripts/soak-summary.py
++++ b/scripts/soak-summary.py
+@@ -10,20 +10,27 @@ tel-finite); cost over 3 R (cost); other (silent, dc, click, peak, ...). Reprodu
+ `tee-fuzz --seed N`, `corners N` with `tee-fuzz --seed N --corners`; a combination with
+ `tee-fuzz --play <build> <scenario> <switches>` (tee-fuzz is in the build's bin/).
+ 
+-  scripts/soak-summary.py <ctest log> [--skips <file>]
++  scripts/soak-summary.py <ctest log> [--skips <file> [--part <list>]]
+ 
+ With --skips (CI's soak gives scripts/soak-skips.txt): the entries ctest reports Skipped are listed by name, and
+ when they are not exactly the file's names, the script says which, as ::error:: lines, and exits 3 after printing
+ the summary. A skip is then always one somebody wrote down: ctest counts a Skipped entry among the passed, so one
+-nobody lists is how a test that stopped running would hide (the lead, 31 Dec)."""
++nobody lists is how a test that stopped running would hide (the lead, 31 Dec). With --part, a part of the long run
++in two (tests/night-parts/part-N.txt): only the written names that part's list holds are expected."""
+ import re, sys, collections
+ 
+ args = sys.argv[1:]
+ skips_file = None
++part_file = None
+ if "--skips" in args:
+     k = args.index("--skips")
+     skips_file = args[k + 1]
+     del args[k:k + 2]
++if "--part" in args:
++    # the long run in two parts (scripts/night-parts.py): only the written skips this part's list holds count
++    k = args.index("--part")
++    part_file = args[k + 1]
++    del args[k:k + 2]
+ lines = open(args[0], errors="replace").read().splitlines()
+ start = re.compile(r"^\s{2}(.+?) / ([\w.-]+) / ([\w.-]+): ([\w:.-]+): (.*)$")
+ fails = []
+@@ -101,6 +108,9 @@ print("\n".join(f"- `{n}`" for n in skipped) if skipped else "none")
+ print()
+ if skips_file is not None:
+     written = [l.rstrip("\n") for l in open(skips_file, encoding="utf-8") if l.strip() and not l.startswith("#")]
++    if part_file is not None:
++        mine = {l.rstrip("\n") for l in open(part_file, encoding="utf-8") if l.strip() and not l.startswith("#")}
++        written = [n for n in written if n in mine]
+     unwritten = [n for n in skipped if n not in written]
+     ran = [n for n in written if n not in skipped]
+     if unwritten or ran:
+diff --git a/tests/night-parts/part-1.txt b/tests/night-parts/part-1.txt
+new file mode 100644
+index 000000000..b5ea4360f
+--- /dev/null
++++ b/tests/night-parts/part-1.txt
+@@ -0,0 +1,138 @@
++# The long run's part 1 (scripts/night-parts.py deal; tests/night-parts/weights.tsv): 137 entries, 40942 s of entry time
++combo.nightly: every triple of switches on every archetype through the tour and the pull: shard 1 of 16
++combo.nightly: every triple of switches on every archetype through the tour and the pull: shard 14 of 16
++combo.nightly: every triple of switches on every archetype through the tour and the pull: shard 4 of 16
++combo.nightly: every triple of switches on every archetype through the tour and the pull: shard 3 of 16
++combo.nightly: every triple of switches on every archetype through the tour and the pull: shard 16 of 16
++combo.nightly: every triple of switches on every archetype through the tour and the pull: shard 10 of 16
++combo.nightly: every triple of switches on every archetype through the tour and the pull: shard 7 of 16
++combo.nightly: every triple of switches on every archetype through the tour and the pull: shard 8 of 16
++combo.nightly: every triple of switches on every archetype through the tour and the pull: shard 9 of 16
++host.sim.nightly
++ui.build.exhaustnightly
++combo.shipped builds on the pull: the kei 660 then the three-cylinder 1.0 then the boxer four then the flat-plane V8
++combo.a build loaded over another while it runs: V8 then small four then large diesel then turbo six then V8
++core: the idle's feet, one process
++ui.build.gearsnightly
++combo.nightly: the warm idle on every archetype, with nothing on and with each switch alone
++combo.archetype v8 with every switch on through every scenario
++core: the idle's held, one process
++combo.nightly fuzz: seeds 250 to 299 random and at the corners for ten seconds each
++combo.nightly soak: every switch on and the turbo V8 driven at random for ten minutes
++combo.nightly fuzz: seeds 100 to 149 random and at the corners for ten seconds each
++combo.nightly fuzz: seeds 200 to 249 random and at the corners for ten seconds each
++core: the idle's moves, one process
++exhaust.the shipped boosted builds read no valve chatter on a start, a pull and a lug (X-051)
++combo.archetype large-diesel through the tour with nothing switched on and with every switch on
++exhaust.a random walk of rebuilds stays the build its values say
++combo.switch 5 with each switch after it
++combo.every choice and switch of spec.car stepped while the V8 revs
++ui.build.reverse
++core: the idle's heldtwin, one process
++combo.switch 5 flipped on and off while the turbo six pulls in gear
++core: geometry in place: a larger bore at idle makes nothing over its null in the high band, more builds and a slow drag
++combo.the judge reads an event after the copies have grown by the count they have
++combo.targets: a one-second key starts every archetype with nothing and everything on
++combustion.integrated.nightly
++combo.decisions: each switch turned on while stopped and every switch loaded over: the V8 and the turbo six
++combo.switch 2 with each switch after it
++shell.app.cases.nightly
++ui.frame.text.over.1.pictures
++ui.frame.text.over.2.pictures
++combo.every switch flipped in the same block while the turbo six pulls in gear
++combo.every choice and switch of spec.sound stepped while the V8 revs
++combo.decisions: with each switch on the default block's torque lies on its size line
++combo.switch 1 flipped on and off while the turbo six pulls in gear
++exhaust.a size typed on a three-pass muffler is not heard as a tick: idle and held at 3000 rpm
++combo.every choice and switch of spec.valve stepped while the V8 revs
++ui.frame.text.over.5.pictures
++combo.switch 6 with each switch after it
++ui.frame.text.over.4.pictures
++combo.targets: the soft and throttle limiters against a wheel that spins up in first on a wet road
++combo.targets: full throttle on the engine dyno makes torque: the V8 and the turbo V8
++combo.the judge takes an event over its bound through its third stage to red
++combo.switch 1 flipped on and off while the V8 pulls in gear
++combo.switch 1 with each switch after it
++combo.every choice and switch of spec.env stepped while the V8 revs
++ecu.integrated.nightly
++combo.nightly fuzz: X-089's reduction and corner 200 under their drives and the corner with its valve and runner under its bore
++ui.build.valvesnightly
++calibration.boost.calibration boost: variable vanes past the surge line open (one state, no worse than a fixed nozzle)
++combo.switch 4 flipped on and off while the V8 pulls in gear
++combo.fixed X-001: the custom engine over the default build, its geometry at the Spec's defaults, starts and runs
++diesel.diesel truck, full: a 36 t rig pulls away loaded and climbs a 6 % grade at the speed its power gives
++combo.switch 2 flipped on and off while the turbo six pulls in gear
++twostroke: engine: the builds: start, idle four-stroking, the band where the class has it
++boost.boost: ten minutes of random throttle chops stay finite and bounded
++diesel.diesel builds, full: each of D2's builds starts, idles, and makes power on the dyno
++combo.the archetype corpus: diesel-20-common-rail through the tour
++calibration-na.the intake phaser's schedule cuts no hole in a long cam's full-load curve
++combo.switch 3 flipped on and off while the V8 pulls in gear
++combo.switch 7 flipped on and off while the V8 pulls in gear
++combo.the archetype corpus: economy-four-15 through the tour
++exhaust.every packed pipe's pass is at or under unity, the sweep, in full
++shell.app.pilot.bake
++combo.switch 7 with each switch after it
++combo.switch 9 flipped on and off while the turbo six pulls in gear
++combo.archetype turbo-six through the tour with nothing switched on and with every switch on
++diesel.diesel brake, full: the variable-vane brake holds the shaft's limit at 1500, 2000 and 2400 rpm
++combo.decisions: each switch turned on while stopped reaches the engine it reaches at start: the default block 2 of 3
++exhaust.every random topology is passive, in full
++sound.intake: with intake.model 1 the trumpets of individual throttle bodies are heard over a plenum's snorkel
++calibration-na.X-022: throttles a runner behind a tiny charge pipe idle and blip ten seconds without a fault
++diesel.diesel truck, full: on the way down a 6 % grade the brakes hold the rig's speed
++sound.engine: the pump through Places: every line of it masked, 10 dB under the engine's own third octave about it
++ref.the same sound at 44.1, 48 and 96 kHz, resampled, to a stated tolerance
++shell.sim.cases.nightly
++ui.build.inspect.pictures
++combo.archetype turbo-v8-dual with nothing switched on through every scenario
++sound.engine: driven in third the gearbox whines at the constant mesh's 19 teeth; in neutral it does not
++ui.build.rows.pictures
++combo.switch 8 with each switch after it
++shell.headless.economy
++exhaust.the exhaust port's walls cool the gas, in full
++listen.the auto level at the defaults: a free rev peaks at 0.3 to 0.6, the idle plainly heard, on builds far apart
++listen.soak: a drive through the gears with the listener moving round the car
++calibration-na.X-024 and X-026: every reduced build holds (the full form)
++listen.the ceiling: every source at its loudest and the camera at its closest stays inside full scale
++diesel.diesel brake, full: the compression brake's retarding power rises with speed and with stages
++combo.archetype small-four with nothing switched on through every scenario
++ui.frame.pictures
++sound.engine: card F's wastegate chatters at full load on the dyno; an external one vented to the air is louder
++sound.soak: ten minutes of every voice under random inputs stays finite and within bounds
++combo.switch 8 alone
++core: geometry in place: changed masses and flywheel land on the fresh start's engine to the bit
++shell.headless.sim
++calibration-na.a start on the engine dyno: diesels and a boosted engine fire and pull
++combo.switch 9 alone
++diesel.diesel brake, full: the exhaust brake holds its back pressure and retards, alone and with the compression brake
++ui.build.bake.jump.pictures
++combo.the switches reach the same decisions on the default block as on a block one cc larger
++sound.engine: levels at idle, each voice alone against the exhaust, A-weighted and in octaves from 250 Hz to 8 kHz
++combo.switch 3 alone
++shell.workspace.garage
++shell.workspace.dyno
++combo.archetype small-four through the tour with nothing switched on and with every switch on
++combo.fixed X-003: the new combustion and ECU together start the V8 at -20 C
++shell.workspace.scope
++shell.workspace.engine
++shell.workspace.air
++sound.engine: a bike's own sequential box whines at its constant mesh's teeth on its input shaft; no final drive's
++shell.workspace.exhaust
++shell.workspace.none
++sound.engine: the starter is package M's while it cranks, and a reduction starter's differs from a direct one
++shell.headless.fault
++combo.switch 12 with each switch after it
++combo.switch 14 alone
++bike.bike.soak: ten minutes of random riding stay finite and bounded
++combo.switch 11 alone
++combo.switch 11 flipped on and off while the turbo six pulls in gear
++combo.switch 12 alone
++combo.switch 13 alone
++combo.switch 13 with each switch after it
++combo.switch 14 with each switch after it
++shell.headless.ref
++shell: the reference starts, idles, revs and switches off from a ControlsFrame
++ui.stages.help.pictures
++ui.garage.view.pictures
++ui.scope.pictures
+diff --git a/tests/night-parts/part-2.txt b/tests/night-parts/part-2.txt
+new file mode 100644
+index 000000000..2f461d608
+--- /dev/null
++++ b/tests/night-parts/part-2.txt
+@@ -0,0 +1,139 @@
++# The long run's part 2 (scripts/night-parts.py deal; tests/night-parts/weights.tsv): 138 entries, 40941 s of entry time
++combo.nightly: every triple of switches on every archetype through the tour and the pull: shard 11 of 16
++combo.nightly: every triple of switches on every archetype through the tour and the pull: shard 12 of 16
++combo.nightly: every triple of switches on every archetype through the tour and the pull: shard 15 of 16
++combo.nightly: every triple of switches on every archetype through the tour and the pull: shard 2 of 16
++combo.the archetype corpus: every build of content/builds/archetypes through the tour
++combo.nightly: every triple of switches on every archetype through the tour and the pull: shard 6 of 16
++exhaust.a tail bore typed while idling is not heard over a whole cycle
++combo.nightly: every triple of switches on every archetype through the tour and the pull: shard 13 of 16
++combo.nightly: every triple of switches on every archetype through the tour and the pull: shard 5 of 16
++combo.archetype turbo-v8-dual with every switch on through every scenario
++exhaust.every part a rebuild switches is the one built from the start: flags and settled sound
++combo.a handful of pairs where packages meet: fuel and ECU then boost and exhaust then ECU and car
++combo.a build loaded over another while it runs with every switch on
++ui.build.tunenightly
++core: the idle's restarts, one process
++ui.build.bake.pictures
++exhaust.every shipped build holds the exhaust's rule: no main pipe scatters but an inlet and a three-pass's chambers are packed by its own law and by nothing left over
++combo.archetype large-diesel with every switch on through every scenario
++exhaust.a build loaded after another has the flags it has loaded alone
++combo.archetype turbo-v8-dual through the tour with nothing switched on and with every switch on
++combo.archetype small-four with every switch on through every scenario
++core: the idle's jolts, one process
++core: the idle's cold, one process
++combo.nightly fuzz: seeds 150 to 199 random and at the corners for ten seconds each
++core: the engine's cases' full forms, one process
++vehicle.neutral: a manual's paddle into neutral, standing, after a stop and at speed, leaves the engine running
++core: geometry in place: one write of a larger bore at idle makes no click on the big engines
++combo.targets: full throttle on the engine dyno makes torque with every switch on: every archetype
++core: geometry in place: one write of a larger bore at idle makes no click, twenty writes
++combo.switch 4 flipped on and off while the turbo six pulls in gear
++combo.every choice and switch of spec.ecu stepped while the V8 revs
++calibration-na.a warm start on p-idle-warm: every archetype runs at 14 s, its dip after the key held against main's
++combo.archetype turbo-six with every switch on through every scenario
++combo.switch 8 flipped on and off while the turbo six pulls in gear
++combo.every choice and switch of spec.engine stepped while the V8 revs
++combo.switch 0 with each switch after it
++combo.targets: traction control on a wet road from rolling: more speed and the slip near its target
++vehicle.road: the reference's car flat out from rest settles where its power meets its drag
++combo.switch 0 flipped on and off while the V8 pulls in gear
++combo.switch 4 with each switch after it
++combo.every choice and switch of spec.boost stepped while the V8 revs
++ui.frame.text.over.3.pictures
++core: geometry in place: one write of a larger bore at idle makes no click, on engines off the line
++combo.targets: traction control on a wet road holds the driven wheels' slip near its target
++ui.frame.text.over.6.pictures
++combo.nightly fuzz: X-089's multi-valve heads with every valve at the bore under drives 200 and 206
++combo.every choice and switch of spec.exhaust stepped while the V8 revs
++combo.targets: the fuel-cut and spark-cut limiters against a wheel that spins up in first on a wet road
++combo.switch 3 with each switch after it
++combo.the archetype corpus: v12-65 through the tour
++ui.build.enginenightly
++combo.targets: a dog box's upshifts cut and its downshifts blip on the new ECU
++combo.every choice and switch of spec.fuel stepped while the V8 revs
++combo.the archetype corpus: rotary-twin-13 through the tour
++combo.the archetype corpus: twin-turbo-hot-vee-v8-40 through the tour
++combo.targets: the new turbo with either ECU makes boost; anti-lag and nitrous switched while it pulls
++combo.a truck pulls away in its low slot: the tractor through the pull, in one gear
++exhaust.model 1 at its defaults is model 0 in the engine, every layout, in full
++combo.switch 10 flipped on and off while the V8 pulls in gear
++combo.targets: launch control holds its speed on the new ECU and the new vehicle
++combo.the archetype corpus: small-block-57-carb through the tour
++combo.every choice and switch of spec.intake stepped while the V8 revs
++vehicle.clutch.nightly
++combo.switch 3 flipped on and off while the turbo six pulls in gear
++diesel.diesel governor: on its torque ceiling the engine ripples by little, the median of five copies
++combo.switch 2 flipped on and off while the V8 pulls in gear
++combo.switch 9 flipped on and off while the V8 pulls in gear
++combo.switch 5 flipped on and off while the V8 pulls in gear
++combo.switch 8 flipped on and off while the V8 pulls in gear
++combo.switch 6 flipped on and off while the V8 pulls in gear
++valvetrain.integrated.nightly
++ui.build.overprint.near.pictures
++combo.switch 0 flipped on and off while the turbo six pulls in gear
++combo.switch 7 flipped on and off while the turbo six pulls in gear
++listen.the voices through Places: their share is the reference view's, no tone of theirs over the engine
++combo.switch 10 flipped on and off while the turbo six pulls in gear
++combo.switch 6 flipped on and off while the turbo six pulls in gear
++exhaust.the exhaust's heat settles on request, in full
++combo.switch 4 alone
++exhaust.random topologies changed while running stay finite and bounded, in full
++combo.decisions: each switch turned on while stopped reaches the engine it reaches at start: the default block 1 of 3
++vehicle.passive.engine: custom singles at their Spec's corners with each gearbox never run away
++exhaust.the dual X with stubs and valves soaks, in full
++ui.build.dyno.unsteady.pictures
++combo.decisions: each switch turned on while stopped reaches the engine it reaches at start: the default block 3 of 3
++ui.build.bake.preparing.pictures
++combo.archetype turbo-six with nothing switched on through every scenario
++listen.the engine's tilt through Places: every fitted camera against the reference's view
++vehicle.engine.nightly
++combo.archetype v8 with nothing switched on through every scenario
++combo.switch 7 alone
++combo.fuzz: random Specs inside the ranges with seeds 1 to 6 and six seconds of random driving each
++exhaust.the turbine's housing: card F's machine on the builder's collectors, in full
++diesel.diesel turbo, full: a big single's lag you can count, compound and variable vanes
++listen.loudness: the exhaust at full load is one level across the reference's layouts, computed
++combo.fuzz: the ranges' corners with seeds 1 to 6 and six seconds of random driving each
++combo.archetype large-diesel with nothing switched on through every scenario
++combo.switch 1 alone
++combo.switch 5 alone
++shell: the garage's library makes each whole build's curve in the background
++bike.bike.passive.engine: custom singles at their Spec's corners and a 16,000 rpm four, on the bike, never run away
++combo.switch 2 alone
++core: geometry in place: a changed stroke or rod lands on the fresh start's engine to the bit
++diesel.diesel cold, full: every governor and both of H's models at 253 K and 233 K
++ref.the same samples whatever the block size
++combo.switch 6 alone
++combo.switch 9 with each switch after it
++listen.the auto level and the bangs: the flat-plane V8's dense burns do not hold its body down
++combo.switch 10 alone
++exhaust.every exhaust build plays, in full
++combo.switch 0 alone
++sound.engine: a direct-injection engine's injectors tick while it is fuelled and stop on the overrun's fuel cut
++shell.workspace.car
++shell.workspace.drive
++shell.headless.hold
++vehicle.launch.nightly
++ui.build.rows.focus.pictures
++shell.workspace.valves
++calibration-na.X-022: throttles a runner behind a tiny charge pipe blip twice without a fault
++sound.engine: a naked twin's chain whines at its sprocket's teeth and its lash clunks on and off the throttle
++shell.workspace.tune
++combo.switch 12 flipped on and off while the turbo six pulls in gear
++vehicle.soak: ten minutes of random pedals, shifts and settings: finite and bounded
++shell.pilot.none
++combo.switch 13 flipped on and off while the V8 pulls in gear
++exhaust.random exhaust topologies changed while the engine runs, in full
++combo.switch 10 with each switch after it
++combo.switch 11 flipped on and off while the V8 pulls in gear
++combo.switch 11 with each switch after it
++combo.switch 12 flipped on and off while the V8 pulls in gear
++combo.switch 13 flipped on and off while the turbo six pulls in gear
++shell.headless.fault.expected
++shell.headless.drive
++ui.exhaust.sheet.pictures
++ui.dyno.sheet.pictures
++ui.garage.pictures
++ui.dyno.framestages.pictures
++ui.listen.pictures
+diff --git a/tests/night-parts/weights.tsv b/tests/night-parts/weights.tsv
+new file mode 100644
+index 000000000..531650de7
+--- /dev/null
++++ b/tests/night-parts/weights.tsv
+@@ -0,0 +1,276 @@
++# name	seconds on the soak's runner	where the figure comes from (K, 31 Dec)
++ref.the same samples whatever the block size	22	the soak of 1d41b0ad (job 163729602450)
++ref.the same sound at 44.1, 48 and 96 kHz, resampled, to a stated tolerance	41	the soak of 1d41b0ad (job 163729602450)
++host.sim.nightly	1501	the soak of 1d41b0ad (job 163729602450)
++bike.bike.passive.engine: custom singles at their Spec's corners and a 16,000 rpm four, on the bike, never run away	23	the soak of 1d41b0ad (job 163729602450)
++bike.bike.soak: ten minutes of random riding stay finite and bounded	11	the soak of 1d41b0ad (job 163729602450)
++boost.boost: ten minutes of random throttle chops stay finite and bounded	83	the soak of 1d41b0ad (job 163729602450)
++calibration.boost.calibration boost: variable vanes past the surge line open (one state, no worse than a fixed nozzle)	97	the soak of 1d41b0ad (job 163729602450)
++calibration-na.X-022: throttles a runner behind a tiny charge pipe blip twice without a fault	14	the soak of 1d41b0ad (job 163729602450)
++calibration-na.X-022: throttles a runner behind a tiny charge pipe idle and blip ten seconds without a fault	45	the soak of 1d41b0ad (job 163729602450)
++calibration-na.X-024 and X-026: every reduced build holds (the full form)	29	the soak of 1d41b0ad (job 163729602450)
++calibration-na.a start on the engine dyno: diesels and a boosted engine fire and pull	22	the soak of 1d41b0ad (job 163729602450)
++calibration-na.a warm start on p-idle-warm: every archetype runs at 14 s, its dip after the key held against main's	266	the soak of 1d41b0ad (job 163729602450)
++calibration-na.the intake phaser's schedule cuts no hole in a long cam's full-load curve	73	the soak of 1d41b0ad (job 163729602450)
++combo.a build loaded over another while it runs with every switch on	908	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner
++combo.a build loaded over another while it runs: V8 then small four then large diesel then turbo six then V8	910	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner
++combo.a handful of pairs where packages meet: fuel and ECU then boost and exhaust then ECU and car	1044	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner
++combo.a truck pulls away in its low slot: the tractor through the pull, in one gear	103	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner
++combo.archetype large-diesel through the tour with nothing switched on and with every switch on	394	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner
++combo.archetype large-diesel with every switch on through every scenario	640	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner
++combo.archetype large-diesel with nothing switched on through every scenario	26	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner
++combo.archetype small-four through the tour with nothing switched on and with every switch on	18	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner
++combo.archetype small-four with every switch on through every scenario	472	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner
++combo.archetype small-four with nothing switched on through every scenario	25	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner
++combo.archetype turbo-six through the tour with nothing switched on and with every switch on	59	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner
++combo.archetype turbo-six with every switch on through every scenario	265	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner
++combo.archetype turbo-six with nothing switched on through every scenario	38	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner
++combo.archetype turbo-v8-dual through the tour with nothing switched on and with every switch on	480	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner
++combo.archetype turbo-v8-dual with every switch on through every scenario	1270	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner
++combo.archetype turbo-v8-dual with nothing switched on through every scenario	38	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner
++combo.archetype v8 with every switch on through every scenario	671	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner
++combo.archetype v8 with nothing switched on through every scenario	37	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner
++combo.decisions: each switch turned on while stopped and every switch loaded over: the V8 and the turbo six	219	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner
++combo.decisions: each switch turned on while stopped reaches the engine it reaches at start: the default block 1 of 3	49	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner
++combo.decisions: each switch turned on while stopped reaches the engine it reaches at start: the default block 2 of 3	54	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner
++combo.decisions: each switch turned on while stopped reaches the engine it reaches at start: the default block 3 of 3	39	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner
++combo.decisions: with each switch on the default block's torque lies on its size line	167	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner
++combo.every choice and switch of spec.boost stepped while the V8 revs	185	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner
++combo.every choice and switch of spec.car stepped while the V8 revs	317	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner
++combo.every choice and switch of spec.ecu stepped while the V8 revs	280	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner
++combo.every choice and switch of spec.engine stepped while the V8 revs	230	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner
++combo.every choice and switch of spec.env stepped while the V8 revs	111	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner
++combo.every choice and switch of spec.exhaust stepped while the V8 revs	147	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner
++combo.every choice and switch of spec.fuel stepped while the V8 revs	118	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner
++combo.every choice and switch of spec.intake stepped while the V8 revs	91	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner
++combo.every choice and switch of spec.sound stepped while the V8 revs	173	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner
++combo.every choice and switch of spec.valve stepped while the V8 revs	156	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner
++combo.every switch flipped in the same block while the turbo six pulls in gear	191	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner
++combo.fixed X-001: the custom engine over the default build, its geometry at the Spec's defaults, starts and runs	96	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner
++combo.fixed X-003: the new combustion and ECU together start the V8 at -20 C	18	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner
++combo.fuzz: random Specs inside the ranges with seeds 1 to 6 and six seconds of random driving each	34	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner
++combo.fuzz: the ranges' corners with seeds 1 to 6 and six seconds of random driving each	28	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner
++combo.nightly fuzz: X-089's multi-valve heads with every valve at the bore under drives 200 and 206	153	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner
++combo.nightly fuzz: X-089's reduction and corner 200 under their drives and the corner with its valve and runner under its bore	102	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner
++combo.nightly fuzz: seeds 100 to 149 random and at the corners for ten seconds each	473	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner
++combo.nightly fuzz: seeds 150 to 199 random and at the corners for ten seconds each	426	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner
++combo.nightly fuzz: seeds 200 to 249 random and at the corners for ten seconds each	467	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner
++combo.nightly fuzz: seeds 250 to 299 random and at the corners for ten seconds each	507	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner
++combo.nightly soak: every switch on and the turbo V8 driven at random for ten minutes	481	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner
++combo.nightly: every triple of switches on every archetype through the tour and the pull: shard 1 of 16	3144	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner
++combo.nightly: every triple of switches on every archetype through the tour and the pull: shard 10 of 16	2136	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner
++combo.nightly: every triple of switches on every archetype through the tour and the pull: shard 11 of 16	3051	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner
++combo.nightly: every triple of switches on every archetype through the tour and the pull: shard 12 of 16	2955	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner
++combo.nightly: every triple of switches on every archetype through the tour and the pull: shard 13 of 16	1610	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner
++combo.nightly: every triple of switches on every archetype through the tour and the pull: shard 14 of 16	2643	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner
++combo.nightly: every triple of switches on every archetype through the tour and the pull: shard 15 of 16	2474	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner
++combo.nightly: every triple of switches on every archetype through the tour and the pull: shard 16 of 16	2322	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner
++combo.nightly: every triple of switches on every archetype through the tour and the pull: shard 2 of 16	2354	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner
++combo.nightly: every triple of switches on every archetype through the tour and the pull: shard 3 of 16	2463	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner
++combo.nightly: every triple of switches on every archetype through the tour and the pull: shard 4 of 16	2594	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner
++combo.nightly: every triple of switches on every archetype through the tour and the pull: shard 5 of 16	1593	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner
++combo.nightly: every triple of switches on every archetype through the tour and the pull: shard 6 of 16	2076	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner
++combo.nightly: every triple of switches on every archetype through the tour and the pull: shard 7 of 16	1779	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner
++combo.nightly: every triple of switches on every archetype through the tour and the pull: shard 8 of 16	1652	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner
++combo.nightly: every triple of switches on every archetype through the tour and the pull: shard 9 of 16	1601	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner
++combo.nightly: the warm idle on every archetype, with nothing on and with each switch alone	712	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner
++combo.shipped builds on the pull: the kei 660 then the three-cylinder 1.0 then the boxer four then the flat-plane V8	969	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner
++combo.switch 0 alone	20	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner
++combo.switch 0 flipped on and off while the V8 pulls in gear	204	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner
++combo.switch 0 flipped on and off while the turbo six pulls in gear	64	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner
++combo.switch 0 with each switch after it	217	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner
++combo.switch 1 alone	26	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner
++combo.switch 1 flipped on and off while the V8 pulls in gear	124	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner
++combo.switch 1 flipped on and off while the turbo six pulls in gear	163	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner
++combo.switch 1 with each switch after it	117	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner
++combo.switch 10 alone	21	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner
++combo.switch 10 flipped on and off while the V8 pulls in gear	97	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner
++combo.switch 10 flipped on and off while the turbo six pulls in gear	57	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner
++combo.switch 10 with each switch after it	11	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner
++combo.switch 11 alone	11	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner
++combo.switch 11 flipped on and off while the V8 pulls in gear	11	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner
++combo.switch 11 flipped on and off while the turbo six pulls in gear	11	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner
++combo.switch 11 with each switch after it	11	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner
++combo.switch 12 alone	11	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner
++combo.switch 12 flipped on and off while the V8 pulls in gear	11	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner
++combo.switch 12 flipped on and off while the turbo six pulls in gear	13	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner
++combo.switch 12 with each switch after it	12	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner
++combo.switch 13 alone	11	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner
++combo.switch 13 flipped on and off while the V8 pulls in gear	12	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner
++combo.switch 13 flipped on and off while the turbo six pulls in gear	11	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner
++combo.switch 13 with each switch after it	11	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner
++combo.switch 14 alone	12	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner
++combo.switch 14 with each switch after it	10	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner
++combo.switch 2 alone	23	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner
++combo.switch 2 flipped on and off while the V8 pulls in gear	77	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner
++combo.switch 2 flipped on and off while the turbo six pulls in gear	87	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner
++combo.switch 2 with each switch after it	216	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner
++combo.switch 3 alone	20	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner
++combo.switch 3 flipped on and off while the V8 pulls in gear	73	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner
++combo.switch 3 flipped on and off while the turbo six pulls in gear	86	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner
++combo.switch 3 with each switch after it	141	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner
++combo.switch 4 alone	50	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner
++combo.switch 4 flipped on and off while the V8 pulls in gear	97	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner
++combo.switch 4 flipped on and off while the turbo six pulls in gear	282	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner
++combo.switch 4 with each switch after it	198	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner
++combo.switch 5 alone	25	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner
++combo.switch 5 flipped on and off while the V8 pulls in gear	75	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner
++combo.switch 5 flipped on and off while the turbo six pulls in gear	275	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner
++combo.switch 5 with each switch after it	350	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner
++combo.switch 6 alone	22	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner
++combo.switch 6 flipped on and off while the V8 pulls in gear	70	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner
++combo.switch 6 flipped on and off while the turbo six pulls in gear	57	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner
++combo.switch 6 with each switch after it	143	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner
++combo.switch 7 alone	36	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner
++combo.switch 7 flipped on and off while the V8 pulls in gear	70	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner
++combo.switch 7 flipped on and off while the turbo six pulls in gear	62	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner
++combo.switch 7 with each switch after it	61	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner
++combo.switch 8 alone	23	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner
++combo.switch 8 flipped on and off while the V8 pulls in gear	72	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner
++combo.switch 8 flipped on and off while the turbo six pulls in gear	251	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner
++combo.switch 8 with each switch after it	37	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner
++combo.switch 9 alone	22	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner
++combo.switch 9 flipped on and off while the V8 pulls in gear	76	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner
++combo.switch 9 flipped on and off while the turbo six pulls in gear	61	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner
++combo.switch 9 with each switch after it	22	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner
++combo.targets: a dog box's upshifts cut and its downshifts blip on the new ECU	126	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner
++combo.targets: a one-second key starts every archetype with nothing and everything on	252	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner
++combo.targets: full throttle on the engine dyno makes torque with every switch on: every archetype	309	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner
++combo.targets: full throttle on the engine dyno makes torque: the V8 and the turbo V8	132	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner
++combo.targets: launch control holds its speed on the new ECU and the new vehicle	97	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner
++combo.targets: the fuel-cut and spark-cut limiters against a wheel that spins up in first on a wet road	143	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner
++combo.targets: the new turbo with either ECU makes boost; anti-lag and nitrous switched while it pulls	108	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner
++combo.targets: the soft and throttle limiters against a wheel that spins up in first on a wet road	138	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner
++combo.targets: traction control on a wet road from rolling: more speed and the slip near its target	208	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner
++combo.targets: traction control on a wet road holds the driven wheels' slip near its target	161	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner
++combo.the archetype corpus: diesel-20-common-rail through the tour	76	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner
++combo.the archetype corpus: economy-four-15 through the tour	69	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner
++combo.the archetype corpus: every build of content/builds/archetypes through the tour	2353	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner
++combo.the archetype corpus: rotary-twin-13 through the tour	118	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner
++combo.the archetype corpus: small-block-57-carb through the tour	96	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner
++combo.the archetype corpus: twin-turbo-hot-vee-v8-40 through the tour	117	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner
++combo.the archetype corpus: v12-65 through the tour	141	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner
++combo.the judge reads an event after the copies have grown by the count they have	255	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner
++combo.the judge takes an event over its bound through its third stage to red	125	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner
++combo.the switches reach the same decisions on the default block as on a block one cc larger	21	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner
++combustion.integrated.nightly	231	the soak of 1d41b0ad (job 163729602450)
++core: geometry in place: a changed stroke or rod lands on the fresh start's engine to the bit	23	the soak of 1d41b0ad (job 163729602450)
++core: geometry in place: a larger bore at idle makes nothing over its null in the high band, more builds and a slow drag	266	the soak of 1d41b0ad (job 163729602450)
++core: geometry in place: changed masses and flywheel land on the fresh start's engine to the bit	23	the soak of 1d41b0ad (job 163729602450)
++core: geometry in place: one write of a larger bore at idle makes no click on the big engines	341	the soak of 1d41b0ad (job 163729602450)
++core: geometry in place: one write of a larger bore at idle makes no click, on engines off the line	165	the soak of 1d41b0ad (job 163729602450)
++core: geometry in place: one write of a larger bore at idle makes no click, twenty writes	298	the soak of 1d41b0ad (job 163729602450)
++core: the engine's cases' full forms, one process	398	the soak of 1d41b0ad (job 163729602450)
++core: the idle's feet, one process	857	the soak of 1d41b0ad (job 163729602450)
++core: the idle's held, one process	636	the soak of 1d41b0ad (job 163729602450)
++core: the idle's restarts, one process	725	the soak of 1d41b0ad (job 163729602450)
++core: the idle's jolts, one process	459	the soak of 1d41b0ad (job 163729602450)
++core: the idle's moves, one process	454	the soak of 1d41b0ad (job 163729602450)
++core: the idle's heldtwin, one process	294	the soak of 1d41b0ad (job 163729602450)
++core: the idle's cold, one process	451	the soak of 1d41b0ad (job 163729602450)
++diesel.diesel brake, full: the compression brake's retarding power rises with speed and with stages	28	the soak of 1d41b0ad (job 163729602450)
++diesel.diesel brake, full: the exhaust brake holds its back pressure and retards, alone and with the compression brake	22	the soak of 1d41b0ad (job 163729602450)
++diesel.diesel brake, full: the variable-vane brake holds the shaft's limit at 1500, 2000 and 2400 rpm	56	the soak of 1d41b0ad (job 163729602450)
++diesel.diesel builds, full: each of D2's builds starts, idles, and makes power on the dyno	77	the soak of 1d41b0ad (job 163729602450)
++diesel.diesel cold, full: every governor and both of H's models at 253 K and 233 K	23	the soak of 1d41b0ad (job 163729602450)
++diesel.diesel governor: on its torque ceiling the engine ripples by little, the median of five copies	81	the soak of 1d41b0ad (job 163729602450)
++diesel.diesel truck, full: a 36 t rig pulls away loaded and climbs a 6 % grade at the speed its power gives	94	the soak of 1d41b0ad (job 163729602450)
++diesel.diesel truck, full: on the way down a 6 % grade the brakes hold the rig's speed	45	the soak of 1d41b0ad (job 163729602450)
++diesel.diesel turbo, full: a big single's lag you can count, compound and variable vanes	33	the soak of 1d41b0ad (job 163729602450)
++ecu.integrated.nightly	111	the soak of 1d41b0ad (job 163729602450)
++exhaust.a build loaded after another has the flags it has loaded alone	561	the soak of 1d41b0ad (job 163729602450)
++exhaust.a random walk of rebuilds stays the build its values say	351	the soak of 1d41b0ad (job 163729602450)
++exhaust.a size typed on a three-pass muffler is not heard as a tick: idle and held at 3000 rpm	159	the soak of 1d41b0ad (job 163729602450)
++exhaust.every exhaust build plays, in full	21	the soak of 1d41b0ad (job 163729602450)
++exhaust.every packed pipe's pass is at or under unity, the sweep, in full	67	the soak of 1d41b0ad (job 163729602450)
++exhaust.every random topology is passive, in full	53	the soak of 1d41b0ad (job 163729602450)
++exhaust.every shipped build holds the exhaust's rule: no main pipe scatters but an inlet and a three-pass's chambers are packed by its own law and by nothing left over	674	the soak of 1d41b0ad (job 163729602450)
++exhaust.model 1 at its defaults is model 0 in the engine, every layout, in full	101	the soak of 1d41b0ad (job 163729602450)
++exhaust.random exhaust topologies changed while the engine runs, in full	12	the soak of 1d41b0ad (job 163729602450)
++exhaust.random topologies changed while running stay finite and bounded, in full	50	the soak of 1d41b0ad (job 163729602450)
++exhaust.the dual X with stubs and valves soaks, in full	43	the soak of 1d41b0ad (job 163729602450)
++exhaust.the exhaust port's walls cool the gas, in full	34	the soak of 1d41b0ad (job 163729602450)
++exhaust.the exhaust's heat settles on request, in full	55	the soak of 1d41b0ad (job 163729602450)
++exhaust.the shipped boosted builds read no valve chatter on a start, a pull and a lug (X-051)	434	the soak of 1d41b0ad (job 163729602450)
++exhaust.the turbine's housing: card F's machine on the builder's collectors, in full	34	the soak of 1d41b0ad (job 163729602450)
++exhaust.a tail bore typed while idling is not heard over a whole cycle	1979	the soak of 1d41b0ad (job 163729602450)
++exhaust.every part a rebuild switches is the one built from the start: flags and settled sound	1156	the soak of 1d41b0ad (job 163729602450)
++listen.loudness: the exhaust at full load is one level across the reference's layouts, computed	29	the soak of 1d41b0ad (job 163729602450)
++listen.soak: a drive through the gears with the listener moving round the car	30	the soak of 1d41b0ad (job 163729602450)
++listen.the auto level and the bangs: the flat-plane V8's dense burns do not hold its body down	22	the soak of 1d41b0ad (job 163729602450)
++listen.the auto level at the defaults: a free rev peaks at 0.3 to 0.6, the idle plainly heard, on builds far apart	34	the soak of 1d41b0ad (job 163729602450)
++listen.the ceiling: every source at its loudest and the camera at its closest stays inside full scale	29	the soak of 1d41b0ad (job 163729602450)
++listen.the engine's tilt through Places: every fitted camera against the reference's view	38	the soak of 1d41b0ad (job 163729602450)
++listen.the voices through Places: their share is the reference view's, no tone of theirs over the engine	61	the soak of 1d41b0ad (job 163729602450)
++sound.engine: a bike's own sequential box whines at its constant mesh's teeth on its input shaft; no final drive's	14	the soak of 1d41b0ad (job 163729602450)
++sound.engine: a direct-injection engine's injectors tick while it is fuelled and stop on the overrun's fuel cut	20	the soak of 1d41b0ad (job 163729602450)
++sound.engine: a naked twin's chain whines at its sprocket's teeth and its lash clunks on and off the throttle	14	the soak of 1d41b0ad (job 163729602450)
++sound.engine: card F's wastegate chatters at full load on the dyno; an external one vented to the air is louder	24	the soak of 1d41b0ad (job 163729602450)
++sound.engine: driven in third the gearbox whines at the constant mesh's 19 teeth; in neutral it does not	38	the soak of 1d41b0ad (job 163729602450)
++sound.engine: levels at idle, each voice alone against the exhaust, A-weighted and in octaves from 250 Hz to 8 kHz	21	the soak of 1d41b0ad (job 163729602450)
++sound.engine: the pump through Places: every line of it masked, 10 dB under the engine's own third octave about it	44	the soak of 1d41b0ad (job 163729602450)
++sound.engine: the starter is package M's while it cranks, and a reduction starter's differs from a direct one	13	the soak of 1d41b0ad (job 163729602450)
++sound.intake: with intake.model 1 the trumpets of individual throttle bodies are heard over a plenum's snorkel	50	the soak of 1d41b0ad (job 163729602450)
++sound.soak: ten minutes of every voice under random inputs stays finite and within bounds	24	the soak of 1d41b0ad (job 163729602450)
++twostroke: engine: the builds: start, idle four-stroking, the band where the class has it	84	the soak of 1d41b0ad (job 163729602450)
++valvetrain.integrated.nightly	70	the soak of 1d41b0ad (job 163729602450)
++vehicle.passive.engine: custom singles at their Spec's corners with each gearbox never run away	45	the soak of 1d41b0ad (job 163729602450)
++vehicle.road: the reference's car flat out from rest settles where its power meets its drag	207	the soak of 1d41b0ad (job 163729602450)
++vehicle.soak: ten minutes of random pedals, shifts and settings: finite and bounded	13	the soak of 1d41b0ad (job 163729602450)
++vehicle.launch.nightly	15	the soak of 1d41b0ad (job 163729602450)
++vehicle.engine.nightly	38	the soak of 1d41b0ad (job 163729602450)
++vehicle.clutch.nightly	88	the soak of 1d41b0ad (job 163729602450)
++vehicle.neutral: a manual's paddle into neutral, standing, after a stop and at speed, leaves the engine running	372	the soak of 1d41b0ad (job 163729602450)
++ui.dyno.sheet.pictures	2	the soak of 1d41b0ad (job 163729602450)
++ui.dyno.framestages.pictures	1	the soak of 1d41b0ad (job 163729602450)
++ui.exhaust.sheet.pictures	3	the soak of 1d41b0ad (job 163729602450)
++ui.frame.pictures	25	the soak of 1d41b0ad (job 163729602450)
++ui.garage.pictures	2	the soak of 1d41b0ad (job 163729602450)
++ui.garage.view.pictures	1	the soak of 1d41b0ad (job 163729602450)
++ui.listen.pictures	1	the soak of 1d41b0ad (job 163729602450)
++ui.scope.pictures	1	the soak of 1d41b0ad (job 163729602450)
++ui.stages.help.pictures	2	the soak of 1d41b0ad (job 163729602450)
++ui.build.enginenightly	130	the soak of 1d41b0ad (job 163729602450)
++ui.build.tunenightly	835	the soak of 1d41b0ad (job 163729602450)
++ui.build.valvesnightly	100	the soak of 1d41b0ad (job 163729602450)
++ui.build.exhaustnightly	1070	the soak of 1d41b0ad (job 163729602450)
++ui.build.gearsnightly	793	K's session on the round's tree, 585.57 s, x1.354
++ui.build.reverse	300	the soak of 1d41b0ad (job 163729602450)
++ui.build.bake.preparing.pictures	39	K's session on the round's tree, 28.72 s, x1.354
++ui.build.bake.pictures	718	the soak of 1d41b0ad (job 163729602450)
++ui.build.bake.jump.pictures	22	the soak of 1d41b0ad (job 163729602450)
++ui.build.dyno.unsteady.pictures	41	the soak of 1d41b0ad (job 163729602450)
++ui.build.inspect.pictures	39	the soak of 1d41b0ad (job 163729602450)
++ui.build.overprint.near.pictures	65	the soak of 1d41b0ad (job 163729602450)
++ui.build.rows.focus.pictures	15	the soak of 1d41b0ad (job 163729602450)
++ui.build.rows.pictures	38	the soak of 1d41b0ad (job 163729602450)
++ui.frame.text.over.1.pictures	201	the soak of 1d41b0ad (job 163729602450)
++ui.frame.text.over.2.pictures	193	the soak of 1d41b0ad (job 163729602450)
++ui.frame.text.over.3.pictures	183	the soak of 1d41b0ad (job 163729602450)
++ui.frame.text.over.4.pictures	143	the soak of 1d41b0ad (job 163729602450)
++ui.frame.text.over.5.pictures	146	the soak of 1d41b0ad (job 163729602450)
++ui.frame.text.over.6.pictures	159	the soak of 1d41b0ad (job 163729602450)
++shell: the reference starts, idles, revs and switches off from a ControlsFrame	6	the soak of 1d41b0ad (job 163729602450)
++shell: the garage's library makes each whole build's curve in the background	25	the soak of 1d41b0ad (job 163729602450)
++shell.sim.cases.nightly	41	the soak of 1d41b0ad (job 163729602450)
++shell.headless.ref	8	the soak of 1d41b0ad (job 163729602450)
++shell.headless.sim	23	the soak of 1d41b0ad (job 163729602450)
++shell.headless.hold	18	the soak of 1d41b0ad (job 163729602450)
++shell.headless.fault	13	the soak of 1d41b0ad (job 163729602450)
++shell.headless.fault.expected	11	the soak of 1d41b0ad (job 163729602450)
++shell.headless.economy	36	the soak of 1d41b0ad (job 163729602450)
++shell.headless.drive	8	the soak of 1d41b0ad (job 163729602450)
++shell.app.cases.nightly	205	the soak of 1d41b0ad (job 163729602450)
++shell.app.pilot.bake	63	the soak of 1d41b0ad (job 163729602450)
++shell.workspace.garage	20	the soak of 1d41b0ad (job 163729602450)
++shell.workspace.engine	15	the soak of 1d41b0ad (job 163729602450)
++shell.workspace.valves	15	the soak of 1d41b0ad (job 163729602450)
++shell.workspace.air	15	the soak of 1d41b0ad (job 163729602450)
++shell.workspace.exhaust	14	the soak of 1d41b0ad (job 163729602450)
++shell.workspace.tune	14	the soak of 1d41b0ad (job 163729602450)
++shell.workspace.car	20	the soak of 1d41b0ad (job 163729602450)
++shell.workspace.dyno	20	the soak of 1d41b0ad (job 163729602450)
++shell.workspace.drive	19	the soak of 1d41b0ad (job 163729602450)
++shell.workspace.scope	18	the soak of 1d41b0ad (job 163729602450)
++shell.workspace.none	14	the soak of 1d41b0ad (job 163729602450)
++shell.pilot.none	13	the soak of 1d41b0ad (job 163729602450)
+-- 
+2.43.0
+

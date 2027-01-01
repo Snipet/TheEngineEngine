@@ -8,11 +8,13 @@
 
 #include "app/Look.h"
 #include "kit/bind/Binding.h"
+#include "kit/widgets/Widget.h"
 
 #include <algorithm>
 #include <array>
 #include <cmath>
 #include <cstdio>
+#include <functional>
 #include <iterator>
 #include <optional>
 #include <string>
@@ -40,6 +42,63 @@ namespace tee::ui
             std::string id, name;
         };
 
+        // The last line of AIR's warnings where not all have room: "and 4 more: press for the next". A press of the pointer, Enter or
+        // Space with the focus, or a screen reader's; to which it is a button whose value is the words of those not shown.
+        class MoreLine final : public Widget
+        {
+        public:
+            MoreLine(uint32_t id, std::function<void()> press, std::function<std::string()> hidden)
+                : Widget(id), press_(std::move(press)), hidden_(std::move(hidden)) {}
+
+            void draw(Canvas& c, const funkgui::Theme& th, bool focusRing) const override
+            {
+                const Palette p = Palette::of(th);
+                const float x = bounds_.x + 8.0f + c.textWidth("CHECK", look::kCaps);   // (under the words of the lines over it)
+                c.text(title_.c_str(), x, bounds_.y + 4.0f, look::kUnit, funkgui::mix(p.warning, p.value, hover_));
+                if (focusRing)
+                    ring(c, Look::of(th), { x - 4.0f, bounds_.y + 2.0f, c.textWidth(title_.c_str(), look::kUnit) + 8.0f, bounds_.h - 4.0f }, 2.0f);
+            }
+            funkgui::Cursor cursorAt(Point) const override { return funkgui::Cursor::pointingHand; }
+            void pointerDown(const funkgui::PointerEvent& e, funkgui::GestureController&, funkgui::HostServices&) override
+            {
+                if (!e.popup)
+                    press_();
+            }
+            bool key(const funkgui::KeyEvent& e, funkgui::GestureController&) override
+            {
+                if (!shown() || (e.key != funkgui::Key::enter && e.key != funkgui::Key::space))
+                    return false;
+                if (!e.repeat)
+                    press_();
+                return true;
+            }
+            void accessibility(std::vector<funkgui::A11yItem>& out) const override
+            {
+                funkgui::A11yItem it;
+                it.id = id_;
+                it.role = funkgui::A11yRole::button;
+                it.bounds = bounds_;
+                it.title = title_;
+                it.value = hidden_();
+                out.push_back(std::move(it));
+            }
+            bool a11yAction(uint32_t id, funkgui::A11yAction a, double, funkgui::GestureController&) override
+            {
+                if (id != id_ || a != funkgui::A11yAction::press || !shown())
+                    return false;
+                press_();
+                return true;
+            }
+            uint64_t drawKey() const override { return DrawKey{}.mix(title_).mix(bounds_).h; }
+
+        protected:
+            const char* kind() const override { return "button"; }
+
+        private:
+            std::function<void()> press_;
+            std::function<std::string()> hidden_;
+        };
+
         enum class Kind { box, turbo, blower, cooler, throttle, plenum, runners };
         struct Part
         {
@@ -55,46 +114,86 @@ namespace tee::ui
         // Where the name of the operating point points[self] goes, one digit `w` wide in kNumberS (its text's top left): 8 px to
         // the right of the point, or the first of the eight places round it that is inside `card` and clear of every word and of
         // both points. It keeps the place it had, `held`, while that is free (the points tremble: a name that chose anew each frame
-        // jumped to and fro). None: the point is off the card, or no place near it is free; a name further off would be nobody's.
+        // jumped to and fro). Where all eight are taken, as between CHOKE and a number of the axis under it, a point on the map,
+        // `plot`, keeps its name still: at the place with the most room on the rings round it, the last 19 px off, where it need
+        // only clear the words' ink, `ink`. None: the point is off the card; or it is past the map's edge, sliding under the
+        // column of numbers, and none of the eight is free (on the rings its name came and went there); or no place at all is
+        // free, on a card too low for its words. A name further off would be nobody's.
         constexpr float kDigitTop = 1.0f, kDigitH = 10.0f;   // a digit's ink in kNumberS, from its text's top
-        std::optional<Point> placeName(int self, float w, const Rect& card, const std::vector<Rect>& words, const Point (&points)[2], int& held)
+        constexpr float kNameRings[] = { 13.0f, 16.0f, 19.0f };   // from the point to the digit's middle, px
+        constexpr int kNamesRound = 24, kNamePlaces = 8 + kNamesRound * static_cast<int>(std::size(kNameRings));
+        std::optional<Point> placeName(int self, float w, const Rect& card, const Rect& plot, const std::vector<Rect>& words,
+                                       const std::vector<Rect>& ink, const Point (&points)[2], int& held)
         {
             const Point& at = points[self];
-            const auto over = [&](const Point& q, const Rect& r, float gap) {
-                return q.x < r.right() + gap && q.x + w > r.x - gap && q.y + kDigitTop < r.bottom() + gap && q.y + kDigitTop + kDigitH > r.y - gap;
+            // the ground between a name at q and r, px (under 0: one is over the other)
+            const auto apart = [&](const Point& q, const Rect& r) {
+                return std::max({ q.x - r.right(), r.x - q.x - w, q.y + kDigitTop - r.bottom(), r.y - q.y - kDigitTop - kDigitH });
             };
-            const auto free = [&](const Point& q) {
-                return q.x > card.x + 2.0f && q.y > card.y + 2.0f && q.x + w < card.right() - 2.0f && q.y + kDigitTop + kDigitH < card.bottom() - 2.0f
-                    && std::none_of(words.begin(), words.end(), [&](const Rect& r) { return over(q, r, 1.0f); })
-                    && std::none_of(std::begin(points), std::end(points), [&](const Point& o) {
-                           return over(q, { o.x - 5.5f, o.y - 5.5f, 11.0f, 11.0f }, 0.0f);
-                       });
+            // the room a name has at q past what it must have: more than 0 where it may stand
+            const auto room = [&](const Point& q, const std::vector<Rect>& of) {
+                float least = std::min({ q.x - card.x, q.y - card.y, card.right() - q.x - w, card.bottom() - q.y - kDigitTop - kDigitH }) - 2.0f;
+                for (const Rect& r : of)
+                    least = std::min(least, apart(q, r) - 1.0f);
+                for (const Point& o : points)
+                    least = std::min(least, apart(q, { o.x - 5.5f, o.y - 5.5f, 11.0f, 11.0f }));
+                return least;
             };
             const auto place = [&](int k) {
+                if (k >= 8)
+                {
+                    const float far = kNameRings[(k - 8) / kNamesRound];
+                    const double a = kTwoPi * ((k - 8) % kNamesRound) / kNamesRound;
+                    return Point{ at.x + far * static_cast<float>(std::cos(a)) - 0.5f * w,
+                                  at.y + far * static_cast<float>(std::sin(a)) - kDigitTop - 0.5f * kDigitH };
+                }
                 const float l = at.x - 8.0f - w, mid = at.x - 0.5f * w, r = at.x + 8.0f;
                 const float up = at.y - 8.0f - kDigitTop - kDigitH, level = at.y - 6.0f, down = at.y + 8.0f - kDigitTop;
                 const Point round[8] = { { r, level }, { l, level }, { mid, up }, { mid, down }, { r, up }, { l, up }, { r, down }, { l, down } };
                 return round[k];
             };
+            const bool onMap = at.x > plot.x - 0.5f && at.x < plot.right() + 0.5f && at.y > plot.y - 0.5f && at.y < plot.bottom() + 0.5f;
+            const auto free = [&](int k) { return k < 8 ? room(place(k), words) > 0.0f : onMap && room(place(k), ink) > 0.0f; };
             if (at.x < card.x || at.x > card.right() || at.y < card.y || at.y > card.bottom())
             {
                 held = -1;
                 return std::nullopt;
             }
-            if (held >= 0 && free(place(held)))
+            const int had = held;
+            if (held >= 0 && held < 8 && free(held))
                 return place(held);
             // At first: the first place that is free, so to the right wherever it can be. One driven from its place goes over its
             // point (the second's: under) where that is free: two compressors slide past each other along the flow, and a name
             // beside its point would be driven to and fro.
             const int aside = 2 + self;
             for (int k = held >= 0 ? -1 : 0; k < 8; ++k)
-                if (const int at8 = k < 0 ? aside : k; free(place(at8)))
+                if (const int at8 = k < 0 ? aside : k; free(at8))
                 {
                     held = at8;
                     return place(at8);
                 }
+            // A place on the rings is kept only while the eight stay taken: a name slid into the open comes back to its point's side.
+            // One nearer its own point than the other's comes before any that is not.
+            const auto own = [&](int k) {
+                const Point q = place(k), &o = points[1 - self];
+                const float x = q.x + 0.5f * w, y = q.y + kDigitTop + 0.5f * kDigitH;
+                return std::hypot(x - at.x, y - at.y) < std::hypot(x - o.x, y - o.y);
+            };
+            if (had >= 8 && free(had) && own(had))
+                return place(had);
             held = -1;
-            return std::nullopt;
+            float most = 0.0f;
+            bool mine = false;
+            for (int k = 8; onMap && k < kNamePlaces; ++k)
+                if (const float has = room(place(k), ink); has > 0.0f && (own(k) > mine || (own(k) == mine && has > most)))
+                {
+                    mine = own(k);
+                    most = has;
+                    held = k;
+                }
+            if (held < 0)
+                return std::nullopt;
+            return place(held);
         }
         std::vector<Point> sBend(Point a, Point b, int n = 14)
         {
@@ -132,7 +231,35 @@ namespace tee::ui
     class AirWorkspace final : public Workspace
     {
     public:
-        explicit AirWorkspace(WorkspaceContext& c) : Workspace(c) {}
+        explicit AirWorkspace(WorkspaceContext& c) : Workspace(c)
+        {
+            more_ = &make<MoreLine>([this] { turnWarnings(); }, [this] {
+                std::string words;
+                for (int i = 0; i < static_cast<int>(warns_.size()); ++i)
+                    if (i < warnFrom_ || i >= warnFrom_ + warnsShown())
+                        words += (words.empty() ? "" : ". ") + warns_[static_cast<std::size_t>(i)].text;
+                return words;
+            });
+            more_->setShown(false);
+            a11yBase_ = nextId();   // the warnings' lines (accessibility()): past every item's ids
+        }
+
+        // The warnings on the stage are drawn, not items: to a screen reader each is a text, in the order they stand, and the line
+        // that says there are more comes after them.
+        void accessibility(std::vector<funkgui::A11yItem>& out) const override
+        {
+            for (int i = 0; i < warnsShown(); ++i)
+            {
+                funkgui::A11yItem it;
+                it.id = a11yBase_ + static_cast<uint32_t>(i);
+                it.role = funkgui::A11yRole::staticText;
+                it.bounds = { row_.x, readY_ + 52.0f + kWarnLine * static_cast<float>(1 + i), row_.w, kWarnLine };
+                it.title = "Check: " + warns_[static_cast<std::size_t>(warnFrom_ + i)].text;
+                it.readOnly = true;
+                out.push_back(std::move(it));
+            }
+            Board::accessibility(out);
+        }
 
         const char* id() const override { return "air"; }
         const char* title() const override { return "AIR"; }
@@ -213,6 +340,7 @@ namespace tee::ui
             for (const Warn& w : warns_)
                 for (const char ch : w.text)
                     k.mix(static_cast<int>(ch));
+            k.mix(warnFrom_);
             k.mix(static_cast<float>(peakOf(ctx_.dyno.predicted()))).mix(static_cast<float>(peakOf(ctx_.dyno.before())));
             k.mix(static_cast<float>(redSeen_));
             if (!scopeTrail_.empty())
@@ -233,7 +361,9 @@ namespace tee::ui
         }
         void pointerDown(const funkgui::PointerEvent& e) override
         {
-            if (const Hit* h = hitAt({ e.x, e.y }); h != nullptr)
+            if (more_->contains({ e.x, e.y }))
+                Board::pointerDown(e);
+            else if (const Hit* h = hitAt({ e.x, e.y }); h != nullptr)
                 ctx_.selection.select(h->id);
             else
                 Board::pointerDown(e);
@@ -320,6 +450,17 @@ namespace tee::ui
                 out.push_back(w.text);
             return out;
         }
+        // The lines under the row as they stand, "and N more" with them; and where that one is.
+        std::vector<std::string> warningsShown() const
+        {
+            std::vector<std::string> out;
+            for (int i = 0; i < warnsShown(); ++i)
+                out.push_back(warns_[static_cast<std::size_t>(warnFrom_ + i)].text);
+            if (more_->shown())
+                out.push_back(more_->title());
+            return out;
+        }
+        Rect moreRect() const { return more_->shown() ? more_->bounds() : Rect{}; }
         std::vector<AirHit> hitList() const
         {
             std::vector<AirHit> out;
@@ -344,14 +485,23 @@ namespace tee::ui
             // (each of card N2's warnings takes a line under the row: the parts give up that height, to 64 at the least,
             // so the panels below keep theirs)
             warns_ = warnings();
-            // (the outside air's line and each warning's: kWarnLine each)
-            const float lines = 1.0f + static_cast<float>(warns_.size());
             // (and on a stage lower than the frame's lowest, a detached window's, they give the cards beneath some of theirs)
             const float low = std::max(0.0f, (520.0f - s.h) * 0.3f);
-            const float h = std::max(64.0f, std::clamp(s.h * 0.17f, 100.0f, 150.0f) - kWarnLine * lines - low);
+            // the parts' height and the cards', over the outside air's line and n of the warnings': kWarnLine each
+            const auto partsOver = [&](int n) { return std::max(64.0f, std::clamp(s.h * 0.17f, 100.0f, 150.0f) - kWarnLine * static_cast<float>(1 + n) - low); };
+            const auto cardsOver = [&](int n) { return s.h - 16.0f - (62.0f + 22.0f + 10.0f + partsOver(n) + 12.0f + 64.0f + kWarnLine * static_cast<float>(1 + n) + 12.0f); };
+            // The parts at their least, each line more is off the cards, to kCardsLeast. Under that the block has as many lines as leave
+            // it, two at the least, and the last says how many more there are: a press on it turns to those (turnWarnings).
+            const int all = static_cast<int>(warns_.size());
+            warnLines_ = all;
+            while (warnLines_ > std::min(all, 2) && cardsOver(warnLines_) < kCardsLeast)
+                --warnLines_;
+            if (warnLines_ == all || warnFrom_ >= all)
+                warnFrom_ = 0;
+            const float lines = static_cast<float>(1 + warnLines_), h = partsOver(warnLines_);
             yc_ = s.y + 62.0f + 22.0f + 10.0f + h * 0.5f;
             readY_ = yc_ + h * 0.5f + 12.0f;
-            // a third line: the ram; then a line for each mismatch card N2 reports
+            // a third line: the ram; then the outside air's, and the warnings' that have room
             row_ = { s.x + 20.0f, s.y + 62.0f, s.w - 40.0f, readY_ + 64.0f + kWarnLine * lines - (s.y + 62.0f) };
             const AirBuild& b = build_;
             // the parts and their widths
@@ -420,8 +570,27 @@ namespace tee::ui
             }
             // the outside air's line: a press there opens its page (env.pressure, env.temperature)
             hits_.push_back({ { row_.x, readY_ + 52.0f, row_.w, kWarnLine }, kOutsideId, "OUTSIDE AIR" });
+            more_->setPlace({ row_.x, readY_ + 52.0f + kWarnLine * static_cast<float>(warnLines_), row_.w, kWarnLine }, warnLines_ < all);
+            more_->setTitle(moreWords());
+            bump();                                        // (a screen reader's list of what is here)
             rowHits_ = hits_.size();
             lowerLayout();
+        }
+        // With no room for a line each: how many of the warnings are shown at a time, and those shown now.
+        int warnsAtOnce() const { return warnLines_ < static_cast<int>(warns_.size()) ? warnLines_ - 1 : warnLines_; }
+        int warnsShown() const { return std::min(warnsAtOnce(), static_cast<int>(warns_.size()) - warnFrom_); }
+        void turnWarnings()
+        {
+            warnFrom_ += warnsAtOnce();
+            if (warnFrom_ >= static_cast<int>(warns_.size()))
+                warnFrom_ = 0;
+            more_->setTitle(moreWords());
+            bump();
+        }
+        std::string moreWords() const
+        {
+            const std::string n = std::to_string(static_cast<int>(warns_.size()) - warnsShown());
+            return "and " + n + " more: press for the next";
         }
 
         // The lower row: the map (or, without one, the manifold or the blower's drive) at the left, taking the room;
@@ -850,14 +1019,17 @@ namespace tee::ui
                     c.text(pr.c_str(), px, y, look::kUnit, p.value);
                 y += kWarnLine;
             }
+            // (every part concerned has its outline, its line shown now or not)
             for (const Warn& w : warns_)
-            {
                 for (const Part& part : parts_)
                     if (part.kind == w.part && part.index == 0)
                     {
                         const Rect r = part.r;
                         c.rrect(r.x - 5.0f, r.y - 5.0f, r.w + 10.0f, r.h + 10.0f, 7.0f, kClear, 1.5f, p.warning);
                     }
+            for (int i = 0; i < warnsShown(); ++i)
+            {
+                const Warn& w = warns_[static_cast<std::size_t>(warnFrom_ + i)];
                 c.text("CHECK", row_.x, y, look::kCaps, p.warning);
                 c.text(w.text.c_str(), row_.x + 8.0f + c.textWidth("CHECK", look::kCaps), y, look::kUnit, p.warning);
                 y += kWarnLine;
@@ -1223,7 +1395,8 @@ namespace tee::ui
                     // what the simulator flags: surge, choke, over-speed, in words
                     if (const char* word = flagWord(); word != nullptr)
                     {
-                        look::lamp(c, p, x, y + 4.0f, word, true, p.warning);
+                        // (the last line of a column that just has room: up from the card's foot, never over it)
+                        look::lamp(c, p, x, std::min(y + 4.0f, mapR_.bottom() - 8.0f), word, true, p.warning);
                         y += 22.0f;
                     }
                     // a variable nozzle: drawn where there is room under the numbers, else said beside the drive
@@ -1414,10 +1587,11 @@ namespace tee::ui
                 // in it (the two often work at one place)
                 const Point at[2] = { { X(f1), Y(r1) }, { X(f2), Y(r2) } };
                 const float w = c.textWidth("1", look::kNumberS);
-                const std::optional<Point> one = placeName(0, w, mapR_, taken, at, nameAt_[0]);
+                const std::optional<Point> one = placeName(0, w, mapR_, plot, taken, inked, at, nameAt_[0]);
                 if (one)
-                    taken.push_back({ one->x, one->y + kDigitTop, w, kDigitH });
-                const std::optional<Point> two = placeName(1, w, mapR_, taken, at, nameAt_[1]);
+                    for (std::vector<Rect>* words : { &taken, &inked })
+                        words->push_back({ one->x, one->y + kDigitTop, w, kDigitH });
+                const std::optional<Point> two = placeName(1, w, mapR_, plot, taken, inked, at, nameAt_[1]);
                 if (two)
                     c.text("2", two->x, two->y, look::kNumberS, p.value);
                 if (one)
@@ -1705,6 +1879,7 @@ namespace tee::ui
         std::uint64_t seenDoc_ = 0;
         std::vector<Warn> warns_;
         static constexpr float kWarnLine = 16.0f;
+        static constexpr float kCardsLeast = 86.0f;   // the cards under the row: lower, the map's ratio has no 1.00 to its axis
         static constexpr float kLine = 13.0f;   // a line of a low card (columnLines, valveLines)
         static constexpr float kLampLine = 16.0f;   // from one lamp to the next on a snug card
         enum class ValveCard { whole, snug, drawn, lines } valveCard_ = ValveCard::whole;
@@ -1717,6 +1892,9 @@ namespace tee::ui
             return std::isfinite(w) && w > 1.0 ? w * 9.5492966 : 0.0;
         }
         static constexpr const char* kOutsideId = "env.outside";   // the outside air's line, selected
+        int warnLines_ = 0, warnFrom_ = 0;     // the block's lines, and the first warning shown
+        uint32_t a11yBase_ = 0;
+        MoreLine* more_ = nullptr;             // the line that says there are more; shown where not all have room
         std::vector<Point> trail_;
         mutable int nameAt_[2] = { -1, -1 };   // where each operating point's name stands round it (placeName)
         std::vector<Point> history_;   // x: boost (Pa over the air outside), y: shaft speed (rad/s)
@@ -1746,5 +1924,17 @@ namespace tee::ui
     {
         const auto* a = dynamic_cast<const AirWorkspace*>(&w);
         return a != nullptr ? a->warningLines() : std::vector<std::string>{};
+    }
+
+    std::vector<std::string> air::airWarningsShown(const Workspace& w)
+    {
+        const auto* a = dynamic_cast<const AirWorkspace*>(&w);
+        return a != nullptr ? a->warningsShown() : std::vector<std::string>{};
+    }
+
+    funkgui::Rect air::airMoreWarnings(const Workspace& w)
+    {
+        const auto* a = dynamic_cast<const AirWorkspace*>(&w);
+        return a != nullptr ? a->moreRect() : funkgui::Rect{};
     }
 }

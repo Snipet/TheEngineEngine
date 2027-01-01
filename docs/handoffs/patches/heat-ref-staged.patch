@@ -1,0 +1,209 @@
+From 0fecd86cbfe9b8eb6546fcab51c213d4c62acd3f Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 31 Dec 2026 03:50:23 +0000
+Subject: [PATCH] tests: the null's mended reference is never read half written
+
+Every test process wrote sim/ref with its stated patches into one directory, in place. Two started together could read a
+file cut short: "syntax error" in program.fm or engine.fm, player == nullptr: 5 of 80 runs, eight at a time.
+
+Each process now writes a copy of its own and gives it, whole, by one rename, the name its content has; another's that came
+first stands. Where a rename is refused and no other's stands (Windows, while a scanner holds a file), the copy is used by
+its own name. The case: eight threads at once, thirty rounds from an empty directory, every file read: 0 cut short of
+2640; written in place as before, 457 to 495.
+
+Tests only.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgSLu6F6S88BzyErb2B
+---
+ tests/ReferenceTest.cpp | 67 +++++++++++++++++++++++++++++++++++++++++
+ tests/support/Ref.h     | 61 ++++++++++++++++++++++++++++++++-----
+ 2 files changed, 121 insertions(+), 7 deletions(-)
+
+diff --git a/tests/ReferenceTest.cpp b/tests/ReferenceTest.cpp
+index bd42572f..16f93a30 100644
+--- a/tests/ReferenceTest.cpp
++++ b/tests/ReferenceTest.cpp
+@@ -11,8 +11,13 @@
+ #include <catch2/catch_approx.hpp>
+ #include <catch2/catch_test_macros.hpp>
+ 
++#include <atomic>
++#include <cstdio>
++#include <exception>
+ #include <fstream>
+ #include <sstream>
++#include <thread>
++#include <vector>
+ 
+ using namespace tee;
+ using namespace tee::test;
+@@ -499,3 +504,65 @@ TEST_CASE("the strongest low line at a held speed sits where the layout's firing
+         CHECK(std::round(harmonic) < 8.0);
+     }
+ }
++
++TEST_CASE("the null's mended reference is never read half written, however many ask for it at once", "[ref][support]")
++{
++    // (31 Dec: every test process wrote it in place into one directory, and two started together read each other's files
++    // cut short. Eight askers let go together, each reading every file of what it was given at once; thirty rounds, each
++    // from an empty directory. Catch2's checks are made after: they are not for several threads)
++    namespace fs = std::filesystem;
++    const Program::Files source = referenceFiles();
++    const std::map<std::string, std::string> files(source.begin(), source.end());
++    const fs::path to = fs::path(TEE_REF_MENDED_DIR).parent_path() / "ref-staged-case";
++    std::error_code none;
++    int torn = 0, missing = 0, reads = 0, left = 0;
++    for (int round = 0; round < 30; ++round)
++    {
++        fs::remove_all(to, none);
++        std::atomic<int> ready{0}, cut{0}, gone{0}, read{0};
++        std::vector<std::thread> askers;
++        for (int k = 0; k < 8; ++k)
++            askers.emplace_back([&] {
++                ready.fetch_add(1);
++                while (ready.load() < 8)
++                    std::this_thread::yield();
++                fs::path given;
++                try
++                {
++                    given = stagedWhole(to, files);
++                }
++                catch (const std::exception&)
++                {
++                    gone.fetch_add(int(files.size()));      // (thrown out of a thread it would end the run)
++                    return;
++                }
++                for (const auto& [name, text] : files)
++                {
++                    std::ifstream f(given / name, std::ios::binary);
++                    if (!f)
++                    {
++                        gone.fetch_add(1);
++                        continue;
++                    }
++                    std::ostringstream seen;
++                    seen << f.rdbuf();
++                    read.fetch_add(1);
++                    if (seen.str() != text)
++                        cut.fetch_add(1);
++                }
++            });
++        for (std::thread& t : askers)
++            t.join();
++        torn += cut.load();
++        missing += gone.load();
++        reads += read.load();
++        for (const auto& e : fs::directory_iterator(to))
++            left += e.is_directory() ? 1 : 0;
++    }
++    fs::remove_all(to, none);
++    std::printf("the mended reference asked for by 8 at once, 30 rounds: %d files read, %d cut short, %d missing, %d copies left\n",
++                reads, torn, missing, left);
++    CHECK(torn == 0);
++    CHECK(missing == 0);
++    CHECK(reads == 30 * 8 * int(files.size()));
++}
+diff --git a/tests/support/Ref.h b/tests/support/Ref.h
+index 18dba629..e9ef4355 100644
+--- a/tests/support/Ref.h
++++ b/tests/support/Ref.h
+@@ -5,13 +5,18 @@
+ 
+ #include <catch2/catch_test_macros.hpp>
+ 
++#include <atomic>
++#include <cstdint>
+ #include <filesystem>
+ #include <fstream>
+ #include <map>
+ #include <memory>
+ #include <mutex>
++#include <random>
+ #include <sstream>
++#include <stdexcept>
+ #include <string>
++#include <system_error>
+ #include <vector>
+ 
+ namespace tee::test
+@@ -131,10 +136,57 @@ namespace tee::test
+         return flush();
+     }
+ 
++    // `files` as a directory under `to`, which no reader ever sees half written, however many processes and threads ask at
++    // once (ctest -j starts several that want the null's reference): each writes a copy of its own, then gives it, whole,
++    // by one rename, the name its content has. Another's that came first stands: it is the same. Where the rename is
++    // refused and no other's stands (Windows, while a scanner holds a file of it open), the copy is used by its own name.
++    // (Written in place, as it was, one read another's file cut short: "syntax error" in 5 of 80 runs, eight at a time.)
++    inline std::filesystem::path stagedWhole(const std::filesystem::path& to, const std::map<std::string, std::string>& files)
++    {
++        namespace fs = std::filesystem;
++        std::uint64_t key = 14695981039346656037ull;
++        const auto take = [&key](const std::string& text) {
++            for (const char c : text)
++                key = (key ^ static_cast<unsigned char>(c)) * 1099511628211ull;
++            key = (key ^ 0xffu) * 1099511628211ull;
++        };
++        for (const auto& [name, text] : files)
++        {
++            take(name);
++            take(text);
++        }
++        const fs::path whole = to / std::to_string(key);
++        std::error_code none;
++        if (fs::exists(whole, none))
++            return whole;
++        static std::atomic<unsigned> count{0};
++        std::random_device random;
++        const fs::path own = to / (std::to_string(key) + "-" + std::to_string(random()) + "-" + std::to_string(random()) + "-" +
++                                   std::to_string(count.fetch_add(1)));
++        fs::create_directories(own);
++        for (const auto& [name, text] : files)
++        {
++            std::ofstream f(own / name, std::ios::binary | std::ios::trunc);
++            f << text;
++            f.close();
++            if (!f)
++                throw std::runtime_error("could not write " + (own / name).string());
++        }
++        std::error_code refused;
++        fs::rename(own, whole, refused);
++        if (!refused)
++            return whole;
++        if (!fs::exists(whole, none))
++            return own;
++        fs::remove_all(own, none);
++        return whole;
++    }
++
+     inline std::filesystem::path refMendedDirectory()
+     {
+         static std::once_flag once;
+         static std::string error;
++        static std::filesystem::path made;
+         std::call_once(once, [] {
+             namespace fs = std::filesystem;
+             const fs::path from = TEE_SOURCE_SIM_DIR, to = TEE_REF_MENDED_DIR;
+@@ -165,16 +217,11 @@ namespace tee::test
+                     return;
+                 }
+             }
+-            fs::create_directories(to);
+-            for (const auto& [name, text] : files)
+-            {
+-                std::ofstream f(to / name, std::ios::binary | std::ios::trunc);
+-                f << text;
+-            }
++            made = stagedWhole(to, files);
+         });
+         INFO("the null's reference (sim/ref with its stated departures, tests/sim/*.patch): " << error);
+         REQUIRE(error.empty());
+-        return TEE_REF_MENDED_DIR;
++        return made;
+     }
+ 
+     inline std::unique_ptr<RefPlayer> refPlayerMended(double rate = 48000.0)
+-- 
+2.43.0
+

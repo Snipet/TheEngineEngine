@@ -1,11 +1,11 @@
 {
   "format": "tee-build", "version": 1,
   "name": "Continuous lift as the load control",
-  "notes": "The intake's lift and duration follow the pedal from 15 % of full lift up, the throttle plate left open, as BMW's Valvetronic: less pumping at part load.",
+  "notes": "The intake's lift and duration follow the pedal from 3 % of full lift up (0.29 mm), the throttle plate left open, as BMW's Valvetronic (0.3 to 9.85 mm on the N62, BMW's technical training): less pumping at part load. Warm it idles as asked; cold, 3 % is too little air: at 273 K it idles some 330 rpm under what is asked, at 253 K it starts only on a long crank.",
   "spec": { "valve": {
     "model": "Lab", "valves": 4, "train": "Finger",
     "inDurSeat": 255, "inDur1mm": 226, "inLift": 0.0097, "inCentre": 115,
-    "liftControl": 1, "liftMin": 0.15, "liftThrottle": 1,
+    "liftControl": 1, "liftMin": 0.03, "liftThrottle": 1,
     "inPhaseRange": 60
   } }
 }

@@ -4,11 +4,8 @@
 
 const Known kKnown[] = {
     // id, date, owner, combo, build, scenario, check, what
-    {"X-016", "2026-11-24", "Q (cost; the heavy case of 02-contracts section 9)", "random 1", "fuzz", "random", "cost",
-     "random Spec seed 1 is a four-rotor rotary (engine.custom, rotors 4: 12 faces on 4 shared ports, each solved twice "
-     "a sample): 3.2 to 4.6 R; reported, not required in real time (Q: Economy or TEE_FAST)"},
-    {"X-016", "2026-11-24", "Q (cost)", "corners 1", "fuzz", "corners", "cost",
-     "the ranges' corners seed 1: 2.1 to 4.9 R (Q measured 2.1 to 2.4 on a quieter host); reported as the heavy case"},
+    // X-016's two cost records (random 1 and corners 1, 3.2 to 4.6 and 2.1 to 4.9 R, Q's, 24 Nov) left on 24 Dec: the
+    // fuzz's cost bound is 8 R (Combo.cpp, judgeFuzz), which neither reaches; their spread was the machine's load.
     // The soak's reds of 25 Nov (e37feb24's run; bisected over sim trees with TEE_SIM_DIR). None is a pop: each reads
     // the same with ecu.pops 0 (tee-fuzz --play ... --set ecu.pops=0). Closed by the click check's restatement (the
     // lead's ruling, 17:24: a click is a step its neighbouring firing periods lack; Combo.cpp, judge), as a firing

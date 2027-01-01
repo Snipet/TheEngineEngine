@@ -86,7 +86,7 @@ module ValveSpec
         [[ui::quantity("angle")]] [[ui::help("degrees each opening and closing takes")]];
     // the auxiliary exhaust event (a compression brake's, or a second event of a free valve)
     int auxOn [[fminus::range(0, 1)]] [[fminus::default(0)]] [[ui::label("Second exhaust event")]]
-        [[ui::help("A second small exhaust opening: a compression brake's near the top of compression. Always on when on: an engine with a compression brake on does not start")]]
+        [[ui::help("A second small exhaust opening, on every cycle while it is On. Near the firing top it lets the compression out, and the engine cannot start. The brake with a switch is TUNE's Engine brake, for a diesel")]]
         [[ui::choices("Off", "On")]] [[ui::group("Free valves")]];
     float auxOpen [[fminus::range(0, 720)]] [[fminus::default(680)]] [[ui::label("Second event opens")]]
         [[ui::help("Where the second exhaust event opens, in degrees of the cycle")]] [[ui::quantity("angle")]];

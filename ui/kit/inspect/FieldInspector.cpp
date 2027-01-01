@@ -179,8 +179,8 @@ namespace tee::ui
     void FieldInspector::fold(const std::string& heading, bool folded)
     {
         std::erase(folded_, heading);
-        if (folded)
-            folded_.push_back(heading);
+        std::erase(opened_, heading);
+        (folded ? folded_ : opened_).push_back(heading);
         layout();
     }
 
@@ -420,7 +420,8 @@ namespace tee::ui
             {
                 case OutlineEntry::Kind::heading:
                 {
-                    folded = std::find(folded_.begin(), folded_.end(), e.text) != folded_.end() && filter_.buffer.empty();
+                    const auto in = [&](const std::vector<std::string>& of) { return std::find(of.begin(), of.end(), e.text) != of.end(); };
+                    folded = (in(folded_) || (e.folded && !in(opened_))) && filter_.buffer.empty();
                     r.kind = Row::Kind::heading;
                     r.folded = folded;
                     const float h = compact ? 26.0f : 30.0f;
@@ -636,6 +637,7 @@ namespace tee::ui
         s.filter = filter_;
         s.changedOnly = changedOnly_;
         s.folded = folded_;
+        s.opened = opened_;
         s.focus = focusedField();
         s.action = focusedAction();
         s.pointer = pointer_;
@@ -662,6 +664,7 @@ namespace tee::ui
         filter_ = was.filter;
         changedOnly_ = was.changedOnly;
         folded_ = was.folded;
+        opened_ = was.opened;
         rebuild();
         const auto rowOf = [&](int field) {
             const auto it = std::find_if(rows_.begin(), rows_.end(), [&](const Row& r) { return field >= 0 && r.field == field; });
@@ -679,7 +682,7 @@ namespace tee::ui
             layout();                        // (a refused row holds its sentence)
         }
         filtering_ = was.searching;
-        for (const auto& [field, top] : was.seen)
+        for (const auto& [field, top] : was.atTop ? std::vector<std::pair<int, float>>{} : was.seen)
             if (const int i = rowOf(field); i >= 0)
             {
                 scrollTo(contentRect().y + rows_[static_cast<std::size_t>(i)].rect.y - top);
@@ -950,8 +953,18 @@ namespace tee::ui
             refusal_.clear();
             refusedField_ = -1;
         }
-        doc_.set(field, to);
+        move(field, to);
         return true;
+    }
+
+    void FieldInspector::move(int field, double to)
+    {
+        const double was = doc_.get(field);
+        doc_.beginGesture();                 // (nests in the move's own: one step with what goes along)
+        doc_.set(field, to);
+        if (onMoved_ && doc_.get(field) != was)
+            onMoved_(field, was);
+        doc_.endGesture();
     }
 
     bool FieldInspector::beginTyping(int field)
@@ -993,7 +1006,7 @@ namespace tee::ui
                 refusedField_ = field;
                 return;
             }
-            setValue(field, si);
+            move(field, si);
         }
         editing_ = -1;
         refusal_.clear();
@@ -1237,7 +1250,7 @@ namespace tee::ui
             return;
         }
         scrubMoved_ = true;
-        doc_.set(r.field, plainOf01(f, std::clamp(v01, 0.0f, 1.0f)));
+        move(r.field, plainOf01(f, std::clamp(v01, 0.0f, 1.0f)));
     }
 
     void FieldInspector::keysLost()
@@ -2202,7 +2215,7 @@ namespace tee::ui
                     nudge(r.field, a == funkgui::A11yAction::increment ? 1 : -1, false);
                     doc_.endGesture();
                     return true;
-                case funkgui::A11yAction::setValue: setValue(r.field, plainOf01(f, static_cast<float>(v))); return true;
+                case funkgui::A11yAction::setValue: move(r.field, plainOf01(f, static_cast<float>(v))); return true;
                 case funkgui::A11yAction::toggle:
                 case funkgui::A11yAction::press:
                     if (f.kind == FieldKind::toggle)

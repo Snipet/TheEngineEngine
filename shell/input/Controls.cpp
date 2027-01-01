@@ -19,6 +19,7 @@ namespace tee::input
         telemetry_ = &telemetry;
         stateHandle_ = telemetry.findValue(telemetry::kState);
         speedHandle_ = telemetry.findValue(telemetry::kSpeed);
+        idleHandle_ = telemetry.findValue(telemetry::kIdle);
         gearHandle_ = telemetry.findValue(telemetry::kGear);
         drivenHandle_ = telemetry.findValue(telemetry::kDriven);
         carSpeedHandle_ = telemetry.findValue(telemetry::kCarSpeed);
@@ -191,7 +192,7 @@ namespace tee::input
         const double s = stateHandle_ >= 0 ? telemetry_->value(stateHandle_) : 0.0;
         const long state = std::isfinite(s) ? std::lround(s) : 0;
         // the engine's own word first: a key held on a running engine (anyone's) cranks nothing
-        if (state == 2)
+        if (state == 2 && !stalled_)
             return "running";
         if (state == 1 || driver_.frame().ignition == 2 || driver_.heldBy(Action::start, Source::assistant))
             return "starting";
@@ -236,6 +237,17 @@ namespace tee::input
         EngineSeen seen;
         if (stateHandle_ >= 0)
             seen.running = std::lround(read(stateHandle_)) == 2;
+        // stalled: said to run, and the crank under the speed the simulator itself calls rest. No engine runs there: one
+        // is said to run from some 550 rpm (a big diesel from half its idle), and a stall in a vehicle is seen at 250
+        const double turning = speedHandle_ >= 0 ? telemetry_->value(speedHandle_) : std::nan("");
+        if (seen.running && std::isfinite(turning) && std::fabs(turning) < kRestSpeed)
+            stoodFor_ = stoodFor_ < 0.0f ? 0.0f : stoodFor_ + dt;
+        else
+            stoodFor_ = -1.0f;
+        stalled_ = stoodFor_ >= kStallSeconds;
+        seen.stalled = stalled_;
+        seen.speed = speedHandle_ >= 0 ? static_cast<float>(read(speedHandle_)) : 0.0f;
+        seen.idle = idleHandle_ >= 0 ? static_cast<float>(read(idleHandle_)) : 0.0f;
         // a gearbox answers only while the engine is in a vehicle
         const bool driven = drivenHandle_ < 0 || read(drivenHandle_) > 0.5;
         if (gearHandle_ >= 0 && driven)

@@ -1,0 +1,175 @@
+From aafb92f9d4197d0040b407d283fa18f1137f0f60 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 31 Dec 2026 06:10:57 +0000
+Subject: [PATCH] ui: TUNE's notice over a map not in use is drawn whole, and
+ its last phrase never broken
+
+At 1280 wide "map)." stood alone on the notice's second line, and the soak's text
+check, which knows the notice by its last phrase, took it for a word over a
+number. The last phrase now goes down whole. At 1360 wide the notice needed three
+lines and had two: its last word was not drawn. It has as many as it needs.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgSJQmderVEccUviyW4
+---
+ tests/ui/build/TuneRowsTests.cpp | 44 ++++++++++++++++++++++++++++++++
+ ui/views/dyno/Chart.h            | 40 +++++++++++++++++++++++------
+ ui/views/tune/TuneWorkspace.cpp  | 10 +++++---
+ 3 files changed, 83 insertions(+), 11 deletions(-)
+
+diff --git a/tests/ui/build/TuneRowsTests.cpp b/tests/ui/build/TuneRowsTests.cpp
+index 9c03d47..122bf1f 100644
+--- a/tests/ui/build/TuneRowsTests.cpp
++++ b/tests/ui/build/TuneRowsTests.cpp
+@@ -8,8 +8,10 @@
+ // named with the reason the script does not reach it; a listed row that now moves fails too (the list is kept true).
+ // Fails under: a dead row called live (pops under Maps), a live one called dead (timing anywhere), the diesel's
+ // limiter kind called live under Maps.
++#include "TextInk.h"
+ #include "build/BuildKit.h"
+ 
++#include "views/tune/Tune.h"
+ #include "views/tune/TuneRows.h"
+ 
+ #include "tee/EnginePlayer.h"
+@@ -535,6 +537,48 @@ namespace
+         CHECK_MSG(ok, error);
+         return ok;
+     }
++    // TUNE's notice over a map not in use, at every width of the window: whole, and its last line more than one word (the soak of 31
++    // Dec: "map)." alone at 1280). Read from the frame's ink.
++    // Fails under: a break wherever the line is full; two lines where the words need three (at 1360 the last word was not drawn).
++    BUILD_TEST(tuneNoticeTest, "build.tune.notice")
++    {
++        CHECK(load(rig, "boost/turbo-four.json"));
++        rig.doc->set(rig.doc->find("ecu.model"), 1.0);
++        rig.frame->show(rig.frame->find("tune"));
++        int notices = 0, two = 0, bakes = 0;
++        for (int map = 0; map < 8; ++map)
++        {
++            tee::ui::tuneChoose(rig.frame->workspace(rig.frame->find("tune")), map);
++            for (int w = 1100; w <= 1920; w += 20)
++            {
++                rig.host->resize(w, 800);
++                rig.host->tick(8);
++                // (a line is one word of the ink, its spaces not in it; the next is drawn right after it, under it)
++                const auto ink = tee::test::inkWords(TEE_DRAW(*rig.host));
++                for (std::size_t i = 0; i < ink.size(); ++i)
++                {
++                    const std::string& first = ink[i].text;
++                    if (first.rfind("NOTBAKED:", 0) != 0 && first.rfind("FORMULAINUSE:", 0) != 0 && first.rfind("NOTABLEYET:", 0) != 0)
++                        continue;
++                    ++notices;
++                    std::size_t at = i;   // its last line
++                    while (at + 1 < ink.size() && std::fabs(ink[at + 1].baseline - ink[at].baseline - 15.0f) < 1.0f && std::fabs(ink[at + 1].x0 - ink[i].x0) < 4.0f)
++                        ++at;
++                    const bool under = at > i;
++                    const std::string last = ink[at].text, where = std::to_string(w) + ", map " + std::to_string(map) + ": " + first + " / " + (under ? last : "");
++                    two += under ? 1 : 0;
++                    bakes += under && first.rfind("NOTBAKED:", 0) == 0 ? 1 : 0;
++                    CHECK_MSG(last.ends_with(".") || last.ends_with(")."), where + ": not whole");
++                    for (const char* const alone : { "map).", "in.", "table.", "used." })
++                        CHECK_MSG(!under || last != alone, where + ": its last line is one word");
++                }
++            }
++        }
++        std::printf("  %d notices, %d in two lines, %d of them \"NOT BAKED\"\n", notices, two, bakes);
++        CHECK(notices > 40 && two > 10 && bakes > 5);
++        return 0;
++    }
++
+     BUILD_TEST(tuneNoTableTest, "build.tune.notable")
+     {
+         tee::ui::FieldDoc& doc = *rig.doc;
+diff --git a/ui/views/dyno/Chart.h b/ui/views/dyno/Chart.h
+index ddf4ee4..294969c 100644
+--- a/ui/views/dyno/Chart.h
++++ b/ui/views/dyno/Chart.h
+@@ -125,14 +125,12 @@ namespace tee::ui::chart
+     // The decimals a tick step needs.
+     inline int decimalsFor(double step) { return step >= 1.0 ? 0 : step >= 0.1 ? 1 : 2; }
+ 
+-    // Text cut into lines at spaces to fit `w`, drawn from y down `lineH` apart, at most `maxLines` (what is left over is
+-    // not drawn). Returns the lines drawn.
+-    inline int wrap(funkgui::Canvas& c, const std::string& text, float x, float y, float w, const funkgui::TextStyle& style,
+-                    funkgui::Col ink, float lineH, int maxLines = 4)
++    // Text cut into lines at spaces to fit `w`, at most `maxLines` (what is left over is not in them).
++    inline std::vector<std::string> linesOf(const funkgui::Canvas& c, const std::string& text, float w, const funkgui::TextStyle& style, int maxLines = 4)
+     {
+-        int lines = 0;
++        std::vector<std::string> lines;
+         std::size_t at = 0;
+-        while (at < text.size() && lines < maxLines)
++        while (at < text.size() && static_cast<int>(lines.size()) < maxLines)
+         {
+             std::size_t end = text.size();
+             while (end > at && c.textWidth(text.substr(at, end - at).c_str(), style) > w)
+@@ -142,8 +140,7 @@ namespace tee::ui::chart
+                     break;
+                 end = sp;
+             }
+-            c.text(text.substr(at, end - at).c_str(), x, y + lineH * static_cast<float>(lines), style, ink);
+-            ++lines;
++            lines.push_back(text.substr(at, end - at));
+             at = end;
+             while (at < text.size() && text[at] == ' ')
+                 ++at;
+@@ -151,6 +148,33 @@ namespace tee::ui::chart
+         return lines;
+     }
+ 
++    // Those lines drawn from y down `lineH` apart. Returns how many.
++    inline int wrap(funkgui::Canvas& c, const std::string& text, float x, float y, float w, const funkgui::TextStyle& style,
++                    funkgui::Col ink, float lineH, int maxLines = 4)
++    {
++        const std::vector<std::string> lines = linesOf(c, text, w, style, maxLines);
++        for (std::size_t i = 0; i < lines.size(); ++i)
++            c.text(lines[i].c_str(), x, y + lineH * static_cast<float>(i), style, ink);
++        return static_cast<int>(lines.size());
++    }
++
++    // Those lines, but none breaks the text's last phrase (from its last bracket, full stop or comma) where that fits a line of
++    // its own: it goes down whole, never its last word alone.
++    inline std::vector<std::string> phraseLinesOf(const funkgui::Canvas& c, const std::string& text, float w, const funkgui::TextStyle& style, int maxLines = 4)
++    {
++        std::vector<std::string> lines = linesOf(c, text, w, style, maxLines);
++        std::size_t last = 0;
++        for (const char* const mark : { " (", ". ", ", " })
++            if (const std::size_t at = text.rfind(mark); at != std::string::npos)
++                last = std::max(last, mark[0] == ' ' ? at : at + 1);
++        const std::string phrase = text.substr(std::min(text.size(), last + 1));
++        if (last == 0 || lines.size() < 2 || lines.back().size() >= phrase.size() || c.textWidth(phrase.c_str(), style) > w)
++            return lines;
++        lines = linesOf(c, text.substr(0, last), w, style, maxLines);
++        lines.push_back(phrase);
++        return lines;
++    }
++
+     // Drawing over the widgets made before it (a trail over a table, a note over a plot): an item that takes no press,
+     // no focus and no key, drawn in its turn. `draw` must change nothing; `key` mixes what it reads.
+     class Layer final : public Widget
+diff --git a/ui/views/tune/TuneWorkspace.cpp b/ui/views/tune/TuneWorkspace.cpp
+index f3400e4..0399ff6 100644
+--- a/ui/views/tune/TuneWorkspace.cpp
++++ b/ui/views/tune/TuneWorkspace.cpp
+@@ -1494,10 +1494,14 @@ namespace tee::ui
+                                                 "this table for the build (its state is over the map)."
+                                               : "FORMULA IN USE: the ECU makes this map itself; the table is kept, not read. "
+                                                 "Bake copies the formula in.";
+-                const float w = b.w - 54.0f, lines = c.textWidth(words.c_str(), look::kBody) > w - 20.0f ? 2.0f : 1.0f;
+-                const Rect note{ b.x + 54.0f, b.bottom() - 12.0f - 15.0f * lines, w, 12.0f + 15.0f * lines };
++                const float w = b.w - 54.0f;
++                // (as many lines as its words need: at 1360 wide two of them left out the last word)
++                const std::vector<std::string> lines = chart::phraseLinesOf(c, words, w - 20.0f, look::kBody);
++                const float h = 12.0f + 15.0f * static_cast<float>(lines.size());
++                const Rect note{ b.x + 54.0f, b.bottom() - h, w, h };
+                 c.rrect(note.x, note.y, note.w, note.h, 4.0f, p.raised, 1.5f, p.selected);
+-                chart::wrap(c, words, note.x + 10.0f, note.y + 6.0f, w - 20.0f, look::kBody, p.value, 15.0f, 2);
++                for (std::size_t i = 0; i < lines.size(); ++i)
++                    c.text(lines[i].c_str(), note.x + 10.0f, note.y + 6.0f + 15.0f * static_cast<float>(i), look::kBody, p.value);
+             }
+         }
+         std::uint64_t overKey() const
+-- 
+2.43.0
+

@@ -1,0 +1,81 @@
+From 2c6e6f0ca16143b426e269d716bb8a10bccee327 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Fri, 1 Jan 2027 04:42:23 +0000
+Subject: [PATCH] tests: two core cases end the first bench before the second
+ is made: one bench alive at a time on the player
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgS18iAMhTAJ6tm4wT6
+---
+ tests/sim/core/AirBoxAirTest.cpp | 12 ++++++++----
+ tests/sim/core/EngineTest.cpp    | 31 +++++++++++++++++--------------
+ 2 files changed, 25 insertions(+), 18 deletions(-)
+
+diff --git a/tests/sim/core/AirBoxAirTest.cpp b/tests/sim/core/AirBoxAirTest.cpp
+index 036cc81b..e8c4ac4c 100644
+--- a/tests/sim/core/AirBoxAirTest.cpp
++++ b/tests/sim/core/AirBoxAirTest.cpp
+@@ -23,10 +23,14 @@ namespace
+ TEST_CASE("item 15: the air box's air is the stated air's, configured at it and written while running", "[core][engine][air]")
+ {
+     constexpr double kThin = 70000.0;
+-    Bench b("bike-superbike");
+-    b.write("spec.env.pressure", kThin);
+-    b.start(0.5);
+-    const double stopped = b.field("intk.box.res") / boxWants(b, kThin);
++    // (one bench alive at a time on the player)
++    double stopped = 0;
++    {
++        Bench b("bike-superbike");
++        b.write("spec.env.pressure", kThin);
++        b.start(0.5);
++        stopped = b.field("intk.box.res") / boxWants(b, kThin);
++    }
+     Bench r("bike-superbike");
+     r.start(0.5);
+     const double sea = r.field("intk.box.res") / boxWants(r, 101325.0);
+diff --git a/tests/sim/core/EngineTest.cpp b/tests/sim/core/EngineTest.cpp
+index 361f56e9..d294a2f3 100644
+--- a/tests/sim/core/EngineTest.cpp
++++ b/tests/sim/core/EngineTest.cpp
+@@ -220,20 +220,23 @@ TEST_CASE("a sixteen-cylinder build starts, runs and stops; its cost", "[core][e
+ 
+ TEST_CASE("custom on with the Spec's own geometry (every pin 0) refuses it and runs the layout dial's (X-001)", "[core][engine][custom]")
+ {
+-    Bench b("default");
+-    std::string error;
+-    REQUIRE(b.player().setSpec("engine.custom", 1, error));
+-    b.start();
+-    const double idle = b.tel("engine.speed") * kRpm;
+-    b.ctl().throttle = 1.0f;
+-    double top = 0;
+-    b.play(2.0, [&] { top = std::max(top, b.tel("engine.speed") * kRpm); });
+-    std::printf("custom on, the default geometry: refused %d, %d cylinders, idling at %.0f rpm, %.0f within 2 s at full throttle\n",
+-                int(b.tel("engine.layoutRefused")), int(b.tel("engine.cylinders")), idle, top);
+-    CHECK(b.tel("engine.layoutRefused") == 1.0);
+-    CHECK(b.tel("engine.cylinders") == 8.0);
+-    CHECK(idle > 500.0);
+-    CHECK(top > 4000.0);
++    // (one bench alive at a time on the player)
++    {
++        Bench b("default");
++        std::string error;
++        REQUIRE(b.player().setSpec("engine.custom", 1, error));
++        b.start();
++        const double idle = b.tel("engine.speed") * kRpm;
++        b.ctl().throttle = 1.0f;
++        double top = 0;
++        b.play(2.0, [&] { top = std::max(top, b.tel("engine.speed") * kRpm); });
++        std::printf("custom on, the default geometry: refused %d, %d cylinders, idling at %.0f rpm, %.0f within 2 s at full throttle\n",
++                    int(b.tel("engine.layoutRefused")), int(b.tel("engine.cylinders")), idle, top);
++        CHECK(b.tel("engine.layoutRefused") == 1.0);
++        CHECK(b.tel("engine.cylinders") == 8.0);
++        CHECK(idle > 500.0);
++        CHECK(top > 4000.0);
++    }
+     // and a geometry that runs is not refused
+     Bench g("engines/ref-12-v8-cross");
+     g.start();
+-- 
+2.43.0
+

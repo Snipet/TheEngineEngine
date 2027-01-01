@@ -1,0 +1,368 @@
+From 8bfb94a4ff037e4d45abbb5565e5afbbee05a48f Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Fri, 1 Jan 2027 08:22:38 +0000
+Subject: [PATCH] engine: a size moved alone is the same engine, and a rotary
+ opened over a running engine comes in on its own valve
+
+Engine::stepIs called a tenth of the size another engine, and held its crank
+while it came in. A hand moves the size and nothing else: a bore typed by a
+tenth held the crank 0.2 to 0.4 s on 14 of 15 builds, and where a pixel is
+1 mm a bore's drag did at its first write (VER-G). It needs no help: the bore
+from half to 1.45 times in one step stops none of 73 builds, 0 of 1532. So
+another's size is a tenth or more and something else of the engine with it, as
+all but 5 of the 546 pairs of builds have that the size alone told apart.
+
+A rotary reads no cams: another's are no other engine to it. And two turns more
+of the crank, where nothing is remade, go: 240 openings live without them.
+
+A rotary of two rotors or more, opened over a running engine, started its idle
+on a piston engine's valve, 0.15. Four rotors idle on twice that: their
+manifold emptied in 0.4 s and they stopped, 65 of 288 openings over three
+engines; on 0.32 none do. So on the Maps ECU, whose idle came in on the same
+0.15: engines made three rotors or four on ENGINE's page as they idle stopped 25
+of 72 (IE-3 found one), and none do. Two rotors and three opened warm flare up
+to 440 rpm more than they did.
+
+Cases: a size moved alone, and with more of the engine; a size typed at the
+idle; a bore dragged at 1 and 2 mm a pixel, from the three pixels at which a
+drag takes hold; four rotors opened over a V6, three rotors and two; a V6 on the Maps ECU made
+four rotors; and by night what holds the rotaries' two spark values where they
+stand (VER3).
+
+Known: engines/rotary-4 with the walls' heat on and the runners' waves off, in a
+car in neutral, a light pedal held and let go, stops 2 of 256 (VER3); as it
+ships 0 of 256. Before h2-rotary-idle 256 of 256. And two of the fuzz's builds of 0.05 litres with the fuzz's 5.76 litre
+x022 opened over them differ in the size and in nothing the step reads, and
+stop now, 8 of 8, where the hold carried them. The application lists none of
+the three; the size typed from 0.05 litres to 5.76 in one event stops none of
+three builds, 0 of 36.
+
+(With it, a comment of the rotaries' law put right: where its night case goes
+red, VER3's reading.)
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgPeYuNm1DBm6zZhAPk
+---
+ sim/ecu/ecu.fm                    | 16 ++++--
+ sim/engine.fm                     | 22 +++++---
+ tests/sim/core/EngineTest.cpp     |  2 +-
+ tests/sim/core/OpenedLiveTest.cpp | 89 +++++++++++++++++++++++++++++--
+ tests/sim/core/OwnIdleTest.cpp    | 28 ++++++++++
+ 5 files changed, 139 insertions(+), 18 deletions(-)
+
+diff --git a/sim/ecu/ecu.fm b/sim/ecu/ecu.fm
+index 58e3cac5..d92c70fa 100644
+--- a/sim/ecu/ecu.fm
++++ b/sim/ecu/ecu.fm
+@@ -42,9 +42,10 @@ const float OWN_CATCH_GAIN = 0.6f;
+ const float OWN_CATCH_FROM = 0.3f;
+ // A rotary of its own geometry and of two rotors or more is held by the spark, its valve all but still: its torque falls off
+ // under the idle, and the valve's air, which comes a manifold's filling late, swung three rotors by 1700 rpm and four until they
+-// stopped. The spark's gain, a share of the torque per 1000 rpm, and how far ahead it looks on the speed's rate, s: inside what holds two, three
+-// and four, the runners' waves and the walls' heat on or off (2.8 to 3.6 with 0.18 to 0.2; at 2.4, or at 0.14, four rotors with
+-// the walls' heat on stop: H2, docs/handoffs/h2.md 22); and the valve's gain, with no quick hand beside it
++// stopped. The spark's gain, a share of the torque per 1000 rpm, and how far ahead it looks on the speed's rate, s: inside what holds
++// two, three and four, the runners' waves and the walls' heat on or off (H2, docs/handoffs/h2.md 22: in the night's cases four
++// rotors stop at a gain of 1.6 and 2, and at a look of 0.08 and 0.11; at 4.5 and at 0.14 they fall twice as far under their idle
++// and more); and the valve's gain, with no quick hand beside it
+ const float ROTARY_TRIM_GAIN = 3.0f;
+ const float ROTARY_TRIM_LOOK = 0.19f;
+ const float ROTARY_IDLE_GAIN = 0.03f;
+@@ -53,6 +54,10 @@ const float ROTARY_IDLE_GAIN = 0.03f;
+ // before it came; and in cold air with the walls' heat on they sink on the spark's last share before they misfire. From 50 rpm
+ // under; in the first 5 s from 100 and half as fast, or it winds up on the dip after a start's flare and idles 250 high for 10 s
+ const float ROTARY_SAG_RATE = 4.0f;
++// The valve it is opened on over a running engine: near what it idles on (0.17 to 0.35). On a piston engine's 0.15 four rotors
++// emptied their manifold to 12 kPa in 0.4 s and stopped, 65 of 288 openings; at 0.25 12 did, at this and at 0.4 none (H2, h2.md 27).
++// On the Maps ECU as well: engines made three rotors or four as they idle stopped 25 of 72, and none on this
++const float ROTARY_OPENS_ON = 0.32f;
+ 
+ // The air conditioner: its idle valve opens this long before its clutch closes, s, while the manifold fills (N3's
+ // trial at a constant 18 N m on 18 engines: stepped together one stopped, 0.2 s before none). Feed-forward for it is ordinary
+@@ -272,13 +277,14 @@ module Ecu
+         rpmAvg = rpm;
+         rpmLast = rpm;
+         rpmRate = 0.0f;
+-        idleInt = 0.15f;
++        const float valve = rotary ? ROTARY_OPENS_ON : 0.15f;
++        idleInt = valve;
+         if (!model1())
+             return;
+         one.speed.avg = rpm;
+         one.speed.last = rpm;
+         one.speed.rate = 0.0f;
+-        one.idle.integral = 0.15f;
++        one.idle.integral = valve;
+         one.idle.trimInt = 0.0f;
+     }
+ 
+diff --git a/sim/engine.fm b/sim/engine.fm
+index 4ba5bfb8..9aa07d1c 100644
+--- a/sim/engine.fm
++++ b/sim/engine.fm
+@@ -454,13 +454,14 @@ module Engine
+     float stepSize;     // litres
+     float stepCam[8];
+     float stepRest;     // the rest of what configure reads, as one number
++    float stepElse;     // and of that what is not the size
+     int stepModel[11];  // each model switch as last asked for (holdModel puts the field back until the fade)
+     int step;           // its answer for this call (holdModel and all that follow in readSpec may ask it)
+     int stepLast;       // the last one but STEP_NONE while it ran
+     float opened;       // s left in which a remake is that opening's (0: none)
+     int openedNow;      // 1: an opening not yet come in
+     float cameIn;       // s left in which another opening with no remake holds the crank no second time
+-    float dragOn;       // s left in which a step of the size or the cams is the same drag's
++    float dragOn;       // s left in which a step of the cams is the same drag's
+     float showGear;     // driven: -1 R, 0 N, 1 to 6; -2 played from the keys
+     float showKmh;      // driven: the car's speed, km/h
+     float showThr;      // the throttle plate, 0 to 1
+@@ -2448,8 +2449,6 @@ module Engine
+                 if (cameIn <= 0.0f)
+                 {
+                     comesIn();
+-                    if (comingIn > 0.0f)
+-                        comingIn += COMES_IN_FILLS;     // (they glide there over a turn or two, on the last engine's torque)
+                     cameIn = OPENED_FOR;
+                 }
+                 openedNow = 0;
+@@ -2631,8 +2630,10 @@ module Engine
+     // all that the host wrote since the last call. It asks what was asked for, not what the engine did about it. ANOTHER'S CAMS move
+     // the intake's AND the exhaust's (or either and what works them: the dial, the valve model, the lift throttle) in one step, each
+     // by more than the grain. A hand on the page moves one side's, however fast: a lobe's peak writes its lift and its place at every
+-    // frame (VER3), and a street cam's duration made a race cam's stops nothing. ONE DURATION OR PLACE by more than 60 degrees, and
+-    // ANOTHER'S SIZE, a tenth, count where no drag is on: a quick hand goes further than that in a frame
++    // frame (VER3), and a street cam's duration made a race cam's stops nothing. ONE DURATION OR PLACE by more than 60 degrees counts
++    // where no drag is on: a quick hand goes further than that in a frame. ANOTHER'S SIZE is a tenth or more and something else of the
++    // engine with it: a hand on the bore, the stroke or the size's dial moves that alone, typed or dragged, and the bore from half
++    // to one and a half in one step stops no engine (H2, docs/handoffs/h2.md 27: 0 of 1532)
+     int stepIs()
+     {
+         const EngineSpec* e = &spec.engine;
+@@ -2657,6 +2658,8 @@ module Engine
+         const float rest = geometry() + 3.7f * (float)e->layout + (e->custom ? 71.0f : 0.0f) + 0.77f * e->compression + 1.3f * e->boreStroke
+                            + 5.3f * (float)spec.boost.kind + 0.91f * spec.boost.level + 1.7f * spec.boost.size + 2.1f * spec.exhaust.headers
+                            + 2.3f * spec.exhaust.pipe + 2.9f * spec.exhaust.crossover + 3.1f * spec.exhaust.muffler;
++        // (that less the size's own fields: a hand on the bore, the stroke or the size's dial moves these and nothing else)
++        const float other = rest - 1.3f * e->boreStroke - (e->custom ? 7.0f * e->bore + 11.0f * e->stroke : 0.0f);
+         const int valves = modelMoved(0, spec.valve.model);
+         int works = valves;     // what moved of the cams: what works them, the intake's, the exhaust's
+         int inSide = 0;
+@@ -2670,7 +2673,8 @@ module Engine
+         {
+             const float by = fabsf(cam[i] - stepCam[i]);
+             const float grain = i < 4 ? 3.0f : (i < 6 ? 0.0005f : 0.1f);
+-            const int moved = by <= grain ? 0 : (i < 4 && by > 60.0f && dragOn <= 0.0f ? 2 : 1);
++            const int moved = by <= grain || rotors > 0 ? 0 : (i < 4 && by > 60.0f && dragOn <= 0.0f ? 2 : 1);
++            // (a rotary has ports: another's cams are no other engine to it)
+             if (i > 5)
+                 works = works > moved ? works : moved;
+             else if (i == 2 || i == 3 || i == 5)
+@@ -2680,15 +2684,17 @@ module Engine
+             camsMoved += by != 0.0f ? 1 : 0;
+             stepCam[i] = cam[i];
+         }
+-        const bool sized = fabsf(litres - stepSize) > 0.1f * stepSize && dragOn <= 0.0f;
++        // (the thousandth: what is left of a size moved alone by the rounding)
++        const bool sized = fabsf(litres - stepSize) > 0.1f * stepSize && (fabsf(other - stepElse) > 0.001f || works + inSide + exSide > 0);
+         const bool another = count != stepCount || cycle != stepCycle || fuel != stepFuel || sized || works + inSide + exSide > 1;
+-        if (litres != stepSize || camsMoved != 0)
++        if (camsMoved != 0)
+             dragOn = DRAGS_FOR;
+         stepCount = count;
+         stepCycle = cycle;
+         stepFuel = fuel;
+         stepSize = litres;
+         stepRest = rest;
++        stepElse = other;
+         if (fresh != 0)
+             return STEP_NONE;           // (the first call: nothing before it to have moved)
+         return another ? STEP_OPENING : (edits + camsMoved != 0 ? STEP_EDIT : (flips != 0 ? STEP_FLIP : STEP_NONE));
+diff --git a/tests/sim/core/EngineTest.cpp b/tests/sim/core/EngineTest.cpp
+index 694e1f0c..2a43b49d 100644
+--- a/tests/sim/core/EngineTest.cpp
++++ b/tests/sim/core/EngineTest.cpp
+@@ -695,7 +695,7 @@ TEST_CASE("a custom engine written from its table configures as its table does (
+         if (p.rfind("spec.engine.", 0) == 0) return "the custom fields themselves";
+         if (p.find(".rev") != std::string::npos || p.find("revSeen") != std::string::npos || p.find("modelRev") != std::string::npos)
+             return "the Spec's revision counts";
+-        if (p == "customUse" || p == "geoSig" || p == "geoUsed" || p == "stepRest") return "the custom geometry's switch and signature";
++        if (p == "customUse" || p == "geoSig" || p == "geoUsed" || p == "stepRest" || p == "stepElse") return "the custom geometry's switch and signature";
+         // (card N1, geometry in place: geometry()'s parts as signatures, 0 or the size alone with custom off)
+         if (p == "laySig" || p == "layUsed" || p == "laySeen" || p == "shapeSig" || p == "shapeUsed" || p == "shapeSeen"
+             || p == "massSig" || p == "massUsed")
+diff --git a/tests/sim/core/OpenedLiveTest.cpp b/tests/sim/core/OpenedLiveTest.cpp
+index 0b3759a9..9e6fea72 100644
+--- a/tests/sim/core/OpenedLiveTest.cpp
++++ b/tests/sim/core/OpenedLiveTest.cpp
+@@ -292,11 +292,16 @@ TEST_CASE("a step of the Spec is a flip, an edit or an opening", "[core][engine]
+     CHECK(is({{"valve.inCentre", now("valve.inCentre") + 1.0}, {"valve.exCentre", now("valve.exCentre") + 1.0}}) == kEdit);
+     CHECK(is({{"boost.kind", 1.0}}) == kEdit);
+     CHECK(is({{"engine.compression", 10.0}, {"fuel.model", 0.0}}) == kEdit);
+-    // another engine: its count, its size, its fuel, its cams, its cycle; with a switch in the same step too
+-    CHECK(is({{"engine.bore", now("engine.bore") * 1.1}}) == kOpening);
++    // and a size moved alone, however far: a bore or a stroke typed is the same engine (with a switch too)
++    CHECK(is({{"engine.bore", now("engine.bore") * 1.2}}) == kEdit);
++    CHECK(is({{"engine.bore", now("engine.bore") / 1.2}, {"engine.stroke", now("engine.stroke") * 0.8}}) == kEdit);
++    CHECK(is({{"engine.stroke", now("engine.stroke") / 0.8}, {"ecu.model", 0.0}}) == kEdit);
++    // another engine: its count, its size with more of it, its fuel, its cams, its cycle; with a switch in the same step too
++    CHECK(is({{"engine.bore", now("engine.bore") * 1.1}, {"engine.compression", 9.5}}) == kOpening);
++    CHECK(is({{"engine.bore", now("engine.bore") / 1.1}, {"valve.inCentre", now("valve.inCentre") + 5.0}}) == kOpening);
+     CHECK(is({{"valve.inDurSeat", now("valve.inDurSeat") - 8.0}, {"valve.exCentre", now("valve.exCentre") + 4.0}}) == kOpening);
+     CHECK(is({{"valve.exDurSeat", now("valve.exDurSeat") + 70.0}}) == kOpening);
+-    CHECK(is({{"engine.stroke", now("engine.stroke") * 0.8}, {"intake.model", 0.0}, {"ecu.model", 0.0}}) == kOpening);
++    CHECK(is({{"engine.stroke", now("engine.stroke") * 0.8}, {"engine.rodLength", now("engine.rodLength") * 0.9}, {"intake.model", 0.0}, {"ecu.model", 1.0}}) == kOpening);
+     CHECK(is({{"fuel.kind", 1.0}}) == kOpening);
+     CHECK(is({{"engine.cylinders", 3.0}}) == kOpening);
+     CHECK(is({{"engine.cycle", 1.0}}) == kOpening);
+@@ -304,6 +309,8 @@ TEST_CASE("a step of the Spec is a flip, an edit or an opening", "[core][engine]
+     // rotors are not cylinders: a four made four rotors, a six the list's two
+     CHECK(is({{"engine.cycle", 0.0}, {"engine.cylinders", 4.0}}) == kOpening);
+     CHECK(is({{"engine.rotors", 4.0}}) == kOpening);
++    // (and a rotary has ports: another's cams are no other engine to it)
++    CHECK(is({{"valve.inDurSeat", now("valve.inDurSeat") - 8.0}, {"valve.exDurSeat", now("valve.exDurSeat") + 8.0}}) == kEdit);
+     CHECK(is({{"engine.rotors", 0.0}, {"engine.custom", 0.0}, {"engine.layout", 9.0}}) == kOpening);
+     CHECK(is({{"engine.layout", 16.0}}) == kOpening);
+ }
+@@ -328,6 +335,52 @@ TEST_CASE("a four made a four-rotor while it idles runs on", "[core][engine][ope
+     }
+ }
+ 
++// A four-rotor comes in on a rotary's valve. On a piston engine's it emptied its manifold and stopped: with the runners' waves
++// and the walls' heat on 12 times of 12 over the V6, without them 2 of 2 over the two rotors in neutral
++TEST_CASE("a four-rotor opened over an idling engine idles on", "[core][engine][opened]")
++{
++    for (const auto& [over, both] : {std::pair<const char*, bool>{"first", true}, {"engines/rotary-3", true}, {"engines/ref-16-rotary-2", false}})
++        for (const double later : {0.0, 0.013, 0.026})
++        {
++            INFO("over " << over << (both ? ", both switches on, " : ", ") << later << " s on");
++            Bench b(over);
++            std::string error;
++            warmed(b);
++            b.ctl().mode = both ? 0 : 1;
++            b.start(3.0 + later);
++            open(b, "engines/rotary-4");
++            if (both)
++                for (const char* field : {"intake.model", "engine.wallHeat"})
++                    REQUIRE(b.player().setSpec(field, 1.0, error));
++            double least = 1.0e9;
++            b.play(4.0, [&] { least = std::min(least, b.field("ecu.rpmAvg")); });
++            std::printf("four rotors over %s: least %.0f rpm, then %.0f\n", over, least, b.field("ecu.rpmAvg"));
++            CHECK(least > 400.0);
++        }
++}
++
++// And on the Maps ECU: a V6 made one on ENGINE's page while it idles (IE-3), its rotors each of a cylinder's size
++TEST_CASE("a V6 on the Maps ECU made a four-rotor while it idles runs on", "[core][engine][opened]")
++{
++    for (const double later : {0.0, 0.017, 0.034})
++    {
++        INFO(later << " s on");
++        Bench b("archetypes/v6-35-na");
++        std::string error;
++        warmed(b);
++        b.ctl().mode = 0;
++        REQUIRE(b.field("spec.ecu.model") == 1.0);
++        b.start(3.0 + later);
++        for (const auto& [field, value] : {std::pair<const char*, double>{"engine.layout", 16.0}, {"engine.rotors", 4.0}, {"engine.cylinders", 4.0},
++                                           {"engine.displacement", b.field("spec.engine.displacement") / 3.0}, {"exhaust.sides", 0.0}})
++            REQUIRE(b.player().setSpec(field, value, error));
++        double least = 1.0e9;
++        b.play(4.0, [&] { least = std::min(least, b.field("ecu.rpmAvg")); });
++        std::printf("a V6 made a four-rotor, the Maps ECU: least %.0f rpm, then %.0f\n", least, b.field("ecu.rpmAvg"));
++        CHECK(least > 400.0);
++    }
++}
++
+ // Every handle of VALVES and ENGINE that moves what stepIs reads, in a quick hand's sweeps of 200 pixels, 2000 a second at the
+ // fastest: 40 degrees of a lobe's place in a frame, 80 of a duration (1.22 degrees a pixel on the smallest stage), 15 mm of a bore.
+ // None is an opening, so none holds the crank: a lobe's peak writes its lift and its place at every frame, and the crank stood for
+@@ -345,6 +398,8 @@ TEST_CASE("no handle dragged at a hand's fastest holds the crank", "[core][engin
+                             {"the intake's seat, on the smallest stage", {{"valve.inDurSeat", -2.44}, {"valve.inDur1mm", -2.44}}},
+                             {"the exhaust's seat", {{"valve.exDurSeat", 2.44}, {"valve.exDur1mm", 2.44}}},
+                             {"the bore", {{"engine.bore", 4.5e-4}}},
++                            {"the bore, a pixel 1 mm", {{"engine.bore", 1.0e-3}}},
++                            {"the bore, a pixel 2 mm", {{"engine.bore", 2.0e-3}}},
+                             {"the stroke", {{"engine.stroke", 3.0e-4}}},
+                             {"the compression", {{"engine.compression", 0.02}}}})
+         for (const bool coast : {false, true})
+@@ -368,7 +423,8 @@ TEST_CASE("no handle dragged at a hand's fastest holds the crank", "[core][engin
+             double held = 0.0, downAt = 0.0, most = 0.0;
+             for (int i = 1; i <= 90; ++i)
+             {
+-                const double pixels = 100.0 * (1.0 - std::cos(20.0 * i / 60.0));    // (from rest, there and back)
++                // (there and back; a drag takes hold at 3 pixels, and its first write gives the hand all three)
++                const double pixels = std::max(3.0, 100.0 * (1.0 - std::cos(20.0 * i / 60.0)));
+                 std::size_t k = 0;
+                 for (const auto& move : h.moves)
+                     REQUIRE(b.player().setSpec(move.first, was[k++] + pixels * move.second, error));
+@@ -391,6 +447,31 @@ TEST_CASE("no handle dragged at a hand's fastest holds the crank", "[core][engin
+         }
+ }
+ 
++// A size typed, from rest, is the same engine: nothing holds its crank. Only what else a build moves with it makes it another
++TEST_CASE("a size typed at the idle holds no crank", "[core][engine][opened]")
++{
++    for (const auto& [build, field] : {std::pair<const char*, const char*>{"first", "engine.bore"}, {"archetypes/kei-660-triple-turbo", "engine.stroke"}, {"default", "engine.displacement"}})
++        for (const double by : {0.75, 1.3})
++        {
++            INFO(build << ", " << field << " x " << by);
++            Bench b(build);
++            std::string error;
++            warmed(b);
++            b.ctl().mode = 0;
++            b.start(3.0);
++            REQUIRE(b.player().setSpec(field, b.field(std::string("spec.") + field) * by, error));
++            double held = 0.0, least = 1.0e9;
++            b.play(3.0, [&] {
++                held = std::max(held, b.field("comingIn"));
++                least = std::min(least, b.field("ecu.rpmAvg"));
++            });
++            std::printf("%s, %s x %.2f: least %.0f rpm, then %.0f\n", build, field, by, least, b.field("ecu.rpmAvg"));
++            CHECK(held == 0.0);
++            CHECK(b.field("ecu.ran") > 5.0);
++            CHECK(least > 400.0);
++        }
++}
++
+ // Openings that come one on another, faster than an engine comes in, hold its crank once
+ TEST_CASE("openings one on another hold the crank once", "[core][engine][opened]")
+ {
+diff --git a/tests/sim/core/OwnIdleTest.cpp b/tests/sim/core/OwnIdleTest.cpp
+index 55318938..33c83845 100644
+--- a/tests/sim/core/OwnIdleTest.cpp
++++ b/tests/sim/core/OwnIdleTest.cpp
+@@ -1184,3 +1184,31 @@ TEST_CASE("the rotaries hold their idle in cold air and warm, the runners' waves
+                 for (const int walls : {0, 1})
+                     rotaryIdles(build, kelvin, waves, walls, 9.0, 20.0, walls != 0 && std::string(build) == "engines/rotary-4" ? 300.0 : 170.0);
+ }
++
++// What holds the spark's two values where they stand (VER3): looking 0.14 s ahead for 0.19 four rotors fall 115 under their idle in the
++// car, and with the walls' heat on, at a gain of 4.5 for 3, 247 under it on the bench; as they stand 49 to 60
++TEST_CASE("a four-rotor stays close to its idle, before a light pedal and after it", "[core][engine][idle][nightly][rotaries]")
++{
++    for (const int walls : {0, 1})
++    {
++        double under = 0.0;
++        for (const double later : {0.0, 0.034, 0.068, 0.102})
++        {
++            Bench b("engines/rotary-4");
++            std::string error;
++            REQUIRE(b.player().setSpec("env.temperature", 300.0, error));
++            REQUIRE(b.player().setSpec("intake.model", 0.0, error));
++            REQUIRE(b.player().setSpec("engine.wallHeat", walls, error));
++            b.ctl().mode = walls == 0 ? 1 : 0;
++            b.start(6.0 + (walls == 0 ? 0.017 : 0.0) + later);
++            const auto see = [&] { under = std::max(under, b.field("ecu.idleRpm") - b.field("ecu.rpmAvg")); };
++            b.play(6.0, see);
++            b.ctl().throttle = 0.05f;
++            b.play(3.0);
++            b.ctl().throttle = 0.0f;
++            b.play(10.0, see);
++        }
++        std::printf("a four-rotor, engine.wallHeat %d, %s: at the most %.0f rpm under its idle\n", walls, walls == 0 ? "in the car" : "on the bench", under);
++        CHECK(under < 90.0);
++    }
++}
+-- 
+2.43.0
+

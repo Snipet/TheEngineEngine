@@ -26,6 +26,7 @@
 #include <funkgui/params/ParamPort.h>
 #include <tee/app/Sources.h>
 
+#include <functional>
 #include <memory>
 #include <string>
 #include <string_view>
@@ -124,9 +125,11 @@ namespace tee::ui
     TelemetryLook telemetryLook(std::string_view name);
 
     // The item of a .gui widget element (GuiPanel::Options::widget), bound to `doc` and `telemetry`; nullptr when its
-    // name is nothing of theirs.
+    // name is nothing of theirs. `moved`: told after a cell of an `array` is written by hand, with the value it had, inside the table's
+    // own edit (as FieldInspector::setOnMoved for a row); none: nothing else is done. The other widgets never call it.
+    using FieldMoved = std::function<void(int field, double was)>;
     std::unique_ptr<Item> fieldWidget(const GuiNode& node, uint32_t id, FieldDoc& doc, const Units& units,
-                                      TelemetrySource& telemetry);
+                                      TelemetrySource& telemetry, FieldMoved moved = {});
 
     namespace detail
     {

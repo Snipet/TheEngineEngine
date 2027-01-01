@@ -1,0 +1,75 @@
+From 625f15a349b185597c469d3ac2857078b9289c79 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Fri, 1 Jan 2027 00:48:52 +0000
+Subject: [PATCH] tests: an Economy service dropped while it prepares is judged
+ by its compile still running, not by a tenth of a second
+
+The block "an Economy service dropped while it prepares returns at once"
+checked the drop's wall time against 0.1 s. macOS, on the push after the
+round (run 53049823445, ce7e9cf2), read 0.114 s: one busy runner's late
+wake-up. The drop leaves within one 20 ms step of its wait (Bake.cpp, the
+preparing loop), and 1,600 drops on 0429792f and ce7e9cf2, idle and
+loaded up to 24 busy threads on 3 cores, read the same (median some
+18 ms, worst 44 ms, none over 0.1 s): the push did not slow it. A miss on
+a loaded macOS runner is inferred, not reproduced: Linux never woke it
+late enough.
+
+The check is now what the bound meant: the very compile the service began
+still runs once the drop has returned (FullRateProgram::of finds it not
+ready, and starts none: compilesStarted unmoved, since a program freed
+after a wait would be compiled afresh, also not ready). The wall line is
+kept as a backstop in seconds (5; the compile alone is 7 to 9). The block
+keeps its 31 lines: every other line of the file is the same, at the same
+line number.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgSy2V7eFxcA5Jr8M6s
+---
+ tests/host/EngineTest.cpp | 16 ++++++++--------
+ 1 file changed, 8 insertions(+), 8 deletions(-)
+
+diff --git a/tests/host/EngineTest.cpp b/tests/host/EngineTest.cpp
+index d207402d..1595fb28 100644
+--- a/tests/host/EngineTest.cpp
++++ b/tests/host/EngineTest.cpp
+@@ -3376,7 +3376,8 @@ TEST_CASE("the bake's keys do not hold the engine's rate: a quality change bakes
+ 
+     // an Economy service dropped while it prepares returns at once (VER's, 24 Dec: LateBake drops it on the frame's
+     // thread when the quality changes, and the application on close; it waited out the full-rate compile, seconds):
+-    // the compile goes on alone and its service does not wait for it
++    // the compile goes on alone and its service does not wait for it. By the fact, not a tenth of a second (macOS 31
++    // Dec: 0.114 s): its very compile still runs once the drop has returned; the wall line a backstop in seconds
+     {
+         Build edited(economy->fields());
+         REQUIRE(edited.load(build.save(), BuildPart::Whole, warnings, error));
+@@ -3388,21 +3389,20 @@ TEST_CASE("the bake's keys do not hold the engine's rate: a quality change bakes
+         const auto dropWhilePreparing = [&] {
+             auto bakes = std::make_unique<CalibrationBakeService>(economy, quick);
+             REQUIRE(bakes->consider(edited) != KnockBakeState::Current);
+-            bool preparing = false;
+             const auto until = std::chrono::steady_clock::now() + std::chrono::seconds(60);
+-            while (!preparing && std::chrono::steady_clock::now() < until)
+-            {
+-                preparing = bakes->status().preparing;
++            while (!bakes->status().preparing && std::chrono::steady_clock::now() < until)
+                 std::this_thread::sleep_for(std::chrono::milliseconds(2));
+-            }
+-            REQUIRE(preparing);
++            REQUIRE(bakes->status().preparing);
+             const auto from = std::chrono::steady_clock::now();
+             bakes.reset();
+             return std::chrono::duration<double>(std::chrono::steady_clock::now() - from).count();
+         };
+         const double seconds = dropWhilePreparing();
++        const int n = FullRateProgram::compilesStarted();   // (of() below finds the one in flight, or starts one)
++        const bool compileRanOn = !FullRateProgram::of(economy)->ready() && FullRateProgram::compilesStarted() == n;
+         CAPTURE(seconds);
+-        CHECK(seconds < 0.1);
++        CHECK(compileRanOn);     // it returned before the compile ended: it did not wait for it
++        CHECK(seconds < 5.0);    // (a backstop: the compile alone is 7 to 9 s)
+         CHECK(FullRateProgram::compilesStarted() - compilesBefore == 1);
+     }
+ }
+-- 
+2.43.0
+

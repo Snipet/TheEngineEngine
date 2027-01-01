@@ -1,0 +1,54 @@
+== ce7e9cf2 docs(handoffs): K: the soak of the push after the round, and
+BYPASS seed 1 built: sharpest 2.5 s on 0.000131353 at 6.7881 s | outlet 600 / 288 K; the window's hottest 1444 K, 0 of 50 blocks; hash cb9460be5f07f79c
+BYPASS seed 2 built: sharpest 2.5 s on 0.000107789 at 6.6738 s | outlet 254 / 288 K; the window's hottest 1158 K, 0 of 50 blocks; hash c8cee18ac70f412d
+== a38687ce vehicle: the clutch in a word for the frame, and why a shift
+BYPASS seed 1 built: sharpest 2.5 s on 0.000131353 at 6.7881 s | outlet 600 / 288 K; the window's hottest 1444 K, 0 of 50 blocks; hash cb9460be5f07f79c
+BYPASS seed 2 built: sharpest 2.5 s on 0.000107789 at 6.6738 s | outlet 254 / 288 K; the window's hottest 1158 K, 0 of 50 blocks; hash c8cee18ac70f412d
+== 8279aaa6 vehicle: a box that works its own clutch starts with a gear 
+BYPASS seed 1 built: sharpest 2.5 s on 0.000131353 at 6.7881 s | outlet 600 / 288 K; the window's hottest 1444 K, 0 of 50 blocks; hash cb9460be5f07f79c
+BYPASS seed 2 built: sharpest 2.5 s on 0.000107789 at 6.6738 s | outlet 254 / 288 K; the window's hottest 1158 K, 0 of 50 blocks; hash c8cee18ac70f412d
+== fcedfbc3 listen: a truck's own sounds are heard by the older listener
+BYPASS seed 1 built: sharpest 2.5 s on 0.000131353 at 6.7881 s | outlet 600 / 288 K; the window's hottest 1444 K, 0 of 50 blocks; hash cb9460be5f07f79c
+BYPASS seed 2 built: sharpest 2.5 s on 0.000107789 at 6.6738 s | outlet 254 / 288 K; the window's hottest 1158 K, 0 of 50 blocks; hash c8cee18ac70f412d
+== 7c1e6a4e vehicle: reverse stays in until another gear is asked for, o
+BYPASS seed 1 built: sharpest 2.5 s on 0.000131353 at 6.7881 s | outlet 600 / 288 K; the window's hottest 1444 K, 0 of 50 blocks; hash cb9460be5f07f79c
+BYPASS seed 2 built: sharpest 2.5 s on 0.000107789 at 6.6738 s | outlet 254 / 288 K; the window's hottest 1158 K, 0 of 50 blocks; hash c8cee18ac70f412d
+== 3459d30a ecu: the starter helps a light engine again for half a secon
+BYPASS seed 1 built: sharpest 2.5 s on 0.000131353 at 6.7881 s | outlet 600 / 288 K; the window's hottest 1444 K, 0 of 50 blocks; hash cb9460be5f07f79c
+BYPASS seed 2 built: sharpest 2.5 s on 0.000107789 at 6.6738 s | outlet 254 / 288 K; the window's hottest 1158 K, 0 of 50 blocks; hash c8cee18ac70f412d
+== e02e4cb0 tests: the starter's help: three breaks no case held, and th
+BYPASS seed 1 built: sharpest 2.5 s on 0.000131353 at 6.7881 s | outlet 600 / 288 K; the window's hottest 1444 K, 0 of 50 blocks; hash cb9460be5f07f79c
+BYPASS seed 2 built: sharpest 2.5 s on 0.000107789 at 6.6738 s | outlet 254 / 288 K; the window's hottest 1158 K, 0 of 50 blocks; hash c8cee18ac70f412d
+== 8f80710f ecu: the starter's help after the catch reaches a two-stroke
+BYPASS seed 1 built: sharpest 2.5 s on 0.000131353 at 6.7881 s | outlet 600 / 288 K; the window's hottest 1444 K, 0 of 50 blocks; hash cb9460be5f07f79c
+BYPASS seed 2 built: sharpest 2.5 s on 0.000107789 at 6.6738 s | outlet 254 / 288 K; the window's hottest 1158 K, 0 of 50 blocks; hash c8cee18ac70f412d
+== 86f0bddb valvetrain: a size on its way in the running engine refills 
+BYPASS seed 1 built: sharpest 2.5 s on 0.000131353 at 6.7881 s | outlet 600 / 288 K; the window's hottest 1444 K, 0 of 50 blocks; hash cb9460be5f07f79c
+BYPASS seed 2 built: sharpest 2.5 s on 0.000107789 at 6.6738 s | outlet 254 / 288 K; the window's hottest 1158 K, 0 of 50 blocks; hash c8cee18ac70f412d
+== 7c205305 ecu: with the pedal up near the idle the cams' maps are read
+BYPASS seed 1 built: sharpest 2.5 s on 0.000159429 at 6.8594 s | outlet 250 / 288 K; the window's hottest 1592 K, 0 of 50 blocks; hash b7aa9d5ac19fb5b7
+BYPASS seed 2 built: sharpest 2.5 s on 0.000173673 at 6.9966 s | outlet 588 / 288 K; the window's hottest 2500 K, 1 of 50 blocks; hash 789c98091c3dda9f
+== 9243389c valvetrain: a cam written far in one step no longer stops an
+BYPASS seed 1 built: sharpest 2.5 s on 0.000159429 at 6.8594 s | outlet 250 / 288 K; the window's hottest 1592 K, 0 of 50 blocks; hash b7aa9d5ac19fb5b7
+BYPASS seed 2 built: sharpest 2.5 s on 0.000173673 at 6.9966 s | outlet 588 / 288 K; the window's hottest 2500 K, 1 of 50 blocks; hash 789c98091c3dda9f
+== 1e5f8b0d engine: the pipes' ramps bounded in rate, not time; an intak
+BYPASS seed 1 built: sharpest 2.5 s on 0.000159429 at 6.8594 s | outlet 250 / 288 K; the window's hottest 1592 K, 0 of 50 blocks; hash b7aa9d5ac19fb5b7
+BYPASS seed 2 built: sharpest 2.5 s on 0.000173673 at 6.9966 s | outlet 588 / 288 K; the window's hottest 2500 K, 1 of 50 blocks; hash 789c98091c3dda9f
+== 5fec98c7 exhaust: a build that states a pipe's length starts its stee
+BYPASS seed 1 built: sharpest 2.5 s on 0.000159429 at 6.8594 s | outlet 250 / 288 K; the window's hottest 1592 K, 0 of 50 blocks; hash b7aa9d5ac19fb5b7
+BYPASS seed 2 built: sharpest 2.5 s on 0.000173673 at 6.9966 s | outlet 588 / 288 K; the window's hottest 2500 K, 1 of 50 blocks; hash 789c98091c3dda9f
+== 96722b1a engine: a size typed on a running engine grows by its rate, 
+BYPASS seed 1 built: sharpest 2.5 s on 0.000159429 at 6.8594 s | outlet 250 / 288 K; the window's hottest 1592 K, 0 of 50 blocks; hash b7aa9d5ac19fb5b7
+BYPASS seed 2 built: sharpest 2.5 s on 0.000173673 at 6.9966 s | outlet 588 / 288 K; the window's hottest 2500 K, 1 of 50 blocks; hash 789c98091c3dda9f
+== 65c0916c ecu: a stopped engine's redline and idle are what its limite
+BYPASS seed 1 built: sharpest 2.5 s on 0.000159429 at 6.8594 s | outlet 250 / 288 K; the window's hottest 1592 K, 0 of 50 blocks; hash b7aa9d5ac19fb5b7
+BYPASS seed 2 built: sharpest 2.5 s on 0.000173673 at 6.9966 s | outlet 588 / 288 K; the window's hottest 2500 K, 1 of 50 blocks; hash 789c98091c3dda9f
+== 71e3f481 engine: another engine opened over a running one comes in as
+BYPASS seed 1 built: sharpest 2.5 s on 0.000159429 at 6.8594 s | outlet 250 / 288 K; the window's hottest 1592 K, 0 of 50 blocks; hash b7aa9d5ac19fb5b7
+BYPASS seed 2 built: sharpest 2.5 s on 0.000173673 at 6.9966 s | outlet 588 / 288 K; the window's hottest 2500 K, 1 of 50 blocks; hash 789c98091c3dda9f
+== 54997749 engine: after a fault none of the engine's own means and tot
+BYPASS seed 1 built: sharpest 2.5 s on 0.000159429 at 6.8594 s | outlet 250 / 288 K; the window's hottest 1592 K, 0 of 50 blocks; hash b7aa9d5ac19fb5b7
+BYPASS seed 2 built: sharpest 2.5 s on 0.000173673 at 6.9966 s | outlet 588 / 288 K; the window's hottest 2500 K, 1 of 50 blocks; hash 789c98091c3dda9f
+== 22c1b6ed vehicle: which way the car rolls, for the frame: tel.car.vel
+BYPASS seed 1 built: sharpest 2.5 s on 0.000159429 at 6.8594 s | outlet 250 / 288 K; the window's hottest 1592 K, 0 of 50 blocks; hash b7aa9d5ac19fb5b7
+BYPASS seed 2 built: sharpest 2.5 s on 0.000173673 at 6.9966 s | outlet 588 / 288 K; the window's hottest 2500 K, 1 of 50 blocks; hash 789c98091c3dda9f

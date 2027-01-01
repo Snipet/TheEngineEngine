@@ -1,0 +1,140 @@
+From 66127c13fe91307824409cadcfb6fd97ac1a1b6b Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 31 Dec 2026 14:16:23 +0000
+Subject: [PATCH] ci: a window test that dies by a signal keeps its output and
+ prints its stacks
+
+shell.window.fullscreen fell on 31 Dec (run 52969687987, Linux) with a
+segmentation fault. ctest kept only xvfb-run.sh's two lines: none of the
+application's own output, and no core.
+
+- scripts/xvfb-run.sh runs the command under coreutils' stdbuf -oL -eL,
+  so every line it has printed survives a signal. TEE_XVFB_BUFFERED=1
+  runs it as it is.
+- On an exit past 128 it says the signal by name. With TEE_CORE_DIR set,
+  it reads the newest core made since the command started with gdb, each
+  thread's stack, at most 400 lines. All of this comes before the exit
+  status line, which stays the last.
+- build.yml's two window steps point kernel.core_pattern at
+  $RUNNER_TEMP/cores and export TEE_CORE_DIR. The stacks go into the
+  test's output, so into ctest's log and the kept LastTest.log. No core
+  is uploaded with the log; a core left in that directory is kept as
+  the artifact cores-<platform>-<tier>[-<part>] (3 days, nothing when
+  none).
+- scripts/bootstrap-cloud.sh installs gdb.
+
+Tried here on a program that prints eight lines and faults: the old
+wrapper keeps none of them, the new one keeps all eight and prints the
+stack down to main. Same with SIGABRT. shell.window.fullscreen's own
+script under the new wrapper ends "tee-app: ended, exit 0" and
+"xvfb-run: exit status 0".
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgPuDhrgAnggttDA8nH
+---
+ .github/workflows/build.yml | 21 +++++++++++++++++++++
+ scripts/bootstrap-cloud.sh  |  1 +
+ scripts/xvfb-run.sh         | 28 +++++++++++++++++++++++++++-
+ 3 files changed, 49 insertions(+), 1 deletion(-)
+
+diff --git a/.github/workflows/build.yml b/.github/workflows/build.yml
+index 1a90566b5..caa3a29fe 100644
+--- a/.github/workflows/build.yml
++++ b/.github/workflows/build.yml
+@@ -831,6 +831,11 @@ jobs:
+         # detached.scaled, faulted, faulted.sim, faultstop, probe.none, probe.virtual)
+         run: |
+           log="$RUNNER_TEMP/ctest-window.log"
++          # a window test that dies by a signal: its core kept here, and scripts/xvfb-run.sh prints its stacks
++          # (gdb, scripts/bootstrap-cloud.sh) in the test's output, so in ctest's log and its kept LastTest.log
++          export TEE_CORE_DIR="$RUNNER_TEMP/cores"; mkdir -p "$TEE_CORE_DIR"
++          sudo sysctl -q -w kernel.core_pattern="$TEE_CORE_DIR/core.%e.%p" \
++            || echo "the window's tests: core_pattern not set: a test that dies by a signal keeps no core"
+           set +e
+           ctest --test-dir build-app -R '^shell\.(window|probe)\.' -LE '^nightly$' --no-tests=error --output-on-failure \
+             2>&1 | tee "$log"
+@@ -983,6 +988,11 @@ jobs:
+         # (as the fast job's: --no-tests=error and the count make a run with fewer than the eight red)
+         run: |
+           log="$RUNNER_TEMP/ctest-window-soak.log"
++          # a window test that dies by a signal: its core kept here, and scripts/xvfb-run.sh prints its stacks
++          # (gdb, scripts/bootstrap-cloud.sh) in the test's output, so in ctest's log and its kept LastTest.log
++          export TEE_CORE_DIR="$RUNNER_TEMP/cores"; mkdir -p "$TEE_CORE_DIR"
++          sudo sysctl -q -w kernel.core_pattern="$TEE_CORE_DIR/core.%e.%p" \
++            || echo "the window's tests: core_pattern not set: a test that dies by a signal keeps no core"
+           set +e
+           ctest --test-dir build-app -R '^shell\.(window|probe)\.' -L '^nightly$' --no-tests=error --output-on-failure \
+             2>&1 | tee "$log"
+@@ -1113,6 +1123,17 @@ jobs:
+           retention-days: 3
+           if-no-files-found: ignore
+ 
++      # A window test's core, where one died by a signal (the window steps point kernel.core_pattern here): read with
++      # the application of this job's tee-linux-x64 artifact. Nothing to keep, nothing uploaded. Short-lived, as the log.
++      - name: Keep a window test's core (Linux)
++        if: ${{ always() && runner.os == 'Linux' }}
++        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
++        with:
++          name: cores-${{ matrix.platform }}-${{ matrix.tier }}${{ matrix.part && format('-{0}', matrix.part) || '' }}
++          path: ${{ runner.temp }}/cores/
++          retention-days: 3
++          if-no-files-found: ignore
++
+   # The interface's tests (ui.*, 477 entries, the nightly ones out) built and run under AddressSanitizer on Linux:
+   # a job of its own, in parallel with the fast three, so that it adds runner minutes and no wall time. It is here
+   # for the class of fault that only Windows' library marks at compile time (-Wdangling-gsl): a loop over a member
+diff --git a/scripts/bootstrap-cloud.sh b/scripts/bootstrap-cloud.sh
+index d0d8173c6..bc65cc87e 100755
+--- a/scripts/bootstrap-cloud.sh
++++ b/scripts/bootstrap-cloud.sh
+@@ -37,6 +37,7 @@ packages=(
+   libasound2-dev libpulse-dev libudev-dev libdbus-1-dev
+   libcurl4-openssl-dev libsecret-1-dev
+   xvfb xauth openbox
++  gdb
+ )
+ missing=()
+ for p in "${packages[@]}"; do
+diff --git a/scripts/xvfb-run.sh b/scripts/xvfb-run.sh
+index 4c28c2656..9d429823a 100755
+--- a/scripts/xvfb-run.sh
++++ b/scripts/xvfb-run.sh
+@@ -50,8 +50,34 @@ if [ -z "${VK_ICD_FILENAMES:-}" ] && [ -z "${VK_DRIVER_FILES:-}" ]; then
+   done
+ fi
+ 
++# The command line-buffered (coreutils' stdbuf, where there is one), so that what it has printed survives its death by
++# a signal: on a pipe its standard output is otherwise fully buffered, and a crash loses every line not yet flushed
++# (shell.window.fullscreen on 31 Dec: a segmentation fault and none of its output kept). TEE_XVFB_BUFFERED=1 runs it
++# as it is. A core it leaves goes where the system's core_pattern says: the CI job points that at TEE_CORE_DIR.
++run=("$@")
++if [ "${TEE_XVFB_BUFFERED:-0}" != 1 ] && command -v stdbuf >/dev/null; then run=(stdbuf -oL -eL "$@"); fi
++ulimit -c unlimited 2>/dev/null || true
++touch -d "@$(( $(date +%s) - 1 ))" "$log/started"   # (a second back: a file system whose clock ticks coarsely)
+ rc=0
+-"$@" || rc=$?
++"${run[@]}" || rc=$?
++# A death by a signal said by name; with a core in TEE_CORE_DIR and gdb, each thread's stack (the newest core made
++# since it started, read against the command's own binary; at most 400 lines). All before the exit status line, which
++# stays the last.
++if [ $rc -gt 128 ]; then
++  sig=$(kill -l $((rc - 128)) 2>/dev/null || echo "?")
++  echo "xvfb-run: $1 died by signal $((rc - 128)) (SIG$sig)"
++  if [ -n "${TEE_CORE_DIR:-}" ]; then
++    core=$(find "$TEE_CORE_DIR" -maxdepth 1 -name 'core*' -newer "$log/started" -printf '%T@ %p\n' 2>/dev/null \
++           | sort -rn | head -1 | cut -d' ' -f2- || true)
++    if [ -z "$core" ]; then echo "xvfb-run: no core of this run in $TEE_CORE_DIR"
++    elif ! command -v gdb >/dev/null; then echo "xvfb-run: a core is kept ($core); no gdb to read it"
++    else
++      echo "xvfb-run: the stacks, from $core:"
++      gdb -batch -nx -q -ex 'set pagination off' -ex 'thread apply all bt 40' "$1" "$core" 2>&1 \
++        | grep -v '^\[New LWP' | head -400 || true
++    fi
++  fi
++fi
+ # The command's exit status, said after it has ended (its windows, its device and its destructors are done): a test
+ # judged by a pattern of its output ends its pattern with this line saying 0, so that a crash at close is red by design
+ # and not only when the crash happens to lose the unflushed tail of the output (tests/shell/CMakeLists.txt).
+-- 
+2.43.0
+

@@ -1,0 +1,249 @@
+From 4dc24af2c3e518a843d13d238be75f20eaa2d95d Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 31 Dec 2026 18:31:16 +0000
+Subject: [PATCH] scripts: windows-look.py --libcxx: our C++ with the Mac's
+ kind of standard library
+
+Run 53013481408 (31 Dec) was red on macOS alone: ReferenceCacheTest.cpp:171
+printed a file's time, which LLVM's library, the one Apple's comes from,
+counts in __int128. Neither a Linux build nor the Windows look can show that:
+both use GNU's library.
+
+- --libcxx reads the same sources, as this machine builds them, with clang and
+  LLVM's libc++. It goes with a BASE or with --all, and by the same rules: what
+  it could not read is named and is never a pass.
+- WheelDump.cpp and RacingWheelMac.cpp want Apple's IOKit: NOT READ, by name,
+  as is a changed .mm. So --all ends 2 here, always, and says why.
+- What it cannot say it prints: Apple's clang's own warnings, the SDK's
+  headers, Objective-C++, the link, the programs' running.
+- The test has five cases more, twenty-two; broken three more ways, each red.
+
+It gives the runner's error word for word on fd8c6827's line 171. With both
+mends of 31 Dec in: 490 sources read and nothing found; the Windows look on
+the same tree: 488 read, nothing found, none unread.
+
+It wants libc++-18-dev and libc++abi-18-dev (2 MB fetched). By hand, as the
+other is.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgT8UWvhw9kMpThwstL
+---
+ scripts/test-windows-look.sh | 15 ++++++++
+ scripts/windows-look.py      | 75 +++++++++++++++++++++++++++---------
+ 2 files changed, 71 insertions(+), 19 deletions(-)
+
+diff --git a/scripts/test-windows-look.sh b/scripts/test-windows-look.sh
+index 9adb22d0..ae5db1b2 100755
+--- a/scripts/test-windows-look.sh
++++ b/scripts/test-windows-look.sh
+@@ -89,6 +89,21 @@ back
+ printf 'int alone() { return 1; }\n' > alone.cpp
+ try "a new source, not yet git's, that no build tree has is no pass" 2 "NOT READ: alone.cpp" HEAD
+ back
++if "$here/windows-look.py" --build build --libcxx --all 2>&1 | grep -q 'NOT READ: no libc++'; then
++  echo "test-windows-look: --libcxx not checked: no libc++ here"
++else
++  # the fault of run 53013481408: a file's time printed, which LLVM's library counts in __int128
++  printf '#include <filesystem>\n#include <iostream>\nint lock()\n{\n    std::cout << std::filesystem::file_time_type::clock::now().time_since_epoch().count();\n    return 0;\n}\n' > lock.cpp
++  try "a file's time printed is red with LLVM's library" 1 "lock.cpp:5:15: error: use of overloaded operator '<<' is ambiguous" --libcxx HEAD
++  try "and is no fault on Windows" 0 "1 read, 0 with something found" HEAD
++  printf '#include <unistd.h>\nint lock() { return ::getpid(); }\n' > lock.cpp
++  try "a POSIX header is none on the Mac" 0 "1 read, 0 with something found, 0 passed over, 0 NOT READ" --libcxx HEAD
++  back
++  printf 'int m;\n' > w.mm
++  try "Apple's own language is not read, and is no pass" 2 "NOT READ: w.mm: Apple's own language" --libcxx HEAD
++  try "and is not Windows's" 0 "w.mm: macOS's own" HEAD
++fi
++back
+ mkdir scripts && cp "$here/windows-look.py" scripts/
+ try "a source the script names that has left the tree is said" 0 "app/WheelDump.cpp: named in this script and no longer in the tree" HEAD
+ exit $rc
+diff --git a/scripts/windows-look.py b/scripts/windows-look.py
+index 6c0dcc0a..ea65b597 100755
+--- a/scripts/windows-look.py
++++ b/scripts/windows-look.py
+@@ -9,6 +9,11 @@ warnings only: nothing is compiled to a program.
+                                           header (.h .hpp .inl .inc) it changes. HEAD: the checked-out tree, which it
+                                           must be, with what is not yet committed
+   scripts/windows-look.py --all           every source of ours
++      --libcxx        the Mac's cousin of the look: the same sources as this machine builds them, but with LLVM's
++                      standard library, the one Apple's comes from (run 53013481408 was red on macOS alone: its file
++                      clock counts in __int128, which Catch cannot print). Needs libc++: apt-get install libc++-18-dev
++                      libc++abi-18-dev (2 MB fetched, for clang 18). WHAT THIS ONE CANNOT SAY: Apple's own clang's
++                      warnings, its SDK's headers, Objective-C++, the link, the programs' running
+       --build DIR     a build tree whose compile_commands.json says each source's flags (configured is enough); may be
+                       given more than once, and is build-dev and build-app, those that are there, when it is not
+       --jobs N        at once (default: the machine's cores)
+@@ -68,6 +73,19 @@ CANNOT = ("windows-look: not seen by this: Microsoft's own headers, clang-cl's f
+ SOURCE = (".cpp", ".cc", ".cxx", ".c")
+ HEADER = (".h", ".hpp", ".inl", ".inc")
+ APPLE = (".mm", ".m")
++# --libcxx: what this machine cannot read of the Mac's, and what the Mac does not build, each with its reason
++CANNOT_MAC = ("windows-look --libcxx: not seen by this: Apple's clang's own warnings, its SDK's headers, Objective-C++, "
++              "the link, the programs' running")
++NOT_READ_MAC = {
++    "app/WheelDump.cpp": "it wants Apple's IOKit",
++    "shell/input/g29/RacingWheelMac.cpp": "it wants Apple's IOKit",
++}
++NOT_BUILT_MAC = {
++    "shell/input/g29/RacingWheelWin.cpp": "Windows alone (shell/CMakeLists.txt)",
++    "shell/input/g29/RacingWheelNone.cpp": NOT_BUILT["shell/input/g29/RacingWheelNone.cpp"],
++    "shell/panel/PlaceholderMain.cpp": NOT_BUILT["shell/panel/PlaceholderMain.cpp"],
++}
++MAC = False   # --libcxx
+ # a source Windows alone builds (shell/CMakeLists.txt): read with the flags of the shell's other user of SDL
+ BORROWED = {"shell/input/g29/RacingWheelWin.cpp": "shell/input/SdlInput.cpp"}
+ 
+@@ -95,7 +113,12 @@ def flags_of(entry):
+         elif a[i].startswith(("-I", "-isystem", "-D", "-std=")):
+             keep.append(a[i])
+         i += 1
+-    return [x for x in keep if x not in NOT_THERE]
++    return keep if MAC else [x for x in keep if x not in NOT_THERE]
++
++
++def target():
++    """What makes clang see a source as the other platform's build would."""
++    return ["-stdlib=libc++"] if MAC else ["--target=x86_64-w64-mingw32", *DEFINES]
+ 
+ 
+ def entered(lines, name):
+@@ -115,19 +138,28 @@ def entered(lines, name):
+     return sorted(set(out))
+ 
+ 
++def no_flags(name):
++    return MAC and NOT_READ_MAC.get(name) or "no build tree given has its flags"
++
++
++def not_built():
++    return NOT_BUILT_MAC if MAC else NOT_BUILT
++
++
+ def look(clang, entry, name):
+     """One source: (the lines of its errors and warnings, why it is not Windows's to build or None)."""
+-    if name in NOT_BUILT:
+-        return [], f"Windows does not build it: {NOT_BUILT[name]}"
++    if name in not_built():
++        return [], f"{'macOS' if MAC else 'Windows'} does not build it: {not_built()[name]}"
+     DIRECTORY[name] = entry["directory"]
+-    base = [clang, "--target=x86_64-w64-mingw32", "-fsyntax-only", "-H", "-fshow-skipped-includes", *DEFINES, *WARNINGS]
++    base = [clang, *target(), "-fsyntax-only", "-H", "-fshow-skipped-includes", *WARNINGS]
+     r = subprocess.run(base + flags_of(entry) + [os.path.join(ROOT, name)], capture_output=True, text=True,
+                        cwd=entry["directory"])
+     said = r.stderr.splitlines()
+     found = [l for l in said if re.search(r"(?:^|: )(?:fatal )?(?:error|warning): ", l)]
+     if r.returncode != 0 and not found:
+         found = [f"clang ended {r.returncode} and named nothing: {r.stderr.strip()[-200:]}"]
+-    found += entered(said, name)
++    if not MAC:
++        found += entered(said, name)
+     # its own #error says it is Linux's: then that error, and the headers Windows or Microsoft has not, are no faults
+     said = [l for l in found if 'error: "Linux only' in l]
+     if said:
+@@ -138,7 +170,7 @@ def look(clang, entry, name):
+ 
+ def includes(clang, entry, headers):
+     """Which of these headers (absolute paths) this source includes, as the same clang finds them; None: not told."""
+-    r = subprocess.run([clang, "--target=x86_64-w64-mingw32", *DEFINES, "-MM", *flags_of(entry), entry["file"]],
++    r = subprocess.run([clang, *target(), "-MM", *flags_of(entry), entry["file"]],
+                        capture_output=True, text=True, cwd=entry["directory"])
+     if r.returncode != 0:
+         return None
+@@ -170,25 +202,28 @@ def by_text(files, headers):
+ 
+ 
+ def main():
++    global ROOT, KNOWN, MAC
+     p = argparse.ArgumentParser(add_help=True)
+     p.add_argument("base", nargs="?")
+     p.add_argument("head", nargs="?", default="HEAD")
+     p.add_argument("--all", action="store_true")
++    p.add_argument("--libcxx", action="store_true")
+     p.add_argument("--build", action="append")
+     p.add_argument("--jobs", type=int, default=os.cpu_count() or 1)
+     o = p.parse_args()
++    MAC = o.libcxx
+     if bool(o.base) == o.all:
+         p.error("name a BASE, or --all")
+ 
+     clang = os.environ.get("TEE_LOOK_CLANG") or shutil.which("clang++") or shutil.which("clang++-18")
+     if not clang:
+         fail("no clang++")
+-    probe = subprocess.run([clang, "--target=x86_64-w64-mingw32", "-std=c++20", "-fsyntax-only", "-x", "c++", "-"],
+-                           input="#include <windows.h>\n#include <string>\n", capture_output=True, text=True)
++    probe = subprocess.run([clang, *target(), "-std=c++20", "-fsyntax-only", "-x", "c++", "-"],
++                           input="#include <string>\n" + ("" if MAC else "#include <windows.h>\n"), capture_output=True, text=True)
+     if probe.returncode != 0:
+-        fail("no MinGW headers for clang: apt-get install g++-mingw-w64-x86-64-posix")
++        fail("no libc++ for clang: apt-get install libc++-18-dev libc++abi-18-dev (or your clang's number)" if MAC else
++             "no MinGW headers for clang: apt-get install g++-mingw-w64-x86-64-posix")
+ 
+-    global ROOT, KNOWN
+     ROOT = os.path.realpath(git("rev-parse", "--show-toplevel").strip())
+     builds = o.build or [b for b in ("build-dev", "build-app") if os.path.exists(f"{b}/compile_commands.json")]
+     if not builds:
+@@ -209,27 +244,27 @@ def main():
+                 ours.setdefault(f, e)
+     if not ours:
+         fail(f"{', '.join(builds)}: no source of this tree in it")
+-    for f, other in BORROWED.items():
++    for f, other in ({} if MAC else BORROWED).items():
+         if f in known and f not in ours and other in ours:
+             ours[f] = ours[other]
+             print(f"windows-look: {f}: read with the flags of {other}")
+ 
+     if "scripts/windows-look.py" in known:   # (our own tree, not its test's)
+-        for f in [*NOT_BUILT, *BORROWED, *BORROWED.values()]:
++        for f in sorted({*NOT_BUILT, *NOT_BUILT_MAC, *NOT_READ_MAC, *BORROWED, *BORROWED.values()}):
+             if f not in known:
+                 print(f"windows-look: {f}: named in this script and no longer in the tree: take it out")
+ 
+     unread = {}
+     with concurrent.futures.ThreadPoolExecutor(o.jobs) as pool:
+         if o.all:
+-            want = sorted(set(ours) | (known & set(NOT_BUILT)))
+-            unread = {f: "no build tree given has its flags" for f in tree if f.endswith(SOURCE) and f not in ours and f not in NOT_BUILT}
++            want = sorted(set(ours) | (known & set(not_built())))
++            unread = {f: no_flags(f) for f in tree if f.endswith(SOURCE) and f not in ours and f not in not_built()}
+         else:
+             if git("rev-parse", o.head).strip() != git("rev-parse", "HEAD").strip():
+                 fail(f"{o.head} is not the checked-out tree: its sources are read from there")
+             changed = sorted(set(ls("diff", "--name-only", "-z", "--diff-filter=d", o.base) + new))
+             want = {f for f in changed if f in ours}
+-            unread = {f: "no build tree given has its flags" for f in changed if f.endswith(SOURCE) and f not in ours and f not in NOT_BUILT}
++            unread = {f: no_flags(f) for f in changed if f.endswith(SOURCE) and f not in ours and f not in not_built()}
+             headers = {f for f in changed if f.endswith(HEADER)}
+             if headers:
+                 paths = {os.path.realpath(os.path.join(ROOT, f)): f for f in headers}
+@@ -239,13 +274,15 @@ def main():
+                     if got is None or got:
+                         want.add(f)
+                     reached |= {paths[h] for h in got or ()}
+-                for f, h in by_text([f for f in tree if f not in ours and f not in NOT_BUILT], headers).items():
++                for f, h in by_text([f for f in tree if f not in ours and f not in not_built()], headers).items():
+                     unread.setdefault(f, f"it includes {h}, and no build tree given has its flags")
+                 for h in headers - reached:
+                     unread[h] = "no source read here includes it"
+-            want = sorted(want | {f for f in changed if f in NOT_BUILT})
++            want = sorted(want | {f for f in changed if f in not_built()})
+             for f in changed:
+-                if f.endswith(APPLE):
++                if f.endswith(APPLE) and MAC:
++                    unread[f] = "Apple's own language"
++                elif f.endswith(APPLE):
+                     print(f"windows-look: {f}: macOS's own: not Windows's to build")
+ 
+         red, away = 0, 0
+@@ -261,7 +298,7 @@ def main():
+     if "app/Main.cpp" in known and "app/Main.cpp" not in ours:
+         print("windows-look: no build tree here is configured with the application (the usage says how): "
+               "do not take this for a push")
+-    print(CANNOT)
++    print(CANNOT_MAC if MAC else CANNOT)
+     print(f"windows-look: {len(want) - away} read, {red} with something found, {away} passed over, "
+           f"{len(unread)} NOT READ")
+     sys.exit(1 if red else 2 if unread else 0)
+-- 
+2.43.0
+

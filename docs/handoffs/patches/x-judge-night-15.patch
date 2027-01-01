@@ -1,0 +1,176 @@
+From bbd6447d5901c97c64d809cc442bc03ede3e47df Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 31 Dec 2026 07:51:19 +0000
+Subject: [PATCH] tests/sim/combo: the night takes no row past 15 copies:
+ undecided there it is NEAR (held: on only if v4 at 40 does not fit the long
+ run's job)
+
+The third stage's 40 copies dropped (the lead's ruling, 31 Dec 07:44, x-judge-night-15): kMostCopies 15. On the 555
+row-events of v4's nights with 15 or more copies, their first 15 kept false red at 0.18 % (each row's median set at
+its bound, width 0.02) and the catch at 97.5 % (its median at 1.5 x its bound, width 0.065) against the 40's 0 % and
+100 %; a missed catch is NEAR, never a pass. The night's runs fall to some 87 %. The night's case of the read by count
+is re-made at the cap: an undecided event is NEAR at 15 and never taken on, one read after it is judged on the same 15
+(red with the cap taken out: the row goes to 40). copyInterval keeps the read by count, held by day by stageOf's case.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgPEmBJHCJxEdvsiG1Y
+---
+ tests/sim/combo/BoundRulesTest.cpp | 27 ++++++++++++++-------------
+ tests/sim/combo/Combo.cpp          | 20 ++++++++------------
+ tests/sim/combo/Combo.h            |  9 ++++++---
+ tests/sim/combo/Report.cpp         |  2 +-
+ 4 files changed, 29 insertions(+), 29 deletions(-)
+
+diff --git a/tests/sim/combo/BoundRulesTest.cpp b/tests/sim/combo/BoundRulesTest.cpp
+index cfc4dc0e..f537e509 100644
+--- a/tests/sim/combo/BoundRulesTest.cpp
++++ b/tests/sim/combo/BoundRulesTest.cpp
+@@ -378,17 +378,18 @@ TEST_CASE("the judge takes an event over its bound through its third stage to re
+         archetype("v8"), true, tinyBounds(), true);
+     bool red = false;
+     for (const Failure& f : v.failures)
+-        red = red || f.detail.find("over its bound over 15 copies") != std::string::npos ||
+-              f.detail.find("over its bound over 40 copies") != std::string::npos;
++        red = red || f.detail.find("over its bound over 15 copies") != std::string::npos;
+     CHECK(red);
+-    CHECK(v.copiesTaken >= 15);
++    CHECK(v.copiesTaken == static_cast<int>(kMostCopies));
+ }
+ 
+-// VER-S's fault through the whole judge (31 Dec 01:01): "start" straddles its bound, so the row goes to 40 copies; "the
+-// rest", read after it, has its first 12 copies at 0.8 of its bound and the other 28 at 1.1: by the count it has (the
+-// 14th and 27th of 40) it is red; read at the places for 15 (the 4th and 12th) it said "under". The figures are set on
+-// each copy's verdict as it is judged (setCopyHook). Red with the read by count taken out of judgeCopies.
+-TEST_CASE("the judge reads an event after the copies have grown by the count they have", "[nightly][combo]")   // 40 copies: the night (by day: stageOf's case)
++// The cap through the whole judge (x-judge-night-15, the lead's ruling 31 Dec 07:44, over VER-S's case of 31 Dec 01:01):
++// "start" straddles its bound at 15 copies and is NEAR there, never taken on; "the rest", read after it, has its first 3
++// copies at 0.8 of its bound and the other 12 at 1.1: on the same 15 (the 4th and 12th) it is red. With no row past 15
++// the hazard VER-S found (an event read at the places for 15 on a row grown to 40) cannot come; copyInterval keeps the
++// read by count (stageOf's case). The figures are set on each copy's verdict as it is judged (setCopyHook). Red with the
++// cap taken out of judgeCopies (the row goes to 40).
++TEST_CASE("the judge takes no row past its cap: an undecided event is NEAR at 15, and one read after it is judged on the same 15", "[nightly][combo]")   // 15 copies: the night (by day: stageOf's case)
+ {
+     const NightlyFor nightly;
+     setCopyHook([](std::size_t i, Verdict& c) {
+@@ -397,9 +398,9 @@ TEST_CASE("the judge reads an event after the copies have grown by the count the
+             if (w.bound <= 0.0)
+                 continue;
+             if (w.event == "start")
+-                w.excess = w.bound * (i % 2 == 0 ? 0.97 : 1.03);   // straddles 1 at 15 and at 40: NEAR
++                w.excess = w.bound * (i % 2 == 0 ? 0.97 : 1.03);   // straddles 1 at 15: NEAR
+             else if (w.event == "the rest")
+-                w.excess = w.bound * (i < 12 ? 0.80 : 1.10);
++                w.excess = w.bound * (i < 3 ? 0.80 : 1.10);
+         }
+     });
+     const Verdict v = judgeCopies(
+@@ -412,10 +413,10 @@ TEST_CASE("the judge reads an event after the copies have grown by the count the
+     setCopyHook(nullptr);
+     bool restRed = false, startNear = false;
+     for (const Failure& f : v.failures)
+-        restRed = restRed || (f.event == "the rest" && f.detail.find("over its bound over 40 copies") != std::string::npos);
++        restRed = restRed || (f.event == "the rest" && f.detail.find("over its bound over 15 copies") != std::string::npos);
+     for (const Verdict::Near& nr : v.nearRows)
+-        startNear = startNear || nr.event == "start";
+-    CHECK(v.copiesTaken == 40);
++        startNear = startNear || (nr.event == "start" && nr.copies == static_cast<int>(kMostCopies));
++    CHECK(v.copiesTaken == static_cast<int>(kMostCopies));
+     CHECK(startNear);
+     CHECK(restRed);
+ }
+diff --git a/tests/sim/combo/Combo.cpp b/tests/sim/combo/Combo.cpp
+index 366dfb01..e15970af 100644
+--- a/tests/sim/combo/Combo.cpp
++++ b/tests/sim/combo/Combo.cpp
+@@ -1673,8 +1673,11 @@ namespace combo
+             if (!isClick(f) && f.check != "dc")
+                 v.failures.push_back(f);
+         // the third stage (the lead's ruling, 23 Dec 22:57): an event's figure in a copy is its worst window's excess over
+-        // that window's bound; a median of five at or under kNearLow passes; over it the row takes copies to 15, then to 40, and is red or passed when the median's interval (order statistics 4 and 12 of 15,
+-        // about 96 %; 14 and 27 of 40, about 95 %) clears the bound; still undecided at 40 it is NEAR: said, not red
++        // that window's bound; a median of five at or under kNearLow passes; over it the row takes copies to 15 and is red
++        // or passed when the median's interval (order statistics 4 and 12 of 15, about 96 %) clears the bound; still
++        // undecided at 15 it is NEAR: said, not red. No row is taken past kMostCopies (the lead's ruling, 31 Dec 07:44,
++        // x-judge-night-15: the long run's job did not hold the 40 stage; on 555 row-events of 15 or more copies the
++        // first 15 kept false red at 0.18 % and the catch at 97.5 % of the 40's, a missed catch NEAR, never a pass)
+         const auto ratiosAt = [&](const std::string& event) {
+             std::vector<double> r;
+             for (const Verdict& c : copies)
+@@ -1768,7 +1771,7 @@ namespace combo
+             const double m5 = r[r.size() / 2];
+             const int k = clicksAt(f.event);
+             // (no red on the median of five alone: on a row as wide as the mild six's cut, a median of five over 1.15 of
+-            // the bound comes 10.6 % of the time at 0.95 of it; every red is the interval's, at 15 copies or 40)
++            // the bound comes 10.6 % of the time at 0.95 of it; every red is the interval's, at 15 copies)
+             if (m5 <= kNearLow)
+             {
+                 // (a print only: no verdict reads this count; k is of every copy the row has, as is its n)
+@@ -1787,15 +1790,8 @@ namespace combo
+                                  std::log(95.0 / 2.0);
+                 width = 0.02 + 0.045 * std::min(1.0, std::max(0.0, t));
+             }
+-            playTo(15);
+-            r = ratiosAt(f.event);
+-            // (by the count the row HAS: an earlier event may have taken it to 40 already, and the 4th and 12th of 40
+-            // are its 9 to 29 % quantiles, not an interval: VER-S's finding, 30 Dec 23:56)
+-            if (r.size() < 40 && stageOf(r, width) == Stage::Undecided)
+-            {
+-                playTo(40);
+-                r = ratiosAt(f.event);
+-            }
++            playTo(kMostCopies);
++            r = ratiosAt(f.event);   // (read by the count the row has: copyInterval)
+             const auto [lo, hi] = copyInterval(r);
+             const double med = 0.5 * (r[(r.size() - 1) / 2] + r[r.size() / 2]);
+             offLineAt(f.event);
+diff --git a/tests/sim/combo/Combo.h b/tests/sim/combo/Combo.h
+index d6e1683f..388ba552 100644
+--- a/tests/sim/combo/Combo.h
++++ b/tests/sim/combo/Combo.h
+@@ -143,7 +143,7 @@ namespace combo
+         std::map<std::string, double> medianExcess;
+         std::map<std::string, std::vector<double>> copiesExcess;   // each event's figure in each copy, dT 0 first
+         int copiesTaken = 1;
+-        // Rows the third stage could not decide at 40 copies (the median's interval holds the bound): NEAR, said and
++        // Rows the third stage could not decide at kMostCopies (the median's interval holds the bound): NEAR, said and
+         // not red; report() prints each and fails the census for one with no filed record (the lead's ruling, 22:57)
+         struct Near
+         {
+@@ -301,7 +301,7 @@ namespace combo
+     // earlier event may have taken the row to 40 (VER-S, 30 Dec 23:56).
+     std::pair<double, double> copyInterval(const std::vector<double>& sorted);
+     // The third stage's word on one event from its sorted figures (of its bound) and its width, by the count it has:
+-    // red when the interval clears 1 + width; under when it is wholly under 1; else undecided (NEAR at 40)
++    // red when the interval clears 1 + width; under when it is wholly under 1; else undecided (NEAR at kMostCopies)
+     enum class Stage { Under, Undecided, Red };
+     Stage stageOf(const std::vector<double>& sorted, double width);
+     // The copies are draws: false when every copy's windows read as copy 0's to the bit (a seed lost: VER-S, 30 Dec)
+@@ -374,8 +374,11 @@ namespace combo
+     inline constexpr double kMedianFactor = 1.76;
+     inline constexpr std::size_t kByTimeCopies = 9;
+     // The third stage (the lead's ruling, 23 Dec 22:57): a median of five at or under kNearLow of an event's bound passes;
+-    // over it the row takes copies to 15, then 40, and only the median's interval makes it red
++    // over it the row takes copies to 15, and only the median's interval makes it red
+     inline constexpr double kNearLow = 0.85;
++    // The most copies a row is taken to (the lead's ruling, 31 Dec 07:44: the 40 stage dropped for the long run's job,
++    // x-judge-night-15); undecided there it is NEAR
++    inline constexpr std::size_t kMostCopies = 15;
+     // The lowest of `excess` over a reference's copies (-1 where none had a period): the nightly bound's make-up
+     double lowestExcess(const std::vector<double>& excess);
+     // Whether the running Catch case is tagged [nightly] (ComboTest.cpp's listener sets it at each case's start; false in
+diff --git a/tests/sim/combo/Report.cpp b/tests/sim/combo/Report.cpp
+index d6864dc7..aa455761 100644
+--- a/tests/sim/combo/Report.cpp
++++ b/tests/sim/combo/Report.cpp
+@@ -298,7 +298,7 @@ namespace combo
+             else
+                 std::printf("BIMODAL | %s | under %d: said (%s)\n", line, kBimodalRed, br->id);
+         }
+-        // NEAR (the third stage undecided at 40 copies): printed every night with its ratio; one with no filed record fails
++        // NEAR (the third stage undecided at kMostCopies): printed every night with its ratio; one with no filed record fails
+         // the census (the lead's ruling, 22:57: looked at once, then filed as kind "near" with its floor and ceiling)
+         for (const auto& [event, off] : v.offLine)
+         {
+-- 
+2.43.0
+

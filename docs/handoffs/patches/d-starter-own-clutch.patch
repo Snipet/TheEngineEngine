@@ -1,0 +1,516 @@
+From 4683592491c440a94af74b66aa3a8de429037c07 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 31 Dec 2026 12:01:20 +0000
+Subject: [PATCH] vehicle: a box that works its own clutch starts with a gear
+ in, and the frame is told when the starter is held off
+
+The starter's switch asks the clutch pedal in gear (the reference's, "as a car's clutch switch has it"), and it asked it
+of a dual clutch, a sequential, a manual on its paddles and a motorcycle too, whose clutch is their own and open at a
+stand: a gear asked before START left the default car dead until neutral, and a bike switched off in gear did not start
+again. Those start now (Car::ownClutch). A manual by the lever, an eighteen-speed and an automatic keep the switch, and
+tel.car.starterHeld says that it holds the starter off.
+The reference's car (car.model 0) on its paddles too: a stated departure from sim/ref, which stays byte for byte
+(tests/sim/ref-starter-paddles.patch, in Ref.h's list). It differs only where the original stays dead: without the
+patch the null's other rows and a restart by the shifter are the same to the bit; with it a restart on the paddles is
+too. The record is in NullTest.cpp: the original at 0 rpm, the simulator running.
+
+Cases in vehicle.clutch: a dual clutch, a sequential, a manual on its paddles; a motorcycle off in gear; a manual by the
+lever and a truck, the pedal up and down; an automatic in drive and in neutral.
+
+M3's finding; card D, the lead's ruling of 31 Dec 10:30.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgTFpHiA9YGryQgFytL
+---
+ sim/ecu/ecu.fm                           |   5 +-
+ sim/engine.fm                            |   8 +-
+ sim/spec/telemetry.fm                    |   1 +
+ sim/vehicle/car.fm                       |  14 +++
+ tests/sim/NullTest.cpp                   |  39 ++++++++
+ tests/sim/ref-starter-paddles.patch      |  31 ++++++
+ tests/sim/scenarios/restart-lever.json   |  89 ++++++++++++++++++
+ tests/sim/scenarios/restart-paddles.json |  57 +++++++++++
+ tests/sim/vehicle/StarterTest.cpp        | 115 +++++++++++++++++++++++
+ tests/support/Ref.h                      |   1 +
+ 10 files changed, 356 insertions(+), 4 deletions(-)
+ create mode 100644 tests/sim/ref-starter-paddles.patch
+ create mode 100644 tests/sim/scenarios/restart-lever.json
+ create mode 100644 tests/sim/scenarios/restart-paddles.json
+ create mode 100644 tests/sim/vehicle/StarterTest.cpp
+
+diff --git a/sim/ecu/ecu.fm b/sim/ecu/ecu.fm
+index 0a09189d..f97f14dc 100644
+--- a/sim/ecu/ecu.fm
++++ b/sim/ecu/ecu.fm
+@@ -77,6 +77,7 @@ module Ecu
+     float sinceLift;    // seconds since the throttle shut
+     float holdLeft;     // seconds of idle left before the engine stops by itself
+     float starterOn;
++    int ownClutch;      // 1: the gearbox works its own clutch (Car::ownClutch): the starter's switch does not ask the pedal
+     int keyCount;
+     float keyNote[16];
+     float keyVel[16];
+@@ -355,10 +356,10 @@ module Ecu
+                 state = 3;
+         }
+         // driven: it stalls when the crank is dragged under its stall speed; the start key held a second switches it off;
+-        // the clutch let up in gear stops the starter (its switch)
++        // the clutch let up in gear stops the starter (its switch; a box that works its own clutch has it open at a stand)
+         if (drive != 0)
+         {
+-            if (state == 1 && gear != 0 && clutch <= 0.75f)
++            if (state == 1 && gear != 0 && clutch <= 0.75f && ownClutch == 0)
+                 state = 0;
+             const float stallRpm = fminf(fmaxf(0.3f * idleRpm, 250.0f), 450.0f);
+             stallT = state == 2 && rpm < stallRpm ? stallT + d16 : 0.0f;
+diff --git a/sim/engine.fm b/sim/engine.fm
+index d599fce6..9c781202 100644
+--- a/sim/engine.fm
++++ b/sim/engine.fm
+@@ -1579,8 +1579,10 @@ module Engine
+             ecu.offArmed = true;
+         if (set.drive != 0)
+             car.followLever(set.drive, set.lever);
+-        // driven, in gear it cranks only with the clutch's pedal down (as a car's clutch switch has it)
+-        const bool may = set.drive == 0 || car.gear == 0 || set.clutch > 0.75f;
++        // driven, in gear it cranks only with the clutch's pedal down (as a car's clutch switch has it), or where the box
++        // works its own clutch, open at a stand: a dual clutch or paddles have no pedal to ask (a gear asked before START
++        // left the default car dead; M3's finding, card D's mend, the lead's ruling, 31 Dec)
++        const bool may = set.drive == 0 || car.gear == 0 || set.clutch > 0.75f || car.ownClutch();
+         if ((ecu.state == 0 || ecu.state == 3) && may)
+         {
+             if (set.starter != 0 && crank.omega < 60.0f)
+@@ -1707,6 +1709,7 @@ module Engine
+         else
+             car.lastDrive = 0;
+         ecu.fillShare = intk.itbs != 0 ? 0.0f : intk.vPlenum / fmaxf(vTotal, 1.0e-5f);   // (N1, for card H: the idle spark's look-ahead)
++        ecu.ownClutch = car.ownClutch() ? 1 : 0;
+         if (ecu.control(d16, ped, set.drive, set.modwheel, set.pressure, crank.rpm, fuelUse, heat.warm, car.shiftCut, car.gear,
+                         set.clutch, crank.omega, intk.pPlenum, set.drive != 0 ? fabsf((float)car.v) : 0.0f, exh.gasTemperature(0)))
+             crank.omega = 0.0f;
+@@ -2781,6 +2784,7 @@ module Engine
+             tel.car.clutchState = VEH_CLUTCH_OPEN;
+             tel.car.shiftWhy = VEH_WHY_NONE;
+         }
++        tel.car.starterHeld = driven && ctl.ignition == IGN_START && ecu.state == 0 && car.gear != 0 && set.clutch <= 0.75f && !car.ownClutch() ? 1 : 0;
+         tel.car.brake = fminf(fmaxf(set.brake, 0.0f), 1.0f);
+         tel.car.clutch = fminf(fmaxf(set.clutch, 0.0f), 1.0f);
+         tel.sound.peak = peak;
+diff --git a/sim/spec/telemetry.fm b/sim/spec/telemetry.fm
+index 23433026..e466f1df 100644
+--- a/sim/spec/telemetry.fm
++++ b/sim/spec/telemetry.fm
+@@ -304,6 +304,7 @@ module CarTel
+     int shiftWhy [[ui::label("Why a shift was refused")]]
+         [[ui::choices("Not refused", "The speeds do not match", "It would over-rev", "Reverse while moving")]]
+         [[ui::help("Held for a second, or until a gear is taken")]];
++    int starterHeld [[ui::label("Starter held off")]] [[ui::help("1 while the key asks for a start with a gear in and the clutch up: the clutch down, or neutral")]];
+ };
+ 
+ module SoundTel
+diff --git a/sim/vehicle/car.fm b/sim/vehicle/car.fm
+index 4109f589..4ed16a1b 100644
+--- a/sim/vehicle/car.fm
++++ b/sim/vehicle/car.fm
+@@ -867,6 +867,20 @@ module Car
+         return cs->model == 1 ? m1.speedNow() : (float)v;
+     }
+ 
++    // Whether the gearbox works its own clutch now (open at a stand, closing with the revs): the vehicle model's dual
++    // clutch and sequential, its manual on the paddles, the motorcycle's helper. Not a manual by the lever, an
++    // eighteen-speed (the pedal is the driver's), nor a converter's (a real one starts in P or N alone)
++    bool ownClutch()
++    {
++        // the reference's car on its paddles too: A DEPARTURE FROM THE REFERENCE, stated in
++        // tests/sim/ref-starter-paddles.patch (to take it out: `return false` here, and that patch)
++        if (model != 1)
++            return lastLever == 0;
++        if (bikeOn != 0)
++            return true;
++        return m1.box.kind == VEH_DUALCLUTCH || m1.box.kind == VEH_SEQUENTIAL || (m1.box.kind == VEH_MANUAL && m1.box.paddles);
++    }
++
+     int gearNow()           // -1 R, 0 N, 1 up
+     {
+         if (model == 1 && bikeOn != 0)
+diff --git a/tests/sim/NullTest.cpp b/tests/sim/NullTest.cpp
+index defb8542..ac3dbd74 100644
+--- a/tests/sim/NullTest.cpp
++++ b/tests/sim/NullTest.cpp
+@@ -72,6 +72,45 @@ TEST_CASE("null: every preset: a truck pulling away", "[sim][null]")
+         nullOf(build, "truck", 48000.0, 512);
+ }
+ 
++TEST_CASE("null: a car switched off in gear and started again, on the paddles and by the shifter", "[sim][null]")
++{
++    for (const char* build : {"default", "v8"})
++        for (const char* scenario : {"restart-paddles", "restart-lever"})
++            nullOf(build, scenario, 48000.0, 512);
++}
++
++// The record of tests/sim/ref-starter-paddles.patch: where the simulator departs from the original, and that it does
++// nowhere else. Switched off in gear on the paddles, the original stays dead at the key and the simulator starts; by the
++// shifter both keep the switch, and start with the pedal down
++TEST_CASE("the record: the original's starter stays off in gear on the paddles, where there is no pedal to press", "[sim][null][record]")
++{
++    static auto& original = *new std::unique_ptr<RefPlayer>(test::refPlayer(48000.0));
++    Players& p = players(48000.0);
++    for (const char* scenario : {"restart-paddles", "restart-lever"})
++    {
++        EngineBuild b = test::engineBuild(*p.engine, "v8");
++        test::twin(*p.engine, *original, b, test::engineScenario(scenario), 512, 0.0);
++        std::string e;
++        double rpm = 0.0;
++        REQUIRE(original->shared().read(original->sharedSchema(), "rpm", rpm, e));
++        const int at = p.engine->telemetryIndex("engine.speed");
++        REQUIRE(at >= 0);
++        const double ours = p.engine->telemetry(std::size_t(at)) * 9.5492966;
++        std::printf("record: %s: at the end the original at %.0f rpm, the simulator at %.0f\n", scenario, rpm, ours);
++        INFO(scenario);
++        if (std::string(scenario) == "restart-paddles")
++        {
++            CHECK(rpm < 1.0);
++            CHECK(ours > 400.0);
++        }
++        else
++        {
++            CHECK(rpm > 400.0);     // (both, once the pedal is down; to the bit by the null's row above: this original
++            CHECK(ours > 400.0);    // has not the other stated departures)
++        }
++    }
++}
++
+ TEST_CASE("null: every preset: on the bench by the throttle", "[sim][null]")
+ {
+     for (const char* build : {"default", "v8", "v10", "large-diesel"})
+diff --git a/tests/sim/ref-starter-paddles.patch b/tests/sim/ref-starter-paddles.patch
+new file mode 100644
+index 00000000..59d1e4c5
+--- /dev/null
++++ b/tests/sim/ref-starter-paddles.patch
+@@ -0,0 +1,31 @@
++# tests/sim/ref-starter-paddles.patch: a stated departure of the null test's reference from sim/ref (card D, 31 Dec).
++#
++# sim/ref is the owner's original program, copied byte for byte and never edited (docs/plan/01-rules.md rule 1). Its
++# starter has a clutch switch: driven, with a gear in, it cranks only with the clutch pedal down. It asks the pedal on the
++# paddles too, whose clutch is the car's own and stands open at rest: a car switched off in gear stays dead until
++# neutral, and a person on the paddles has no pedal to press. The owner's report (31 Dec: "I cannot get out of neutral")
++# led M3 to it, and the lead ruled the mend for the reference's car as for the vehicle model's (31 Dec 12:02): on the
++# paddles (the shifter in neutral) the switch asks nothing; by the shifter it is the original's. It differs from the
++# original only where the original stays dead (tests/sim/RefCarTest.cpp keeps the record; the null's rows without this
++# patch are the same). To take it out: Car::ownClutch's line for model 0 and this file with its name in Ref.h.
++# The null test's reference is a copy of sim/ref built in the build tree with this patch applied after the others.
++--- a/engine.fm
+++++ b/engine.fm
++@@ -1243,7 +1243,7 @@
++         if (set.drive != 0)
++             followLever();
++         // driven, in gear it cranks only with the clutch's pedal down (as a car's clutch switch has it)
++-        const bool may = set.drive == 0 || car.gear == 0 || set.clutch > 0.75f;
+++        const bool may = set.drive == 0 || car.gear == 0 || set.clutch > 0.75f || lastLever == 0;
++         if ((state == 0 || state == 3) && may)
++         {
++             if (set.starter != 0 && omega < 60.0f)
++@@ -1452,7 +1452,7 @@
++         // the clutch let up in gear stops the starter (its switch)
++         if (set.drive != 0)
++         {
++-            if (state == 1 && car.gear != 0 && set.clutch <= 0.75f)
+++            if (state == 1 && car.gear != 0 && set.clutch <= 0.75f && lastLever != 0)
++                 state = 0;
++             const float stallRpm = fminf(fmaxf(0.3f * idleRpm, 250.0f), 450.0f);
++             stallT = state == 2 && rpm < stallRpm ? stallT + d16 : 0.0f;
+diff --git a/tests/sim/scenarios/restart-lever.json b/tests/sim/scenarios/restart-lever.json
+new file mode 100644
+index 00000000..284a99d9
+--- /dev/null
++++ b/tests/sim/scenarios/restart-lever.json
+@@ -0,0 +1,89 @@
++{
++  "format": "tee-engine-scenario/1",
++  "name": "restart-lever",
++  "description": "The same by the shifter, the clutch pedal up for the key, then down.",
++  "seconds": 11,
++  "events": [
++    {
++      "t": 0.0,
++      "spec": {
++        "env.temperature": 300,
++        "car.kind": 0
++      },
++      "ctl": {
++        "mode": 1,
++        "lever": 0,
++        "clutch": 0,
++        "brake": 0,
++        "throttle": 0,
++        "ignition": 1
++      }
++    },
++    {
++      "t": 0.25,
++      "ctl": {
++        "ignition": 2
++      }
++    },
++    {
++      "t": 2.5,
++      "ctl": {
++        "ignition": 1
++      }
++    },
++    {
++      "t": 2.8,
++      "ctl": {
++        "clutch": 1
++      }
++    },
++    {
++      "t": 3.0,
++      "ctl": {
++        "lever": 1
++      }
++    },
++    {
++      "t": 3.5,
++      "ctl": {
++        "ignition": 0
++      }
++    },
++    {
++      "t": 4.5,
++      "ctl": {
++        "clutch": 0
++      }
++    },
++    {
++      "t": 6.0,
++      "ctl": {
++        "ignition": 2
++      }
++    },
++    {
++      "t": 7.0,
++      "ctl": {
++        "ignition": 1
++      }
++    },
++    {
++      "t": 7.5,
++      "ctl": {
++        "clutch": 1
++      }
++    },
++    {
++      "t": 7.7,
++      "ctl": {
++        "ignition": 2
++      }
++    },
++    {
++      "t": 9.5,
++      "ctl": {
++        "ignition": 1
++      }
++    }
++  ]
++}
+diff --git a/tests/sim/scenarios/restart-paddles.json b/tests/sim/scenarios/restart-paddles.json
+new file mode 100644
+index 00000000..bb913804
+--- /dev/null
++++ b/tests/sim/scenarios/restart-paddles.json
+@@ -0,0 +1,57 @@
++{
++  "format": "tee-engine-scenario/1",
++  "name": "restart-paddles",
++  "description": "A car on the paddles put in first at rest, switched off, and started again with the gear in.",
++  "seconds": 10,
++  "events": [
++    {
++      "t": 0.0,
++      "spec": {
++        "env.temperature": 300,
++        "car.kind": 0
++      },
++      "ctl": {
++        "mode": 1,
++        "lever": 0,
++        "clutch": 0,
++        "brake": 0,
++        "throttle": 0,
++        "ignition": 1
++      }
++    },
++    {
++      "t": 0.25,
++      "ctl": {
++        "ignition": 2
++      }
++    },
++    {
++      "t": 2.5,
++      "ctl": {
++        "ignition": 1
++      }
++    },
++    {
++      "t": 3.0,
++      "press": "shiftUp"
++    },
++    {
++      "t": 3.5,
++      "ctl": {
++        "ignition": 0
++      }
++    },
++    {
++      "t": 6.0,
++      "ctl": {
++        "ignition": 2
++      }
++    },
++    {
++      "t": 8.0,
++      "ctl": {
++        "ignition": 1
++      }
++    }
++  ]
++}
+diff --git a/tests/sim/vehicle/StarterTest.cpp b/tests/sim/vehicle/StarterTest.cpp
+new file mode 100644
+index 00000000..470580f6
+--- /dev/null
++++ b/tests/sim/vehicle/StarterTest.cpp
+@@ -0,0 +1,115 @@
++// StarterTest.cpp: a gear asked before START. The starter's switch asks the clutch pedal in gear (ecu.fm; the
++// reference's, "as a car's clutch switch has it"). A box that works its own clutch has it open at a stand and no pedal to
++// ask: it starts in gear. A manual by the lever, an eighteen-speed and an automatic in drive keep the switch, and the
++// telemetry says it holds the starter off (car.starterHeld); with the pedal down, or in neutral, they start.
++// M3's finding (31 Dec: none of eight builds started), the lead's ruling, card D.
++#include "sim/core/Engine.h"
++
++#include <catch2/catch_test_macros.hpp>
++
++#include <cmath>
++#include <cstdio>
++#include <initializer_list>
++#include <string>
++
++namespace
++{
++    using tee::test::core::Bench;
++
++    struct Try
++    {
++        bool runs = false;      // by itself, 2 s after the key is let go
++        bool held = false;      // the telemetry said the starter is held off
++        double rpmMost = 0.0;   // while the key was held
++        int gear = 0;
++        double rpm = 0.0;
++    };
++
++    // A gear asked at rest with the engine off (by the paddles, or the lever), a second on the key held 2 s, then 2 s
++    Try start(const char* build, bool byLever, float pedal, int lever = 1)
++    {
++        Bench b(build, {}, true);
++        b.ctl().mode = tee::EnginePlayer::kModeDrive;
++        b.ctl().ignition = tee::EnginePlayer::kIgnitionOn;
++        b.ctl().clutch = pedal;
++        b.play(0.2);
++        if (byLever)
++            b.ctl().lever = lever;
++        else
++            b.ctl().shiftUp += 1;
++        b.play(0.5);
++        Try t;
++        b.ctl().ignition = tee::EnginePlayer::kIgnitionStart;
++        std::string trace;
++        int n = 0;
++        b.play(2.0, [&] {
++            const double rpm = b.tel("engine.speed") * 9.5493;
++            t.rpmMost = std::fmax(t.rpmMost, rpm);
++            t.held = t.held || b.tel("car.starterHeld") > 0.5;
++            if (n++ % 24 == 0)
++                trace += " " + std::to_string(int(b.tel("car.gear"))) + ":" + std::to_string(int(rpm));
++        });
++        b.ctl().ignition = tee::EnginePlayer::kIgnitionOn;
++        b.play(2.0);
++        t.gear = int(std::lround(b.tel("car.gear")));
++        t.rpm = b.tel("engine.speed") * 9.5493;
++        t.runs = t.rpm > 300.0;
++        std::printf("starter: %-44s %s, pedal %.0f: %s, gear %d, %.0f rpm; held off %d; most cranking %.0f; gear:rpm each 0.26 s%s\n", build,
++                    byLever ? "lever  " : "paddles", double(pedal), t.runs ? "runs" : "dead", t.gear, t.rpm, int(t.held), t.rpmMost, trace.c_str());
++        return t;
++    }
++}
++
++TEST_CASE("starter: a box that works its own clutch starts with a gear in", "[vehicle][clutch][starter]")
++{
++    for (const char* build : {"first", "archetypes/inline-five-turbo-rally", "cars/rwd-v8-coupe"})
++    {
++        INFO(build);
++        const Try t = start(build, false, 0.0f);
++        CHECK(t.runs);
++        CHECK(t.gear == 1);
++        CHECK_FALSE(t.held);
++    }
++}
++
++// (a motorcycle does not see a press made before it has first run; it is switched off in gear and started again)
++TEST_CASE("starter: a motorcycle switched off in gear starts again", "[vehicle][clutch][starter]")
++{
++    Bench b("bike-superbike");
++    b.ctl().mode = tee::EnginePlayer::kModeDrive;
++    b.start(1.0);
++    b.ctl().shiftUp += 1;
++    b.play(0.3);
++    REQUIRE(std::lround(b.tel("car.gear")) == 1);
++    b.ctl().ignition = tee::EnginePlayer::kIgnitionOff;
++    b.play(3.0);
++    REQUIRE(b.tel("engine.speed") < 1.0);
++    b.start(1.5);
++    std::printf("starter: the superbike, off in gear and started again: gear %.0f, %.0f rpm\n", b.tel("car.gear"), b.tel("engine.speed") * 9.5493);
++    CHECK(std::lround(b.tel("car.gear")) == 1);
++    CHECK(b.tel("engine.speed") * 9.5493 > 600.0);
++}
++
++TEST_CASE("starter: the driver's own clutch keeps the switch, and the telemetry says so", "[vehicle][clutch][starter]")
++{
++    for (const char* build : {"cars/rwd-v8-coupe", "truck-15l-six"})
++    {
++        INFO(build);
++        const Try up = start(build, true, 0.0f);
++        CHECK_FALSE(up.runs);
++        CHECK(up.held);
++        const Try down = start(build, true, 1.0f);
++        CHECK(down.runs);
++        CHECK_FALSE(down.held);
++    }
++}
++
++TEST_CASE("starter: an automatic starts in neutral, not in drive", "[vehicle][clutch][starter]")
++{
++    const Try drive = start("archetypes/pickup-diesel-67-inline-six", true, 0.0f);
++    CHECK_FALSE(drive.runs);
++    CHECK(drive.held);
++    const Try neutral = start("archetypes/pickup-diesel-67-inline-six", true, 0.0f, 0);
++    CHECK(neutral.runs);
++    CHECK_FALSE(neutral.held);
++}
+diff --git a/tests/support/Ref.h b/tests/support/Ref.h
+index 18dba629..3c603bd0 100644
+--- a/tests/support/Ref.h
++++ b/tests/support/Ref.h
+@@ -42,6 +42,7 @@ namespace tee::test
+         static const std::vector<std::string> list = {
+             "ref-car-speed.patch",      // the car's speed and its wheels' doubles (card D, 24 Dec)
+             "ref-exhaust-walls.patch",  // the exhaust's five walls doubles (HEAT, 25 Dec)
++            "ref-starter-paddles.patch",    // the starter in gear on the paddles (card D, 31 Dec)
+         };
+         return list;
+     }
+-- 
+2.43.0
+

@@ -1,6 +1,9 @@
 // ui/views/valves/ValvesModel.cpp: see ValvesModel.h.
 #include "views/valves/ValvesModel.h"
 
+#include "views/engine/EngineModel.h"
+#include "views/engine/TwoStroke.h"
+
 #include <algorithm>
 #include <cmath>
 #include <string>
@@ -234,6 +237,35 @@ namespace tee::ui::valves
         t.exPhaseRange = v(VF::exPhaseRange);
         t.stageSpeed = v(VF::stageSpeed);
         return t;
+    }
+
+    AuxFault auxFault(const FieldDoc& doc)
+    {
+        const auto v = [&](VF f) { return fieldValue(doc, f); };
+        // (written so that a field the build has not is no fault)
+        if (!(v(VF::auxOn) >= 0.5 && v(VF::model) >= 0.5) || engine::twoStrokeOf(doc).on || engine::layoutOf(doc).rotors > 0)
+            return AuxFault::none;
+        const double open = v(VF::auxOpen), end = open + v(VF::auxDur);   // degrees of the cycle, 0 and 720 the firing top
+        if (end >= 720.0 || open <= 0.0)
+            return AuxFault::cannotStart;
+        if (end > 660.0 || open < 60.0)   // (within 60 degrees of the firing top, before it or after)
+            return AuxFault::mayNotStart;
+        return open <= 460.0 && end >= 460.0 ? AuxFault::breathesExhaust : AuxFault::none;
+    }
+
+    AuxFaultWords auxFaultWords(AuxFault f)
+    {
+        switch (f)
+        {
+            case AuxFault::cannotStart:
+                return { "SECOND EXHAUST EVENT LETS THE COMPRESSION OUT AT THE FIRING TOP: THE ENGINE CANNOT START. MOVE IT OR TURN IT OFF", "CANNOT START: SECOND EXHAUST EVENT AT THE FIRING TOP" };
+            case AuxFault::mayNotStart:
+                return { "SECOND EXHAUST EVENT LETS THE COMPRESSION OUT NEAR THE FIRING TOP: THE ENGINE MAY NOT START. MOVE IT OR TURN IT OFF", "MAY NOT START: SECOND EXHAUST EVENT NEAR THE FIRING TOP" };
+            case AuxFault::breathesExhaust:
+                return { "SECOND EXHAUST EVENT IS OPEN AS THE ENGINE BREATHES IN: IT MAY NOT START OR IDLE. MOVE IT OR TURN IT OFF", "MAY NOT START: SECOND EXHAUST EVENT IN THE INTAKE STROKE" };
+            case AuxFault::none: break;
+        }
+        return { "", "" };
     }
 
     std::vector<VF> unreadByFree(const FieldDoc& doc)

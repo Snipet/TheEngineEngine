@@ -1,0 +1,112 @@
+From f5bfae1c698a5b8b2cec9401dc4034d4e7b66bc6 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Fri, 1 Jan 2027 06:56:52 +0000
+Subject: [PATCH] sim/boost: a sequential pair's second turbo joins 0.2 s past
+ its join speed, not a second
+
+Its shaft never reaches the shut-off ratio the join asks for first, so the wait decided: at 1000 rpm/s the rotary ran on its first
+turbo alone to 5600 rpm, at 64 kPa and knocking, where the held engine, and so the knock bake, has both at 54 (VER-F, S1). The
+0.2 s is ours: no source for the real changeover's time was found. The pair still makes 50 to 54 kPa where the real one holds 70.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgP54mXF3QfFQFKQhdz
+---
+ sim/boost/machine.fm                     | 13 +++---
+ tests/sim/calibration/boost/GateTest.cpp | 50 ++++++++++++++++++++++++
+ 2 files changed, 58 insertions(+), 5 deletions(-)
+
+diff --git a/sim/boost/machine.fm b/sim/boost/machine.fm
+index c700e551..2b98d5a4 100644
+--- a/sim/boost/machine.fm
++++ b/sim/boost/machine.fm
+@@ -1605,10 +1605,13 @@ module BoostMachine
+                 // hunted 26 to 106 kPa at 4250 rpm). Two stages: from 0.85 of the join speed the exhaust's transfer valve
+                 // opens progressively, the second compressor blowing off through its bleed (a pre-spool against no load);
+                 // its charge valve opens above the join speed once that compressor's shut-off ratio at its shaft's speed
+-                // reaches the charge pipe's (it can push air in as it joins), or after 1 s above the join speed (a half-fed
+-                // second compressor may never reach it); leaves below 0.9 of the join speed or on a lift, not within 1 s of
+-                // joining. Before the join the transfer opens at most 0.3 (fully open it robbed the first turbine: the
+-                // rotary sat at 30 to 33 kPa at 4500). 0.85, 0.9, 0.3 and 1 s: judgement. The 13B-REW's own figures
++                // reaches the charge pipe's (it can push air in as it joins), or after 0.2 s above the join speed (a half-fed
++                // second compressor never reaches it: with 1 s here, until 1 Jan 2027, a pull at 1000 rpm/s ran on the first
++                // turbo alone to 5600 rpm, 64 kPa and knocking, where the held engine has both: VER-F, S1); leaves below 0.9 of
++                // the join speed or on a lift, not within 1 s of joining. Before the join the transfer opens at most 0.3 (fully
++                // open it robbed the first turbine: the rotary sat at 30 to 33 kPa at 4500). 0.85, 0.9, 0.3, 0.2 s and 1 s:
++                // judgement. Of the real changeover's time no source was found; Mazda's own training sheet puts the dip "just
++                // after 4500 rpm" in third gear, and it over almost at once (N3, n3-sequential-pair.md). The 13B-REW's own figures
+                 // (P's sources §16: a pre-spool from about 3000 rpm, a forum's quote of the workshop manual; release below
+                 // about 3300, an enthusiast's measurement), 0.67 and 0.73 of its 4500, were tried on the rotary: the pre-spool
+                 // from 0.67 cost 1 % at 3250 to 4000 rpm and gained nothing, and the release at 0.73 kept the joined pair down
+@@ -1622,7 +1625,7 @@ module BoostMachine
+                 const float shutOff = c0 * c0 * c0 * sqrtf(c0);
+                 seqDwell += d16;
+                 seqAbove = pedal != 0 && rpmNow > seqRpmJoin ? seqAbove + d16 : 0.0f;
+-                if (seqWant < 0.5f && pedal != 0 && rpmNow > seqRpmJoin && (shutOff * p1 >= v1.p || seqAbove > 1.0f))
++                if (seqWant < 0.5f && pedal != 0 && rpmNow > seqRpmJoin && (shutOff * p1 >= v1.p || seqAbove > 0.2f))
+                 {
+                     seqWant = 1.0f;
+                     seqDwell = 0.0f;
+diff --git a/tests/sim/calibration/boost/GateTest.cpp b/tests/sim/calibration/boost/GateTest.cpp
+index 7e4ce57e..06956625 100644
+--- a/tests/sim/calibration/boost/GateTest.cpp
++++ b/tests/sim/calibration/boost/GateTest.cpp
+@@ -266,6 +266,56 @@ TEST_CASE("calibration boost: a sequential pair at its join flow holds one state
+     CHECK(lo > 0.75 * mean);
+ }
+ 
++TEST_CASE("calibration boost: a sequential pair's second turbo is in soon after its join speed in a quick pull", "[calibration][boost][state]")
++{
++    // The rotary joins its second turbo at 4500 rpm. It waited a second there, and drawn up at 1000 rpm/s ran on the first alone to
++    // 5600 rpm, where the held engine has both: 64 kPa for 54, and it knocked there, which the knock bake, holding the point, never
++    // saw (VER-F, S1, N4, 1 Jan 2027). So, drawn up floored: by 5300 rpm the second shaft over four fifths of the first's, and
++    // from 5200 to 5600 little spark taken back. Then falling slowly through the join (out once, under 4050) and held just
++    // over it (in, and it stays): a short wait must not make it hunt
++    Sims s;
++    const std::vector<std::string> lines = {"boost.pressure", "boost.shaftSpeed[0]", "boost.shaftSpeed[1]", "ecu.knockRetard"};
++    std::vector<double> up;
++    for (double rpm = 2500.0; rpm < 5701.0; rpm += 100.0)
++        up.push_back(rpm);
++    std::vector<Row> rows;
++    std::string error;
++    REQUIRE(tee::calib::dyno(s.sim, "content/builds/archetypes/rotary-twin-13.json", up, {}, lines, rows, error, 0.0, 0.1, 10.0));
++    INFO(error);
++    for (std::size_t i = 0; i < rows.size(); ++i)
++    {
++        if (up[i] < 5199.0)
++            continue;
++        const double share = rows[i].at("boost.shaftSpeed[1]") / rows[i].at("boost.shaftSpeed[0]");
++        const double back = rows[i].at("ecu.knockRetard");
++        std::printf("rotary drawn up at 1000 rpm/s, %.0f: %.1f kPa, the second shaft %.2f of the first, %.1f degrees back\n", up[i],
++                    rows[i].at("boost.pressure") / 1000.0, share, back);
++        CAPTURE(up[i], share, back);
++        if (up[i] > 5299.0)
++            CHECK(share > 0.8);
++        CHECK(back < 2.5);
++    }
++    std::vector<double> down;
++    for (double rpm = 5200.0; rpm > 3799.0; rpm -= 10.0)
++        down.push_back(rpm);
++    for (int k = 0; k < 2; ++k)
++    {
++        rows.clear();
++        REQUIRE(tee::calib::dyno(s.sim, "content/builds/archetypes/rotary-twin-13.json", k == 0 ? down : std::vector<double>(100, 4550.0),
++                                 {}, lines, rows, error, 0.0, 0.1, 6.0));
++        int turns = 0;
++        bool in = rows[0].at("boost.shaftSpeed[1]") > 0.5 * rows[0].at("boost.shaftSpeed[0]");
++        for (const Row& r : rows)
++        {
++            const bool now = r.at("boost.shaftSpeed[1]") > 0.5 * r.at("boost.shaftSpeed[0]");
++            turns += now != in ? 1 : 0;
++            in = now;
++        }
++        std::printf("rotary %s: its second turbo in or out %d times\n", k == 0 ? "falling at 100 rpm/s from 5200 to 3800" : "held at 4550", turns);
++        CHECK(turns == (k == 0 ? 1 : 0));
++    }
++}
++
+ TEST_CASE("calibration boost: variable vanes past the surge line open: one state, short form", "[calibration][boost][vanes]")
+ {
+     // (the default tier's form of the [nightly] case above, the lead's ruling on the budget: the same property, one
+-- 
+2.43.0
+

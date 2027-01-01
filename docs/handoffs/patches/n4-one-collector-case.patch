@@ -1,0 +1,42 @@
+From 3c829bc9833a753359387273aeeaf40316d38101 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 31 Dec 2026 04:25:14 +0000
+Subject: [PATCH] boost tests: the one-collector case states its two scrolls
+ itself
+
+calibration.boost.rest opened the turbo four as its example of a twin-scroll housing on one collector. The turbo window
+makes the four a single scroll, as its maker does, and the case went red (HEAT, heat-headers.md section 13). It sets
+boost.scrolls 2 on the build now; as it was before the window, the same run.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgP54mXF3QfFQFKQhdz
+---
+ tests/sim/calibration/boost/ScrollTest.cpp | 9 +++++----
+ 1 file changed, 5 insertions(+), 4 deletions(-)
+
+diff --git a/tests/sim/calibration/boost/ScrollTest.cpp b/tests/sim/calibration/boost/ScrollTest.cpp
+index 794b4081..23fc96ab 100644
+--- a/tests/sim/calibration/boost/ScrollTest.cpp
++++ b/tests/sim/calibration/boost/ScrollTest.cpp
+@@ -66,13 +66,14 @@ TEST_CASE("calibration boost: one turbo with a twin-scroll housing on one collec
+           "[calibration][boost]")
+ {
+     // The default engine's own layout (one turbo; VER-G, 24 Dec: with the rule broken for a single turbo alone, the V6's
+-    // case passes and nothing would see it after the content): the turbo four as shipped (two scrolls, one collector)
+-    // against itself asked for one scroll, at a held speed on boost
++    // case passes and nothing would see it after the content): the turbo four asked for two scrolls on its one collector
++    // against itself asked for one, at a held speed on boost. The case states both: the build itself is a single scroll
++    // since the turbo window (its maker's own: Audi 920243)
+     const auto s = sim();
+     const std::string four = "content/builds/archetypes/turbo-four-20-gdi.json";
+     const Row one = held(s, four, 4500.0, {{"boost.scrolls", 1.0}});
+-    const Row two = held(s, four, 4500.0, {});
+-    std::printf("turbo four at 4500 rpm: one scroll %.1f N m, %.1f kPa; as shipped (two on one collector) %.1f N m, %.1f kPa, "
++    const Row two = held(s, four, 4500.0, {{"boost.scrolls", 2.0}});
++    std::printf("turbo four at 4500 rpm: one scroll %.1f N m, %.1f kPa; two on one collector %.1f N m, %.1f kPa, "
+                 "mismatch %d\n", one.at("engine.torque"), one.at("boost.pressure") / 1000.0, two.at("engine.torque"),
+                 two.at("boost.pressure") / 1000.0, static_cast<int>(two.at("boost.mismatch")));
+     CHECK_FALSE(warns(one));
+-- 
+2.43.0
+

@@ -1,0 +1,73 @@
+// G's probe of the two routes (31 Dec), for HEAT's form A: append to tests/sim/core/EngineExplore.cpp, run
+// tee-tests-core "[.groutehash]" (TEE_CORE_SIM=<sim/ tree> to pick a tree; TEE_SIMHASH_ONLY=<substring> for some).
+// Route 0 the shared Bench (reset(rate), the build), route 1 the same then reset(rate, true); both paired as the core
+// torque case pairs them; the census's 3 s hashed. On 1d41b0ad: 44 of 305 apart; on g-stated-lengths: 42.
+
+// SCRATCH (G, not filed): each shipped build's two routes, paired as the torque case pairs them, hashed
+TEST_CASE("scratch g routes hashed", "[.groutehash]")
+{
+    std::vector<std::string> names;
+    const auto root = std::filesystem::path(TEE_SOURCE_DIR) / "content" / "builds";
+    for (const auto& e : std::filesystem::recursive_directory_iterator(root))
+    {
+        if (!e.is_regular_file() || e.path().extension() != ".json")
+            continue;
+        const std::string rel = std::filesystem::relative(e.path(), root).replace_extension("").generic_string();
+        std::ifstream in(e.path());
+        std::stringstream ss;
+        ss << in.rdbuf();
+        if (ss.str().find("\"format\": \"tee-build\"") == std::string::npos)
+            continue;
+        if (const char* only = std::getenv("TEE_SIMHASH_ONLY"); only != nullptr && rel.find(only) == std::string::npos)
+            continue;
+        names.push_back(rel);
+    }
+    std::sort(names.begin(), names.end());
+    int apart = 0;
+    for (const std::string& name : names)
+    {
+        std::uint64_t hh[2] = {0, 0};
+        for (int route = 0; route < 2; ++route)
+        {
+            Bench b(name);
+            if (route == 1)
+                b.player().reset(Bench::kRate, true);
+            std::string e;
+            auto& in = b.player().instance();
+            const auto& sc = b.player().schema();
+            REQUIRE(in.write(sc, "noise.rs", 12345.0, e));
+            REQUIRE(in.write(sc, "ex.noise.rs", 67890.0, e));
+            b.ctl().ignition = tee::EnginePlayer::kIgnitionStart;
+            b.play(double(Bench::kBlock) / Bench::kRate);
+            for (int k = 0; k < 16; ++k)
+                in.write(sc, "cyl[" + std::to_string(k) + "].bias", 0.003 * (k % 5) - 0.006, e);
+            REQUIRE(in.write(sc, "noise.rs", 12345.0, e));
+            REQUIRE(in.write(sc, "ex.noise.rs", 67890.0, e));
+            b.play(1.0 - double(Bench::kBlock) / Bench::kRate);
+            b.ctl().ignition = tee::EnginePlayer::kIgnitionOn;
+            b.play(1.5);
+            std::uint64_t h = 1469598103934665603ull;
+            auto mix = [&](const void* p, std::size_t n) {
+                const unsigned char* c = static_cast<const unsigned char*>(p);
+                for (std::size_t i = 0; i < n; ++i)
+                    h = (h ^ c[i]) * 1099511628211ull;
+            };
+            auto each = [&] {
+                mix(b.left().data(), b.left().size() * sizeof(float));
+                mix(b.right().data(), b.right().size() * sizeof(float));
+            };
+            b.play(1.0, each);
+            b.ctl().throttle = 1.0f;
+            b.play(1.0, each);
+            b.ctl().throttle = 0.0f;
+            b.play(1.0, each);
+            hh[route] = h;
+        }
+        apart += hh[0] != hh[1] ? 1 : 0;
+        std::printf("%-56s %016llx %016llx %s\n", name.c_str(), (unsigned long long)hh[0], (unsigned long long)hh[1],
+                    hh[0] == hh[1] ? "same" : "APART");
+    }
+    std::printf("routes apart: %d of %zu\n", apart, names.size());
+}
+
+

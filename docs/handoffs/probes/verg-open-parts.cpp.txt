@@ -1,0 +1,21 @@
+// ---- VER-G's probe on h2-opened-parts-v2 (docs/handoffs/ver-g.md, section 69), at the end of tests/host/SimHostTest.cpp (<cstdlib>, <sstream>, <cmath>, tee/Warm.h, tee/Build.h) ----
+// VG_JOBS lines: name first moment(s later) act; act: open:<build> | cams:<build> (its valve section alone) | set:<field>=<v or xfactor>[+...] in one step | none. VG_SIM: the tree with sim/. Warm, 7 s of idle and `later`; written 1 s before and 4 after, 5 ms a line: rpm, state, hold, step
+TEST_CASE("vg open", "[.vgopen]")
+{
+    std::string error; const auto sim = tee::test::compiled(std::filesystem::path(std::getenv("VG_SIM")) / "sim", {}, error); INFO(error); REQUIRE(sim != nullptr);
+    std::FILE* jf = std::fopen(std::getenv("VG_JOBS"), "r"); REQUIRE(jf); char line[2000];
+    while (std::fgets(line, sizeof line, jf))
+    {
+        std::istringstream in(line); std::string name, first, act; double later = 0, pedal = 0; if (!(in >> name >> first >> later >> pedal >> act)) continue;
+        tee::SimHost host; tee::Build build(sim->fields()); tee::LoadOptions o = tee::test::offline(48000.0, 240); o.initial = tee::warmEngine(); REQUIRE(host.attach(sim, o, error)); build.attach(&host);
+        const auto open = [&](const std::string& b, tee::BuildPart part) { std::vector<std::string> w; std::string e; INFO(b); REQUIRE(build.loadFile(std::filesystem::path(TEE_SOURCE_DIR) / "content/builds" / (b + ".json"), part, w, e)); };
+        tee::SimControls c; float l[240], r[240]; std::FILE *a = nullptr, *g = nullptr; const std::string out = std::getenv("VG_OUT"); std::string x; tee::TelemetryFrame t;
+        const auto rd = [&](const char* q) { return host.telemetry(t) ? t.get(host.sim()->fields().ref(q, x)) : -1.0; };
+        const auto play = [&](double s) { for (int i = 0; i < int(s * 200 + .5); ++i) { host.setControls(c); host.process(l, r, 240); host.service(); if (a) { std::fwrite(l, 4, 240, a); std::fwrite(r, 4, 240, a); std::fprintf(g, "%.1f %.0f\n", rd("tel.engine.speed") * 9.5493, rd("tel.engine.state")); } } };
+        open(first, tee::BuildPart::Whole); c.ignition = 1; play(0.2); c.ignition = 2; play(1.5); c.ignition = 1; play(7 + later);
+        a = std::fopen((out + name + ".raw").c_str(), "wb"); g = std::fopen((out + name + ".log").c_str(), "w"); REQUIRE((a && g)); play(1);
+        if (act.rfind("open:", 0) == 0) open(act.substr(5), tee::BuildPart::Whole); else if (act.rfind("cams:", 0) == 0) open(act.substr(5), tee::BuildPart::Whole);
+        else if (act.rfind("set:", 0) == 0) { std::istringstream st(act.substr(4)); std::string one; build.beginGesture(); while (std::getline(st, one, '+')) { const auto k = one.find('='); const std::string f = one.substr(0, k), v = one.substr(k + 1); const double to = v[0] == 'x' ? build.get(f) * std::atof(v.c_str() + 1) : v[0] == 'd' ? build.get(f) + std::atof(v.c_str() + 1) : std::atof(v.c_str()); if (!build.set(f, to)) std::printf("NOT TAKEN %s\n", one.c_str()); } build.endGesture(); }
+        c.throttle = float(pedal); play(4); std::fclose(a); std::fclose(g); std::printf("J %s\n", name.c_str()); std::fflush(stdout);
+    }
+}

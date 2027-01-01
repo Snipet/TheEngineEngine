@@ -161,7 +161,7 @@ engine's change at the fade's quiet, where `configure` runs; `Listen::block`; th
    `mm.torque(...)` added when driven; else `crank.bench(...)` (the dyno's torque and inertia in place of the load
    dial's while `dynoOn`) or `car.step(...)`; `crank.ripple(torque)`; the brake torque's mean and the cycle's speed
    spread (reports only).
-7. `ex.tick(qThr, drop, crankHz, dps)`, `boost.sound(crankHz, mdot, bov)`, `ex.tickStarter(crankHz, starterOn)`.
+7. `ex.tick(qThr, drop, crankHz, dps)`, `boost.sound(crankHz, mdot, bov)`, `ex.tickStarter(crankHz, starterOn, key)` (key: it cranks by the key; the ECU's help after the catch throws no solenoid).
 
 **A two-stroke** (`spec.engine.cycle` 1 on a custom engine: `cycleUse`, card T, docs/models/twostroke.md): after step 2,
 `twoStrokeTick(dDeg)` in place of steps 3 to 7: `two.step(...)` (each cylinder with its crankcase and its own expansion
@@ -418,7 +418,7 @@ between dogs), all 0 without the motorcycle.
 rate, float boxHz, VoicesSpec* voices)`; `setClatter(int diesel, float swept)` and `pumpOn` in configure; the clicks at
 the cylinders' events (`valveClick(amp, intake)`: 1 at intake closing, 0 at exhaust closing); `void tick(float qThrottle,
 float dropRatio, float crankHz, float dpdt, int intakeModel, float intakeSound, float lashStrike)` (lashStrike: card B2's `Car::lashStrike()`; with `spec.intake.model` 1, card E's
-`intk.sound` is the intake's voice in place of the box filter) then `void tickStarter(float crankHz, float starterOn)` each sample;
+`intk.sound` is the intake's voice in place of the box filter) then `void tickStarter(float crankHz, float starterOn, bool key)` each sample;
 `control16(...)` last in `Engine::control16`, only while `spec.voices.model` is 1 or the voices glide out (card M: the
 car's gearbox, the torque, the coolant, the key, the boost and gate, `vt.clatter`); `busy()` (the pump's prime, a fan,
 the starter running down); out: `intake`, `mech`, `block`, `comb`, `starter`, `mouth` (the intake's mouth alone, before the throttle's hiss), and with model 1 each voice's own:
@@ -487,7 +487,7 @@ integrator's.
 | M | `bool Extras::busy()` | the pump's prime, a fan or the starter running down | `audible()`, voices.model 1 (card D, with rendering from the ignition's rise) |
 | D2 | `void HeavyDiesel::control16(d16, fuelUse, state, pedal, omega, idleRpm, redRpm, sinceStart, clutch, mdot, tGas, boostBar, vTotal, n, bore, tAmb, buttons)`, `void feed(DieselFields* d)` | the governor's rack, the brakes' state; into Combustion's `diesel` (`lever` -1: the reference's) | every 16 after `ecu.control`; sets `hd.on` (1 only on a diesel with one of spec.ecu's D2 fields in use) |
 | D2 | `float HeavyDiesel::brakeArea(int c, float a)`, `back`, `void sample(Cylinder* cy, int c, float a)` | m^2 the compression brake opens cylinder c's exhaust valve at angle a; Pa added to the header's arriving wave (half the exhaust brake's back pressure); cylinder 1's measures | each sample, cylinder by cylinder, only while `hd.on`: then the cylinder steps by `stepAreas` with `vt.areaEx(...) + brakeArea`, `bE + back` |
-| D2 | `TruckAir::control(d16, omega, brake, park)`, `out()` (`lastPurge`, `lastBrakes`) | the air system's sounds | every 16 and each sample before `listen.mix`, only with `spec.car.truckAir` (live, it starts from silence); heard only with sound.model 1 (`listen.extra`) |
+| D2 | `TruckAir::control(d16, omega, brake, park)`, `out()` (`lastPurge`, `lastBrakes`) | the air system's sounds | every 16 and each sample before `listen.mix`, only with `spec.car.truckAir` (live, it starts from silence, the brakes as it finds them); heard by both listeners (`listen.extra`) |
 | D2 | `void HeavyDiesel::telemetry(EcuTel* t, DieselFields* d, int fuelUse, int fuelModel)` | `tel.ecu.smoke` (a diesel under fuel.model 1 or D2) and D2's tel.ecu fields | after each call |
 
 The lead's fields, added by the integrator: `spec.env.pressure` (Pa), `.surface`, `.surfaceLeft` (-1 the same),

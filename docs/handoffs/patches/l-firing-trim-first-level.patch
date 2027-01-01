@@ -1,0 +1,45 @@
+From 6f52004521276bb8c961dda77629917e60aba7e4 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Fri, 1 Jan 2027 07:55:09 +0000
+Subject: [PATCH] tests/sim/listen: a build opened fresh takes its computed
+ firing trim in its first block
+
+VER-G's LOW on l-firing-trim (ver-g.md section 75): with "the first level taken at once" removed, its cases stayed
+green, since a dragged bench and an opened one run the same simulator; only the shipped builds' bit-hash held the line.
+Now a case does: the 270 twin (n_eff 2) reads -15.65 dB in the first block after the key, not the V8's 0 dB moving
+there (with the line removed: -0.87 dB, red). 0.14 s in the [sim] group. Tests only.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgSygRoYnUE3ciPH5pw
+---
+ tests/sim/listen/FiringTrimTest.cpp | 17 +++++++++++++++++
+ 1 file changed, 17 insertions(+)
+
+diff --git a/tests/sim/listen/FiringTrimTest.cpp b/tests/sim/listen/FiringTrimTest.cpp
+index 1660aad55..2a69c6d33 100644
+--- a/tests/sim/listen/FiringTrimTest.cpp
++++ b/tests/sim/listen/FiringTrimTest.cpp
+@@ -248,3 +248,20 @@ TEST_CASE("the firing's trim: the step of n_eff under a drag is no click", "[lis
+                 " the loudest 20 ms over 1.25 on %d (the most %.2f), the tick over 1.5 on %d (the most %.2f)\n",
+                 steps, mostGain, bound, loudOver, mostLoud, tickOver, mostTick);
+ }
++
++// The first level is taken at once: a build opened fresh reads its computed level in the first block the listener
++// runs (the key turned), not the V8's 0 dB moving there (VER-G's LOW, ver-g.md section 75: without this case only the
++// bit-hash of the shipped builds held that line, since a dragged bench and an opened one run the same simulator). The
++// 270 twin, n_eff 2: -15.65 dB against the V8
++TEST_CASE("the firing's trim: a build opened fresh takes its computed level in its first block", "[listen][engine][sim]")
++{
++    Bench b("engines/ref-02-twin-270", {{"sound.model", 1.0}});
++    b.ctl().ignition = tee::EnginePlayer::kIgnitionStart;
++    b.play(double(Bench::kBlock) / Bench::kRate);
++    const double first = b.tel("sound.loudness");
++    b.play(1.0);
++    const double settled = b.tel("sound.loudness");
++    INFO("the first block " << first << " dB, a second later " << settled << " dB");
++    CHECK(settled < -10.0);
++    CHECK(std::fabs(first - settled) <= 0.01);
++}
+-- 
+2.43.0
+

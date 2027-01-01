@@ -1,0 +1,36 @@
+import json,subprocess,os,sys,wave,numpy as np
+from concurrent.futures import ThreadPoolExecutor
+W='/tmp/claude-0/s/882565191540/scratchpad/'; R='/home/user/TheEngineEngine/'
+sys.path.insert(0,W+'sgn'); from drive import read,kw
+B=[('boxer-four-turbo-unequal',733.04,'5 Turbo boxer four, 2000 to 4000 rpm')]
+def scen(red,cam):
+    ev=[{"t":0,"spec":{"env.temperature":300,"sound.camera":cam,"sound.autoLevel":0},"ctl":{"mode":0,"throttle":0,"ignition":1}},{"t":.25,"ctl":{"ignition":2}},{"t":1.5,"ctl":{"ignition":1}},
+     {"t":7.0,"ctl":{"mode":2,"dynoSpeed":209.4,"dynoRate":0,"throttle":1.0},"ramp":0.3},
+     {"t":8.0,"ctl":{"dynoSpeed":418.9,"dynoRate":209.5/8.0}}]
+    return {"format":"tee-scenario","version":1,"name":"clip","seconds":16.0,"warm":True,"events":ev}
+def job(a):
+    (n,red,lab),cam,x=a; t=f'raw/b{n}-{cam}-{x}'
+    json.dump(scen(red,cam),open(t+'.json','w')); sim=R+'sim' if x=='before' else W+'simB'
+    r=subprocess.run([W+'win/build-dev/bin/tee-render','--sim',sim,'--content',R+'content','--build',R+f'content/builds/archetypes/{n}.json','--scenario',os.path.abspath(t+'.json'),'--pcm24','--out',os.path.abspath(t+'.wav'),'--csv',os.path.abspath(t+'.csv'),'--tel','engine.speed,engine.torque,sound.limiter'],cwd=R,capture_output=True,text=True)
+    if r.returncode: print(t,r.stdout[-300:],r.stderr[-300:])
+J=[(b,c,x) for b in B for c in (4,) for x in ('before','after')]
+with ThreadPoolExecutor(4) as e: list(e.map(job,J))
+def lu(y):
+    F=np.fft.rfft(y,axis=1); f=np.fft.rfftfreq(y.shape[1],1/48000); return -0.691+10*np.log10(((abs(F)**2).sum(0)*kw(f)).sum()*2/y.shape[1]**2+1e-20)
+for n,red,lab in B:
+    for c,pl in ((4,'driver seat'),):
+        xs=[read(f'raw/b{n}-{c}-{x}.wav') for x in ('before','after')]
+        csv=[open(f'raw/b{n}-{c}-{x}.csv').read() for x in ('before','after')]
+        sp=lambda s:[l.split(',')[:3] for l in s.split('\n')]
+        a,z=(8.0,16.0)
+        cut=[]
+        for x in xs:
+            y=x[:,int(a*48000):int(z*48000)].copy(); k=1440; r=np.linspace(0,1,k); y[:,:k]*=r; y[:,-k:]*=r[::-1]; cut.append(y)
+        o=np.concatenate([cut[0],np.zeros((2,38400)),cut[1]],1); nm=f'{lab} - {pl} - before then after.wav'
+        v=(np.clip(o,-1,1)*8388607).astype(np.int32).T.reshape(-1); b=v.astype('<i4').view(np.uint8).reshape(-1,4)[:,:3].tobytes()
+        w=wave.open(nm,'wb'); w.setnchannels(2); w.setsampwidth(3); w.setframerate(48000); w.writeframes(b); w.close()
+        d=[lu(xs[1][:,int((8+i)*48000):int((9+i)*48000)])-lu(xs[0][:,int((8+i)*48000):int((9+i)*48000)]) for i in range(8)]
+        di=lu(xs[1][:,5*48000:7*48000])-lu(xs[0][:,5*48000:7*48000])
+        lim=[min(float(l.split(',')[3]) for l in s.split('\n')[1:] if l.count(',')==3 and l[0].isdigit()) for s in csv]
+        rp=[float(l.split(',')[1])*9.549 for l in csv[0].split('\n') if l[:1].isdigit() and abs(float(l.split(',')[0])%1)<.006 and 8<=float(l.split(',')[0])<=14.3]
+        print(nm,f'{o.shape[1]/48000:.1f}s peak {abs(o).max():.3f} same drive {sp(csv[0])==sp(csv[1])} idle {di:+.1f} pull by second',np.round(d,1),'lim',lim,'rpm',np.round(rp).astype(int),'step at cut ok')

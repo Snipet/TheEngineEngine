@@ -1,0 +1,77 @@
+diff -ru sim/engine.fm sim/engine.fm
+--- sim/engine.fm	2026-12-31 04:22:53.711169909 +0000
++++ sim/engine.fm	2027-01-01 03:23:08.631412361 +0000
+@@ -11,6 +11,25 @@
+ // ignition, which drive the reference's key and pedals as its Voice did. sim/README.md has every part, its functions and
+ // when each is called, and how the null test plays the reference from the same inputs.
+ #pragma once
++enum
++{
++#if N1_FLIP
++    N1F = 1,
++#else
++    N1F = 0,
++#endif
++#if N1_KEEP == 1
++    N1K = 1
++#elif N1_KEEP == 2
++    N1K = 2
++#elif N1_KEEP == 3
++    N1K = 3
++#elif N1_KEEP == 4
++    N1K = 4
++#else
++    N1K = 0
++#endif
++};
+ #include "spec/spec.fm"
+ #include "spec/controls.fm"
+ #include "spec/telemetry.fm"
+@@ -2319,6 +2338,26 @@
+                     listen.extra(LS_PLACE_RIGHT, 10.0f * air.lastPurge);      // (judgement: a purge is as loud as an idling truck nearby)
+                     listen.extra(LS_PLACE_REAR_AXLE, 6.0f * air.lastBrakes);
+                 }
++#if N1_KEEP || N1_FLIP
++                {
++                    const float n1s = N1F != 0 && !(spec.intake.model != 0 && intk.itbs == 1 && spec.intake.trumpets != 0) ? -1.0f : 1.0f;
++                    const float n1t = N1F != 0 ? -1.0f : 1.0f;
++                    const float n1i = spec.boost.model != 0 ? boost.mach.snd.inLp2 * (float)(boost.mach.active != 0) : 0.0f;
++                    const float kT = N1K == 0 || N1K == 1 ? 1.0f : 0.0f;
++                    const float kM = N1K == 0 || N1K == 2 ? 1.0f : 0.0f;
++                    const float kI = N1K == 0 || N1K == 3 ? 1.0f : 0.0f;
++                    const float kR = N1K == 0 || N1K == 4 ? 1.0f : 0.0f;
++                    listen.mix(i, kT * (cycleUse != 0 ? two.outL * TS_LEVEL : exh.outL), kT * (cycleUse != 0 ? two.outR * TS_LEVEL : exh.outR),
++                               kR * (ex.intake - ex.mouth) + kM * n1s * ex.mouth, kR * crank.tqNow, kR * ex.mech, kR * ex.block,
++                               kR * (boost.turbo - n1i) + kI * n1t * n1i, kR * ex.starter, kR * ex.comb, kR * exh.shell[0],
++                               kR * (lay.topo == 0 ? exh.shell[0] : exh.shell[1]), set.drive, kR * rd, cutG,
++                               kR * (spec.voices.model != 0 ? ex.vo.gearbox : 0.0f), kR * (spec.voices.model != 0 ? ex.vo.axle : 0.0f),
++                               kR * (spec.voices.model != 0 ? ex.vo.front : 0.0f), kR * (spec.voices.model != 0 ? ex.vo.head : 0.0f),
++                               kR * (spec.voices.model != 0 ? ex.vo.tank : 0.0f), kR * (spec.voices.model != 0 ? ex.vo.gateOut : 0.0f),
++                               kR * (spec.voices.model != 0 ? ex.vo.all : 0.0f), kM * n1s * ex.mouth, kR * (spec.voices.model != 0 ? ex.vo.chain : 0.0f),
++                               kR * (spec.voices.model != 0 ? ex.vo.clutch : 0.0f));
++                }
++#else
+                 listen.mix(i, cycleUse != 0 ? two.outL * TS_LEVEL : exh.outL, cycleUse != 0 ? two.outR * TS_LEVEL : exh.outR, ex.intake, crank.tqNow, ex.mech, ex.block, boost.turbo, ex.starter, ex.comb, exh.shell[0],
+                            lay.topo == 0 ? exh.shell[0] : exh.shell[1], set.drive, rd, cutG,
+                            spec.voices.model != 0 ? ex.vo.gearbox : 0.0f, spec.voices.model != 0 ? ex.vo.axle : 0.0f,
+@@ -2326,6 +2365,7 @@
+                            spec.voices.model != 0 ? ex.vo.tank : 0.0f, spec.voices.model != 0 ? ex.vo.gateOut : 0.0f,
+                            spec.voices.model != 0 ? ex.vo.all : 0.0f, ex.mouth, spec.voices.model != 0 ? ex.vo.chain : 0.0f,
+                            spec.voices.model != 0 ? ex.vo.clutch : 0.0f);
++#endif
+             }
+             listen.finish(left, right, at, m);
+             at += m;
+diff -ru sim/listen/listen.fm sim/listen/listen.fm
+--- sim/listen/listen.fm	2026-12-24 16:08:58.330531220 +0000
++++ sim/listen/listen.fm	2027-01-01 03:23:08.631736758 +0000
+@@ -928,6 +928,9 @@
+         shMx = finite(mx);
+         shMy = finite(my);
+         boomT = sc.camUse == CAM_DRIVER ? 1.0f : 0.0f;
++#if N1_KEEP == 1 || N1_KEEP == 2 || N1_KEEP == 3
++        boomT = 0.0f;
++#endif
+         // the place: its reflections a third as loud in the cabin with the windows shut
+         placeUse = ss->place < 0 ? 0 : (ss->place > 4 ? 4 : ss->place);
+         const float win = fminf(fmaxf(ss->windows, 0.0f), 1.0f);

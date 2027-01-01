@@ -1,0 +1,87 @@
+=== base
+HELD engines/ref-16-rotary-2                 2500 rpm ( 2502):   862.7 N m,  226.0 kW, plenum 102.0 kPa, boost 0 kPa, level -15.3 dB, swept 2880 cc x 6
+HELD engines/ref-16-rotary-2                 4000 rpm ( 4000):   906.0 N m,  379.5 kW, plenum 101.7 kPa, boost 0 kPa, level -16.6 dB, swept 2880 cc x 6
+HELD engines/ref-16-rotary-2                 5500 rpm ( 5500):  1041.8 N m,  600.0 kW, plenum 100.4 kPa, boost 0 kPa, level -16.1 dB, swept 2880 cc x 6
+HELD engines/ref-16-rotary-2                 7500 rpm ( 7499):  1230.6 N m,  966.4 kW, plenum 100.5 kPa, boost 0 kPa, level -15.6 dB, swept 2880 cc x 6
+HELD engines/ref-16-rotary-2                 8500 rpm ( 8500):  1425.4 N m, 1268.7 kW, plenum 99.0 kPa, boost 0 kPa, level -14.7 dB, swept 2880 cc x 6
+HELD engines/rotary-3                        2000 rpm ( 1999):  1416.3 N m,  296.5 kW, plenum 101.8 kPa, boost 0 kPa, level -11.0 dB, swept 2880 cc x 9
+HELD engines/rotary-3                        3000 rpm ( 3000):  1428.6 N m,  448.8 kW, plenum 102.4 kPa, boost 0 kPa, level -7.8 dB, swept 2880 cc x 9
+HELD engines/rotary-3                        5000 rpm ( 5000):  1569.5 N m,  821.8 kW, plenum 102.5 kPa, boost 0 kPa, level -12.0 dB, swept 2880 cc x 9
+HELD engines/rotary-3                        6500 rpm ( 6500):  -219.7 N m, -149.5 kW, plenum 93.3 kPa, boost 0 kPa, level -12.8 dB, swept 2880 cc x 9
+HELD engines/rotary-3                        8000 rpm ( 8000):  -321.8 N m, -269.6 kW, plenum 89.1 kPa, boost 0 kPa, level -13.3 dB, swept 2880 cc x 9
+HELD engines/rotary-4                        3000 rpm ( 3000):  2155.4 N m,  677.1 kW, plenum 104.3 kPa, boost 0 kPa, level -9.6 dB, swept 2880 cc x 12
+HELD engines/rotary-4                        5000 rpm ( 5000):  2057.9 N m, 1077.5 kW, plenum 101.4 kPa, boost 0 kPa, level -11.9 dB, swept 2880 cc x 12
+HELD engines/rotary-4                        6500 rpm ( 6500):  -287.0 N m, -195.3 kW, plenum 88.4 kPa, boost 0 kPa, level -13.9 dB, swept 2880 cc x 12
+HELD engines/rotary-4                        8000 rpm ( 8000):  -411.8 N m, -345.0 kW, plenum 83.6 kPa, boost 0 kPa, level -13.5 dB, swept 2880 cc x 12
+HELD engines/rotary-4                        9000 rpm ( 9000):  -423.4 N m, -399.0 kW, plenum 84.1 kPa, boost 0 kPa, level -12.4 dB, swept 2880 cc x 12
+HELD archetypes/rotary-twin-na-side-port     2500 rpm ( 2499):   196.6 N m,   51.4 kW, plenum 98.9 kPa, boost 0 kPa, level -18.6 dB, swept 654 cc x 6
+HELD archetypes/rotary-twin-na-side-port     4000 rpm ( 4000):   216.6 N m,   90.7 kW, plenum 97.1 kPa, boost 0 kPa, level -17.6 dB, swept 654 cc x 6
+HELD archetypes/rotary-twin-na-side-port     5500 rpm ( 5500):   221.1 N m,  127.3 kW, plenum 95.0 kPa, boost 0 kPa, level -17.5 dB, swept 654 cc x 6
+HELD archetypes/rotary-twin-na-side-port     7500 rpm ( 7500):   223.8 N m,  175.7 kW, plenum 92.1 kPa, boost 0 kPa, level -17.1 dB, swept 654 cc x 6
+HELD archetypes/rotary-twin-na-side-port     8500 rpm ( 8500):   224.2 N m,  199.6 kW, plenum 89.6 kPa, boost 0 kPa, level -16.9 dB, swept 654 cc x 6
+HELD archetypes/rotary-twin-13               2000 rpm ( 2000):   226.0 N m,   47.3 kW, plenum 129.0 kPa, boost 28 kPa, level -34.7 dB, swept 654 cc x 6
+HELD archetypes/rotary-twin-13               3500 rpm ( 3500):   308.0 N m,  112.9 kW, plenum 169.1 kPa, boost 69 kPa, level -36.1 dB, swept 654 cc x 6
+HELD archetypes/rotary-twin-13               5000 rpm ( 5000):   296.9 N m,  155.5 kW, plenum 143.1 kPa, boost 44 kPa, level -33.2 dB, swept 654 cc x 6
+HELD archetypes/rotary-twin-13               6500 rpm ( 6500):   268.0 N m,  182.4 kW, plenum 144.3 kPa, boost 46 kPa, level -32.5 dB, swept 654 cc x 6
+HELD archetypes/rotary-twin-13               7500 rpm ( 7500):   248.3 N m,  195.0 kW, plenum 140.5 kPa, boost 43 kPa, level -32.5 dB, swept 654 cc x 6
+IDLE archetypes/rotary-twin-13              mean 1027 rpm, sd 16.6, 991 to 1060, plenum 27.6 kPa, runs
+IDLE archetypes/rotary-twin-na-side-port    mean 1024 rpm, sd 17.6, 987 to 1061, plenum 28.1 kPa, runs
+IDLE engines/ref-16-rotary-2                mean 1168 rpm, sd 430.9, 234 to 2211, plenum 28.9 kPa, runs
+IDLE engines/rotary-3                       mean 837 rpm, sd 19.0, 778 to 879, plenum 23.9 kPa, runs
+IDLE engines/rotary-4                       mean 443 rpm, sd 566.0, 0 to 1998, plenum 68.1 kPa, runs
+=== joint
+HELD engines/ref-16-rotary-2                 2500 rpm ( 2502):  1003.1 N m,  262.8 kW, plenum 103.5 kPa, boost 0 kPa, level -14.8 dB, swept 2880 cc x 6
+   solves 4419776, evaluations 7.55 a solve, ran out 0
+HELD engines/ref-16-rotary-2                 4000 rpm ( 4000):   859.6 N m,  360.1 kW, plenum 103.3 kPa, boost 0 kPa, level -15.8 dB, swept 2880 cc x 6
+   solves 4419776, evaluations 7.77 a solve, ran out 0
+HELD engines/ref-16-rotary-2                 5500 rpm ( 5500):  1254.7 N m,  722.7 kW, plenum 101.0 kPa, boost 0 kPa, level -15.2 dB, swept 2880 cc x 6
+   solves 4419776, evaluations 7.44 a solve, ran out 0
+HELD engines/ref-16-rotary-2                 7500 rpm ( 7500):  1167.7 N m,  917.1 kW, plenum 100.0 kPa, boost 0 kPa, level -15.8 dB, swept 2880 cc x 6
+   solves 4419776, evaluations 7.26 a solve, ran out 0
+HELD engines/ref-16-rotary-2                 8500 rpm ( 8501):   918.6 N m,  817.8 kW, plenum 98.8 kPa, boost 0 kPa, level -15.9 dB, swept 2880 cc x 6
+   solves 4419776, evaluations 7.73 a solve, ran out 0
+HELD engines/rotary-3                        2000 rpm ( 1999):  1674.0 N m,  350.5 kW, plenum 105.1 kPa, boost 0 kPa, level -13.9 dB, swept 2880 cc x 9
+   solves 6629664, evaluations 7.53 a solve, ran out 0
+HELD engines/rotary-3                        3000 rpm ( 3000):  1724.6 N m,  541.8 kW, plenum 104.2 kPa, boost 0 kPa, level -11.9 dB, swept 2880 cc x 9
+   solves 6629664, evaluations 7.62 a solve, ran out 0
+HELD engines/rotary-3                        5000 rpm ( 5000):  2185.7 N m, 1144.4 kW, plenum 102.5 kPa, boost 0 kPa, level -12.9 dB, swept 2880 cc x 9
+   solves 6629664, evaluations 7.37 a solve, ran out 0
+HELD engines/rotary-3                        6500 rpm ( 6500):  -199.3 N m, -135.7 kW, plenum 93.7 kPa, boost 0 kPa, level -15.8 dB, swept 2880 cc x 9
+   solves 6629664, evaluations 7.39 a solve, ran out 0
+HELD engines/rotary-3                        8000 rpm ( 8000):  -313.3 N m, -262.5 kW, plenum 88.7 kPa, boost 0 kPa, level -14.7 dB, swept 2880 cc x 9
+   solves 6629664, evaluations 7.28 a solve, ran out 0
+HELD engines/rotary-4                        3000 rpm ( 3000):  2466.8 N m,  774.9 kW, plenum 107.4 kPa, boost 0 kPa, level -11.8 dB, swept 2880 cc x 12
+   solves 8839552, evaluations 7.50 a solve, ran out 0
+HELD engines/rotary-4                        5000 rpm ( 5000):  2826.8 N m, 1480.2 kW, plenum 102.0 kPa, boost 0 kPa, level -12.7 dB, swept 2880 cc x 12
+   solves 8839552, evaluations 7.35 a solve, ran out 0
+HELD engines/rotary-4                        6500 rpm ( 6500):  -271.0 N m, -184.4 kW, plenum 89.1 kPa, boost 0 kPa, level -14.8 dB, swept 2880 cc x 12
+   solves 8839552, evaluations 7.50 a solve, ran out 0
+HELD engines/rotary-4                        8000 rpm ( 8000):  -413.0 N m, -346.0 kW, plenum 84.1 kPa, boost 0 kPa, level -15.1 dB, swept 2880 cc x 12
+   solves 8839552, evaluations 7.53 a solve, ran out 0
+HELD engines/rotary-4                        9000 rpm ( 9000):  -401.1 N m, -378.0 kW, plenum 89.4 kPa, boost 0 kPa, level -13.1 dB, swept 2880 cc x 12
+   solves 8839552, evaluations 8.60 a solve, ran out 0
+HELD archetypes/rotary-twin-na-side-port     2500 rpm ( 2499):   195.9 N m,   51.3 kW, plenum 98.9 kPa, boost 0 kPa, level -18.7 dB, swept 654 cc x 6
+   solves 4419776, evaluations 5.83 a solve, ran out 0
+HELD archetypes/rotary-twin-na-side-port     4000 rpm ( 4000):   216.5 N m,   90.7 kW, plenum 97.1 kPa, boost 0 kPa, level -17.5 dB, swept 654 cc x 6
+   solves 4419776, evaluations 5.92 a solve, ran out 0
+HELD archetypes/rotary-twin-na-side-port     5500 rpm ( 5500):   221.0 N m,  127.3 kW, plenum 95.0 kPa, boost 0 kPa, level -17.4 dB, swept 654 cc x 6
+   solves 4419776, evaluations 5.74 a solve, ran out 0
+HELD archetypes/rotary-twin-na-side-port     7500 rpm ( 7500):   223.1 N m,  175.2 kW, plenum 91.7 kPa, boost 0 kPa, level -16.7 dB, swept 654 cc x 6
+   solves 4419776, evaluations 5.65 a solve, ran out 0
+HELD archetypes/rotary-twin-na-side-port     8500 rpm ( 8500):   224.0 N m,  199.4 kW, plenum 89.6 kPa, boost 0 kPa, level -16.6 dB, swept 654 cc x 6
+   solves 4419776, evaluations 5.69 a solve, ran out 0
+HELD archetypes/rotary-twin-13               2000 rpm ( 2000):   226.9 N m,   47.5 kW, plenum 129.3 kPa, boost 28 kPa, level -34.6 dB, swept 654 cc x 6
+   solves 4419776, evaluations 6.03 a solve, ran out 0
+HELD archetypes/rotary-twin-13               3500 rpm ( 3500):   309.9 N m,  113.6 kW, plenum 169.5 kPa, boost 69 kPa, level -36.1 dB, swept 654 cc x 6
+   solves 4419776, evaluations 5.64 a solve, ran out 0
+HELD archetypes/rotary-twin-13               5000 rpm ( 5000):   296.7 N m,  155.3 kW, plenum 143.1 kPa, boost 44 kPa, level -33.3 dB, swept 654 cc x 6
+   solves 4419776, evaluations 5.58 a solve, ran out 0
+HELD archetypes/rotary-twin-13               6500 rpm ( 6500):   268.8 N m,  183.0 kW, plenum 144.4 kPa, boost 46 kPa, level -32.6 dB, swept 654 cc x 6
+   solves 4419776, evaluations 5.59 a solve, ran out 0
+HELD archetypes/rotary-twin-13               7500 rpm ( 7500):   248.6 N m,  195.3 kW, plenum 141.4 kPa, boost 43 kPa, level -32.5 dB, swept 654 cc x 6
+   solves 4419776, evaluations 5.55 a solve, ran out 0
+IDLE archetypes/rotary-twin-13              mean 1027 rpm, sd 16.7, 991 to 1061, plenum 27.9 kPa, runs
+IDLE archetypes/rotary-twin-na-side-port    mean 1024 rpm, sd 17.8, 984 to 1062, plenum 28.2 kPa, runs
+IDLE engines/ref-16-rotary-2                mean 1542 rpm, sd 289.1, 943 to 2090, plenum 49.5 kPa, runs
+IDLE engines/rotary-3                       mean 1188 rpm, sd 15.8, 1077 to 1333, plenum 30.8 kPa, runs
+IDLE engines/rotary-4                       mean 1203 rpm, sd 176.4, 858 to 1632, plenum 41.1 kPa, runs

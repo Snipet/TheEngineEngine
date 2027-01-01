@@ -1,0 +1,164 @@
+From 8e058b49190b2f19764b7b9573f15047e7c7b220 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 31 Dec 2026 18:31:51 +0000
+Subject: [PATCH] engine: after a fault none of the engine's own means and
+ totals stays not a number
+
+The guard puts an engine whose state is no longer a number at rest and makes
+every part afresh, but not what the Engine itself runs on: its brake torque's
+mean, the ripple, the drawing's cycle and the four air totals. The torque,
+power and bmep read nan from then on through every load, and a governed
+diesel opened later stopped: its governor reads that torque (VER3).
+
+They begin at 0 again.
+
+Cases: every store the running engine writes is made not a number at once,
+found by the schema and not by name, and a second after the recovery, and
+started again, none is left; the common-rail diesel opened after a fault runs.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgPeYuNm1DBm6zZhAPk
+---
+ sim/engine.fm                |  9 ++++
+ tests/sim/core/GuardTest.cpp | 98 ++++++++++++++++++++++++++++++++++++
+ 2 files changed, 107 insertions(+)
+
+diff --git a/sim/engine.fm b/sim/engine.fm
+index a64295fe..c5d4bff0 100644
+--- a/sim/engine.fm
++++ b/sim/engine.fm
+@@ -2975,6 +2975,15 @@ module Engine
+             heat.tOil = tOil;
+             heat.tSurf = tSurf;
+         }
++        // (and what runs on in the Engine's own stores: a brake torque that was not a number stayed so for good, and stopped the next
++        // governed diesel opened, whose governor reads it: VER3. GuardTest finds any other by planting one in every store that moves)
++        tqBrake = 0.0f;
++        ripple = 0.0f;
++        showCycle = 0.0f;
++        airThrottle = 0.0;
++        airValves = 0.0;
++        gasExhaust = 0.0;
++        airTrapped = 0.0;
+         fresh = 1;
+         readSpec();
+         car.reset();
+diff --git a/tests/sim/core/GuardTest.cpp b/tests/sim/core/GuardTest.cpp
+index ee5e71b1..ce271fba 100644
+--- a/tests/sim/core/GuardTest.cpp
++++ b/tests/sim/core/GuardTest.cpp
+@@ -3,9 +3,14 @@
+ // there, and the key starts the engine again. Before this most of them changed the sound for good with nobody told, and
+ // some faulted again on every call after.
+ #include "sim/core/Engine.h"
++#include "tee/Schema.h"
+ 
+ #include <algorithm>
+ #include <cmath>
++#include <cstddef>
++#include <cstdio>
++#include <cstring>
++#include <limits>
+ #include <string>
+ #include <vector>
+ 
+@@ -183,3 +188,96 @@ TEST_CASE("the guard: the tally of the gas pushed back into the runner may climb
+         CHECK(b.field("faults") == 0.0);
+     }
+ }
++
++// Not by their names: every number the running engine writes is made not a number at once, wherever it is kept, and the engine
++// that recovers has none left: a store that recover() forgets is found here by its name. (What stands still as the engine runs
++// was worked out once, when it was made: no fault gets there. The Spec, the controls and the dials set from them are the host's.)
++TEST_CASE("the guard: after a recovery nothing the engine keeps is still not a number", "[core][engine][guard]")
++{
++    struct Store
++    {
++        std::string path;
++        std::size_t at, count;
++        bool twice;     // a double
++    };
++    for (const char* build : {"first", "truck-15l-six", "engines/two-stroke-mx125"})
++    {
++        INFO(build);
++        Bench b(build);
++        b.start(1.0);
++        char* const base = reinterpret_cast<char*>(b.player().instance().data());
++        std::vector<Store> all, moves;
++        b.player().schema().forEach([&](const std::string& path, const tee::Schema::Node& node, std::size_t at) {
++            if (node.parameter || (node.scalar != tee::Scalar::Float && node.scalar != tee::Scalar::Double))
++                return;
++            for (const char* hosts : {"spec.", "ctl.", "set.", "scope.", "tel."})
++                if (path.rfind(hosts, 0) == 0)
++                    return;
++            all.push_back({path, at, node.count(), node.scalar == tee::Scalar::Double});
++        });
++        const std::vector<char> was(base, base + b.player().schema().size());
++        b.ctl().throttle = 0.5f;
++        b.play(0.4);
++        b.ctl().throttle = 0.0f;
++        b.play(0.6);
++        for (const Store& s : all)
++            if (std::memcmp(was.data() + s.at, base + s.at, s.count * (s.twice ? sizeof(double) : sizeof(float))) != 0)
++                moves.push_back(s);
++        CHECK(moves.size() > 500);
++        for (const Store& s : moves)
++            for (std::size_t i = 0; i < s.count; ++i)
++                if (s.twice)
++                    reinterpret_cast<double*>(base + s.at)[i] = std::numeric_limits<double>::quiet_NaN();
++                else
++                    reinterpret_cast<float*>(base + s.at)[i] = std::numeric_limits<float>::quiet_NaN();
++        const double faults = b.field("faults");
++        b.play(0.05);
++        CHECK(b.field("faults") - faults == 1.0);
++        const auto none = [&](const char* when) {
++            INFO(when);
++            for (const Store& s : moves)
++                for (std::size_t i = 0; i < s.count; ++i)
++                {
++                    INFO(s.path << "[" << i << "]");
++                    REQUIRE(std::isfinite(s.twice ? reinterpret_cast<const double*>(base + s.at)[i] : double(reinterpret_cast<const float*>(base + s.at)[i])));
++                }
++        };
++        b.play(1.0);
++        none("a second after");
++        b.start(1.0);
++        none("started again");
++        b.player().schema().forEach([&](const std::string& path, const tee::Schema::Node& node, std::size_t at) {
++            if (path.rfind("tel.", 0) != 0 || node.scalar != tee::Scalar::Float)
++                return;
++            for (std::size_t i = 0; i < node.count(); ++i)
++            {
++                INFO(path << "[" << i << "]");
++                REQUIRE(std::isfinite(reinterpret_cast<const float*>(base + at)[i]));
++            }
++        });
++        std::printf("%s: %zu stores move as it runs; all planted, one fault, none left; %.0f rpm again\n", build, moves.size(), b.field("ecu.rpmAvg"));
++    }
++}
++
++// (the way a person met it: a build that faults, opened over a running one, then a diesel with a governor)
++TEST_CASE("the guard: a governed diesel opened after a fault runs", "[core][engine][guard]")
++{
++    Bench b("first");
++    const auto open = [&](const char* build) {
++        tee::EngineBuild next;
++        std::string error, warnings;
++        REQUIRE(tee::loadBuild(b.player(), std::filesystem::path(TEE_SOURCE_DIR) / "content" / "builds" / (std::string(build) + ".json"), next, error, warnings));
++        tee::applyBuild(b.player(), next);
++    };
++    b.start(1.0);
++    b.write("crank.omega", std::numeric_limits<double>::quiet_NaN());
++    b.write("tqBrake", std::numeric_limits<double>::quiet_NaN());
++    b.play(0.2);
++    REQUIRE(b.field("faults") == 1.0);
++    b.start(2.0);
++    CHECK(std::isfinite(b.tel("engine.torque")));
++    open("archetypes/diesel-20-common-rail");
++    b.play(5.0);
++    std::printf("after a fault, the common-rail diesel opened over first: %.0f rpm\n", b.field("ecu.rpmAvg"));
++    CHECK(b.field("ecu.rpmAvg") > 600.0);
++}
+-- 
+2.43.0
+

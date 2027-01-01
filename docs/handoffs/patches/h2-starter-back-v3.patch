@@ -1,0 +1,361 @@
+From 9af9cb5431d2470bdcfa0f337cfb8a9f34d08e0c Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 31 Dec 2026 01:30:41 +0000
+Subject: [PATCH] ecu: the starter helps a light engine again for half a second
+ after it lets go
+
+On the reference's ECU the starter lets go for good as the crank passes 550 rpm. A light twin passes that with nothing burnt: the
+first charge it compresses was drawn in before the key and has no fuel, and springing back it throws the crank to 740 rpm. The next
+compression stops it. The reference's twin 360 on its own geometry, stopped warm on the bench, died so at every first press, for its
+crank comes to rest at one place; on a key flicked for 0.2 s a bike's V-twin died 9 times of 12.
+
+For half a second from when it is taken as running, on an engine of its own geometry that nothing holds (no gear with its
+clutch up), the starter helps again under 550 rpm. The reference's layouts and the Maps ECU keep what they had, and a build
+whose starter is off gets none.
+
+While it helps, the stall's clock waits: driving, half warm, it took the engine for stalled 0.08 s into the help. And the
+starter's voice strikes by the key alone: the help is the same engagement going on, not a new key.
+
+Tests: the twin started from twelve rests over a cycle; twelve flicked keys on two bikes; the bounds of the help, each; the
+strike.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgPeYuNm1DBm6zZhAPk
+---
+ sim/ecu/ecu.fm                    |  12 +++-
+ sim/engine.fm                     |   6 +-
+ sim/sound/extras.fm               |   5 +-
+ sim/sound/starter.fm              |  13 ++--
+ tests/sim/core/OwnIdleTest.cpp    | 106 ++++++++++++++++++++++++++++++
+ tests/sim/sound/EngineBayTest.cpp |  22 +++++++
+ tests/sim/sound/rig.fm            |   3 +-
+ 7 files changed, 155 insertions(+), 12 deletions(-)
+
+diff --git a/sim/ecu/ecu.fm b/sim/ecu/ecu.fm
+index f97f14dc..91db6992 100644
+--- a/sim/ecu/ecu.fm
++++ b/sim/ecu/ecu.fm
+@@ -24,6 +24,7 @@
+ #include "combustion/watch.fm"
+ 
+ // The idle valve's gain on an engine of its own geometry (control0), a share of the valve per 1000 rpm
++const float STARTER_BACK = 0.5f;    // s: judgement, some two turns of a crank and its next firing
+ const float OWN_IDLE_GAIN = 0.125f;
+ // and its integral's near the idle, a second (over 100 rpm off, the reference's 0.5; at the idle too it hunted a one-rotor
+ // slowly, by 100 rpm, over so weak a gain)
+@@ -47,6 +48,7 @@ module Ecu
+     float pAmb;
+     float outside() { return pAmb > 0.0f ? pAmb : 101325.0f; }
+     float overBoostRef; // the boost machine's over-boost level, Pa over the air (Engine sets it; 0: none)
++    float ran;          // seconds since it was last taken as running (a key flicked while it runs down leaves sinceStart as it was)
+     float sinceStart;   // seconds since it started (0 while it cranks): a diesel's start fuel tapers off
+     float idleRpm;      // the idle and the redline this engine has: the layout's, moved by the dials
+     float redRpm;
+@@ -333,6 +335,7 @@ module Ecu
+         const bool crankLow = warm >= 1.0f ? rpm < 120.0f : rpmAvg < 120.0f - 80.0f * (1.0f - warm);
+         fuelCut = limiting || dfco || shiftCut || state == 0 || state == 3 || (state == 1 && crankLow);
+         // the engine's state
++        ran = state == 2 ? fminf(ran + d16, 10.0f) : 0.0f;
+         if (state == 1)
+         {
+             starterOn = 1.0f;
+@@ -346,8 +349,12 @@ module Ecu
+                 starterOn = 0.0f;
+             }
+         }
++        // (it lets go at 550 rpm, and a light twin passes that with nothing burnt: the first charge it compresses was drawn in before
++        // the key and has no fuel, and springing back it throws the crank to 740 rpm; the next compression then stops it. So for
++        // STARTER_BACK after, it helps again under that speed. Not in gear with the clutch up, where it
++        // would drive the car (VER-F). An engine of its own geometry on this ECU; the reference's layouts keep the reference's)
+         else
+-            starterOn = 0.0f;
++            starterOn = own && !model1() && state == 2 && ran < STARTER_BACK && rpm < 550.0f && heldBy(drive, gear, clutch) == IDLE_FREE && spec->starter ? 1.0f : 0.0f;
+         sinceStart = state == 1 ? 0.0f : fminf(sinceStart + d16, 10.0f);
+         if (state == 2 && keyCount == 0 && drive == 0)
+         {
+@@ -362,7 +369,8 @@ module Ecu
+             if (state == 1 && gear != 0 && clutch <= 0.75f && ownClutch == 0)
+                 state = 0;
+             const float stallRpm = fminf(fmaxf(0.3f * idleRpm, 250.0f), 450.0f);
+-            stallT = state == 2 && rpm < stallRpm ? stallT + d16 : 0.0f;
++            // (not while the starter helps: half warm, driving, it took the engine for stalled 0.08 s into the help, N3)
++            stallT = state == 2 && starterOn == 0.0f && rpm < stallRpm ? stallT + d16 : 0.0f;
+             offHold = state == 2 && keyCount > 0 && offArmed ? offHold + d16 : 0.0f;
+             if (stallT > 0.08f || offHold >= 1.0f)
+             {
+diff --git a/sim/engine.fm b/sim/engine.fm
+index 7bd92bf5..038a1552 100644
+--- a/sim/engine.fm
++++ b/sim/engine.fm
+@@ -1975,7 +1975,7 @@ module Engine
+         omMax = fmaxf(omMax, crank.omega);
+         ex.tick(intk.qThr, 0.0f, crank.omega * 0.15915494f, 0.0f, 0, 0.0f, car.lashStrike());
+         boost.sound(crank.omega * 0.15915494f, two.mdot, set.bov);
+-        ex.tickStarter(crank.omega * 0.15915494f, ecu.starterOn);
++        ex.tickStarter(crank.omega * 0.15915494f, ecu.starterOn, ecu.state == 1);
+     }
+ 
+     // The Scope for a two-stroke: cylinder 1's cycle of 360 degrees; the exhaust and transfer ports' open shares in
+@@ -2232,7 +2232,7 @@ module Engine
+         const float drop = fminf(fmaxf(1.0f - intk.pPlenum / intk.pBox, 0.0f), 1.0f);
+         ex.tick(intk.qThr, drop, crank.omega * 0.15915494f, dps, spec.intake.model, intk.sound, car.lashStrike());
+         boost.sound(crank.omega * 0.15915494f, exh.mdot, set.bov);
+-        ex.tickStarter(crank.omega * 0.15915494f, ecu.starterOn);
++        ex.tickStarter(crank.omega * 0.15915494f, ecu.starterOn, ecu.state == 1);
+     }
+ 
+     // n of the host's samples, added into left and right: the engine's own when the host runs at its rate (96 kHz),
+@@ -2299,7 +2299,7 @@ module Engine
+                         voicesInputs(16.0f * dt, 1.2f * vTotal * ecu.redRef / 120.0f * 0.9f);
+                     primeTick = primeTick == 15 ? 0 : primeTick + 1;
+                     ex.tick(0.0f, 0.0f, 0.0f, 0.0f, spec.intake.model, 0.0f, 0.0f);
+-                    ex.tickStarter(0.0f, 0.0f);
++                    ex.tickStarter(0.0f, 0.0f, false);
+                     listen.mix(i, 0.0f, 0.0f, ex.intake, 0.0f, ex.mech, ex.block, 0.0f, ex.starter, ex.comb, 0.0f, 0.0f,
+                                set.drive, 0.0f, cutG, ex.vo.gearbox, ex.vo.axle, ex.vo.front, ex.vo.head, ex.vo.tank,
+                                ex.vo.gateOut, ex.vo.all, ex.mouth, ex.vo.chain, ex.vo.clutch);
+diff --git a/sim/sound/extras.fm b/sim/sound/extras.fm
+index 4b3cfb3f..e541fac7 100644
+--- a/sim/sound/extras.fm
++++ b/sim/sound/extras.fm
+@@ -324,7 +324,8 @@ module Extras
+     }
+ 
+     // Then, after Boost's sound (which draws from the same noise): the starter
+-    void tickStarter(float crankHz, float starterOn)
++    // (key: it is on by the key, whose solenoid strikes; the ECU's help after the catch is the same engagement going on)
++    void tickStarter(float crankHz, float starterOn, bool key)
+     {
+         // the starter: its motor's buzz and its pinion's teeth on the ring gear
+         starter = 0.0f;
+@@ -340,7 +341,7 @@ module Extras
+         // (package M's starter in place of it; the reference's draw above kept, so the stream Boost shares is as it was)
+         if (voOn != 0)
+         {
+-            vo.start.tick(crankHz, starterOn);
++            vo.start.tick(crankHz, starterOn, key);
+             if (!(vo.start.out > -1.0e6f && vo.start.out < 1.0e6f))
+                 vo.start.clear();
+             vo.starter = vo.start.out;
+diff --git a/sim/sound/starter.fm b/sim/sound/starter.fm
+index 01f5bbdb..f1fdad77 100644
+--- a/sim/sound/starter.fm
++++ b/sim/sound/starter.fm
+@@ -39,6 +39,7 @@ module StarterVoice
+     float red;          // armature turns to the pinion's
+     float level;
+     float wasOn;
++    bool struck;        // its solenoid is home by the key: it falls back once
+     float armHz;        // the armature's turns a second while it runs down
+     float env;          // the motor's current, eased
+     float armEnv;       // the armature's turning, eased (it runs down after the key)
+@@ -76,6 +77,7 @@ module StarterVoice
+         clack.clear();
+         strike.clear();
+         wasOn = 0.0f;
++        struck = false;
+         armHz = 0.0f;
+         env = 0.0f;
+         armEnv = 0.0f;
+@@ -106,20 +108,23 @@ module StarterVoice
+         house.setBandpass(420.0f * expf(-0.33333333f * logf(fmaxf(s, 0.05f))), 3.0f, rate);
+     }
+ 
+-    // One sample. crankHz; on: the starter's current (the ECU's starterOn, 0 or 1)
+-    void tick(float crankHz, float on)
++    // One sample. crankHz; on: the starter's current (the ECU's starterOn, 0 or 1); key: on by the key (the ECU's help after the
++    // catch throws no solenoid again: it is the same engagement. Struck anew it was some 30 dB under the cranking's whine, VER-G)
++    void tick(float crankHz, float on, bool key)
+     {
+         out = 0.0f;
+-        if (on > 0.0f && wasOn <= 0.0f)
++        if (on > 0.0f && wasOn <= 0.0f && key)
+         {
++            struck = true;
+             // the key: the solenoid home, the pinion's strike to follow
+             kick += level;
+             clackKick += level;
+             strikeLeft = 0.003f * rate;
+             strikeAmp = level * (0.8f + 0.2f * noise.rnd());
+         }
+-        else if (on <= 0.0f && wasOn > 0.0f)
++        else if (on <= 0.0f && wasOn > 0.0f && struck)
+         {
++            struck = false;
+             // let go: the plunger back, the armature free
+             clackKick += 0.5f * level;
+         }
+diff --git a/tests/sim/core/OwnIdleTest.cpp b/tests/sim/core/OwnIdleTest.cpp
+index 92e067b7..5116107f 100644
+--- a/tests/sim/core/OwnIdleTest.cpp
++++ b/tests/sim/core/OwnIdleTest.cpp
+@@ -640,6 +640,112 @@ TEST_CASE("the idle valve's second hand is whole on an eight and a tenth on a bi
+     }
+ }
+ 
++// The starter let go for good at 550 rpm, which a light twin's first compression, unfuelled, gives it by springing back; the next one
++// stopped it: from half the rests over a cycle here it died 0.1 s after "running", and a key flicked for 0.2 s left a bike's V-twin dead
++TEST_CASE("a small twin starts from wherever its crank rests", "[core][engine][idle]")
++{
++    Bench b("engines/ref-01-twin-360");
++    std::string error;
++    for (const tee::HeldValue& h : tee::warmEngine())
++        b.player().instance().write(b.player().schema(), h.path, h.value, error);
++    b.ctl().mode = 0;           // (the bench: driving, in neutral, it starts)
++    b.start(8.0);
++    int dead = 0;
++    for (double rest = 0.0; rest < 720.0; rest += 60.0)
++    {
++        b.ctl().ignition = tee::EnginePlayer::kIgnitionOff;
++        b.play(4.0);
++        b.write("crank.theta", rest);
++        b.ctl().ignition = tee::EnginePlayer::kIgnitionStart;
++        b.play(1.0);
++        b.ctl().ignition = tee::EnginePlayer::kIgnitionOn;
++        b.play(2.0);
++        const double rpm = b.field("ecu.rpmAvg");
++        std::printf("ref-01-twin-360 started from rest at %3.0f degrees: %4.0f rpm\n", rest, rpm);
++        dead += rpm < 600.0;
++    }
++    CHECK(dead == 0);
++}
++
++// It helps only there: under 550 rpm, for the half second, on the reference's ECU, with nothing holding the engine
++TEST_CASE("the starter helps again only a light start on its own", "[core][engine][idle]")
++{
++    enum { Bay, First, Neutral };                       // the bench; driving, first gear; driving, neutral
++    // the share of a time `from` to `to` s after it is taken as running that the starter is on, the crank held at `rpm` (0: left alone)
++    const auto helps = [](const char* build, double rpm, double from, double to, int way, bool starter = true) {
++        Bench b(build);
++        std::string error;
++        REQUIRE(b.player().setSpec("ecu.starter", starter ? 1.0 : 0.0, error));
++        for (const tee::HeldValue& h : tee::warmEngine())
++            b.player().instance().write(b.player().schema(), h.path, h.value, error);
++        b.ctl().mode = way != Bay ? 1 : 0;
++        b.ctl().clutch = way == First ? 1.0f : 0.0f;
++        b.ctl().lever = way == First ? 1 : 0;
++        b.ctl().ignition = tee::EnginePlayer::kIgnitionStart;
++        for (int i = 0; i < 300 && b.tel("engine.state") != 2.0; ++i)
++            b.play(double(Bench::kBlock) / Bench::kRate);
++        REQUIRE(b.tel("engine.state") == 2.0);
++        b.ctl().ignition = tee::EnginePlayer::kIgnitionOn;
++        b.ctl().clutch = 0.0f;
++        int on = 0, n = 0;
++        for (double t = 0.0; t < to; t += double(Bench::kBlock) / Bench::kRate)
++        {
++            if (rpm > 0.0)
++                b.write("crank.omega", rpm * 3.14159265358979 / 30.0);
++            b.play(double(Bench::kBlock) / Bench::kRate);
++            if (t < from)
++                continue;
++            on += b.field("ecu.starterOn") != 0.0;
++            ++n;
++        }
++        CHECK(b.tel("car.gear") == (way == First ? 1.0 : 0.0));
++        return double(on) / n;
++    };
++    CHECK(helps("engines/ref-01-twin-360", 350.0, 0.1, 0.4, Bay) > 0.6);          // (0.82: the crank springs over 550 between two writes)
++    CHECK(helps("engines/ref-01-twin-360", 200.0, 0.1, 0.4, Neutral) > 0.6);        // (under its stall speed: its clock waits, or half warm it was taken
++                                                                                    // for stalled 0.08 s into the help, N3)
++    CHECK(helps("engines/ref-01-twin-360", 900.0, 0.1, 0.4, Bay) == 0.0);
++    CHECK(helps("engines/ref-01-twin-360", 350.0, 0.6, 0.9, Bay) == 0.0);
++    for (const char* build : {"engines/ref-12-v8-cross", "engines/inline-8"})
++        CHECK(helps(build, 0.0, 0.0, 0.5, First) == 0.0);            // (first gear, the clutch dropped at the catch: it drove the car, VER-F)
++    CHECK(helps("archetypes/kei-660-triple-turbo", 350.0, 0.1, 0.4, Bay) == 0.0); // (the Maps ECU)
++    CHECK(helps("v8", 350.0, 0.1, 0.4, Bay) == 0.0);                              // (a reference layout)
++    CHECK(helps("engines/ref-01-twin-360", 350.0, 0.1, 0.4, Bay, false) == 0.0); // (the starter's dial off)
++}
++
++// And from a key flicked while it runs down: it is taken as running at once, so the half second is counted from there
++TEST_CASE("a key flicked for a fifth of a second does not stop a small twin", "[core][engine][idle]")
++{
++    for (const char* build : {"engines/bike-twin-270", "engines/bike-vtwin-45"})
++    {
++        Bench b(build);
++        std::string error;
++        for (const tee::HeldValue& h : tee::warmEngine())
++            b.player().instance().write(b.player().schema(), h.path, h.value, error);
++        b.ctl().mode = 0;
++        b.start(5.0);
++        int dead = 0;
++        for (int n = 0; n < 12; ++n)
++        {
++            b.play(2.0 + 0.0317 * n);
++            b.ctl().ignition = tee::EnginePlayer::kIgnitionOff;
++            b.play(0.2);
++            b.ctl().ignition = tee::EnginePlayer::kIgnitionStart;
++            b.play(1.0);
++            b.ctl().ignition = tee::EnginePlayer::kIgnitionOn;
++            b.play(1.5);
++            if (b.field("ecu.rpmAvg") > 500.0)
++                continue;
++            ++dead;
++            b.ctl().ignition = tee::EnginePlayer::kIgnitionOff;     // (a second press, for the rows after it)
++            b.play(1.0);
++            b.start(3.0);
++        }
++        std::printf("%s: a key flicked for 0.2 s twelve times: %d dead\n", build, dead);
++        CHECK(dead == 0);
++    }
++}
++
+ // A clutch let up in first bogs an engine just started: the clutch's sag, not a failed start. Helped as one, the kei went to 1565 rpm
+ // over an idle of 850 and stood 200 over it for 6.8 s, put down as it bogged or after (VER-F)
+ TEST_CASE("a clutch let up in first just after a start and put down again does not send the engine up", "[core][engine][idle]")
+diff --git a/tests/sim/sound/EngineBayTest.cpp b/tests/sim/sound/EngineBayTest.cpp
+index 80a3b8b2..a980f22c 100644
+--- a/tests/sim/sound/EngineBayTest.cpp
++++ b/tests/sim/sound/EngineBayTest.cpp
+@@ -187,6 +187,28 @@ TEST_CASE("starter: the solenoid's knock and the pinion's strike at the key; a r
+     CHECK(rms(off, off.size() - 9600) < rms(off, 0, 9600) * 1e-2);
+ }
+ 
++// The ECU helps a light engine again after its catch: the same engagement, and no new key
++TEST_CASE("starter: on again after the catch it does not strike anew, and by the key it does", "[sound][starter]")
++{
++    // the strike's ring at 2.6 kHz in the 20 ms after it comes on again, 50 ms after it let go
++    const auto again = [](int helps) {
++        Rig rig;
++        rig.set("crankHz", 3.33);
++        rig.set("starterOn", 1.0);
++        rig.run(0.5, Starter);
++        rig.set("starterOn", 0.0);
++        rig.run(0.05, Starter);
++        rig.set("starterHelps", helps);
++        rig.set("starterOn", 1.0);
++        const auto on = rig.run(0.02, Starter);
++        rig.run(0.3, Starter);
++        const auto steady = rig.run(0.02, Starter);
++        return line(on, 2600.0) / line(steady, 2600.0);
++    };
++    CHECK(again(0) > 3.0);
++    CHECK(again(1) < 1.5);
++}
++
+ TEST_CASE("clicks: no voice steps when it starts or stops", "[sound][clicks]")
+ {
+     // each voice's largest step between samples as it comes in and goes out, against its largest in the steady state
+diff --git a/tests/sim/sound/rig.fm b/tests/sim/sound/rig.fm
+index 54c6654b..bf797d0f 100644
+--- a/tests/sim/sound/rig.fm
++++ b/tests/sim/sound/rig.fm
+@@ -43,6 +43,7 @@ module Rig
+     float displacement;
+     int diesel;
+     float starterOn;
++    int starterHelps;   // 1: on again after the catch, not by the key
+     int bike;
+     float wSprocket;
+     int frontTeeth;
+@@ -156,7 +157,7 @@ module Rig
+             }
+             vo.tick(hzNow, strike);
+             strike = 0.0f;
+-            vo.start.tick(hzNow, starterOn);
++            vo.start.tick(hzNow, starterOn, starterHelps == 0);
+             vo.starter = vo.start.out;
+             const float y = channel(which);
+             if (!(y == y) || y > 1.0e6f || y < -1.0e6f)
+-- 
+2.43.0
+

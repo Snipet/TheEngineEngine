@@ -1,0 +1,375 @@
+From abbfb23b8383b739e6401f3aa022fbdd994311bf Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 31 Dec 2026 07:50:08 +0000
+Subject: [PATCH] tests/sim/combo: the reference lock names its holder: a
+ killed one's is cleared at once, an untouched one after 15 minutes, and a
+ folder that takes no lock is drawn in, never waited on
+
+The lock (a file made exclusively beside the kept set) holds its maker's pid and this machine's boot, and its holder
+touches it after each copy it draws. A waiter clears it at once when its holder is gone (no such pid here, or another
+boot's: a folder restored from a cache), and after 15 minutes untouched (a holder that cannot be told, or a pid used
+again) in place of an hour. Where no lock can be made (an unwritable folder, or none) the set is drawn and not kept,
+with one ::warning:: a process: the wait there ran for ever (card 5). The case: a killed holder's lock is taken in
+under a second; a live holder is waited for until its set is kept; an untouched lock older than its age is cleared,
+a younger one is not; no folder, or a file in its place, is never waited on.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgPEmBJHCJxEdvsiG1Y
+---
+ tests/sim/combo/Combo.cpp              | 140 ++++++++++++++++++++-----
+ tests/sim/combo/Combo.h                |  20 ++++
+ tests/sim/combo/ReferenceCacheTest.cpp |  92 ++++++++++++++++
+ 3 files changed, 225 insertions(+), 27 deletions(-)
+
+diff --git a/tests/sim/combo/Combo.cpp b/tests/sim/combo/Combo.cpp
+index 366dfb01..c313cba0 100644
+--- a/tests/sim/combo/Combo.cpp
++++ b/tests/sim/combo/Combo.cpp
+@@ -5,6 +5,8 @@
+ #include "tee/Sim.h"
+ 
+ #include <algorithm>
++#include <atomic>
++#include <cerrno>
+ #include <set>
+ #include <chrono>
+ #include <thread>
+@@ -22,6 +24,10 @@
+ #include <stdexcept>
+ #include <tuple>
+ #include <vector>
++#if !defined(_WIN32)
++#include <signal.h>
++#include <unistd.h>
++#endif
+ 
+ namespace combo
+ {
+@@ -971,6 +977,91 @@ namespace combo
+             std::filesystem::remove(tmp, ec);
+     }
+ 
++    namespace
++    {
++        std::string bootId()   // empty: not Linux, or unread
++        {
++            std::ifstream in("/proc/sys/kernel/random/boot_id");
++            std::string id;
++            in >> id;
++            return id;
++        }
++    } // namespace
++
++    bool referenceLockHolderGone(const std::filesystem::path& lock)
++    {
++#if defined(_WIN32)
++        (void)lock;
++        return false;   // no holder told here: the age clears it (and no set is kept on Windows: referenceKey)
++#else
++        std::ifstream in(lock);
++        long long pid = 0;
++        if (!(in >> pid) || pid <= 0)
++            return false;   // being written, or of another form: the age clears it
++        std::string boot;
++        in >> boot;
++        const std::string here = bootId();
++        if (!boot.empty() && !here.empty() && boot != here)
++            return true;   // made on another machine or before this one's boot (a folder restored from a cache)
++        return ::kill(static_cast<pid_t>(pid), 0) != 0 && errno == ESRCH;
++#endif
++    }
++
++    void touchReferenceLock(const std::filesystem::path& lock)
++    {
++        std::error_code ec;
++        std::filesystem::last_write_time(lock, std::filesystem::file_time_type::clock::now(), ec);
++    }
++
++    ReferenceLock takeReferenceLock(const std::filesystem::path& lock, const std::function<bool()>& keptNow,
++                                    std::chrono::seconds stale, std::chrono::milliseconds poll)
++    {
++        for (;;)
++        {
++            errno = 0;
++            if (FILE* f = std::fopen(lock.string().c_str(), "wx"))
++            {
++#if defined(_WIN32)
++                std::fprintf(f, "0\n");
++#else
++                std::fprintf(f, "%lld %s\n", static_cast<long long>(::getpid()), bootId().c_str());
++#endif
++                std::fclose(f);
++                return ReferenceLock::Held;
++            }
++            const int e = errno;
++            if (e != EEXIST)
++            {
++                // an unwritable folder, or none: no lock can be made, and so none is waited for (the loop that ran for
++                // ever here: VER-S's card 5); the set is drawn and not kept
++                static std::atomic<bool> told{false};
++                if (!told.exchange(true))
++                {
++                    std::printf("::warning::reference store: no lock can be made in %s (%s): each reference is drawn "
++                                "and not kept\n",
++                                lock.parent_path().string().c_str(), std::strerror(e));
++                    std::fflush(stdout);
++                }
++                return ReferenceLock::Unkept;
++            }
++            if (keptNow())
++                return ReferenceLock::Kept;
++            std::error_code ec;
++            if (referenceLockHolderGone(lock))
++            {
++                std::filesystem::remove(lock, ec);   // (two waiters at once: both may draw; the same set, kept once)
++                continue;
++            }
++            const auto at = std::filesystem::last_write_time(lock, ec);
++            if (!ec && std::filesystem::file_time_type::clock::now() - at > stale)
++            {
++                std::filesystem::remove(lock, ec);
++                continue;
++            }
++            std::this_thread::sleep_for(poll);
++        }
++    }
++
+     namespace
+     {
+         // A reference copy kept for the by-time read: its run, its running stretch and its step profiles
+@@ -1090,7 +1181,8 @@ namespace combo
+         bool fromFile = readKeptReference(kept, ref.step, excess, events);
+         // One process draws a reference and the others wait for it to be kept (X, 23 Dec: at 80 copies, three processes
+         // at once drew the same reference before any kept it). The lock is a file made exclusively beside the kept one,
+-        // taken away when this scope ends however it ends; one older than an hour is a dead process's, and is cleared.
++        // taken away when this scope ends however it ends (takeReferenceLock: a dead holder's is cleared at once, an
++        // untouched one after 15 minutes; where none can be made the set is drawn and not kept).
+         struct LockGuard
+         {
+             std::filesystem::path path;
+@@ -1103,41 +1195,33 @@ namespace combo
+                 }
+             }
+         } lockGuard;
++        bool keep = true;
+         if (!fromFile && !kept.empty())
+         {
+             std::error_code ec;
+             std::filesystem::create_directories(refcache::directory(), ec);
+             const auto lock = refcache::directory() / (kept + ".lock");
+-            for (;;)
+-            {
+-                if (FILE* f = std::fopen(lock.string().c_str(), "wx"))
+-                {
+-                    std::fclose(f);
+-                    lockGuard.path = lock;
+-                    // kept between this process's first read and its lock: read it, draw nothing
+-                    excess.clear();
+-                    events.clear();
+-                    fromFile = readKeptReference(kept, ref.step, excess, events);
+-                    if (!fromFile)
+-                    {
+-                        excess.clear();
+-                        events.clear();
+-                    }
+-                    break;
+-                }
+-                std::this_thread::sleep_for(std::chrono::seconds(2));
++            const auto readBack = [&] {
+                 excess.clear();
+                 events.clear();
+                 if (readKeptReference(kept, ref.step, excess, events))
+-                {
+-                    fromFile = true;
+-                    break;
+-                }
++                    return true;
+                 excess.clear();
+                 events.clear();
+-                const auto at = std::filesystem::last_write_time(lock, ec);
+-                if (!ec && std::filesystem::file_time_type::clock::now() - at > std::chrono::hours(1))
+-                    std::filesystem::remove(lock, ec);
++                return false;
++            };
++            switch (takeReferenceLock(lock, readBack))
++            {
++            case ReferenceLock::Held:
++                lockGuard.path = lock;
++                fromFile = readBack();   // kept between this process's first read and its lock: read it, draw nothing
++                break;
++            case ReferenceLock::Kept:
++                fromFile = true;
++                break;
++            case ReferenceLock::Unkept:
++                keep = false;
++                break;
+             }
+         }
+         const std::vector<double> nudges = referenceNudges(copies);
+@@ -1153,8 +1237,10 @@ namespace combo
+                 ref.step = std::max(r.left().during(from, to).largestStep(), r.right().during(from, to).largestStep());
+             excess.push_back(stepExcess(r, from, to));
+             events.push_back(worstByEvent(r, tm, arch, ref.step));
++            if (!lockGuard.path.empty())
++                touchReferenceLock(lockGuard.path);
+         }
+-        if (!fromFile)
++        if (!fromFile && keep)
+             keepReference(kept, ref.step, excess, events);
+         // each copy's every window at an event, out of the per-event figures: pooled, and counted a copy, for the
+         // expected worst of N (X, 23 Dec: the dual's limiter with car.model is 135 windows against its reference's 2)
+diff --git a/tests/sim/combo/Combo.h b/tests/sim/combo/Combo.h
+index d6e1683f..02097e7d 100644
+--- a/tests/sim/combo/Combo.h
++++ b/tests/sim/combo/Combo.h
+@@ -14,6 +14,7 @@
+ 
+ #include "tee/test/Scenario.h"
+ 
++#include <chrono>
+ #include <cstdint>
+ #include <filesystem>
+ #include <functional>
+@@ -408,6 +409,25 @@ namespace combo
+                        const std::vector<std::map<std::string, double>>& events);
+     std::uint64_t referenceTreeHash(const std::filesystem::path& dir);
+     std::filesystem::path referenceDirectory();   // where the sets are kept (empty: none)
++    // The lock one process holds while it draws a set the others wait for (card 5, the lead's ruling of 31 Dec 07:44).
++    // The lock is a file made exclusively, holding its maker's pid and this machine's boot; its holder touches it after
++    // each copy it draws. Held: this process made it. Kept: another kept the set while this one waited (keptNow, asked
++    // before each wait). Unkept: no lock can be made there (an unwritable folder, or none): the set is drawn and not
++    // kept, with one ::warning:: a process, never a wait. A waiter clears a lock at once when its holder is gone, and
++    // one untouched for `stale` (a holder that cannot be told, or a pid used again) as a dead process's.
++    enum class ReferenceLock
++    {
++        Held,
++        Kept,
++        Unkept
++    };
++    ReferenceLock takeReferenceLock(const std::filesystem::path& lock, const std::function<bool()>& keptNow,
++                                    std::chrono::seconds stale = std::chrono::minutes(15),
++                                    std::chrono::milliseconds poll = std::chrono::milliseconds(2000));
++    // the process a lock names is gone: another machine's or boot's, or no such pid here (false: it lives, or the
++    // lock names none it can tell, as one being written, or on Windows)
++    bool referenceLockHolderGone(const std::filesystem::path& lock);
++    void touchReferenceLock(const std::filesystem::path& lock);   // the holder's mark that it still draws
+     // The bang rule's baseline (cuts that send fuel to the pipe, the new ECU's): the largest step of three reference
+     // copies with ecu.pops at 0.3, 0.01 K apart in the air (one run of a chaotic engine is no bound: 11.9 to 20.5 measured).
+     double referenceStepWithPops(const std::string& build, Kind kind);
+diff --git a/tests/sim/combo/ReferenceCacheTest.cpp b/tests/sim/combo/ReferenceCacheTest.cpp
+index 70e36708..8b844176 100644
+--- a/tests/sim/combo/ReferenceCacheTest.cpp
++++ b/tests/sim/combo/ReferenceCacheTest.cpp
+@@ -6,6 +6,8 @@
+ 
+ #include <catch2/catch_test_macros.hpp>
+ 
++#include <chrono>
++
+ #include <filesystem>
+ #include <fstream>
+ #include <map>
+@@ -15,6 +17,10 @@
+ #include <set>
+ #include <string>
+ #include <vector>
++#if !defined(_WIN32)
++#include <sys/wait.h>
++#include <unistd.h>
++#endif
+ 
+ using namespace combo;
+ 
+@@ -93,3 +99,89 @@ TEST_CASE("the kept reference sets: a key per build, scenario and copies; a chan
+     std::filesystem::remove(file);
+     CHECK_FALSE(readKeptReference(key, step, back, backEvents));
+ }
++
++TEST_CASE("the reference lock: a killed holder's is cleared at once, an untouched one after its age, and a folder that "
++          "takes no lock is drawn in, never waited on",
++          "[fast][fast-1][combo]")
++{
++#if defined(_WIN32)
++    SKIP("no holder is told on Windows, and no set is kept there (referenceKey)");
++#else
++    using namespace std::chrono_literals;
++    const auto dir = std::filesystem::temp_directory_path() / ("tee-reflock-test-" + std::to_string(std::random_device{}()));
++    std::filesystem::create_directories(dir);
++    const auto lock = dir / "set.lock";
++    std::string boot;
++    std::ifstream("/proc/sys/kernel/random/boot_id") >> boot;
++    const auto write = [&](long long pid, const std::string& b) { std::ofstream(lock) << pid << " " << b << "\n"; };
++    const auto timed = [&](const std::function<bool()>& keptNow, std::chrono::seconds stale, ReferenceLock& got) {
++        const auto t0 = std::chrono::steady_clock::now();
++        got = takeReferenceLock(lock, keptNow, stale, 20ms);
++        return std::chrono::steady_clock::now() - t0;
++    };
++    int asked = 0;
++    const auto never = [&] {
++        ++asked;
++        return false;
++    };
++    ReferenceLock got{};
++
++    // a lock left by a killed process (CI's timeout, a cancelled job): the next run takes it at once, no age waited
++    const pid_t child = ::fork();
++    REQUIRE(child >= 0);
++    if (child == 0)
++        ::_exit(0);
++    REQUIRE(::waitpid(child, nullptr, 0) == child);
++    write(child, boot);
++    CHECK(referenceLockHolderGone(lock));
++    CHECK(timed(never, 15min, got) < 1s);
++    CHECK(got == ReferenceLock::Held);
++    long long mine = 0;
++    std::ifstream(lock) >> mine;
++    CHECK(mine == static_cast<long long>(::getpid()));   // the lock now names its holder
++    std::filesystem::remove(lock);
++
++    // one made on another machine or before this boot (a folder restored from a cache) is gone, whatever its pid
++    if (!boot.empty())
++    {
++        write(static_cast<long long>(::getpid()), "another-boot");
++        CHECK(referenceLockHolderGone(lock));
++        std::filesystem::remove(lock);
++    }
++
++    // a live holder is waited for until the set is kept, however long it draws (it touches the lock after each copy)
++    write(static_cast<long long>(::getpid()), boot);
++    CHECK_FALSE(referenceLockHolderGone(lock));
++    int left = 3;
++    CHECK(timed([&] { return --left < 0; }, 15min, got) >= 60ms);   // three waits of 20 ms, then kept
++    CHECK(got == ReferenceLock::Kept);
++    CHECK(std::filesystem::exists(lock));   // a waiter never takes a live holder's lock away
++
++    // one untouched for longer than its age (a holder that cannot be told: a pid used again) is cleared; younger is not
++    std::filesystem::last_write_time(lock, std::filesystem::file_time_type::clock::now() - 16min);
++    asked = 0;
++    CHECK(timed(never, 15min, got) < 1s);
++    CHECK(got == ReferenceLock::Held);
++    CHECK(asked == 1);
++    std::filesystem::last_write_time(lock, std::filesystem::file_time_type::clock::now() - 14min);
++    left = 1;
++    CHECK(timed([&] { return --left < 0; }, 15min, got) >= 20ms);
++    CHECK(got == ReferenceLock::Kept);
++    touchReferenceLock(lock);   // the holder's mark: its age starts again
++    CHECK(std::filesystem::file_time_type::clock::now() - std::filesystem::last_write_time(lock) < 1min);
++    std::filesystem::remove(lock);
++
++    // a folder that takes no lock: none (or a file in its place) is never waited on, and no lock is made
++    for (const auto& at : {dir / "none" / "set.lock", dir / "a-file" / "set.lock"})
++    {
++        std::ofstream(dir / "a-file") << "x";
++        asked = 0;
++        const auto t0 = std::chrono::steady_clock::now();
++        CHECK(takeReferenceLock(at, never, 15min, 20ms) == ReferenceLock::Unkept);
++        CHECK(std::chrono::steady_clock::now() - t0 < 1s);
++        CHECK(asked == 0);
++        CHECK_FALSE(std::filesystem::exists(at));
++    }
++    std::filesystem::remove_all(dir);
++#endif
++}
+-- 
+2.43.0
+

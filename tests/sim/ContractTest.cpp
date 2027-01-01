@@ -311,7 +311,27 @@ TEST_CASE("sim: the Scope holds cylinder 1's last whole cycle while scopeOn is s
         iMax = std::max(iMax, test::field(player, "scope.liftIntake" + i));
     }
     INFO("peak " << pMax << " Pa at " << atMax << " degrees; volume " << vMin << " to " << vMax);
-    CHECK(pMax > 1.0e6);                                     // compression and the burn
+    // Compression and the burn (the plenum's 34 kPa compressed ten to one alone is some 0.7 MPa): the mean of ten
+    // cycles' peaks, from this one on. (One idle cycle's peak runs from 0.94 to 1.47 MPa, sd 0.1: held alone to this
+    // bound it fell under it on 4 of 12 runs that differed by a float's step of the coolant's temperature. The ten's
+    // mean: 1.15 to 1.17 on the same twelve. HEAT, 30 Dec)
+    double sum = pMax;
+    int cycles = 1;
+    for (int k = 0; k < 400 && cycles < 10; ++k)
+    {
+        const double seen = test::field(player, "scope.cycles");
+        player.process(l.data(), r.data(), 512);
+        if (test::field(player, "scope.cycles") == seen)
+            continue;
+        double peak = 0.0;
+        for (int d = 0; d < 720; ++d)
+            peak = std::max(peak, test::field(player, "scope.pressure[" + std::to_string(d) + "]"));
+        sum += peak;
+        ++cycles;
+    }
+    REQUIRE(cycles == 10);
+    INFO("the mean peak of ten cycles " << sum / cycles << " Pa");
+    CHECK(sum / cycles > 1.0e6);
     CHECK((atMax < 60.0 || atMax > 690.0));                  // near the top of compression
     CHECK(vMax / vMin > 8.0);                                // the compression ratio's 10, less the rod's geometry
     CHECK(eMax > 0.9);

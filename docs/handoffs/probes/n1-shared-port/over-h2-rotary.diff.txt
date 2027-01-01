@@ -1,0 +1,142 @@
+diff --git a/tests/sim/core/EngineExplore.cpp b/tests/sim/core/EngineExplore.cpp
+index f08b034e..191d15ab 100644
+--- a/tests/sim/core/EngineExplore.cpp
++++ b/tests/sim/core/EngineExplore.cpp
+@@ -1409,3 +1409,137 @@ TEST_CASE("Item 15: what a stopped engine holds after a pressure write", "[.item
+                     b.field("hd.pPrev"), b.field("airSeen"), b.field("exh.prim[0].near"), b.field("exh.prim[0].far"));
+     }
+ }
++
++TEST_CASE("n1 rotary rows", "[.n1rot]")
++{
++    for (const char* build : {"engines/ref-16-rotary-2", "engines/rotary-3", "engines/rotary-4", "archetypes/rotary-twin-13", "archetypes/rotary-twin-na-side-port"})
++        for (const double kelvin : {253.15, 273.15, 300.15})
++            for (const int waves : {0, 1})
++                for (const int walls : {0, 1})
++                    for (const int mode : {0, 1})
++                    {
++                        Bench b(build);
++                        std::string error;
++                        b.player().setSpec("env.temperature", kelvin, error);
++                        b.player().setSpec("intake.model", double(waves), error);
++                        b.player().setSpec("engine.wallHeat", double(walls), error);
++                        for (const tee::HeldValue& h : tee::warmEngine())
++                            b.player().instance().write(b.player().schema(), h.path, h.value, error);
++                        b.ctl().mode = mode;
++                        b.start(8.0);
++                        double lo = 1e9, hi = 0;
++                        b.play(20.0, [&] { const double r = b.field("ecu.rpmAvg"); lo = std::min(lo, r); hi = std::max(hi, r); });
++                        std::printf("ROW %s %.0f waves%d walls%d mode%d %.0f %.0f state %.0f\n", build, kelvin, waves, walls, mode, lo, hi, b.tel("engine.state"));
++                    }
++}
++
++TEST_CASE("n1 rotary key", "[.n1key]")
++{
++    for (const char* build : {"engines/ref-16-rotary-2", "engines/rotary-3", "engines/rotary-4"})
++        for (const double kelvin : {253.15, 300.15})
++            for (const int waves : {0, 1})
++                for (const int walls : {0, 1})
++                    for (int k = 0; k < 12; ++k)
++                    {
++                        Bench b(build);
++                        std::string error;
++                        b.player().setSpec("env.temperature", kelvin, error);
++                        b.player().setSpec("intake.model", double(waves), error);
++                        b.player().setSpec("engine.wallHeat", double(walls), error);
++                        for (const tee::HeldValue& h : tee::warmEngine())
++                            b.player().instance().write(b.player().schema(), h.path, h.value, error);
++                        b.ctl().mode = 0;
++                        b.play(0.2);
++                        b.ctl().ignition = tee::EnginePlayer::kIgnitionStart;
++                        for (int i = 0; i < 600 && b.field("ecu.state") != 2.0; ++i)
++                            b.play(double(Bench::kBlock) / Bench::kRate);
++                        b.play(k * 0.0107);      // (let go k blocks after the catch)
++                        b.ctl().ignition = tee::EnginePlayer::kIgnitionOn;
++                        double lo = 1e9;
++                        b.play(5.0, [&] { lo = std::min(lo, b.field("crank.rpm")); });
++                        std::printf("KEY %s %.0f waves%d walls%d k%d least %.0f after %.0f state %.0f\n", build, kelvin, waves, walls, k, lo, b.field("ecu.rpmAvg"), b.tel("engine.state"));
++                    }
++}
++
++TEST_CASE("n1 rotary pick", "[.n1pick]")
++{
++    for (const char* build : {"archetypes/v6-35-na", "first", "default"})
++        for (int k = 0; k < 8; ++k)     // 0 to 3: picked while it idles; 4 to 7: at rest, then the key
++        {
++            Bench b(build);
++            std::string error;
++            for (const tee::HeldValue& h : tee::warmEngine())
++                b.player().instance().write(b.player().schema(), h.path, h.value, error);
++            b.ctl().mode = 0;
++            if (k < 4)
++                b.start(2.0 + 0.017 * k);
++            for (const auto& [field, value] : {std::pair<const char*, double>{"engine.custom", 1.0}, {"engine.rotors", 4.0}, {"engine.layout", 16.0}})
++                b.player().setSpec(field, value, error);
++            if (k >= 4)
++            {
++                b.play(0.1 + 0.017 * k);
++                b.start(0.0);
++            }
++            double lo = 1e9, pl = 1e9;
++            const double n0 = b.field("nPortSolve");
++            std::string trace;
++            int i = 0;
++            b.play(6.0, [&] {
++                lo = std::min(lo, b.field("ecu.rpmAvg"));
++                pl = std::min(pl, b.field("intk.pPlenum"));
++                if (i++ % 30 == 0 && i < 400 && k % 4 == 0)
++                {
++                    char c[120];
++                    std::snprintf(c, sizeof c, " [%.1f rpm%.0f p%.0fk th%.3f]", i * 512 / 48000.0, b.field("crank.rpm"), b.field("intk.pPlenum") / 1000, b.field("ecu.bypass"));
++                    trace += c;
++                }
++            });
++            std::printf("PICK %s k%d least %.0f after %.0f state %.0f plenum least %.1f kPa solves %.0f intake.model %.0f%s\n", build, k, lo, b.field("ecu.rpmAvg"),
++                        b.tel("engine.state"), pl / 1000, b.field("nPortSolve") - n0, b.field("spec.intake.model"), trace.c_str());
++        }
++}
++
++TEST_CASE("n1 owner torque", "[.n1own]")
++{
++    struct B { const char* build; std::vector<double> rpm; };
++    for (const B& c : {B{"archetypes/rotary-twin-13", {3000, 5000, 6500}}, {"archetypes/rotary-twin-na-side-port", {5500, 7500, 8500}},
++                       {"engines/rotary-3", {3000, 5000, 6500}}, {"engines/rotary-4", {5000, 6500, 9000}}, {"engines/ref-16-rotary-2", {5500, 7500, 8500}}})
++        for (const int waves : {-1, 1})
++        {
++            if (waves == 1 && std::string(c.build).rfind("arche", 0) == 0)
++                continue;
++            for (const double rpm : c.rpm)
++            {
++                Bench b(c.build);
++                std::string error;
++                if (waves == 1)
++                    b.player().setSpec("intake.model", 1.0, error);
++                b.warm();
++                b.start(1.0);
++                b.ctl().mode = 2;
++                b.ctl().dynoSpeed = float(rpm * 0.10471976);
++                b.ctl().dynoRate = 0.0f;
++                b.ctl().throttle = 1.0f;
++                b.play(6.0);
++                double s = 0;
++                int n = 0;
++                b.play(3.0, [&] { s += b.tel("engine.torque"); ++n; });
++                std::printf("TQ %s waves%d %.0f rpm %.1f N m, litres %.3f\n", c.build, waves, rpm, s / n, b.tel("engine.displacement") * 1000);
++            }
++        }
++}
++
++TEST_CASE("n1 owner idle", "[.n1idle]")
++{
++    for (const char* build : {"archetypes/rotary-twin-13", "archetypes/rotary-twin-na-side-port", "engines/ref-16-rotary-2", "engines/rotary-3", "engines/rotary-4"})
++        for (const int mode : {0, 1})
++        {
++            Bench b(build);
++            b.warm();
++            b.ctl().mode = mode;
++            b.start(6.0);
++            double lo = 1e9, hi = 0, died = 0, t = 7;
++            b.play(60.0, [&] { const double r = b.field("ecu.rpmAvg"); t += 512.0 / 48000; lo = std::min(lo, r); hi = std::max(hi, r); if (r < 50 && died == 0) died = t; });
++            std::printf("IDLE %s mode%d %.0f to %.0f, died at %.1f s\n", build, mode, lo, hi, died);
++        }
++}

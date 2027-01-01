@@ -177,7 +177,8 @@ module VehTyre
 {
     double u;           // the tread's deflection along the road, m (a double: a car at rest moves it by less than
                         // a float's resolution in a sample, and a spring that cannot move lets the car drift)
-    float temp;         // the tread's temperature, K
+    double temp;        // the tread's temperature, K (double: cooling, it asks less than half a float's step each 16
+                        // samples from some 12 K over the air down, and stood there)
     float fz;           // its load, N
     float d;            // its peak force now (fz times the grip), N
     float sigma;        // the relaxation length, m
@@ -195,7 +196,7 @@ module VehTyre
     {
         u = 0.0f;
         rate = 0.0f;
-        temp = ambient;
+        temp = (double)ambient;
         force = 0.0f;
         slipV = 0.0f;
         kappa = 0.0f;
@@ -213,13 +214,14 @@ module VehTyre
         uMax = sigma;
         // the temperature: half the slip's power into the tread, out by a rate that grows with the speed
         const float heat = 0.5f * fabsf(force * slipV);
-        const float cool = (15.0f + 8.0f * sqrtf(fabsf(v))) * (temp - ambient);
-        temp += (heat - cool) / vehCompoundValue(c, 12) * dt16;
-        temp = fminf(fmaxf(temp, 200.0f), 700.0f);
+        const float cool = (15.0f + 8.0f * sqrtf(fabsf(v))) * ((float)temp - ambient);
+        temp += (double)((heat - cool) / vehCompoundValue(c, 12) * dt16);
+        temp = temp < 200.0 ? 200.0 : (temp > 700.0 ? 700.0 : temp);
+        const float now = (float)temp;
         const float lo = vehCompoundValue(c, 7) - vehCompoundValue(c, 8);
         const float hi = vehCompoundValue(c, 7) + vehCompoundValue(c, 8);
-        const float cold = fminf(fmaxf((lo - temp) / 40.0f, 0.0f), 1.0f) * vehCompoundValue(c, 9);
-        const float hot = fminf(fmaxf((temp - hi) / 60.0f, 0.0f), 1.0f) * vehCompoundValue(c, 10);
+        const float cold = fminf(fmaxf((lo - now) / 40.0f, 0.0f), 1.0f) * vehCompoundValue(c, 9);
+        const float hot = fminf(fmaxf((now - hi) / 60.0f, 0.0f), 1.0f) * vehCompoundValue(c, 10);
         grip = 1.0f - cold - hot;
         // the load's sensitivity: less grip per newton as the load rises, never below half
         const float fz0 = vehCompoundValue(c, 5);

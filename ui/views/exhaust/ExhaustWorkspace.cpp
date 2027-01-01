@@ -646,7 +646,10 @@ namespace tee::ui
             c.text("CLOSES", X(epc) - 0.5f * c.textWidth("CLOSES", look::kCaps), pl.y - 15.0f, look::kCaps, p.selected);
             if (portTrace_.size() < 2)
             {
-                c.text("no port pressure from the Scope yet", pl.x + 8.0f, pl.centreY() + 6.0f, look::kBody, p.dim);
+                // (in the open span where it has room there: the port's edge ran through it)
+                const char* const none = "no port pressure from the Scope yet";
+                const bool spans = c.textWidth(none, look::kBody) <= X(epc) - X(epo) - 16.0f;
+                c.text(none, (spans ? X(epo) : pl.x) + 8.0f, pl.centreY() + 6.0f, look::kBody, p.dim);
                 return;
             }
             const int n = static_cast<int>(portTrace_.size());

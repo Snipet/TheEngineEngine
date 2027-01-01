@@ -1,0 +1,1158 @@
+From d191aa4ceb9fb835b57431067c627822e3512eac Mon Sep 17 00:00:00 2001
+From: TEE K <noreply@anthropic.com>
+Date: Fri, 1 Jan 2027 02:46:58 +0000
+Subject: [PATCH 1/2] tests: host.sim.nightly in two entries, and the grouped
+ host and night entries print their cases' seconds
+
+host.sim.nightly stood at 0.65 of its 3600 on the soak's runner (2335.69 s,
+1 Jan's part 2, run 53049823445), 0.73 on the slowest class. As the lead
+ruled (1 Jan 02:11), it is split by C's two new cases first:
+
+- host.sim.nightly: "[sim][nightly]~[economy-measure]" less the two by
+  name, 25 cases. TIMEOUT 3600 as before.
+- host.sim.nightly.workers: "an Economy bake's tables are the same to the
+  bit on one worker and on several" and "an Economy service keeps its
+  full-rate program a while after a bake, and lets it go after". TIMEOUT
+  1800.
+- 25 + 2 = 27, none twice, by tee-host-tests' own --list-tests.
+- Here, the two side by side: 1197.09 s and 221.30 s. On tonight's slow
+  runner, by the whole's share, some 1972 s (0.55) and 364 s (0.20).
+
+The night entries that run many cases under one tag filter and printed
+no case's seconds now pass -d yes, five with the new one: host.sim.nightly,
+host.sim.nightly.workers, host.sim.economy.measure, shell.sim.cases.nightly
+and vehicle.neutral's paddle entry. The other 317 of the 322 name one
+case, or pass -d already. A passing entry's output goes to LastTest.log, so
+the soak's kept log now says where each entry's time went: one line a
+case, no cost worth the name.
+
+The same for host.sim.bakes and host.sim.cases, the same program's two
+day entries (the lead, 1 Jan 02:55): host.sim.bakes took 265.67 and
+265.70 s on two Windows runs, the same to three hundredths, and its log
+could not name the case that holds the time. -d yes changes no case, only
+what the log prints.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgPuDhrgAnggttDA8nH
+---
+ tests/host/CMakeLists.txt        | 14 ++++++++++----
+ tests/shell/CMakeLists.txt       |  2 +-
+ tests/sim/vehicle/CMakeLists.txt |  2 +-
+ 3 files changed, 12 insertions(+), 6 deletions(-)
+
+diff --git a/tests/host/CMakeLists.txt b/tests/host/CMakeLists.txt
+index bc37ba926..ab0b38db0 100644
+--- a/tests/host/CMakeLists.txt
++++ b/tests/host/CMakeLists.txt
+@@ -14,15 +14,21 @@ target_compile_definitions(tee-host-tests PRIVATE
+ # run as a few tests, one process each, sharing the compiles; ctest would run each discovered case in a process of its
+ # own, a compile each. The default run's are two entries (the bakes, the rest), each under the 90 s a grouped entry may
+ # take; the [nightly] ones one. The rest are discovered one by one.
+-add_test(NAME host.sim.bakes COMMAND tee-host-tests "[sim][bake]~[nightly]" WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
++add_test(NAME host.sim.bakes COMMAND tee-host-tests "[sim][bake]~[nightly]" -d yes WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
+ set_tests_properties(host.sim.bakes PROPERTIES TIMEOUT 900 LABELS "host;sim")
+-add_test(NAME host.sim.cases COMMAND tee-host-tests "[sim]~[bake]~[nightly]" WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
++add_test(NAME host.sim.cases COMMAND tee-host-tests "[sim]~[bake]~[nightly]" -d yes WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
+ set_tests_properties(host.sim.cases PROPERTIES TIMEOUT 900 LABELS "host;sim")
+-add_test(NAME host.sim.nightly COMMAND tee-host-tests "[sim][nightly]~[economy-measure]" WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
++# the [nightly] ones two (K, 1 Jan): the Economy bake's two cases on the predictor's workers (C's, 31 Dec) an entry of
++# their own, for the whole stood at 0.65 of its 3600 on the soak's runner (2336 s, 1 Jan's part 2). Each prints its
++# cases' seconds (-d yes), so that the night's kept log says where an entry's time went.
++set(_host_workers "\"an Economy bake's tables are the same to the bit on one worker and on several\",\"an Economy service keeps its full-rate program a while after a bake\\, and lets it go after\"")
++add_test(NAME host.sim.nightly COMMAND tee-host-tests "[sim][nightly]~[economy-measure]~\"an Economy bake's tables are the same to the bit on one worker and on several\"~\"an Economy service keeps its full-rate program a while after a bake\\, and lets it go after\"" -d yes WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
+ set_tests_properties(host.sim.nightly PROPERTIES TIMEOUT 3600 LABELS "host;sim;nightly")
++add_test(NAME host.sim.nightly.workers COMMAND tee-host-tests "${_host_workers}" -d yes WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
++set_tests_properties(host.sim.nightly.workers PROPERTIES TIMEOUT 1800 LABELS "host;sim;nightly")
+ # the Economy player measured beside the bake (EngineTest.cpp): a measure, printed, that nothing beside it may disturb:
+ # run by itself, and first (COST: ctest starts the dearest first), some 3.5 minutes
+-add_test(NAME host.sim.economy.measure COMMAND tee-host-tests "[economy-measure]" WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
++add_test(NAME host.sim.economy.measure COMMAND tee-host-tests "[economy-measure]" -d yes WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
+ set_tests_properties(host.sim.economy.measure PROPERTIES TIMEOUT 900 RUN_SERIAL TRUE COST 100000 LABELS "host;sim;nightly")
+ # a case tagged [timing] checks a wall-clock budget: alone, not beside a parallel run's load
+ add_test(NAME host.timing COMMAND tee-host-tests "[timing]~[sim]" WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
+diff --git a/tests/shell/CMakeLists.txt b/tests/shell/CMakeLists.txt
+index 3c4b13ed4..ef34a19b2 100644
+--- a/tests/shell/CMakeLists.txt
++++ b/tests/shell/CMakeLists.txt
+@@ -40,7 +40,7 @@ add_test(NAME shell.sim.cases COMMAND tee-shell-tests "[sharedsim]~[nightly]" WO
+ set_tests_properties(shell.sim.cases PROPERTIES TIMEOUT 600 LABELS shell ENVIRONMENT "SDL_AUDIODRIVER=dummy")
+ # (the cases that compile the program again, a QUALITY change's two: the soak tier's, one process of their own; the
+ # window's edits across a QUALITY change are shell.window.edits and shell.window.twostage, nightly too)
+-add_test(NAME shell.sim.cases.nightly COMMAND tee-shell-tests "[sharedsim][nightly]" WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
++add_test(NAME shell.sim.cases.nightly COMMAND tee-shell-tests "[sharedsim][nightly]" -d yes WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
+ set_tests_properties(shell.sim.cases.nightly PROPERTIES TIMEOUT 600 LABELS "shell;nightly" ENVIRONMENT "SDL_AUDIODRIVER=dummy")
+ catch_discover_tests(tee-shell-tests DISCOVERY_MODE PRE_TEST ADD_TAGS_AS_LABELS TEST_SPEC "~[sharedsim]"
+   PROPERTIES TIMEOUT 600 ENVIRONMENT "SDL_AUDIODRIVER=dummy")
+diff --git a/tests/sim/vehicle/CMakeLists.txt b/tests/sim/vehicle/CMakeLists.txt
+index 44d54d8b4..80ae806c7 100644
+--- a/tests/sim/vehicle/CMakeLists.txt
++++ b/tests/sim/vehicle/CMakeLists.txt
+@@ -50,6 +50,6 @@ set_tests_properties("vehicle.clutch.trucks.nightly" PROPERTIES TIMEOUT 900 LABE
+ # discovered name and labels, for its limit: some 359 s at -j4 on K's machine, 500 to 720 on the slowest runner class
+ # (K, 31 Dec): 900 was at two thirds of it
+ add_test(NAME "vehicle.neutral: a manual's paddle into neutral, standing, after a stop and at speed, leaves the engine running"
+-         COMMAND tee-tests-vehicle "[neutral][nightly]")
++         COMMAND tee-tests-vehicle "[neutral][nightly]" -d yes)
+ set_tests_properties("vehicle.neutral: a manual's paddle into neutral, standing, after a stop and at speed, leaves the engine running"
+                      PROPERTIES TIMEOUT 1500 LABELS "vehicle;neutral;nightly")
+-- 
+2.43.0
+
+
+From dd95b820e84f9fa603072c75ae549348afd916d9 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 31 Dec 2026 19:31:53 +0000
+Subject: [PATCH 2/2] ci: the long run in three parts over the sim window's 322
+ (k-soak-three-parts, v9)
+
+Held for the owner's word on three parts, and laid nowhere before it. It
+goes in k-night-lists-window's place, never beside it: both have the same
+first commit, k-host-night-split-v2. It is v8's machinery, unchanged, over
+main 0e841ee6 with the window's 33 files.
+
+- Linux's soak is three jobs, linux-x64-soak-1, -2 and -3. Each runs
+  tests/night-parts/part-N.txt by --tests-from-file. The window's nightly
+  tests and the bench stay part 1's.
+- scripts/night-parts.py checks the night against the three lists: each
+  entry in one part, none twice, none that the night lacks.
+- The night's reading counts a run's long run as had only when all three
+  parts have ended and none was cancelled (a red part is had too). With
+  fewer than three parts listed it reads "partial", never had. A soak job
+  that GitHub lists as skipped is no long run.
+- scripts/test-night-reading.sh has nine cases; all pass on this tree.
+- The lists are dealt over the window's own ctest --preset nightly -N, 322
+  entries, nothing cut. Parts 108, 107 and 107 entries, 36,984, 36,984 and
+  36,983 s. The weights are k-night-lists-window's. The check: "the night's
+  322 entries are each in one part (108 + 107 + 107)".
+
+Reckoned per part, over four lanes plus 9 min: 163.1 min on the weights'
+class, 182.7 on the slowest seen (x1.12). All under 233, two thirds of the
+job's 350. No night entry is over two thirds of its own TIMEOUT.
+
+Where it lands while a night runs: part 3's group (soak-<ref>-linux-x64-3)
+is its own, so part 3 starts at once; parts 1 and 2 wait behind the night's
+parts in theirs.
+
+docs/testing.md: the gauge (host.sim.nightly) is 25 cases from this push
+on, as in k-night-lists-window.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgPuDhrgAnggttDA8nH
+---
+ .github/workflows/build.yml   |  37 ++++----
+ docs/testing.md               |  40 ++++++---
+ scripts/night-parts.py        |  73 +++++++++-------
+ scripts/test-night-reading.sh |  20 ++++-
+ tests/night-parts/part-1.txt  | 154 +++++++++++++-------------------
+ tests/night-parts/part-2.txt  | 160 +++++++++++++---------------------
+ tests/night-parts/part-3.txt  | 108 +++++++++++++++++++++++
+ tests/night-parts/weights.tsv |  77 +++++++++++-----
+ 8 files changed, 390 insertions(+), 279 deletions(-)
+ create mode 100644 tests/night-parts/part-3.txt
+
+diff --git a/.github/workflows/build.yml b/.github/workflows/build.yml
+index 53278336f..11fbe1620 100644
+--- a/.github/workflows/build.yml
++++ b/.github/workflows/build.yml
+@@ -47,8 +47,8 @@
+ #   each night      03:23 UTC, the integration branch's tip, Linux (a schedule runs main's copy of this file, so the
+ #                   build job checks out claude/awesome-gates-ntdb58 for it): the commit named when the run begins,
+ #                   and skipped when that commit has had its long run or one is running or waiting on the branch
+-# The soak summary names the commit it ran on. Linux's long run is two jobs, linux-x64-soak-1 and -2, each the entries
+-# of its list (tests/night-parts/part-N.txt, ctest --tests-from-file; scripts/night-parts.py checks that the two lists
++# The soak summary names the commit it ran on. Linux's long run is three jobs, linux-x64-soak-1, -2 and -3, each the entries
++# of its list (tests/night-parts/part-N.txt, ctest --tests-from-file; scripts/night-parts.py checks that the three lists
+ # are the night's entries exactly); the window's nine and the bench are part 1's. A soak elsewhere is one job.
+ #
+ # On Linux the preset's tree is built right after the configure, before the application: a compile error anywhere
+@@ -188,14 +188,18 @@ jobs:
+               echo "sha=$sha" >> "$GITHUB_OUTPUT"
+               # every linux-x64-soak job of the branch's last 30 runs: its commit and its status. Each read is an
+               # assignment of its own, so that one that fails fails the step (bash -e), as the sha's does: a night
+-              # is never run on a list that could not be read. A run's long run in two parts (linux-x64-soak-1 and
+-              # -2, k-soak-two-parts) reads as one line: open while either part is; ended only when both have ended,
+-              # cancelled if either was, green only if both were; with one part of the two missing it is neither
+-              # open nor ended ("partial"), so it never counts as had
+-              joined='[.jobs[] | select(.name | test("^linux-x64-soak(-[0-9]+)?$"))] | select(length > 0)
++              # is never run on a list that could not be read. A run's long run in parts (linux-x64-soak-1, -2 and
++              # -3, k-soak-three-parts) reads as one line: open while any part is; ended only when all have ended,
++              # cancelled if any was, green only if all were; with a part of the three missing it is neither
++              # open nor ended ("partial"), so it never counts as had. A skipped job of a soak's name is left out: it
++              # is no long run (a scheduled run that built nothing lists its matrix's job unexpanded and skipped,
++              # 52735390754; a soak job skipped under a part's own name is no long run either)
++              joined='[.jobs[] | select(.name | test("^linux-x64-soak(-[0-9]+)?$")) | select(.conclusion != "skipped")]
++                | (map(select(.name | test("-[0-9]+$")))) as $p | (if ($p | length) > 0 then $p else . end)
++                | select(length > 0)
+                 | (map(select(.name | test("-[0-9]+$"))) | length) as $parts
+                 | (map(select(.status != "completed")) | .[0].status // null) as $open
+-                | "\(.[0].head_sha) " + (if $parts > 0 and $parts < 2 then "partial null"
++                | "\(.[0].head_sha) " + (if $parts > 0 and $parts < 3 then "partial null"
+                     elif $open then "\($open) null"
+                     elif any(.[]; .conclusion == "cancelled") then "completed cancelled"
+                     elif all(.[]; .conclusion == "success") then "completed success"
+@@ -280,7 +284,7 @@ jobs:
+           matrix=$(jq -c --argjson soak "$soak" --argjson fast "$fast" \
+             '(if $fast then map(. + {tier: "fast"}) else [] end)
+              + [ .[] | select(.platform as $p | $soak | index($p)) | . + {tier: "soak"}
+-                 | if .platform == "linux-x64" then (. + {part: 1}), (. + {part: 2}) else . end ]' <<< "$matrix")
++                 | if .platform == "linux-x64" then (. + {part: 1}), (. + {part: 2}), (. + {part: 3}) else . end ]' <<< "$matrix")
+           [ "$(jq length <<< "$matrix")" -gt 0 ] || { echo "::error::nothing to build"; exit 1; }
+           echo "building: $(jq -r 'map(.platform + " " + .tier + (if .part then " part \(.part)" else "" end)) | join(", ")' <<< "$matrix")"
+           echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
+@@ -298,10 +302,11 @@ jobs:
+     # 300 left more than a quarter over that. It gets 350 with the tables' window (2026-12-31): its 269 nightly entries
+     # read some 240 to 260 min on a 7763 by the gauge (K), past two thirds of 300, and a soak stopped at its limit is
+     # four hours lost with nothing reported. 350 stays ten minutes under a hosted runner's own 360. The mend is the long
+-    # run in two jobs (the owner's question); this only keeps a slow runner's from being stopped meanwhile. In two
+-    # parts (k-soak-two-parts, the owner's word): Linux's long run is two jobs of some 200 min each on a 7763 with
+-    # X's judge v4 (K's reckoning, 31 Dec): each keeps 350, the single job's ceiling, which costs nothing (the lead,
+-    # 31 Dec 10:08); the Test step warns when a part's tests pass the two-thirds of it (below)
++    # run in two jobs (the owner's question); this only keeps a slow runner's from being stopped meanwhile. In
++    # parts (k-soak-two-parts, then k-soak-three-parts, the owner's word): Linux's long run is three jobs of some 155
++    # min of tests each on a 7763 with X's judge v4 and x-known-ceiling (K's reckoning, 31 Dec): each keeps 350, the
++    # single job's ceiling, which costs nothing (the lead, 31 Dec 10:08); the Test step warns when a part's tests pass
++    # the two-thirds of it (below)
+     timeout-minutes: ${{ matrix.tier == 'soak' && 350 || 90 }}
+     permissions:
+       contents: read
+@@ -900,7 +905,7 @@ jobs:
+             py=python3; command -v python3 > /dev/null || py=python
+             ctest --preset nightly -N > "$RUNNER_TEMP/night-names.txt"
+             "$py" scripts/night-parts.py check "$RUNNER_TEMP/night-names.txt" \
+-              tests/night-parts/part-1.txt tests/night-parts/part-2.txt
++              tests/night-parts/part-1.txt tests/night-parts/part-2.txt tests/night-parts/part-3.txt
+             from=(--tests-from-file "$PWD/tests/night-parts/part-$PART.txt")
+           fi
+           set +e
+@@ -970,7 +975,7 @@ jobs:
+       # up to 1.9 times (the soaks of 26 Nov, 65 min and 2 h 29 min, code that did not change running 1.74 to 1.96
+       # times as long; the lead's ruling, 27 Nov 03:42). After the test, on its own, so it never delays a failure's report
+       - name: The bench, quickly (the soak's runner)
+-        if: ${{ matrix.tier == 'soak' && matrix.part != 2 && !cancelled() && steps.build.outcome == 'success' }}
++        if: ${{ matrix.tier == 'soak' && (!matrix.part || matrix.part == 1) && !cancelled() && steps.build.outcome == 'success' }}
+         run: |
+           bench="build-$PRESET/bin/tee-bench"
+           [ -f "$bench" ] || bench="$bench.exe"
+@@ -986,7 +991,7 @@ jobs:
+       # gauge or a failure's report. About 175 s on a 4-core container. Their log is kept beside the preset's
+       # (build-app/Testing/Temporary). The soak's wall is read with this step timed on its own (docs/testing.md).
+       - name: The window's nightly tests (Linux soak, the application's tree)
+-        if: ${{ matrix.tier == 'soak' && matrix.part != 2 && runner.os == 'Linux' && !cancelled() && steps.app.outcome == 'success' }}
++        if: ${{ matrix.tier == 'soak' && (!matrix.part || matrix.part == 1) && runner.os == 'Linux' && !cancelled() && steps.app.outcome == 'success' }}
+         # (as the fast job's: --no-tests=error and the count make a run with fewer than the eight red)
+         run: |
+           log="$RUNNER_TEMP/ctest-window-soak.log"
+diff --git a/docs/testing.md b/docs/testing.md
+index 1a7f1f249..3720434d8 100644
+--- a/docs/testing.md
++++ b/docs/testing.md
+@@ -92,6 +92,12 @@ nightly near the bound", which were both refused.
+ - **The soak's wall is read scaled by a gauge, never bare** (the lead's ruling, 29 Nov 14:03). The runners differ
+   in speed by nearly a factor of two, and that swamps any change the code makes.
+   - The gauge is host.sim.nightly, which has nothing of combo in it.
++  - From the sim window's long run on (the push of 1 Jan with `k-host-night-split-v2`), host.sim.nightly is 25
++    cases: C's two Economy-bake cases of 31 Dec ran inside it that one night (53049823445) and are
++    host.sim.nightly.workers since. Its seconds from then on are not the table's below, which were read on older
++    contents. The reference for the 25 is the window's own soak: its part's host.sim.nightly seconds and the
++    bench's CPU line, said here when it ends. Until then, the one figure by measure: 1972 s on 53049823445 part 2's
++    runner (the whole 27 took 2335.69 s there; the 25's share by K's split run, 1197.09 of 1418.39 s).
+   - The scaled wall is the soak job's wall x 620.57 / host.sim.nightly's time in that run. 620.57 s is its time in
+     run 46190870701, the reference runner.
+   - To read the gauge from a run's LastTest.log (tests-linux-x64-soak), take the "Test time =" line that follows
+@@ -426,20 +432,26 @@ The first such log (run 46155625398, 73924cf3):
+     speed" red (`EventsTest.cpp:190`, `tee-tests-core`). If the control stays green, the harness is not reaching the
+     program, and none of its greens count.
+ 
+-## The long run in two parts (k-soak-two-parts, on the owner's word)
+-
+-- Linux's long run is two jobs, `linux-x64-soak-1` and `linux-x64-soak-2`. Each runs the nightly entries of its
+-  own list, `tests/night-parts/part-1.txt` or `part-2.txt`, with `ctest --preset nightly --tests-from-file`. The
+-  window's nine and the bench are part 1's. Each part's artifact is `tests-linux-x64-soak-1` or `-2`.
+-- The two lists together must be the night's entries exactly: `scripts/night-parts.py check` runs first in each part
+-  and is red on an entry in neither list or in both, or a name the night has not got. A patch that brings a nightly
+-  entry puts it in one list. When the night changes much, `scripts/night-parts.py deal` deals the lists again from
+-  `tests/night-parts/weights.tsv` (each weight with its source).
+-- Each part keeps the single job's `timeout-minutes` of 350. Two thirds of it is 233 min; the Test step prints each
+-  part's minutes of tests and warns past 224 (233 less the job's other steps, some 9 min). At that warning a third
+-  part is put to the owner before the next window adds to the night (the lead's ruling, 31 Dec).
+-- The night counts a commit as had only when both parts have ended, neither cancelled. A red part counts as had, as a
+-  red single job did: nobody runs a red one again (the lead, 23 Dec and 31 Dec).
++## The long run in three parts (k-soak-two-parts, then k-soak-three-parts, on the owner's word)
++
++- Linux's long run is three jobs, `linux-x64-soak-1`, `-2` and `-3`. Each runs the nightly entries of its own list,
++  `tests/night-parts/part-1.txt`, `part-2.txt` or `part-3.txt`, with `ctest --preset nightly --tests-from-file`.
++  The window's nine and the bench are part 1's. Each part's artifact is `tests-linux-x64-soak-1`, `-2` or `-3`.
++- Three, not two, since x-known-ceiling (31 Dec): with it two parts would stand at 221 to 236 min of tests on a 7763,
++  past the warning's 224; three stand at some 155 (K's reckoning: X's v4 night and N4's shard, scaled; soft).
++- The three lists together must be the night's entries exactly: `scripts/night-parts.py check` runs first in each
++  part and is red on an entry in no list or in more than one, or a name the night has not got. A patch that brings a
++  nightly entry puts it in one list. When the night changes much, `scripts/night-parts.py deal` deals the lists again
++  from `tests/night-parts/weights.tsv` (each weight with its source); `--start 3=<s>` keeps room in a part for an
++  entry that is to join it by hand. C's timing entry runs alone and is weighed at four times its length; the deal
++  keeps it out of part 1, which has the window's nine.
++- Each part keeps the single job's `timeout-minutes` of 350: a ceiling costs nothing, and a part would have to run
++  more than twice its reckoning on the slowest class to meet it. Two thirds of 350 is 233 min; the Test step prints
++  each part's minutes of tests and warns past 224 (233 less the job's other steps, some 9 min). At that warning a
++  fourth part is put to the owner before the next window adds to the night (the lead's ruling, 31 Dec).
++- The night counts a commit as had only when all three parts have ended, none cancelled. A red part counts as had, as
++  a red single job did: nobody runs a red one again (the lead, 23 Dec and 31 Dec). A run with a part missing reads
++  "partial": never had, so the night soaks that commit again; and never open, so it does not hold the night back.
+ - **Nobody asks for `[soak-all]` until the Mac's and Windows' long runs are dealt with.** Each is still one job, and
+   with X's judge v4 a night there would run past any job's limit (the Mac has three cores). `[soak]`, Linux's alone, is
+   the only long run asked for by a push (the lead's ruling, 31 Dec).
+diff --git a/scripts/night-parts.py b/scripts/night-parts.py
+index 277d1fb37..c14c22c4f 100644
+--- a/scripts/night-parts.py
++++ b/scripts/night-parts.py
+@@ -1,18 +1,19 @@
+ #!/usr/bin/env python3
+-"""scripts/night-parts.py: the long run's two parts (the soak in two jobs, k-soak-two-parts).
++"""scripts/night-parts.py: the long run's parts (the soak in three jobs, k-soak-three-parts; two before it).
+ 
+-The nightly entries (ctest --preset nightly) are run in two jobs, each from a list of names in the tree,
+-tests/night-parts/part-1.txt and part-2.txt, read by ctest --tests-from-file. Two modes:
++The nightly entries (ctest --preset nightly) are run in three jobs, each from a list of names in the tree,
++tests/night-parts/part-1.txt, part-2.txt and part-3.txt, read by ctest --tests-from-file. Two modes:
+ 
+-  scripts/night-parts.py check <names> <part-1> <part-2>
++  scripts/night-parts.py check <names> <part-1> <part-2> [<part-3> ...]
+       <names>: the night's entries, one a line, or `ctest --preset nightly -N`'s own output. Exits 1, naming
+-      each, when an entry is in neither list, in both, or a list names an entry the night does not have: so
+-      a new nightly entry cannot fall out of both parts unseen, and none runs twice.
++      each, when an entry is in no list, in more than one, or a list names an entry the night does not have:
++      so a new nightly entry cannot fall out of every part unseen, and none runs twice.
+ 
+-  scripts/night-parts.py deal <weights> <names> <part-1> <part-2>
+-      Deals the entries, longest first, each to the part with less time so far, by tests/night-parts/
++  scripts/night-parts.py deal [--start <part>=<seconds>] <weights> <names> <part-1> <part-2> [<part-3> ...]
++      Deals the entries, longest first, each to the part with the least time so far, by tests/night-parts/
+       weights.tsv (name, seconds on the soak's runner, where the figure comes from); an entry with no weight
+-      is dealt at the weights' median and named. Each list is written longest first.
++      is dealt at the weights' median and named. Each list is written longest first. --start gives a part a
++      head start of seconds, for an entry that is to join it by hand.
+ 
+ The lists are dealt by hand when the night changes much, and checked on every soak (build.yml)."""
+ import re
+@@ -31,16 +32,17 @@ def listed(path):
+     return [l.rstrip("\n") for l in open(path, encoding="utf-8") if l.strip() and not l.startswith("#")]
+ 
+ 
+-def check(names_path, p1, p2):
++def check(names_path, *parts):
+     night = names_of(names_path)
+-    a, b = listed(p1), listed(p2)
++    lists = [(p, listed(p)) for p in parts]
+     bad = []
+     for n in night:
+-        if n not in a and n not in b:
+-            bad.append(f"the night's entry {n} is in neither {p1} nor {p2}")
+-        elif n in a and n in b:
+-            bad.append(f"the night's entry {n} is in both {p1} and {p2}")
+-    for p, l in ((p1, a), (p2, b)):
++        holders = [p for p, l in lists if n in l]
++        if not holders:
++            bad.append(f"the night's entry {n} is in none of {', '.join(parts)}")
++        elif len(holders) > 1:
++            bad.append(f"the night's entry {n} is in {' and '.join(holders)}")
++    for p, l in lists:
+         for n in l:
+             if n not in night:
+                 bad.append(f"{p} names {n}, which is not a nightly entry")
+@@ -50,39 +52,50 @@ def check(names_path, p1, p2):
+         print(f"::error::{m}")
+     if bad:
+         return 1
+-    print(f"night-parts: the night's {len(night)} entries are each in one part ({len(a)} and {len(b)})")
++    print(f"night-parts: the night's {len(night)} entries are each in one part ({' + '.join(str(len(l)) for _, l in lists)})")
+     return 0
+ 
+ 
+-def deal(weights_path, names_path, p1, p2):
++def deal(weights_path, names_path, *outs, start=None):
+     w = {}
+     for line in open(weights_path, encoding="utf-8"):
+         if line.startswith("#") or not line.strip():
+             continue
+-        name, s = line.rstrip("\n").split("\t")[:2]
+-        w[name] = float(s)
++        name, sec = line.rstrip("\n").split("\t")[:2]
++        w[name] = float(sec)
+     night = names_of(names_path)
+     med = statistics.median(w.values())
+     for n in night:
+         if n not in w:
+             print(f"night-parts: no weight for {n}: dealt at the median, {med:.0f} s")
+-    parts = [[0.0, []], [0.0, []]]
++    parts = [[0.0, []] for _ in outs]
++    for k, sec in (start or {}).items():
++        parts[k - 1][0] += sec
+     for n in sorted(night, key=lambda n: -w.get(n, med)):
+         p = min(parts, key=lambda p: p[0])
+         p[0] += w.get(n, med)
+         p[1].append(n)
+-    head = "# The long run's part {} (scripts/night-parts.py deal; tests/night-parts/weights.tsv): {} entries, {:.0f} s of entry time\n"
+-    for i, (s, l) in enumerate(parts, 1):
+-        with open((p1, p2)[i - 1], "w", encoding="utf-8") as f:
+-            f.write(head.format(i, len(l), s))
++    head = "# The long run's part {} (scripts/night-parts.py deal; tests/night-parts/weights.tsv): {} entries, {:.0f} s of entry time{}\n"
++    for i, (sec, l) in enumerate(parts, 1):
++        extra = f", with a start of {start[i]:.0f} s kept for an entry to come" if start and i in start else ""
++        with open(outs[i - 1], "w", encoding="utf-8") as f:
++            f.write(head.format(i, len(l), sec, extra))
+             f.write("\n".join(l) + "\n")
+-        print(f"part {i}: {len(l)} entries, {s:.0f} s")
++        print(f"part {i}: {len(l)} entries, {sec:.0f} s{extra}")
+     return 0
+ 
+ 
+ if __name__ == "__main__":
+-    if len(sys.argv) == 5 and sys.argv[1] == "check":
+-        sys.exit(check(*sys.argv[2:]))
+-    if len(sys.argv) == 6 and sys.argv[1] == "deal":
+-        sys.exit(deal(*sys.argv[2:]))
++    args = sys.argv[1:]
++    if len(args) >= 4 and args[0] == "check":
++        sys.exit(check(*args[1:]))
++    if args and args[0] == "deal":
++        args = args[1:]
++        start = {}
++        while args and args[0] == "--start":
++            k, sec = args[1].split("=")
++            start[int(k)] = float(sec)
++            args = args[2:]
++        if len(args) >= 4:
++            sys.exit(deal(*args, start=start))
+     sys.exit(__doc__)
+diff --git a/scripts/test-night-reading.sh b/scripts/test-night-reading.sh
+index 7c9922854..bbbe458c9 100755
+--- a/scripts/test-night-reading.sh
++++ b/scripts/test-night-reading.sh
+@@ -9,7 +9,7 @@
+ #
+ #   scripts/test-night-reading.sh [build.yml]      (from the tree's top; the file read is .github/workflows/build.yml)
+ #
+-# Three cases, each its exit, a line it must print, and ok or WRONG; the script exits 1 when any reads wrongly.
++# Nine cases (4 to 9 from k-soak-three-parts), each its exit, a line it must print, and ok or WRONG; the script exits 1 when any reads wrongly.
+ # scripts/lint.sh runs it, so the fast tier's Linux job runs it every push (k-night-logs v2, VER3's low).
+ #   1. the log read by curl: the night reads 6c784f52 as had, the tip has its trees, and it skips: exit 0;
+ #   2. curl fails: the step fails (a night is never chosen on a list that could not be read);
+@@ -46,8 +46,8 @@ case "\$path" in
+     echo "the response contains terminal escape sequences; pass --allow-escape-sequences to output it anyway" >&2; exit 1 ;;
+   */commits/claude/awesome-gates-ntdb58|*/commits/6c784f52|*/commits/$full) out='{"sha":"$full","commit":{"tree":{"sha":"root1"}}}' ;;
+   *"/actions/runs?branch="*) out='{"workflow_runs":[{"id":1001,"created_at":"2026-12-31T10:00:00Z"}]}' ;;
+-  */actions/runs/1001/jobs) out='{"jobs":[{"id":11,"name":"linux-x64","status":"completed","conclusion":"success","head_sha":"$full"}]}' ;;
+-  *"/actions/runs?event=schedule"*) out='{"workflow_runs":[{"id":2002,"created_at":"2026-12-29T11:20:11Z"}]}' ;;
++  */actions/runs/1001/jobs) out=\${JOBS_1001:-'{"jobs":[{"id":11,"name":"linux-x64","status":"completed","conclusion":"success","head_sha":"$full"}]}'} ;;
++  *"/actions/runs?event=schedule"*) if [ -n "\${NO_NIGHTS:-}" ]; then out='{"workflow_runs":[]}'; else out='{"workflow_runs":[{"id":2002,"created_at":"2026-12-29T11:20:11Z"}]}'; fi ;;
+   */actions/runs/2002/jobs) out='{"jobs":[{"id":21,"name":"platforms","status":"completed","conclusion":"success","head_sha":"main"},{"id":22,"name":"linux-x64-soak","status":"completed","conclusion":"failure","head_sha":"main"}]}' ;;
+   */git/trees/root1) out='{"tree":[{"type":"tree","path":"sim","sha":"s1"},{"type":"tree","path":"content","sha":"s2"},{"type":"tree","path":"host","sha":"s3"},{"type":"tree","path":"tools","sha":"s4"},{"type":"tree","path":"app","sha":"s5"},{"type":"tree","path":"shell","sha":"s6"},{"type":"tree","path":"scripts","sha":"s7"},{"type":"tree","path":"assistant","sha":"s8"},{"type":"tree","path":"tests","sha":"s9"},{"type":"tree","path":"ui","sha":"s10"}]}' ;;
+   *) echo "stand-in gh: no answer for \$path" >&2; exit 1 ;;
+@@ -79,4 +79,18 @@ run "1. the log by curl" 0 "the tip 6c784f52 has the trees of 6c784f52" "$work/s
+ run "2. curl fails" 1 "curl: (22)" "$work/step.sh" FAIL_CURL=1
+ sed -E 's|log=\$\(curl -fsSL[^\\]*\\|log=$(gh api "repos/$REPO/actions/jobs/$pid/logs") #|; /^ *"\$\{GITHUB_API_URL/d' "$work/step.sh" > "$work/old.sh"
+ run "3. the log asked of gh (the line before k-night-logs)" 1 "terminal escape sequences" "$work/old.sh"
++# a pushed run's long run in parts (k-soak-three-parts): no past night here, the branch's own run 1001 alone
++jobs() { python3 -c 'import json,sys; print(json.dumps({"jobs": [{"name": n, "status": st, "conclusion": None if c == "null" else c, "head_sha": sys.argv[1]} for n, st, c in (x.split(":") for x in sys.argv[2:])]}))' "$full" "$@"; }
++run "4. three parts green: had" 0 "the tip 6c784f52 has the trees of 6c784f52" "$work/step.sh" NO_NIGHTS=1 \
++  JOBS_1001="$(jobs linux-x64-soak-1:completed:success linux-x64-soak-2:completed:success linux-x64-soak-3:completed:success)"
++run "5. three parts running: open" 0 "a long run is running or waiting" "$work/step.sh" NO_NIGHTS=1 \
++  JOBS_1001="$(jobs linux-x64-soak-1:in_progress:null linux-x64-soak-2:in_progress:null linux-x64-soak-3:in_progress:null)"
++run "6. a part cancelled: not had, the night runs" 0 "the nightly long run: 6c784f52" "$work/step.sh" NO_NIGHTS=1 \
++  JOBS_1001="$(jobs linux-x64-soak-1:completed:cancelled linux-x64-soak-2:completed:success linux-x64-soak-3:completed:success)"
++run "7. a run whose soak job is listed skipped (as the schedule that built nothing, 52735390754): no long run, the night runs" 0 "the nightly long run: 6c784f52" "$work/step.sh" NO_NIGHTS=1 \
++  JOBS_1001="$(jobs linux-x64:completed:success linux-x64-soak:completed:skipped)"
++run "8. two parts only, under the three-part copy: partial, never had" 0 "the nightly long run: 6c784f52" "$work/step.sh" NO_NIGHTS=1 \
++  JOBS_1001="$(jobs linux-x64-soak-1:completed:success linux-x64-soak-2:completed:success)"
++run "9. the night, when it runs, builds all three parts (VER3's low: a part taken out of the matrix)" 0 "building: linux-x64 soak part 1, linux-x64 soak part 2, linux-x64 soak part 3" "$work/step.sh" NO_NIGHTS=1 \
++  JOBS_1001="$(jobs linux-x64:completed:success)"
+ [ "$fails" -eq 0 ] || { echo "test-night-reading: $fails case(s) read wrongly" >&2; exit 1; }
+diff --git a/tests/night-parts/part-1.txt b/tests/night-parts/part-1.txt
+index ee1f15bf1..16046b7a8 100644
+--- a/tests/night-parts/part-1.txt
++++ b/tests/night-parts/part-1.txt
+@@ -1,145 +1,109 @@
+-# The long run's part 1 (scripts/night-parts.py deal; tests/night-parts/weights.tsv): 144 entries, 51130 s of entry time
++# The long run's part 1 (scripts/night-parts.py deal; tests/night-parts/weights.tsv): 108 entries, 36984 s of entry time
+ combo.nightly: every triple of switches on every archetype through the tour and the pull: shard 11 of 16
+-combo.nightly: every triple of switches on every archetype through the tour and the pull: shard 3 of 16
+ combo.nightly: every triple of switches on every archetype through the tour and the pull: shard 4 of 16
+ combo.nightly: every triple of switches on every archetype through the tour and the pull: shard 2 of 16
+-combo.nightly: every triple of switches on every archetype through the tour and the pull: shard 8 of 16
+-combo.nightly: every triple of switches on every archetype through the tour and the pull: shard 15 of 16
+-combo.nightly: every triple of switches on every archetype through the tour and the pull: shard 7 of 16
++combo.nightly: every triple of switches on every archetype through the tour and the pull: shard 10 of 16
++combo.nightly: every triple of switches on every archetype through the tour and the pull: shard 13 of 16
+ combo.nightly: every triple of switches on every archetype through the tour and the pull: shard 5 of 16
+ combo.nightly: every triple of switches on every archetype through the tour and the pull: shard 16 of 16
+-combo.a handful of pairs where packages meet: fuel and ECU then boost and exhaust then ECU and car
+-combo.archetype v8 with every switch on through every scenario
+ combo.shipped builds on the pull: the kei 660 then the three-cylinder 1.0 then the boxer four then the flat-plane V8
+-combo.a build loaded over another while it runs: V8 then small four then large diesel then turbo six then V8
+-combo.archetype turbo-v8-dual with every switch on through every scenario
++combo.a build loaded over another while it runs with every switch on
+ host.sim.economy.measure
+-combo.nightly: the warm idle on every archetype, with nothing on and with each switch alone
+-ui.build.gearsnightly
++ui.build.bake.pictures
+ core: the idle's feet, one process
+-exhaust.every shipped build holds the exhaust's rule: no main pipe scatters but an inlet and a three-pass's chambers are packed by its own law and by nothing left over
+-combo.nightly fuzz: seeds 250 to 299 random and at the corners for ten seconds each
++core: the idle's restarts, one process
+ combo.nightly soak: every switch on and the turbo V8 driven at random for ten minutes
+-combo.a red is confirmed by 40 fresh draws pooled to 80 against its steady reference: unconfirmed it is NEAR, over real runs
+-exhaust.a build loaded after another has the flags it has loaded alone
+-combo.archetype large-diesel through the tour with nothing switched on and with every switch on
++core: the idle's held, one process
++core: the engine's cases' full forms, one process
+ exhaust.the shipped boosted builds read no valve chatter on a start, a pull and a lug (X-051)
+ core: the idle's moves, one process
+ combo.nightly fuzz: seeds 150 to 199 random and at the corners for ten seconds each
+-vehicle.neutral: a manual's paddle into neutral, standing, after a stop and at speed, leaves the engine running
+-combo.targets: full throttle on the engine dyno makes torque with every switch on: every archetype
+-combo.a held row's red is its own check, held by no older record; a fault in a confirming draw is red, over real runs
++combo.every choice and switch of spec.car stepped while the V8 revs
++vehicle.clutch.reverse.nightly
+ combo.switch 4 flipped on and off while the turbo six pulls in gear
+-ui.build.carnightly
+-combo.switch 5 flipped on and off while the turbo six pulls in gear
++exhaust.a random walk of rebuilds stays the build its values say
+ combo.the judge reads an event after the copies have grown by the count they have
+-core: geometry in place: one write of a larger bore at idle makes no click, twenty writes
+-core: geometry in place: a larger bore at idle makes nothing over its null in the high band, more builds and a slow drag
+-combo.switch 3 with each switch after it
+-shell.app.cases.nightly.1
+-shell.app.fullrate.nightly.2
++vehicle.clutch.word.nightly
++core: the idle's heldtwin, one process
++vehicle.clutch.word.reference.nightly
++core: geometry in place: a size written with any field of a build, the even ones
+ calibration-na.a warm start on p-idle-warm: every archetype runs at 14 s, its dip after the key held against main's
+-combo.switch 5 with each switch after it
+ combo.targets: traction control on a wet road from rolling: more speed and the slip near its target
++core: geometry in place: a larger bore at idle steps no more than its null, at twenty moments
++exhaust.nightly: a bore moved on a warm engine is not heard as a tick, row 5 of 13
+ combustion.integrated.nightly
++exhaust.nightly: a bore moved on a warm engine is not heard as a tick, the train (+70 % by the wheel)
+ combo.decisions: with each switch on the default block's torque lies on its size line
+ vehicle.road: the reference's car flat out from rest settles where its power meets its drag
+-combo.switch 1 flipped on and off while the turbo six pulls in gear
+-combo.the archetype corpus: twin-turbo-hot-vee-v8-40 through the tour
++core: geometry in place: any moment: first's bore typed to 170 mm
++combo.targets: full throttle on the engine dyno makes torque: the V8 and the turbo V8
+ combo.switch 1 with each switch after it
+ combo.every copy the judge plays is built under its own shift offset, over real runs
+-ui.frame.text.over.3.pictures
++combo.every choice and switch of spec.exhaust stepped while the V8 revs
++ui.build.enginenightly
+ combo.every switch flipped in the same block while the turbo six pulls in gear
+-combo.targets: the fuel-cut and spark-cut limiters against a wheel that spins up in first on a wet road
+-combo.the archetype corpus: v12-65 through the tour
+-combo.targets: traction control on a wet road holds the driven wheels' slip near its target
++combo.switch 6 with each switch after it
++core: geometry in place: any moment: first's bore typed to 250 mm on the older exhaust
++exhaust.a size typed on a three-pass muffler is not heard as a tick: idle and held at 3000 rpm
+ shell.app.fullrate.nightly.1
+-core: geometry in place: one write of a larger bore at idle makes no click, on engines off the line
+-combo.the judge takes an event over its bound through its third stage to red
++ui.frame.text.over.5.pictures
+ combo.switch 4 with each switch after it
+-combo.the archetype corpus: rotary-twin-13 through the tour
+ combo.every choice and switch of spec.env stepped while the V8 revs
+ combo.switch 3 flipped on and off while the V8 pulls in gear
+-combo.the archetype corpus: small-block-57-carb through the tour
+ combo.switch 9 flipped on and off while the V8 pulls in gear
+-combo.switch 4 flipped on and off while the V8 pulls in gear
+-combo.targets: the new turbo with either ECU makes boost; anti-lag and nitrous switched while it pulls
++combo.fixed X-001: the custom engine over the default build, its geometry at the Spec's defaults, starts and runs
++combo.the flip references' by-time bound is played from kFlipByTimeCopies copies, not 9
++combo.nightly fuzz: X-089's reduction and corner 200 under their drives and the corner with its valve and runner under its bore
+ ecu.integrated.nightly
+-combo.switch 3 flipped on and off while the turbo six pulls in gear
+ combo.switch 8 flipped on and off while the turbo six pulls in gear
+-combo.switch 10 flipped on and off while the turbo six pulls in gear
+ ui.build.valvesnightly
+-combo.the archetype corpus: diesel-20-common-rail through the tour
+-combo.a filed record's row always plays 40 copies; the same row without one stops at five
+-combo.the flip references' by-time bound is played from kFlipByTimeCopies copies, not 9
+-diesel.diesel truck, full: a 36 t rig pulls away loaded and climbs a 6 % grade at the speed its power gives
+-combo.switch 6 flipped on and off while the V8 pulls in gear
+-combo.switch 7 flipped on and off while the V8 pulls in gear
++combo.switch 2 flipped on and off while the V8 pulls in gear
++combo.switch 5 flipped on and off while the V8 pulls in gear
++core: geometry in place: one write of a larger bore at idle makes no click, on engines off the line
+ combo.switch 0 flipped on and off while the turbo six pulls in gear
+ diesel.diesel governor: on its torque ceiling the engine ripples by little, the median of five copies
+-combo.switch 7 with each switch after it
+-combo.archetype turbo-six through the tour with nothing switched on and with every switch on
+-diesel.diesel builds, full: each of D2's builds starts, idles, and makes power on the dyno
+-listen.the voices through Places: their share is the reference view's, no tone of theirs over the engine
++calibration-na.the intake phaser's schedule cuts no hole in a long cam's full-load curve
++combo.switch 6 flipped on and off while the turbo six pulls in gear
+ ui.build.overprint.near.pictures
+-shell.app.pilot.bake
+-combo.decisions: each switch turned on while stopped reaches the engine it reaches at start: the default block 2 of 3
+-sound.intake: with intake.model 1 the trumpets of individual throttle bodies are heard over a plenum's snorkel
+-sound.engine: the pump through Places: every line of it masked, 10 dB under the engine's own third octave about it
+-combo.decisions: each switch turned on while stopped reaches the engine it reaches at start: the default block 3 of 3
++combo.decisions: each switch turned on while stopped reaches the engine it reaches at start: the default block 1 of 3
++exhaust.the exhaust's heat settles on request, in full
++combo.archetype turbo-six with nothing switched on through every scenario
+ combo.archetype v8 with nothing switched on through every scenario
+-calibration-na.X-022: throttles a runner behind a tiny charge pipe idle and blip ten seconds without a fault
+-exhaust.every random topology is passive, in full
++diesel.diesel truck, full: on the way down a 6 % grade the brakes hold the rig's speed
+ vehicle.passive.engine: custom singles at their Spec's corners with each gearbox never run away
+-ref.the same sound at 44.1, 48 and 96 kHz, resampled, to a stated tolerance
+ exhaust.random topologies changed while running stay finite and bounded, in full
+-shell.headless.economy
+-exhaust.the exhaust port's walls cool the gas, in full
+-ui.build.bake.preparing.pictures
+-listen.the auto level at the defaults: a free rev peaks at 0.3 to 0.6, the idle plainly heard, on builds far apart
++combo.archetype turbo-v8-dual with nothing switched on through every scenario
++ui.build.inspect.pictures
+ ui.build.rows.pictures
+-exhaust.the turbine's housing: card F's machine on the builder's collectors, in full
+-combo.archetype large-diesel with nothing switched on through every scenario
++combo.switch 10 alone
++diesel.diesel turbo, full: a big single's lag you can count, compound and variable vanes
+ combo.switch 2 alone
+-combo.switch 5 alone
+ diesel.diesel brake, full: the compression brake's retarding power rises with speed and with stages
+-listen.soak: a drive through the gears with the listener moving round the car
+-calibration-na.X-024 and X-026: every reduced build holds (the full form)
+-combo.switch 8 alone
+-listen.the ceiling: every source at its loudest and the camera at its closest stays inside full scale
+-sound.engine: levels at idle, each voice alone against the exhaust, A-weighted and in octaves from 250 Hz to 8 kHz
++ui.frame.pictures
++listen.loudness: the exhaust at full load is one level across the reference's layouts, computed
++combo.switch 9 alone
++exhaust.nightly: after a typed bore the pipes arrive at the law's length, the cap's and the older exhaust's
+ core: geometry in place: a changed stroke or rod lands on the fresh start's engine to the bit
+-combo.switch 3 alone
+-combo.the switches reach the same decisions on the default block as on a block one cc larger
+-sound.soak: ten minutes of every voice under random inputs stays finite and within bounds
++sound.engine: card F's wastegate chatters at full load on the dyno; an external one vented to the air is louder
+ core: geometry in place: changed masses and flywheel land on the fresh start's engine to the bit
+ shell: the garage's library makes each whole build's curve in the background
+-combo.archetype small-four through the tour with nothing switched on and with every switch on
+ listen.the auto level and the bangs: the flat-plane V8's dense burns do not hold its body down
+-sound.engine: a direct-injection engine's injectors tick while it is fuelled and stop on the overrun's fuel cut
++ui.build.bake.jump.pictures
+ shell.headless.sim
+-shell.workspace.car
+-calibration-na.a start on the engine dyno: diesels and a boosted engine fire and pull
+-shell.headless.hold
+-combo.switch 13 flipped on and off while the V8 pulls in gear
+-combo.switch 14 with each switch after it
+-combo.switch 12 alone
+-sound.engine: a bike's own sequential box whines at its constant mesh's teeth on its input shaft; no final drive's
+-shell.headless.fault.expected
++shell.workspace.dyno
++combo.switch 13 flipped on and off while the turbo six pulls in gear
++vehicle.launch.nightly
++ui.build.rows.focus.pictures
+ shell.workspace.drive
+ sound.engine: a naked twin's chain whines at its sprocket's teeth and its lash clunks on and off the throttle
+-shell.workspace.exhaust
+-combo.switch 10 with each switch after it
+-combo.switch 11 alone
+-combo.switch 11 flipped on and off while the turbo six pulls in gear
++shell.workspace.tune
++combo.switch 11 flipped on and off while the V8 pulls in gear
+ combo.switch 12 flipped on and off while the V8 pulls in gear
+-combo.switch 12 with each switch after it
+-combo.switch 13 with each switch after it
++combo.switch 13 alone
+ vehicle.soak: ten minutes of random pedals, shifts and settings: finite and bounded
+-shell.workspace.valves
+-shell.workspace.none
+-bike.bike.soak: ten minutes of random riding stay finite and bounded
+-ui.exhaust.sheet.pictures
++shell.pilot.none
++shell.headless.drive
++shell: the reference starts, idles, revs and switches off from a ControlsFrame
+ ui.dyno.sheet.pictures
+-ui.stages.help.pictures
++ui.dyno.framestages.pictures
+ ui.listen.pictures
+diff --git a/tests/night-parts/part-2.txt b/tests/night-parts/part-2.txt
+index a7347f6a4..0c56f4632 100644
+--- a/tests/night-parts/part-2.txt
++++ b/tests/night-parts/part-2.txt
+@@ -1,146 +1,108 @@
+-# The long run's part 2 (scripts/night-parts.py deal; tests/night-parts/weights.tsv): 145 entries, 51130 s of entry time
++# The long run's part 2 (scripts/night-parts.py deal; tests/night-parts/weights.tsv): 107 entries, 36984 s of entry time
+ combo.nightly: every triple of switches on every archetype through the tour and the pull: shard 12 of 16
+-combo.nightly: every triple of switches on every archetype through the tour and the pull: shard 1 of 16
+ combo.nightly: every triple of switches on every archetype through the tour and the pull: shard 14 of 16
+ combo.the archetype corpus: every build of content/builds/archetypes through the tour
+-combo.nightly: every triple of switches on every archetype through the tour and the pull: shard 10 of 16
+ combo.nightly: every triple of switches on every archetype through the tour and the pull: shard 6 of 16
+-combo.nightly: every triple of switches on every archetype through the tour and the pull: shard 13 of 16
+-combo.nightly: every triple of switches on every archetype through the tour and the pull: shard 9 of 16
+-exhaust.a tail bore typed while idling is not heard over a whole cycle
++combo.nightly: every triple of switches on every archetype through the tour and the pull: shard 7 of 16
+ host.sim.nightly
+-combo.archetype large-diesel with every switch on through every scenario
+-combo.archetype turbo-six with every switch on through every scenario
+-combo.a build loaded over another while it runs with every switch on
+ exhaust.every part a rebuild switches is the one built from the start: flags and settled sound
+-ui.build.exhaustnightly
+-ui.build.bake.pictures
+-combo.archetype small-four with every switch on through every scenario
++combo.archetype large-diesel with every switch on through every scenario
++combo.a build loaded over another while it runs: V8 then small four then large diesel then turbo six then V8
++valvetrain.integrated.nightly
++combo.nightly: the warm idle on every archetype, with nothing on and with each switch alone
++ui.build.gearsnightly
+ ui.build.tunenightly
+-core: the idle's restarts, one process
+-combo.archetype turbo-v8-dual through the tour with nothing switched on and with every switch on
++combo.nightly fuzz: seeds 250 to 299 random and at the corners for ten seconds each
+ combo.nightly fuzz: seeds 100 to 149 random and at the corners for ten seconds each
+-core: the idle's held, one process
+-combo.a held row is judged by its own listed interval: red when its 14th of 40 grows over the listed 27th, confirmed, over real runs
+-combo.a watch's event over its red ceiling at 40 draws its confirming copies, and only then, over real runs
++exhaust.a build loaded after another has the flags it has loaded alone
++combo.archetype large-diesel through the tour with nothing switched on and with every switch on
+ core: the idle's jolts, one process
+-combo.nightly fuzz: seeds 200 to 249 random and at the corners for ten seconds each
+-core: the idle's cold, one process
+-core: the engine's cases' full forms, one process
+-combo.every choice and switch of spec.car stepped while the V8 revs
+-combo.switch 2 flipped on and off while the turbo six pulls in gear
+-core: geometry in place: one write of a larger bore at idle makes no click on the big engines
++vehicle.clutch.trucks.nightly
++vehicle.neutral: a manual's paddle into neutral, standing, after a stop and at speed, leaves the engine running
++combo.a held row's red is its own check, held by no older record; a fault in a confirming draw is red, over real runs
++vehicle.clutch.nightly
+ combo.every choice and switch of spec.ecu stepped while the V8 revs
+-exhaust.a random walk of rebuilds stays the build its values say
++combo.switch 5 flipped on and off while the turbo six pulls in gear
+ combo.targets: a one-second key starts every archetype with nothing and everything on
+-shell.app.cases.nightly.2
+-ui.build.reverse
+-core: the idle's heldtwin, one process
+-combo.every choice and switch of spec.engine stepped while the V8 revs
+-combo.switch 0 with each switch after it
++combo.switch 3 with each switch after it
++core: geometry in place: a size written with any field of a build, the odd ones
++shell.app.fullrate.nightly.2
+ combo.switch 2 with each switch after it
+ combo.switch 0 flipped on and off while the V8 pulls in gear
+ combo.decisions: each switch turned on while stopped and every switch loaded over: the V8 and the turbo six
++exhaust.nightly: a bore moved on a warm engine is not heard as a tick, row 2 of 13
+ combo.every choice and switch of spec.boost stepped while the V8 revs
++exhaust.nightly: a bore moved on a warm engine is not heard as a tick, row 6 of 13
++core: geometry in place: any moment: first's stroke typed to 250 mm
+ combo.switch 1 flipped on and off while the V8 pulls in gear
+ combo.the list mode takes a candidate to 80 copies in two seed families and lists it against its steady reference
+-ui.frame.text.over.1.pictures
+-combo.targets: full throttle on the engine dyno makes torque: the V8 and the turbo V8
++combo.switch 1 flipped on and off while the turbo six pulls in gear
+ combo.every choice and switch of spec.valve stepped while the V8 revs
+-combo.every choice and switch of spec.exhaust stepped while the V8 revs
+-ui.build.enginenightly
+-combo.every choice and switch of spec.sound stepped while the V8 revs
+-combo.switch 6 with each switch after it
+-combo.nightly fuzz: X-089's multi-valve heads with every valve at the bore under drives 200 and 206
+-exhaust.a size typed on a three-pass muffler is not heard as a tick: idle and held at 3000 rpm
++exhaust.nightly: a bore moved on a warm engine is not heard as a tick, row 11 of 13
++exhaust.nightly: a bore moved on a warm engine is not heard as a tick, row 10 of 13
++exhaust.nightly: a bore moved on a warm engine is not heard as a tick, row 8 of 13
++ui.frame.text.over.3.pictures
++core: geometry in place: any moment: first's bore typed to 170 mm on the older exhaust
++core: geometry in place: one write of a larger bore at idle makes no click, twenty writes
++combo.targets: traction control on a wet road holds the driven wheels' slip near its target
+ combo.targets: the soft and throttle limiters against a wheel that spins up in first on a wet road
+-ui.frame.text.over.6.pictures
+-combo.targets: a dog box's upshifts cut and its downshifts blip on the new ECU
+-ui.frame.text.over.5.pictures
+-ui.frame.text.over.2.pictures
+-combo.switch 8 flipped on and off while the V8 pulls in gear
++combo.the judge takes an event over its bound through its third stage to red
++combo.the archetype corpus: rotary-twin-13 through the tour
+ ui.frame.text.over.4.pictures
+ combo.a truck pulls away in its low slot: the tractor through the pull, in one gear
+-combo.switch 10 flipped on and off while the V8 pulls in gear
+-combo.fixed X-003: the new combustion and ECU together start the V8 at -20 C
+-combo.fixed X-001: the custom engine over the default build, its geometry at the Spec's defaults, starts and runs
+-combo.nightly fuzz: X-089's reduction and corner 200 under their drives and the corner with its valve and runner under its bore
++core: geometry in place: any moment: the small four typed to 20 litres
++combo.switch 4 flipped on and off while the V8 pulls in gear
++combo.targets: the new turbo with either ECU makes boost; anti-lag and nitrous switched while it pulls
++core: geometry in place: each size a build states stays as stated while its bore moves
+ combo.every choice and switch of spec.fuel stepped while the V8 revs
+ combo.the gap test reads the first five copies, also on a row that has its 40 at once, over real runs
+-exhaust.model 1 at its defaults is model 0 in the engine, every layout, in full
+-twostroke: engine: the builds: start, idle four-stroking, the band where the class has it
++combo.switch 10 flipped on and off while the turbo six pulls in gear
+ combo.targets: launch control holds its speed on the new ECU and the new vehicle
+-combo.switch 2 flipped on and off while the V8 pulls in gear
+ combo.switch 9 flipped on and off while the turbo six pulls in gear
+-combo.switch 5 flipped on and off while the V8 pulls in gear
+-vehicle.clutch.nightly
++combo.switch 6 flipped on and off while the V8 pulls in gear
+ combo.the archetype corpus: economy-four-15 through the tour
+-boost.boost: ten minutes of random throttle chops stay finite and bounded
+ combo.every choice and switch of spec.intake stepped while the V8 revs
+-combo.switch 7 flipped on and off while the turbo six pulls in gear
+-calibration-na.the intake phaser's schedule cuts no hole in a long cam's full-load curve
+-combo.switch 6 flipped on and off while the turbo six pulls in gear
+-valvetrain.integrated.nightly
++combo.archetype turbo-six through the tour with nothing switched on and with every switch on
++diesel.diesel builds, full: each of D2's builds starts, idles, and makes power on the dyno
+ calibration.boost.calibration boost: variable vanes past the surge line open (one state, no worse than a fixed nozzle)
+-combo.decisions: each switch turned on while stopped reaches the engine it reaches at start: the default block 1 of 3
+ diesel.diesel brake, full: the variable-vane brake holds the shaft's limit at 1500, 2000 and 2400 rpm
+ exhaust.every packed pipe's pass is at or under unity, the sweep, in full
+-exhaust.the exhaust's heat settles on request, in full
+-combo.archetype turbo-six with nothing switched on through every scenario
+-combo.switch 8 with each switch after it
+-diesel.diesel truck, full: on the way down a 6 % grade the brakes hold the rig's speed
+-combo.fuzz: random Specs inside the ranges with seeds 1 to 6 and six seconds of random driving each
+-exhaust.the dual X with stubs and valves soaks, in full
++sound.engine: the pump through Places: every line of it masked, 10 dB under the engine's own third octave about it
++calibration-na.X-022: throttles a runner behind a tiny charge pipe idle and blip ten seconds without a fault
++exhaust.every random topology is passive, in full
+ vehicle.engine.nightly
+ shell.sim.cases.nightly
+-combo.archetype turbo-v8-dual with nothing switched on through every scenario
++exhaust.the exhaust port's walls cool the gas, in full
+ sound.engine: driven in third the gearbox whines at the constant mesh's 19 teeth; in neutral it does not
+-ui.build.inspect.pictures
+-listen.the engine's tilt through Places: every fitted camera against the reference's view
+-combo.fuzz: the ranges' corners with seeds 1 to 6 and six seconds of random driving each
+-combo.switch 10 alone
+-diesel.diesel turbo, full: a big single's lag you can count, compound and variable vanes
++listen.the auto level at the defaults: a free rev peaks at 0.3 to 0.6, the idle plainly heard, on builds far apart
++core: geometry in place: a bore typed to the field's largest: the older exhaust, 170 mm and the roadster
++combo.archetype large-diesel with nothing switched on through every scenario
+ combo.switch 1 alone
+-combo.switch 7 alone
+-ui.build.dyno.unsteady.pictures
+-ui.frame.pictures
++combo.switch 5 alone
++listen.soak: a drive through the gears with the listener moving round the car
+ combo.switch 4 alone
+-listen.loudness: the exhaust at full load is one level across the reference's layouts, computed
+-combo.switch 6 alone
+-combo.switch 9 alone
++listen.the ceiling: every source at its loudest and the camera at its closest stays inside full scale
+ combo.switch 9 with each switch after it
+ combo.switch 0 alone
+ combo.archetype small-four with nothing switched on through every scenario
+-sound.engine: card F's wastegate chatters at full load on the dyno; an external one vented to the air is louder
+-bike.bike.passive.engine: custom singles at their Spec's corners and a 16,000 rpm four, on the bike, never run away
+-diesel.diesel cold, full: every governor and both of H's models at 253 K and 233 K
++sound.soak: ten minutes of every voice under random inputs stays finite and within bounds
+ ref.the same samples whatever the block size
+-diesel.diesel brake, full: the exhaust brake holds its back pressure and retards, alone and with the compression brake
++combo.archetype small-four through the tour with nothing switched on and with every switch on
+ exhaust.every exhaust build plays, in full
+-ui.build.bake.jump.pictures
+ shell.workspace.garage
+-shell.workspace.dyno
+-shell.workspace.scope
+-combo.switch 13 flipped on and off while the turbo six pulls in gear
+-vehicle.launch.nightly
++calibration-na.a start on the engine dyno: diesels and a boosted engine fire and pull
++combo.switch 13 flipped on and off while the V8 pulls in gear
++combo.switch 14 with each switch after it
+ combo.switch 14 alone
+-ui.build.rows.focus.pictures
+-shell.workspace.air
++shell.headless.fault.expected
+ calibration-na.X-022: throttles a runner behind a tiny charge pipe blip twice without a fault
+-exhaust.random exhaust topologies changed while the engine runs, in full
+ shell.workspace.engine
+-shell.workspace.tune
+-combo.switch 11 flipped on and off while the V8 pulls in gear
+-combo.switch 11 with each switch after it
++combo.switch 10 with each switch after it
++combo.switch 11 flipped on and off while the turbo six pulls in gear
+ combo.switch 12 flipped on and off while the turbo six pulls in gear
+-combo.switch 13 alone
+-sound.engine: the starter is package M's while it cranks, and a reduction starter's differs from a direct one
++combo.switch 13 with each switch after it
+ shell.headless.fault
+-shell.pilot.none
+-shell.headless.ref
+-shell.headless.drive
+-shell: the reference starts, idles, revs and switches off from a ControlsFrame
+-ui.garage.pictures
+-ui.dyno.framestages.pictures
+-ui.garage.view.pictures
++shell.workspace.none
++ui.exhaust.sheet.pictures
++ui.stages.help.pictures
+ ui.scope.pictures
+diff --git a/tests/night-parts/part-3.txt b/tests/night-parts/part-3.txt
+new file mode 100644
+index 000000000..f342a4f5f
+--- /dev/null
++++ b/tests/night-parts/part-3.txt
+@@ -0,0 +1,108 @@
++# The long run's part 3 (scripts/night-parts.py deal; tests/night-parts/weights.tsv): 107 entries, 36983 s of entry time
++combo.nightly: every triple of switches on every archetype through the tour and the pull: shard 1 of 16
++combo.nightly: every triple of switches on every archetype through the tour and the pull: shard 3 of 16
++combo.nightly: every triple of switches on every archetype through the tour and the pull: shard 8 of 16
++combo.nightly: every triple of switches on every archetype through the tour and the pull: shard 15 of 16
++combo.nightly: every triple of switches on every archetype through the tour and the pull: shard 9 of 16
++exhaust.a tail bore typed while idling is not heard over a whole cycle
++combo.a handful of pairs where packages meet: fuel and ECU then boost and exhaust then ECU and car
++combo.archetype v8 with every switch on through every scenario
++combo.archetype turbo-six with every switch on through every scenario
++combo.archetype turbo-v8-dual with every switch on through every scenario
++ui.build.exhaustnightly
++combo.archetype small-four with every switch on through every scenario
++exhaust.every shipped build holds the exhaust's rule: no main pipe scatters but an inlet and a three-pass's chambers are packed by its own law and by nothing left over
++combo.archetype turbo-v8-dual through the tour with nothing switched on and with every switch on
++combo.a red is confirmed by 40 fresh draws pooled to 80 against its steady reference: unconfirmed it is NEAR, over real runs
++combo.a held row is judged by its own listed interval: red when its 14th of 40 grows over the listed 27th, confirmed, over real runs
++combo.a watch's event over its red ceiling at 40 draws its confirming copies, and only then, over real runs
++combo.nightly fuzz: seeds 200 to 249 random and at the corners for ten seconds each
++core: the idle's cold, one process
++combo.targets: full throttle on the engine dyno makes torque with every switch on: every archetype
++combo.switch 2 flipped on and off while the turbo six pulls in gear
++host.sim.nightly.workers
++ui.build.carnightly
++core: geometry in place: any moment: the hot vee's bore typed to 250 mm
++shell.app.cases.nightly.2
++ui.build.reverse
++combo.every choice and switch of spec.engine stepped while the V8 revs
++shell.app.cases.nightly.1
++combo.switch 0 with each switch after it
++combo.switch 5 with each switch after it
++core: geometry in place: one write of a larger bore at idle makes no click on the big engines
++exhaust.nightly: a bore moved on a warm engine is not heard as a tick, row 4 of 13
++exhaust.nightly: a bore moved on a warm engine is not heard as a tick, row 3 of 13
++exhaust.nightly: a bore moved on a warm engine is not heard as a tick, row 1 of 13
++core: geometry in place: any moment: first's bore typed to 250 mm
++core: geometry in place: any moment: the default V8 typed to 20 litres
++ui.frame.text.over.1.pictures
++combo.the archetype corpus: twin-turbo-hot-vee-v8-40 through the tour
++exhaust.nightly: a bore moved on a warm engine is not heard as a tick, row 13 of 13
++exhaust.nightly: a bore moved on a warm engine is not heard as a tick, row 12 of 13
++exhaust.nightly: a bore moved on a warm engine is not heard as a tick, row 7 of 13
++exhaust.nightly: a bore moved on a warm engine is not heard as a tick, row 9 of 13
++combo.every choice and switch of spec.sound stepped while the V8 revs
++combo.targets: the fuel-cut and spark-cut limiters against a wheel that spins up in first on a wet road
++combo.nightly fuzz: X-089's multi-valve heads with every valve at the bore under drives 200 and 206
++combo.the archetype corpus: v12-65 through the tour
++ui.frame.text.over.6.pictures
++combo.targets: a dog box's upshifts cut and its downshifts blip on the new ECU
++ui.frame.text.over.2.pictures
++combo.switch 8 flipped on and off while the V8 pulls in gear
++combo.the archetype corpus: small-block-57-carb through the tour
++combo.switch 10 flipped on and off while the V8 pulls in gear
++combo.fixed X-003: the new combustion and ECU together start the V8 at -20 C
++combo.a filed record's row always plays 40 copies; the same row without one stops at five
++core: geometry in place: a larger bore at idle makes nothing over its null in the high band, more builds and a slow drag
++combo.switch 3 flipped on and off while the turbo six pulls in gear
++exhaust.model 1 at its defaults is model 0 in the engine, every layout, in full
++twostroke: engine: the builds: start, idle four-stroking, the band where the class has it
++combo.the archetype corpus: diesel-20-common-rail through the tour
++diesel.diesel truck, full: a 36 t rig pulls away loaded and climbs a 6 % grade at the speed its power gives
++combo.switch 7 flipped on and off while the V8 pulls in gear
++boost.boost: ten minutes of random throttle chops stay finite and bounded
++combo.switch 7 flipped on and off while the turbo six pulls in gear
++combo.switch 7 with each switch after it
++listen.the voices through Places: their share is the reference view's, no tone of theirs over the engine
++shell.app.pilot.bake
++combo.decisions: each switch turned on while stopped reaches the engine it reaches at start: the default block 2 of 3
++sound.intake: with intake.model 1 the trumpets of individual throttle bodies are heard over a plenum's snorkel
++combo.decisions: each switch turned on while stopped reaches the engine it reaches at start: the default block 3 of 3
++combo.switch 8 with each switch after it
++combo.fuzz: random Specs inside the ranges with seeds 1 to 6 and six seconds of random driving each
++exhaust.the dual X with stubs and valves soaks, in full
++ref.the same sound at 44.1, 48 and 96 kHz, resampled, to a stated tolerance
++shell.headless.economy
++ui.build.bake.preparing.pictures
++listen.the engine's tilt through Places: every fitted camera against the reference's view
++combo.fuzz: the ranges' corners with seeds 1 to 6 and six seconds of random driving each
++exhaust.the turbine's housing: card F's machine on the builder's collectors, in full
++combo.switch 7 alone
++ui.build.dyno.unsteady.pictures
++calibration-na.X-024 and X-026: every reduced build holds (the full form)
++combo.switch 8 alone
++combo.switch 6 alone
++sound.engine: levels at idle, each voice alone against the exhaust, A-weighted and in octaves from 250 Hz to 8 kHz
++combo.switch 3 alone
++combo.the switches reach the same decisions on the default block as on a block one cc larger
++bike.bike.passive.engine: custom singles at their Spec's corners and a 16,000 rpm four, on the bike, never run away
++diesel.diesel cold, full: every governor and both of H's models at 253 K and 233 K
++diesel.diesel brake, full: the exhaust brake holds its back pressure and retards, alone and with the compression brake
++sound.engine: a direct-injection engine's injectors tick while it is fuelled and stop on the overrun's fuel cut
++shell.workspace.car
++shell.headless.hold
++shell.workspace.scope
++combo.switch 12 alone
++sound.engine: a bike's own sequential box whines at its constant mesh's teeth on its input shaft; no final drive's
++shell.workspace.air
++exhaust.random exhaust topologies changed while the engine runs, in full
++shell.workspace.exhaust
++combo.switch 11 alone
++combo.switch 11 with each switch after it
++combo.switch 12 with each switch after it
++sound.engine: the starter is package M's while it cranks, and a reduction starter's differs from a direct one
++shell.workspace.valves
++shell.headless.ref
++bike.bike.soak: ten minutes of random riding stay finite and bounded
++ui.garage.pictures
++ui.garage.view.pictures
+diff --git a/tests/night-parts/weights.tsv b/tests/night-parts/weights.tsv
+index 6dfaa502b..09c140ae9 100644
+--- a/tests/night-parts/weights.tsv
++++ b/tests/night-parts/weights.tsv
+@@ -1,7 +1,9 @@
+-# name	seconds on the soak's runner	where the figure comes from (K, 31 Dec; for three parts over x-known-ceiling)
++# name	seconds on the soak's runner	where the figure comes from (K, 1 Jan; the sim window over ce7e9cf2, tree 5f447ae6, with host.sim.nightly split)
+ ref.the same samples whatever the block size	22	the soak of 1d41b0ad (job 163729602450)
+ ref.the same sound at 44.1, 48 and 96 kHz, resampled, to a stated tolerance	41	the soak of 1d41b0ad (job 163729602450)
+-host.sim.nightly	1769	N4's shard 2 on the round's tree (docs/handoffs/n4-night-shard-2.md) x1.486, N4's container to the soak's runner; less 272 s for the case c-economy-measure takes out of it into host.sim.economy.measure (C's 201.1 s x1.354: estimated, not timed)
++host.sim.nightly	1972	53049823445 part 2, 2335.69 s whole, shared by K's split run here (1197.09 of 1418.39 s)
++host.sim.nightly.workers	364	53049823445 part 2, 2335.69 s whole, shared by K's split run here (221.30 of 1418.39 s)
++host.sim.economy.measure	1089	RUN_SERIAL: it holds all four lanes, so 4 x its own 272 s (C's 201.1 s alone on C's machine, x1.354, K's session factor: C's machine's own factor unknown)
+ bike.bike.passive.engine: custom singles at their Spec's corners and a 16,000 rpm four, on the bike, never run away	23	the soak of 1d41b0ad (job 163729602450)
+ bike.bike.soak: ten minutes of random riding stay finite and bounded	6	N4's shard 2 on the round's tree (docs/handoffs/n4-night-shard-2.md) x1.486, N4's container to the soak's runner
+ boost.boost: ten minutes of random throttle chops stay finite and bounded	83	the soak of 1d41b0ad (job 163729602450)
+@@ -15,7 +17,11 @@ calibration-na.the intake phaser's schedule cuts no hole in a long cam's full-lo
+ combo.a build loaded over another while it runs with every switch on	1139	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner, x1.12 (N4's measure of v4 on the window's simulator: +12 % on the combos); x1.12 for x-known-ceiling's held rows, the top of X's 6 to 12 %
+ combo.a build loaded over another while it runs: V8 then small four then large diesel then turbo six then V8	1141	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner, x1.12 (N4's measure of v4 on the window's simulator: +12 % on the combos); x1.12 for x-known-ceiling's held rows, the top of X's 6 to 12 %
+ combo.a handful of pairs where packages meet: fuel and ECU then boost and exhaust then ECU and car	1309	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner, x1.12 (N4's measure of v4 on the window's simulator: +12 % on the combos); x1.12 for x-known-ceiling's held rows, the top of X's 6 to 12 %
++combo.a held row is judged by its own listed interval: red when its 14th of 40 grows over the listed 27th, confirmed, over real runs	513	X's v5 night forms, 6 of 6 on four lanes in X's container (X's message, 31 Dec 22:00) x1.63, X's container to the soak's runner, x1.12 x1.12 as the v4 combo rows
++combo.a held row's red is its own check, held by no older record; a fault in a confirming draw is red, over real runs	373	X's v5 night forms, 6 of 6 on four lanes in X's container (X's message, 31 Dec 22:00) x1.63, X's container to the soak's runner, x1.12 x1.12 as the v4 combo rows
++combo.a red is confirmed by 40 fresh draws pooled to 80 against its steady reference: unconfirmed it is NEAR, over real runs	587	X's v5 night forms, 6 of 6 on four lanes in X's container (X's message, 31 Dec 22:00) x1.63, X's container to the soak's runner, x1.12 x1.12 as the v4 combo rows
+ combo.a truck pulls away in its low slot: the tractor through the pull, in one gear	129	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner, x1.12 (N4's measure of v4 on the window's simulator: +12 % on the combos); x1.12 for x-known-ceiling's held rows, the top of X's 6 to 12 %
++combo.a watch's event over its red ceiling at 40 draws its confirming copies, and only then, over real runs	485	X's v5 night forms, 6 of 6 on four lanes in X's container (X's message, 31 Dec 22:00) x1.63, X's container to the soak's runner, x1.12 x1.12 as the v4 combo rows
+ combo.archetype large-diesel through the tour with nothing switched on and with every switch on	494	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner, x1.12 (N4's measure of v4 on the window's simulator: +12 % on the combos); x1.12 for x-known-ceiling's held rows, the top of X's 6 to 12 %
+ combo.archetype large-diesel with every switch on through every scenario	1242	N4's shard 2 on the round's tree (docs/handoffs/n4-night-shard-2.md) x1.486, N4's container to the soak's runner; x1.12 for x-known-ceiling's held rows, the top of X's 6 to 12 %
+ combo.archetype large-diesel with nothing switched on through every scenario	32	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner, x1.12 (N4's measure of v4 on the window's simulator: +12 % on the combos); x1.12 for x-known-ceiling's held rows, the top of X's 6 to 12 %
+@@ -45,6 +51,7 @@ combo.every choice and switch of spec.fuel stepped while the V8 revs	110	N4's sh
+ combo.every choice and switch of spec.intake stepped while the V8 revs	78	N4's shard 2 on the round's tree (docs/handoffs/n4-night-shard-2.md) x1.486, N4's container to the soak's runner; x1.12 for x-known-ceiling's held rows, the top of X's 6 to 12 %
+ combo.every choice and switch of spec.sound stepped while the V8 revs	180	N4's shard 2 on the round's tree (docs/handoffs/n4-night-shard-2.md) x1.486, N4's container to the soak's runner; x1.12 for x-known-ceiling's held rows, the top of X's 6 to 12 %
+ combo.every choice and switch of spec.valve stepped while the V8 revs	196	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner, x1.12 (N4's measure of v4 on the window's simulator: +12 % on the combos); x1.12 for x-known-ceiling's held rows, the top of X's 6 to 12 %
++combo.every copy the judge plays is built under its own shift offset, over real runs	192	X's v5 night forms, 6 of 6 on four lanes in X's container (X's message, 31 Dec 22:00) x1.63, X's container to the soak's runner, x1.12 x1.12 as the v4 combo rows
+ combo.every switch flipped in the same block while the turbo six pulls in gear	179	N4's shard 2 on the round's tree (docs/handoffs/n4-night-shard-2.md) x1.486, N4's container to the soak's runner; x1.12 for x-known-ceiling's held rows, the top of X's 6 to 12 %
+ combo.fixed X-001: the custom engine over the default build, its geometry at the Spec's defaults, starts and runs	121	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner, x1.12 (N4's measure of v4 on the window's simulator: +12 % on the combos); x1.12 for x-known-ceiling's held rows, the top of X's 6 to 12 %
+ combo.fixed X-003: the new combustion and ECU together start the V8 at -20 C	122	N4's shard 2 on the round's tree (docs/handoffs/n4-night-shard-2.md) x1.486, N4's container to the soak's runner; x1.12 for x-known-ceiling's held rows, the top of X's 6 to 12 %
+@@ -150,17 +157,32 @@ combo.the archetype corpus: rotary-twin-13 through the tour	141	N4's shard 2 on
+ combo.the archetype corpus: small-block-57-carb through the tour	130	N4's shard 2 on the round's tree (docs/handoffs/n4-night-shard-2.md) x1.486, N4's container to the soak's runner; x1.12 for x-known-ceiling's held rows, the top of X's 6 to 12 %
+ combo.the archetype corpus: twin-turbo-hot-vee-v8-40 through the tour	198	N4's shard 2 on the round's tree (docs/handoffs/n4-night-shard-2.md) x1.486, N4's container to the soak's runner; x1.12 for x-known-ceiling's held rows, the top of X's 6 to 12 %
+ combo.the archetype corpus: v12-65 through the tour	177	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner, x1.12 (N4's measure of v4 on the window's simulator: +12 % on the combos); x1.12 for x-known-ceiling's held rows, the top of X's 6 to 12 %
++combo.the gap test reads the first five copies, also on a row that has its 40 at once, over real runs	101	X's v5 night forms, 6 of 6 on four lanes in X's container (X's message, 31 Dec 22:00) x1.63, X's container to the soak's runner, x1.12 x1.12 as the v4 combo rows
+ combo.the judge reads an event after the copies have grown by the count they have	320	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner, x1.12 (N4's measure of v4 on the window's simulator: +12 % on the combos); x1.12 for x-known-ceiling's held rows, the top of X's 6 to 12 %
+ combo.the judge takes an event over its bound through its third stage to red	157	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner, x1.12 (N4's measure of v4 on the window's simulator: +12 % on the combos); x1.12 for x-known-ceiling's held rows, the top of X's 6 to 12 %
++combo.the list mode takes a candidate to 80 copies in two seed families and lists it against its steady reference	203	K's session on 915b61dd + x-known-ceiling, 150.26 s alone, x1.354
+ combo.the switches reach the same decisions on the default block as on a block one cc larger	24	N4's shard 2 on the round's tree (docs/handoffs/n4-night-shard-2.md) x1.486, N4's container to the soak's runner; x1.12 for x-known-ceiling's held rows, the top of X's 6 to 12 %
+ combustion.integrated.nightly	231	the soak of 1d41b0ad (job 163729602450)
++core: geometry in place: a bore typed to the field's largest: the older exhaust, 170 mm and the roadster	36	K's session, window tree (ce7e9cf2 + P's files), two at once, x1.354: 26.94 s
+ core: geometry in place: a changed stroke or rod lands on the fresh start's engine to the bit	26	N4's shard 2 on the round's tree (docs/handoffs/n4-night-shard-2.md) x1.486, N4's container to the soak's runner
+-core: geometry in place: a larger bore at idle makes nothing over its null in the high band, more builds and a slow drag	300	N4's shard 2 on the round's tree (docs/handoffs/n4-night-shard-2.md) x1.486, N4's container to the soak's runner
++core: geometry in place: a larger bore at idle makes nothing over its null in the high band, more builds and a slow drag	120	K's session, the window tree with s1-high-band-day, alone, x1.354: 88.86 s
++core: geometry in place: a larger bore at idle steps no more than its null, at twenty moments	242	K's session, the window tree with s1-high-band-day, alone, x1.354: 178.6 s
++core: geometry in place: a size written with any field of a build, the even ones	276	K's session, window tree (ce7e9cf2 + P's files), two at once, x1.354: 203.95 s
++core: geometry in place: a size written with any field of a build, the odd ones	286	K's session, window tree (ce7e9cf2 + P's files), two at once, x1.354: 211.35 s
++core: geometry in place: any moment: first's bore typed to 170 mm	205	K's session, window tree (ce7e9cf2 + P's files), two at once, x1.354: 151.39 s
++core: geometry in place: any moment: first's bore typed to 170 mm on the older exhaust	178	K's session, window tree (ce7e9cf2 + P's files), two at once, x1.354: 131.48 s
++core: geometry in place: any moment: first's bore typed to 250 mm	227	K's session, window tree (ce7e9cf2 + P's files), two at once, x1.354: 167.89 s
++core: geometry in place: any moment: first's bore typed to 250 mm on the older exhaust	178	K's session, window tree (ce7e9cf2 + P's files), two at once, x1.354: 131.66 s
++core: geometry in place: any moment: first's stroke typed to 250 mm	216	K's session, window tree (ce7e9cf2 + P's files), two at once, x1.354: 159.84 s
++core: geometry in place: any moment: the default V8 typed to 20 litres	206	K's session, window tree (ce7e9cf2 + P's files), two at once, x1.354: 152.12 s
++core: geometry in place: any moment: the hot vee's bore typed to 250 mm	342	K's session, window tree (ce7e9cf2 + P's files), two at once, x1.354: 252.77 s
++core: geometry in place: any moment: the small four typed to 20 litres	123	K's session, window tree (ce7e9cf2 + P's files), two at once, x1.354: 91.08 s
+ core: geometry in place: changed masses and flywheel land on the fresh start's engine to the bit	23	the soak of 1d41b0ad (job 163729602450)
+-core: geometry in place: one write of a larger bore at idle makes no click on the big engines	367	N4's shard 2 on the round's tree (docs/handoffs/n4-night-shard-2.md) x1.486, N4's container to the soak's runner
+-core: geometry in place: one write of a larger bore at idle makes no click, on engines off the line	165	the soak of 1d41b0ad (job 163729602450)
+-core: geometry in place: one write of a larger bore at idle makes no click, twenty writes	304	N4's shard 2 on the round's tree (docs/handoffs/n4-night-shard-2.md) x1.486, N4's container to the soak's runner
+-core: the engine's cases' full forms, one process	398	the soak of 1d41b0ad (job 163729602450)
++core: geometry in place: each size a build states stays as stated while its bore moves	113	K's session, window tree (ce7e9cf2 + P's files), two at once, x1.354: 83.56 s
++core: geometry in place: one write of a larger bore at idle makes no click on the big engines	243	K's session, the window tree with s1-high-band-day, alone, x1.354: 179.51 s
++core: geometry in place: one write of a larger bore at idle makes no click, on engines off the line	91	K's session, the window tree with s1-high-band-day, alone, x1.354: 67.57 s
++core: geometry in place: one write of a larger bore at idle makes no click, twenty writes	178	K's session, the window tree with s1-high-band-day, alone, x1.354: 131.77 s
++core: the engine's cases' full forms, one process	499	the soak of 1d41b0ad (job 163729602450); +101 for s1-cam-rest's two (K, alone, x1.354)
+ core: the idle's feet, one process	767	N4's shard 2 on the round's tree (docs/handoffs/n4-night-shard-2.md) x1.486, N4's container to the soak's runner
+ core: the idle's held, one process	566	N4's shard 2 on the round's tree (docs/handoffs/n4-night-shard-2.md) x1.486, N4's container to the soak's runner
+ core: the idle's restarts, one process	661	N4's shard 2 on the round's tree (docs/handoffs/n4-night-shard-2.md) x1.486, N4's container to the soak's runner
+@@ -186,6 +208,21 @@ exhaust.every packed pipe's pass is at or under unity, the sweep, in full	56	N4'
+ exhaust.every random topology is passive, in full	45	N4's shard 2 on the round's tree (docs/handoffs/n4-night-shard-2.md) x1.486, N4's container to the soak's runner
+ exhaust.every shipped build holds the exhaust's rule: no main pipe scatters but an inlet and a three-pass's chambers are packed by its own law and by nothing left over	674	the soak of 1d41b0ad (job 163729602450)
+ exhaust.model 1 at its defaults is model 0 in the engine, every layout, in full	101	the soak of 1d41b0ad (job 163729602450)
++exhaust.nightly: a bore moved on a warm engine is not heard as a tick, row 1 of 13	228	K's session, window tree (ce7e9cf2 + P's files), two at once, x1.354: 168.44 s
++exhaust.nightly: a bore moved on a warm engine is not heard as a tick, row 10 of 13	186	K's session, window tree (ce7e9cf2 + P's files), two at once, x1.354: 137.37 s
++exhaust.nightly: a bore moved on a warm engine is not heard as a tick, row 11 of 13	187	K's session, window tree (ce7e9cf2 + P's files), two at once, x1.354: 137.86 s
++exhaust.nightly: a bore moved on a warm engine is not heard as a tick, row 12 of 13	187	K's session, window tree (ce7e9cf2 + P's files), two at once, x1.354: 138.15 s
++exhaust.nightly: a bore moved on a warm engine is not heard as a tick, row 13 of 13	194	K's session, window tree (ce7e9cf2 + P's files), two at once, x1.354: 143.05 s
++exhaust.nightly: a bore moved on a warm engine is not heard as a tick, row 2 of 13	240	K's session, window tree (ce7e9cf2 + P's files), two at once, x1.354: 176.96 s
++exhaust.nightly: a bore moved on a warm engine is not heard as a tick, row 3 of 13	238	K's session, window tree (ce7e9cf2 + P's files), two at once, x1.354: 175.73 s
++exhaust.nightly: a bore moved on a warm engine is not heard as a tick, row 4 of 13	242	K's session, window tree (ce7e9cf2 + P's files), two at once, x1.354: 178.88 s
++exhaust.nightly: a bore moved on a warm engine is not heard as a tick, row 5 of 13	239	K's session, window tree (ce7e9cf2 + P's files), two at once, x1.354: 176.34 s
++exhaust.nightly: a bore moved on a warm engine is not heard as a tick, row 6 of 13	230	K's session, window tree (ce7e9cf2 + P's files), two at once, x1.354: 170.23 s
++exhaust.nightly: a bore moved on a warm engine is not heard as a tick, row 7 of 13	186	K's session, window tree (ce7e9cf2 + P's files), two at once, x1.354: 137.3 s
++exhaust.nightly: a bore moved on a warm engine is not heard as a tick, row 8 of 13	185	K's session, window tree (ce7e9cf2 + P's files), two at once, x1.354: 136.74 s
++exhaust.nightly: a bore moved on a warm engine is not heard as a tick, row 9 of 13	185	K's session, window tree (ce7e9cf2 + P's files), two at once, x1.354: 136.29 s
++exhaust.nightly: a bore moved on a warm engine is not heard as a tick, the train (+70 % by the wheel)	228	K's session, window tree (ce7e9cf2 + P's files), two at once, x1.354: 168.22 s
++exhaust.nightly: after a typed bore the pipes arrive at the law's length, the cap's and the older exhaust's	27	K's session, window tree (ce7e9cf2 + P's files), two at once, x1.354: 19.81 s
+ exhaust.random exhaust topologies changed while the engine runs, in full	14	N4's shard 2 on the round's tree (docs/handoffs/n4-night-shard-2.md) x1.486, N4's container to the soak's runner
+ exhaust.random topologies changed while running stay finite and bounded, in full	41	N4's shard 2 on the round's tree (docs/handoffs/n4-night-shard-2.md) x1.486, N4's container to the soak's runner
+ exhaust.the dual X with stubs and valves soaks, in full	43	N4's shard 2 on the round's tree (docs/handoffs/n4-night-shard-2.md) x1.486, N4's container to the soak's runner
+@@ -194,7 +231,7 @@ exhaust.the exhaust's heat settles on request, in full	55	the soak of 1d41b0ad (
+ exhaust.the shipped boosted builds read no valve chatter on a start, a pull and a lug (X-051)	469	N4's shard 2 on the round's tree (docs/handoffs/n4-night-shard-2.md) x1.486, N4's container to the soak's runner
+ exhaust.the turbine's housing: card F's machine on the builder's collectors, in full	34	the soak of 1d41b0ad (job 163729602450)
+ exhaust.a tail bore typed while idling is not heard over a whole cycle	1979	the soak of 1d41b0ad (job 163729602450)
+-exhaust.every part a rebuild switches is the one built from the start: flags and settled sound	1111	N4's shard 2 on the round's tree (docs/handoffs/n4-night-shard-2.md) x1.486, N4's container to the soak's runner
++exhaust.every part a rebuild switches is the one built from the start: flags and settled sound	1269	N4's shard 2 on the round's tree (docs/handoffs/n4-night-shard-2.md) x1.486, N4's container to the soak's runner; x900/788 for g-rebuild-row-hold's six seeds (G's one load: 900 s on ce7e9cf2 against 788, the larger of G's two ratios)
+ listen.loudness: the exhaust at full load is one level across the reference's layouts, computed	29	N4's shard 2 on the round's tree (docs/handoffs/n4-night-shard-2.md) x1.486, N4's container to the soak's runner
+ listen.soak: a drive through the gears with the listener moving round the car	30	the soak of 1d41b0ad (job 163729602450)
+ listen.the auto level and the bangs: the flat-plane V8's dense burns do not hold its body down	22	the soak of 1d41b0ad (job 163729602450)
+@@ -213,13 +250,17 @@ sound.engine: the starter is package M's while it cranks, and a reduction starte
+ sound.intake: with intake.model 1 the trumpets of individual throttle bodies are heard over a plenum's snorkel	56	N4's shard 2 on the round's tree (docs/handoffs/n4-night-shard-2.md) x1.486, N4's container to the soak's runner
+ sound.soak: ten minutes of every voice under random inputs stays finite and within bounds	24	the soak of 1d41b0ad (job 163729602450)
+ twostroke: engine: the builds: start, idle four-stroking, the band where the class has it	100	N4's shard 2 on the round's tree (docs/handoffs/n4-night-shard-2.md) x1.486, N4's container to the soak's runner
+-valvetrain.integrated.nightly	70	the soak of 1d41b0ad (job 163729602450)
++valvetrain.integrated.nightly	1125	the soak of 1d41b0ad (job 163729602450); +1055 for v-cam-write's two (K, alone, x1.354)
+ vehicle.passive.engine: custom singles at their Spec's corners with each gearbox never run away	43	N4's shard 2 on the round's tree (docs/handoffs/n4-night-shard-2.md) x1.486, N4's container to the soak's runner
+ vehicle.road: the reference's car flat out from rest settles where its power meets its drag	207	the soak of 1d41b0ad (job 163729602450)
+ vehicle.soak: ten minutes of random pedals, shifts and settings: finite and bounded	13	N4's shard 2 on the round's tree (docs/handoffs/n4-night-shard-2.md) x1.486, N4's container to the soak's runner
+ vehicle.launch.nightly	16	N4's shard 2 on the round's tree (docs/handoffs/n4-night-shard-2.md) x1.486, N4's container to the soak's runner
+ vehicle.engine.nightly	43	N4's shard 2 on the round's tree (docs/handoffs/n4-night-shard-2.md) x1.486, N4's container to the soak's runner
+-vehicle.clutch.nightly	88	the soak of 1d41b0ad (job 163729602450)
++vehicle.clutch.nightly	362	K's session, window tree (ce7e9cf2 + P's files), two at once, x1.354: 267.47 s
++vehicle.clutch.word.nightly	302	K's session, window tree (ce7e9cf2 + P's files), two at once, x1.354: 222.91 s
++vehicle.clutch.word.reference.nightly	285	K's session, window tree (ce7e9cf2 + P's files), two at once, x1.354: 210.26 s
++vehicle.clutch.reverse.nightly	365	K's session, window tree (ce7e9cf2 + P's files), two at once, x1.354: 269.34 s
++vehicle.clutch.trucks.nightly	428	K's session, window tree (ce7e9cf2 + P's files), two at once, x1.354: 316.42 s
+ vehicle.neutral: a manual's paddle into neutral, standing, after a stop and at speed, leaves the engine running	401	N4's shard 2 on the round's tree (docs/handoffs/n4-night-shard-2.md) x1.486, N4's container to the soak's runner
+ ui.dyno.sheet.pictures	2	N4's shard 2 on the round's tree (docs/handoffs/n4-night-shard-2.md) x1.486, N4's container to the soak's runner
+ ui.dyno.framestages.pictures	1	the soak of 1d41b0ad (job 163729602450)
+@@ -261,6 +302,10 @@ shell.headless.fault	13	the soak of 1d41b0ad (job 163729602450)
+ shell.headless.fault.expected	15	N4's shard 2 on the round's tree (docs/handoffs/n4-night-shard-2.md) x1.486, N4's container to the soak's runner
+ shell.headless.economy	41	N4's shard 2 on the round's tree (docs/handoffs/n4-night-shard-2.md) x1.486, N4's container to the soak's runner
+ shell.headless.drive	8	the soak of 1d41b0ad (job 163729602450)
++shell.app.fullrate.nightly.1	169	B's b-full-rate-shards (its commit: alone in B's container) x1.4, B's container to the soak's runner
++shell.app.fullrate.nightly.2	277	B's b-full-rate-shards (its commit: alone in B's container) x1.4, B's container to the soak's runner
++shell.app.cases.nightly.1	283	K's session on main + B's two + x-known-ceiling-v5's names (wt-names), alone, x1.354: 208.80 s
++shell.app.cases.nightly.2	304	K's session on main + B's two + x-known-ceiling-v5's names (wt-names), alone, x1.354: 224.30 s
+ shell.app.pilot.bake	63	the soak of 1d41b0ad (job 163729602450)
+ shell.workspace.garage	20	the soak of 1d41b0ad (job 163729602450)
+ shell.workspace.engine	14	N4's shard 2 on the round's tree (docs/handoffs/n4-night-shard-2.md) x1.486, N4's container to the soak's runner
+@@ -274,15 +319,3 @@ shell.workspace.drive	15	N4's shard 2 on the round's tree (docs/handoffs/n4-nigh
+ shell.workspace.scope	18	the soak of 1d41b0ad (job 163729602450)
+ shell.workspace.none	12	N4's shard 2 on the round's tree (docs/handoffs/n4-night-shard-2.md) x1.486, N4's container to the soak's runner
+ shell.pilot.none	13	the soak of 1d41b0ad (job 163729602450)
+-host.sim.economy.measure	1089	RUN_SERIAL: it holds all four lanes, so 4 x its own 272 s (C's 201.1 s alone on C's machine, x1.354, K's session factor: C's machine's own factor unknown)
+-combo.the list mode takes a candidate to 80 copies in two seed families and lists it against its steady reference	203	K's session on 915b61dd + x-known-ceiling, 150.26 s alone, x1.354
+-combo.a held row's red is its own check, held by no older record; a fault in a confirming draw is red, over real runs	373	X's v5 night forms, 6 of 6 on four lanes in X's container (X's message, 31 Dec 22:00) x1.63, X's container to the soak's runner, x1.12 x1.12 as the v4 combo rows
+-combo.a watch's event over its red ceiling at 40 draws its confirming copies, and only then, over real runs	485	X's v5 night forms, 6 of 6 on four lanes in X's container (X's message, 31 Dec 22:00) x1.63, X's container to the soak's runner, x1.12 x1.12 as the v4 combo rows
+-combo.a held row is judged by its own listed interval: red when its 14th of 40 grows over the listed 27th, confirmed, over real runs	513	X's v5 night forms, 6 of 6 on four lanes in X's container (X's message, 31 Dec 22:00) x1.63, X's container to the soak's runner, x1.12 x1.12 as the v4 combo rows
+-combo.every copy the judge plays is built under its own shift offset, over real runs	192	X's v5 night forms, 6 of 6 on four lanes in X's container (X's message, 31 Dec 22:00) x1.63, X's container to the soak's runner, x1.12 x1.12 as the v4 combo rows
+-combo.the gap test reads the first five copies, also on a row that has its 40 at once, over real runs	101	X's v5 night forms, 6 of 6 on four lanes in X's container (X's message, 31 Dec 22:00) x1.63, X's container to the soak's runner, x1.12 x1.12 as the v4 combo rows
+-combo.a red is confirmed by 40 fresh draws pooled to 80 against its steady reference: unconfirmed it is NEAR, over real runs	587	X's v5 night forms, 6 of 6 on four lanes in X's container (X's message, 31 Dec 22:00) x1.63, X's container to the soak's runner, x1.12 x1.12 as the v4 combo rows
+-shell.app.fullrate.nightly.1	169	B's b-full-rate-shards (its commit: alone in B's container) x1.4, B's container to the soak's runner
+-shell.app.fullrate.nightly.2	277	B's b-full-rate-shards (its commit: alone in B's container) x1.4, B's container to the soak's runner
+-shell.app.cases.nightly.1	283	K's session on main + B's two + x-known-ceiling-v5's names (wt-names), alone, x1.354: 208.80 s
+-shell.app.cases.nightly.2	304	K's session on main + B's two + x-known-ceiling-v5's names (wt-names), alone, x1.354: 224.30 s
+-- 
+2.43.0
+

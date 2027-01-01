@@ -15,6 +15,7 @@
 // the compression stroke where it fires; 720 a cycle (a rotary's face: 1080).
 #pragma once
 #include "exhaust/duct.fm"
+#include "core/event.fm"
 
 // A cam's valve's effective flow area over its event (0 to 1 of the event; 128 steps, as a share of the area at full
 // lift): flowArea(lift(...)) below, tabulated (they cost six transcendentals a valve a sample)
@@ -119,6 +120,9 @@ module Cylinder
     float slopeNow;     // dV per radian of the crank at this sample's angle
     float dpdt;         // how fast its pressure rose (Pa a sample): the combustion's sharpness, for the block's noise
     // events, set for the sample they happen in
+    CycleEvent evoAt;   // the three events a cam moves, each once a cycle (core/event.fm)
+    CycleEvent evcAt;
+    CycleEvent ivcAt;
     bool evoNow;
     bool evcNow;
     bool ivcNow;
@@ -260,7 +264,8 @@ module Cylinder
         return ai > 0.0f ? memoI(bI, zI, aI * ai, tAir) * vI.g : 0.0f;
     }
 
-    // Did the angle pass ev between the last sample and this one?
+    // Did the angle pass ev between the last sample and this one? (For an ev that holds still between samples: the spark's,
+    // set once a charge, well before it, and the slaps'.)
     bool passed(float before, float now, float ev)
     {
         if (now >= before)
@@ -272,6 +277,9 @@ module Cylinder
     void reset(float a)
     {
         ang = a;
+        evoAt.armed = -1;
+        evcAt.armed = -1;
+        ivcAt.armed = -1;
         v = volumeAt(a);
         p = outside();
         t = 330.0f;
@@ -452,10 +460,10 @@ module Cylinder
         const float before = ang;
         ang = a;
         dtStep = dt;
-        evoNow = passed(before, a, evo);
-        evcNow = passed(before, a, evo + edur >= cyc ? evo + edur - cyc : evo + edur);
+        evoNow = evoAt.comes(before, a, evo, cyc);
+        evcNow = evcAt.comes(before, a, evo + edur >= cyc ? evo + edur - cyc : evo + edur, cyc);
         const float ivc = ivo + idur >= cyc ? ivo + idur - cyc : ivo + idur;
-        ivcNow = passed(before, a, ivc);
+        ivcNow = ivcAt.comes(before, a, ivc, cyc);
         if (ivcNow)
             xBurn = 0.0f;           // (a new charge: none of it burned)
         slapNow = rotary == 0 && (passed(before, a, 12.0f) || passed(before, a, 372.0f));

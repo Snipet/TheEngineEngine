@@ -1,0 +1,39 @@
+#include "Bench.h"
+#include "tee/EnginePlayer.h"
+#include "tee/Fields.h"
+#include "tee/Build.h"
+#include <catch2/catch_test_macros.hpp>
+#include <cstdio>
+#include <cstdlib>
+#include <sstream>
+// The 2.0 diesel before and after its 110 kW (docs/handoffs/ver-g.md, section 64). VG_JOBS lines: name build(path) camera level act a b
+//   hold rpm s      the engine dyno, floored, 12 s there, then s written
+//   pull rpm/s to   the engine dyno, floored at 1200 for 6 s, then drawn up at that rate to `to`, written from the start of the draw, 1 s after
+//   drive rpm s     first gear from rest, floored, a shift up each time the engine passes rpm (to sixth), s written
+// A line each 10 ms: rpm, shaft rad/s, boost Pa, vanes, gate, torque N m, gear. VG_SIM: a tree with sim/ (a twin with the whistle at nothing is another).
+TEST_CASE("vg n", "[.vgn]")
+{
+    std::string e, w; tee::Sim::Options o; auto s = tee::Sim::compile(std::filesystem::path(std::getenv("VG_SIM")) / "sim", o, e); INFO(e); REQUIRE(s != nullptr); auto p = tee::EnginePlayer::create(s, 48000.0, e); REQUIRE(p != nullptr);
+    std::FILE* jf = std::fopen(std::getenv("VG_JOBS"), "r"); REQUIRE(jf); char line[600];
+    while (std::fgets(line, sizeof line, jf))
+    {
+        std::istringstream in(line); std::string name, file, act; int cam = 0; double level = 0, a = 0, b = 0; if (!(in >> name >> file >> cam >> level >> act >> a >> b)) continue;
+        tee::EngineBuild eb; INFO(e); REQUIRE(tee::loadBuild(*p, file, eb, e, w, false)); eb.values["sound.camera"] = { double(cam) }; if (level != 0) eb.values["sound.level"] = { level };
+        p->reset(48000.0); tee::applyBuild(*p, eb); for (const tee::HeldValue& h : tee::warmEngine()) p->instance().write(p->schema(), h.path, h.value, w);
+        std::FILE* f = std::fopen((std::string(std::getenv("VG_OUT")) + name + ".raw").c_str(), "wb"); std::FILE* g = std::fopen((std::string(std::getenv("VG_OUT")) + name + ".log").c_str(), "w"); REQUIRE((f && g));
+        auto& c = p->controls(); c = {}; float l[480], r[480]; const double R = 0.10471976; int gear = 1, since = 0; const auto rd = [&](const char* q) { double x = -1; p->instance().read(p->schema(), q, x, w); return x; };
+        const bool drive = act == "drive"; if (!drive) { c.mode = 2; c.dynoSpeed = float((act == "hold" ? a : 1200) * R); }
+        const int lead = act == "hold" ? 1500 : act == "pull" ? 900 : 900, len = act == "hold" ? int(b * 100) : act == "pull" ? int((b - 1200) / a * 100) + 100 : int(b * 100);
+        if (drive) c.mode = 1;
+        for (int k = 0; k < lead + len; ++k)
+        {
+            if (k == 25) c.ignition = 2; if (k == 200) c.ignition = 1; if (!drive && k == 300) c.throttle = 1;
+            if (drive && k == 500) c.brake = 1; if (drive && k == 550) c.shiftUp++; if (drive && k == 850) c.throttle = 0.3f; if (drive && k == lead) { c.throttle = 1; c.brake = 0; since = 0; }
+            if (act == "pull") { if (k == lead) c.dynoRate = float(a * R); if (k == lead + len - 100) c.dynoRate = 0; }
+            p->process(l, r, 480); const double rpm = rd("crank.omega") / R;
+            if (drive && k > lead && ++since > 80 && rpm > a && gear < 6) { c.shiftUp++; ++gear; since = 0; }
+            if (k >= lead) { std::fwrite(l, 4, 480, f); std::fwrite(r, 4, 480, f); std::fprintf(g, "%.1f %.1f %.0f %.3f %.3f %.1f %d\n", rpm, rd("tel.boost.shaftSpeed[0]"), rd("tel.boost.boost"), rd("tel.boost.vanes[0]"), rd("tel.boost.gate[0]"), rd("tel.engine.torque"), gear); }
+        }
+        std::fclose(f); std::fclose(g); std::printf("J %s %s\n", name.c_str(), w.c_str()); std::fflush(stdout); w.clear();
+    }
+}

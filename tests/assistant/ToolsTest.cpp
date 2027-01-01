@@ -2368,3 +2368,20 @@ TEST_CASE("assistant: predict_curve says how long it may take, as its bound is",
             CHECK(t.description.find(words) != std::string::npos);
         }
 }
+
+TEST_CASE("assistant: an engine its faults stopped is told in the filter's words, a path cut out", "[assistant]")
+{
+    // a reason the simulator's own words put together: a module's name, a check's message with a line break, a bidi
+    // override, a byte that is not text and an overlong '/' (not a slash: no path is cut for it)
+    const std::string reason = "stopped: the engine faulted 3 times in a row (eng\xE2\x80\xAEine::process failed a bounds "
+                               "check: caf\xC3\xA9\nx\xFF\xC0\xAF" "y): press start";
+    CHECK(faultStopWords(reason) == "stopped: the engine faulted 3 times in a row (engine::process failed a bounds check: "
+                                    "caf\xC3\xA9x\xEF\xBF\xBD\xEF\xBF\xBD\xEF\xBF\xBDy): press start");
+    CHECK(faultStopWords(reason) == faultStopWords(fileText(reason)));
+    // one that names a path: the parenthesis goes, what to do stays
+    CHECK(faultStopWords("stopped: the engine faulted 3 times in a row (engine::process failed a bounds check at "
+                         "/home/someone/sims/engine.fm:12): press start")
+          == "stopped: the engine faulted 3 times in a row: press start");
+    // the host's words a moment behind its stop: the policy's own
+    CHECK(faultStopWords("the output guard refused a block") == "stopped: the engine faulted several times in a row: press start");
+}

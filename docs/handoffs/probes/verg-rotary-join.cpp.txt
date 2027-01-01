@@ -1,0 +1,56 @@
+#include "Bench.h"
+#include "tee/EnginePlayer.h"
+#include "tee/Fields.h"
+#include "tee/Build.h"
+#include <catch2/catch_test_macros.hpp>
+#include <cstdio>
+#include <cstdlib>
+#include <sstream>
+// The 2.0 diesel before and after its 110 kW (docs/handoffs/ver-g.md, section 64). VG_JOBS lines: name build(path) camera level act a b
+//   hold rpm s      the engine dyno, floored, 12 s there, then s written
+//   pull rpm/s to   the engine dyno, floored at 1200 for 6 s, then drawn up at that rate to `to`, written from the start of the draw, 1 s after
+//   drive rpm s     first gear from rest, floored, a shift up each time the engine passes rpm (to sixth), s written
+// A line each 10 ms: rpm, shaft rad/s, boost Pa, vanes, gate, torque N m, gear. VG_SIM: a tree with sim/ (a twin with the whistle at nothing is another).
+TEST_CASE("vg n", "[.vgn]")
+{
+    std::string e, w; tee::Sim::Options o; auto s = tee::Sim::compile(std::filesystem::path(std::getenv("VG_SIM")) / "sim", o, e); INFO(e); REQUIRE(s != nullptr); auto p = tee::EnginePlayer::create(s, 48000.0, e); REQUIRE(p != nullptr);
+    std::FILE* jf = std::fopen(std::getenv("VG_JOBS"), "r"); REQUIRE(jf); char line[600];
+    while (std::fgets(line, sizeof line, jf))
+    {
+        std::istringstream in(line); std::string name, file, act; int cam = 0; double level = 0, a = 0, b = 0, from = 1200, bore = 0; if (!(in >> name >> file >> cam >> level >> act >> a >> b)) continue; in >> from >> bore;
+        tee::EngineBuild eb; INFO(e); REQUIRE(tee::loadBuild(*p, file, eb, e, w, false)); eb.values["sound.camera"] = { double(cam) }; if (level != 0) eb.values["sound.level"] = { level }; if (bore != 0) { double was = 0; for (const char* q : { "engine.bore" }) if (eb.values.count(q) && std::string(q) == "engine.bore") { was = eb.values[q][0]; eb.values[q] = { was * (1 + bore * 1e-5) }; } if (was == 0) std::printf("NO BORE\n"); }
+        p->reset(48000.0); tee::applyBuild(*p, eb); for (const tee::HeldValue& h : tee::warmEngine()) p->instance().write(p->schema(), h.path, h.value, w);
+        std::FILE* f = std::fopen((std::string(std::getenv("VG_OUT")) + name + ".raw").c_str(), "wb"); std::FILE* g = std::fopen((std::string(std::getenv("VG_OUT")) + name + ".log").c_str(), "w"); REQUIRE((f && g));
+        auto& c = p->controls(); c = {}; float l[480], r[480]; const double R = 0.10471976; int gear = 1, since = 0; const auto rd = [&](const char* q) { double x = -1; p->instance().read(p->schema(), q, x, w); return x; };
+        const bool drive = act == "drive"; if (!drive) { c.mode = 2; c.dynoSpeed = float((act == "hold" ? a : from) * R); }
+        const int lead = act == "hold" ? 1500 : act == "pull" ? 1500 : 900, len = act == "hold" ? int(b * 100) : act == "pull" ? int((b - from) / a * 100) + 100 : int(b * 100);
+        if (drive) c.mode = 1;
+        for (int k = 0; k < lead + len; ++k)
+        {
+            if (k == 25) c.ignition = 2; if (k == 200) c.ignition = 1; if (!drive && k == 300) c.throttle = 1;
+            if (drive && k == 500) c.brake = 1; if (drive && k == 550) c.shiftUp++; if (drive && k == 850) c.throttle = 0.3f; if (drive && k == lead) { c.throttle = 1; c.brake = 0; since = 0; }
+            if (act == "pull") { if (k == lead) c.dynoRate = float(a * R); if (k == lead + len - 100) c.dynoRate = 0; }
+            p->process(l, r, 480); const double rpm = rd("crank.omega") / R;
+            if (drive && k > lead && ++since > 80 && rpm > a && gear < 6) { c.shiftUp++; ++gear; since = 0; }
+            if (k >= lead) { std::fwrite(l, 4, 480, f); std::fwrite(r, 4, 480, f); std::fprintf(g, "%.1f %.1f %.0f %.3f %.3f %.1f %d %.1f %.4f %.2f\n", rpm, rd("tel.boost.shaftSpeed[0]"), rd("tel.boost.pressure"), rd("tel.boost.vanes[0]"), rd("tel.boost.gate[0]"), rd("tel.engine.torque"), gear, rd("tel.boost.shaftSpeed[1]"), rd("tel.boost.flow[0]"), rd("tel.ecu.knockRetard")); }
+        }
+        std::fclose(f); std::fclose(g); std::printf("J %s %s\n", name.c_str(), w.c_str()); std::fflush(stdout); w.clear();
+    }
+}
+
+// from ro import *
+// for c in (4,3,0):
+//   for v in (250,500,1000,2000):
+//     for t in 'ab':
+//       x,g=ld(t,f'r{c}-{v}-0'); e=env(x);k=tick(x); e2=np.convolve(np.pad(e,7,mode='edge'),np.ones(15)/15,'valid'); r=g[:,0]; i0=np.argmax(r>4450); i1=np.argmax(r>6700); j=np.argmax(r>3000)
+//       d=np.pad(e2[10:]-e2[:-10],(5,5)); i=i0+abs(d[i0:i1]).argmax(); loc=np.array([np.median(k[max(0,q-50):q+50]) for q in range(len(k))]); kk=k/loc; s2=np.where(g[i0:i1,7]>.8*g[i0:i1,1])[0]; jn=r[i0+s2[0]] if len(s2) else -1
+//       P=g[:,2]/1e3; Ps=np.convolve(np.pad(P,7,mode='edge'),np.ones(15)/15,'valid'); dip=i0+Ps[i0:i1].argmin()
+//       N_=np.convolve(np.pad(g[:,5],7,mode='edge'),np.ones(15)/15,'valid')
+//       print(c,v,t,'join %.0f'%jn,'| boost (150 ms mean) %.0f dip %.0f at %.0f'%(Ps[i0-10:i0].mean(),Ps[dip],r[dip]),'| torque %.0f least to 6000 %.0f'%(N_[i0],N_[i0:np.argmax(r>6000)].min()),'| knock %.1f'%g[i0:i1,9].max(),'| LU at 4450 %.1f low %.1f at %.0f high %.1f at %.0f'%(e2[i0],e2[i0:i1].min(),r[i0+e2[i0:i1].argmin()],e2[i0:i1].max(),r[i0+e2[i0:i1].argmax()]),'| step %.1f at %.0f (3000-4450: %.1f)'%(d[i],r[i],abs(d[j:i0]).max()),'| tick %.1f (%.1f)'%(kk[i0:i1].max(),kk[j:i0].max()))
+// for c in (4,3,0):
+//   for v in (5600,7400):
+//     for t in 'ab':
+//       x,g=ld(t,f'rg{c}-{v}'); e=env(x); e2=np.convolve(np.pad(e,7,mode='edge'),np.ones(15)/15,'valid'); d=np.pad(e2[10:]-e2[:-10],(5,5)); sh=np.where(np.diff(g[:,6])>0)[0]; a=abs(d.copy()); a[:150]=0; o=[]
+//       for _ in range(6):
+//           i=a.argmax(); o.append('%.1fs %+.1f %.0frpm sh2/1 %.2f%s'%(i/100,d[i],g[i,0],g[i,7]/g[i,1],' SHIFT' if any(-10<i-s<60 for s in sh) else '')); a[max(0,i-30):i+30]=0
+//       print('drive',c,v,t,o)

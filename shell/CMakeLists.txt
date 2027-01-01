@@ -22,7 +22,7 @@ add_library(tee_shell_core STATIC
   input/WheelMap.cpp
   input/g29/G29.cpp
   input/g29/G29Driver.cpp
-  input/g29/G29Input.cpp input/g29/G29Joystick.cpp
+  input/g29/G29Input.cpp input/g29/G29Joystick.cpp input/g29/WheelProbe.cpp
   audio/Wav.cpp
   audio/Recorder.cpp
   files/Png.cpp

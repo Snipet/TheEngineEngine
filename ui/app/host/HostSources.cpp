@@ -353,6 +353,8 @@ namespace tee::ui
         b.phase = bakePhaseOf(h.state, checked());
         if (b.phase == BakeStatus::Phase::failed)
             b.error = bakes_.error();
+        if (h.preparing)
+            b.phase = BakeStatus::Phase::preparing;
         if (h.waiting)
             b.phase = BakeStatus::Phase::resting;
         if (b.phase == BakeStatus::Phase::baking || b.phase == BakeStatus::Phase::checking)

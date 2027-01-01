@@ -1,0 +1,862 @@
+From e3ad47ccde32397ee9e435b6d7edb93f554db2e5 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 31 Dec 2026 20:44:44 +0000
+Subject: [PATCH] host: another engine opened over a running one is ducked
+
+A build opened, reset, undone or redone while an engine runs, an engine part put in, or another host's build attached, wrote
+some hundreds of fields over it at once: the old engine's stop and the new one's first firings were a thump of four to eight
+times an idle's own corners, up to thirty. The output goes down over 20 ms now, the fields wait until it is down, it is
+silent for 0.4 s and comes back over 0.3 s; 0.7 s where the engine is a stopped one that is cranked again (a change of
+quality) or a two-stroke made of a four-stroke (engine.cycle). The engine beneath goes on to the bit, and where no engine
+runs nothing changes.
+
+So is an edit of a field that makes another engine: the layout, custom, the counts, the banks, the revolutions, the
+aspiration, the fuel. A pin or a bank's angle too, and a rotary's or a two-stroke's sizes, as a stopgap: a hand's drag of
+them is one silence. Not for a tune, a car, or another model of the same engine, which a person compares by ear.
+
+Cases: every road by its length; every field of the document moved on four kinds of engine, ducked where the engine is made
+again and nowhere else; the switch itself within 1.25 of an idle's corners and the 2 s after it no louder than the engine's
+own start by the key, or its idle's swing: four builds by day, every engine and archetype by night.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgSLu6F6S88BzyErb2B
+---
+ host/include/tee/Build.h    |  22 ++
+ host/include/tee/SimHost.h  |  17 ++
+ host/src/Build.cpp          |  96 +++++++-
+ host/src/SimHost.cpp        |  67 +++++-
+ tests/host/OpenDuckTest.cpp | 442 ++++++++++++++++++++++++++++++++++++
+ 5 files changed, 640 insertions(+), 4 deletions(-)
+ create mode 100644 tests/host/OpenDuckTest.cpp
+
+diff --git a/host/include/tee/Build.h b/host/include/tee/Build.h
+index 6ca6a6e0..f4fd0403 100644
+--- a/host/include/tee/Build.h
++++ b/host/include/tee/Build.h
+@@ -326,6 +326,7 @@ namespace tee
+             std::vector<Paper> paper;                        // one, in a whole load's step (a vector: small when empty)
+             std::vector<std::vector<LoadNote>> loadNotes;    // one, in a part's load: the list on the other side of it
+             std::vector<std::uint64_t> spent;                // the ids of the load's lines this edit spent
++            bool opens = false;                              // of a step that brings another engine (opening())
+         };
+ 
+         // A knock-limit table as it is used (its axes and cells, its key), and those of its cells that still knock
+@@ -360,6 +361,27 @@ namespace tee
+         void restoreRedo();
+         void forgetEnded();
+         void send(int field);
++        void sendAll();
++        // Another engine comes over this one: the host is told before its first field (SimHost::openingBuild), at a load or
++        // reset of the whole or of the engine, at attach, at an edit of a field that makes another engine (a pick on ENGINE's
++        // page, the assistant's), and at an undo or redo of any of these. Not for a tune, a car or another model of the same
++        // engine, which a person compares by ear, nor for the same values sent again (rebind): docs/handoffs/heat-open-duck.md
++        void opening(bool sameEngine = false) noexcept;
++        static bool bringsAnother(BuildPart part) noexcept { return part == BuildPart::Whole || part == BuildPart::Engine; }
++        static bool bringsAnother(const std::vector<Change>& step) noexcept;
++        // Whether the simulator makes the engine again for this field as the build stands: another engine, or the same one as
++        // another kind (engine.cycle)
++        enum class Remade
++        {
++            no,
++            another,
++            sameEngine
++        };
++        Remade remade(int field) const;
++        void openingBy(int field) noexcept;
++        void openingBy(const std::vector<Change>& step) noexcept;
++        void markOpening() noexcept;    // the open gesture's step as one that does
++        bool opens_ = false;            // between opening() and markOpening(): its model switches are no flips of their own
+         void clampValues(const FieldInfo& f, std::vector<double>& v) const;
+ 
+         // hash()'s answer for values_ as they stand; 0: to be worked out. Every line that writes values_ forgets it.
+diff --git a/host/include/tee/SimHost.h b/host/include/tee/SimHost.h
+index 23171f96..6fdd479e 100644
+--- a/host/include/tee/SimHost.h
++++ b/host/include/tee/SimHost.h
+@@ -190,6 +190,16 @@ namespace tee
+         // The bytes of a field as the ref names it (a whole array, a curve, a map), written as they are: n must be
+         // the ref's size. Not clamped.
+         bool setBytes(FieldRef specField, const void* data, std::size_t n);
++
++        // Another engine is about to be written over this one: called before its first field, from any one thread (Build calls
++        // it, for a file opened, a new document, an engine part and an undo across any; a caller that makes another engine by
++        // single fields calls it itself). While the engine runs the output goes down over 20 ms, is silent 0.4 s and comes back
++        // over 0.3 s: the old engine's stop and the new one's start are not heard (a thump some four to eight times an idle's
++        // own). `sameEngine`: the same one made again, a two-stroke of a four-stroke: silent 0.7 s, as a change of quality is, which
++        // needs no call. The fields written after it are taken once it is silent. Called again meanwhile, the silence starts
++        // again from the level it has. On an engine that does not run it does nothing, to the bit; writes alone never do this.
++        // The engine, its telemetry and its scope go on beneath it.
++        void openingBuild(bool sameEngine = false) noexcept { opening_.store(sameEngine ? 2 : 1, std::memory_order_release); }
+         // The driver's controls: the newest frame wins.
+         void setControls(const SimControls& controls);
+         SimControls controls() const;
+@@ -263,6 +273,8 @@ namespace tee
+         Live* makeLive(const std::shared_ptr<Sim>& sim, std::string& errors);
+         void destroyLive(Live* live);
+         void retire(Live* live) noexcept;
++        bool engineRuns() const noexcept;                    // the audio thread's: tel.engine.state, running
++        void duck(float* l, float* r, int n) noexcept;       // openingBuild()'s gain
+         bool runChunk(Live& live, float* left, float* right, int n) noexcept;
+         void publish(Live& live) noexcept;
+         void writeControls(Live& live) noexcept;
+@@ -294,6 +306,11 @@ namespace tee
+         int fadeLeft_ = 0;
+         int fadeInTotal_ = 0;
+         int fadeInLeft_ = 0;
++        // openingBuild(): asked; the level it holds the output at, and how long the silence and the rise have still to go
++        std::atomic<int> opening_{0};
++        bool ducked_ = false;
++        float duckGain_ = 1.0f;
++        int duckSilent_ = 0, duckRise_ = 0;
+         SimControls controlsApplied_;
+         float lastLeft_ = 0.0f, lastRight_ = 0.0f;
+         bool reloadWith(std::shared_ptr<Sim> next, bool carry, std::string& errors);
+diff --git a/host/src/Build.cpp b/host/src/Build.cpp
+index 4449c5f1..3f63f7a7 100644
+--- a/host/src/Build.cpp
++++ b/host/src/Build.cpp
+@@ -375,6 +375,7 @@ namespace tee
+         {
+             keptHash_.forget();
+             now = std::move(v);
++            openingBy(field);
+             send(field);
+         }
+         return true;
+@@ -514,6 +515,11 @@ namespace tee
+     void Build::reset(BuildPart part)
+     {
+         beginGesture();
++        if (bringsAnother(part))
++        {
++            opening();
++            opens_ = true;
++        }
+         if (part == BuildPart::Whole)
+             nextDocument();
+         for (std::size_t i = 0; i < fields_->all().size(); ++i)
+@@ -524,6 +530,8 @@ namespace tee
+             if (inPart(fields_->sections()[static_cast<std::size_t>(f.section)].name, part))
+                 change(static_cast<int>(i), defaultsOf(f));
+         }
++        if (bringsAnother(part))
++            markOpening();
+         endGesture();
+     }
+ 
+@@ -623,6 +631,7 @@ namespace tee
+             undo_.push_back(std::move(step));
+             undoIds_.push_back(nextStep_++);
+         }
++        openingBy(field);
+         send(field);
+     }
+ 
+@@ -647,6 +656,7 @@ namespace tee
+     void Build::beginLevel(std::uint64_t number)
+     {
+         gestureLevels_.push_back(number);   // (first: the one thing that can throw, before anything moves)
++        opens_ = opens_ && gestureDepth_ > 0;
+         if (gestureDepth_ == 0)
+             forgetEnded();   // (a new gesture: the one before is no longer "just ended", and its held redo is not this one's)
+         ++gestureDepth_;
+@@ -896,6 +906,7 @@ namespace tee
+         undo_.pop_back();
+         redoIds_.push_back(undoIds_.back());
+         undoIds_.pop_back();
++        openingBy(step);
+         revert(step);
+         redo_.push_back(std::move(step));
+         return true;
+@@ -910,6 +921,7 @@ namespace tee
+         redo_.pop_back();
+         undoIds_.push_back(redoIds_.back());
+         redoIds_.pop_back();
++        openingBy(step);
+         for (Change& c : step)
+         {
+             if (!c.paper.empty())
+@@ -1104,6 +1116,74 @@ namespace tee
+         return out;
+     }
+ 
++    void Build::opening(bool sameEngine) noexcept
++    {
++        if (host_ != nullptr)
++            host_->openingBuild(sameEngine);
++    }
++
++    bool Build::bringsAnother(const std::vector<Change>& step) noexcept
++    {
++        return std::any_of(step.begin(), step.end(), [](const Change& c) { return c.opens; })
++               && std::any_of(step.begin(), step.end(), [](const Change& c) { return c.field >= 0; });
++    }
++
++    Build::Remade Build::remade(int field) const
++    {
++        const std::string& path = fields_->all()[static_cast<std::size_t>(field)].path;
++        const auto in = [&path](std::initializer_list<const char*> list) {
++            return std::any_of(list.begin(), list.end(), [&path](const char* f) { return path == f; });
++        };
++        // (the simulator's own test: Engine::control16, layoutDue and twoStrokeInPlace; every field walked in OpenDuckTest.cpp)
++        if (path == "spec.engine.cycle")
++            return Remade::sameEngine;
++        if (in({"spec.engine.layout", "spec.engine.custom", "spec.boost.kind", "spec.fuel.kind"}))
++            return Remade::another;
++        const bool custom = get("engine.custom") != 0.0, twoStroke = custom && get("engine.cycle") != 0.0;
++        const bool rotary = custom ? get("engine.rotors") != 0.0 : get("engine.layout") == 16.0;
++        if (custom && in({"spec.engine.cylinders", "spec.engine.rotors", "spec.engine.bank", "spec.engine.fireRev"}))
++            return Remade::another;
++        // STOPGAPS, for a hand that drags: made again each half second it moves, a thump each time. One silence from its first
++        // step to 0.4 s after its last, until they are carried by the running engine as a four-stroke's bore is
++        if (custom && in({"spec.engine.bankAngle", "spec.engine.pin"}))
++            return Remade::another;
++        if (twoStroke && in({"spec.engine.tsCylinders", "spec.engine.tsFiring"}))
++            return Remade::another;
++        if ((rotary || twoStroke) && path == "spec.engine.displacement")
++            return Remade::another;
++        if (custom && (rotary || twoStroke)
++            && in({"spec.engine.bore", "spec.engine.stroke", "spec.engine.rodLength", "spec.engine.place", "spec.engine.pistonMass",
++                   "spec.engine.rodMass", "spec.engine.rodRecip", "spec.engine.flywheelInertia"}))
++            return Remade::another;
++        return Remade::no;
++    }
++
++    void Build::openingBy(int field) noexcept
++    {
++        if (opens_ || host_ == nullptr)
++            return;
++        const Remade r = remade(field);
++        if (r != Remade::no)
++            opening(r == Remade::sameEngine);
++    }
++
++    void Build::openingBy(const std::vector<Change>& step) noexcept
++    {
++        if (bringsAnother(step))
++            opening();
++        else
++            for (const Change& c : step)
++                if (c.field >= 0)
++                    openingBy(c.field);
++    }
++
++    void Build::markOpening() noexcept
++    {
++        for (Change& c : gesture_)
++            c.opens = true;
++        opens_ = false;
++    }
++
+     void Build::send(int field)
+     {
+         if (host_ == nullptr)
+@@ -1119,6 +1199,12 @@ namespace tee
+     {
+         host_ = host;
+         waiting_.clear();
++        opening();      // (a host that already plays: this build comes over the one it has)
++        sendAll();
++    }
++
++    void Build::sendAll()
++    {
+         if (host_ == nullptr)
+             return;
+         for (std::size_t i = 0; i < values_.size(); ++i)
+@@ -1175,7 +1261,8 @@ namespace tee
+             gesture_.clear();
+             forgetEnded();
+         }
+-        attach(host_);
++        waiting_.clear();
++        sendAll();
+     }
+ 
+     // ---- files ------------------------------------------------------------------------------------------------------
+@@ -1408,6 +1495,11 @@ namespace tee
+         }
+ 
+         beginGesture();
++        if (bringsAnother(part))
++        {
++            opening();
++            opens_ = true;
++        }
+         if (part == BuildPart::Whole)
+         {
+             nextDocument();
+@@ -1592,6 +1684,8 @@ namespace tee
+                     next.push_back(n);
+             replaceNotes(std::move(next));
+         }
++        if (bringsAnother(part))
++            markOpening();
+         endGesture();
+         for (LoadNote& n : found)
+         {
+diff --git a/host/src/SimHost.cpp b/host/src/SimHost.cpp
+index e48c78c4..35ff1f0c 100644
+--- a/host/src/SimHost.cpp
++++ b/host/src/SimHost.cpp
+@@ -27,6 +27,10 @@ namespace tee
+         }
+ 
+ 
++        // openingBuild()'s: down, silent, up (IE-3's, tried on recordings: docs/handoffs/heat-open-duck.md); and the longer
++        // silence of an engine made again: a quality's change, cranked and caught, and engine.cycle flipped
++        constexpr double kDuckDownSeconds = 0.02, kDuckSilentSeconds = 0.4, kDuckRiseSeconds = 0.3, kAgainSilentSeconds = 0.7;
++
+         // Lays the Spec in `from` (a whole instance's memory) over a started instance's, and moves the rev of each section
+         // that is other than init left it: a Spec at its defaults asks for nothing, as a program just started
+         void laySpec(const Fields& fields, const unsigned char* from, unsigned char* data)
+@@ -934,6 +938,10 @@ namespace tee
+             stopReason_ = errors;
+         }
+         fadeLeft_ = fadeInLeft_ = 0;
++        opening_.store(0);
++        ducked_ = false;
++        duckGain_ = 1.0f;
++        duckSilent_ = duckRise_ = 0;
+         restartWanted_.store(false);
+         // (the restart policy from nothing: a new engine)
+         lastRestart_ = 0;
+@@ -1131,6 +1139,44 @@ namespace tee
+         }
+     }
+ 
++    bool SimHost::engineRuns() const noexcept
++    {
++        return live_ != nullptr && !live_->dead && live_->stateScalar != Scalar::None
++               && readScalar(static_cast<const unsigned char*>(live_->instance->data()) + live_->stateOffset, live_->stateScalar) == 2.0;
++    }
++
++    void SimHost::duck(float* l, float* r, int n) noexcept
++    {
++        const float down = static_cast<float>(1.0 / (kDuckDownSeconds * rate_));
++        const int rise = std::max(1, static_cast<int>(kDuckRiseSeconds * rate_));
++        for (int i = 0; i < n; ++i)
++        {
++            float g = 1.0f;
++            if (duckSilent_ > 0)
++            {
++                // (down first, from wherever a rise had come to; the silence is counted once it is there)
++                duckGain_ = std::max(0.0f, duckGain_ - down);
++                g = duckGain_;
++                if (duckGain_ <= 0.0f)
++                    --duckSilent_;
++            }
++            else if (duckRise_ > 0)
++            {
++                --duckRise_;
++                duckGain_ = 0.5f - 0.5f * std::cos(3.14159265f * static_cast<float>(rise - duckRise_) / static_cast<float>(rise));
++                g = duckGain_;
++            }
++            else
++            {
++                ducked_ = false;
++                duckGain_ = 1.0f;
++                return;
++            }
++            l[i] *= g;
++            r[i] *= g;
++        }
++    }
++
+     void SimHost::process(float* left, float* right, int frames) noexcept
+     {
+         if (frames <= 0)
+@@ -1138,9 +1184,20 @@ namespace tee
+         const ScopedFlushDenormals flush;
+         const Clock::time_point t0 = Clock::now();
+ 
+-        if (Live* p = pending_.exchange(nullptr, std::memory_order_acq_rel))
++        // a build opened (openingBuild), or another quality's engine about to be cranked in this one's place: over an engine
++        // that runs, or while the last one's silence is on
++        const int opened = opening_.load(std::memory_order_relaxed) != 0 ? opening_.exchange(0, std::memory_order_acq_rel) : 0;
++        Live* const p = pending_.exchange(nullptr, std::memory_order_acq_rel);
++        const int reloadKind = p != nullptr ? pendingIsReload_.exchange(0, std::memory_order_relaxed) : 0;
++        if ((opened != 0 || reloadKind == 2) && (ducked_ || engineRuns()))
++        {
++            ducked_ = true;
++            duckSilent_ = static_cast<int>((reloadKind == 2 || opened == 2 ? kAgainSilentSeconds : kDuckSilentSeconds) * rate_);
++            duckRise_ = static_cast<int>(kDuckRiseSeconds * rate_);
++        }
++
++        if (p != nullptr)
+         {
+-            const int reloadKind = pendingIsReload_.exchange(0, std::memory_order_relaxed);
+             const bool isReload = reloadKind != 0;
+             if (reloadKind == 2)   // a fresh engine (another quality): an ignition left on cranks it back
+                 crankLeft_ = static_cast<std::int64_t>(options_.restartCrankSeconds * rate_);
+@@ -1184,7 +1241,9 @@ namespace tee
+             samplesNow_.store(stats_.samples, std::memory_order_relaxed);
+             return;
+         }
+-        applyCommands(*live);
++        // (an opened build's fields wait until the old engine is down, some 20 ms: it would stop in the middle of its fall)
++        if (!(ducked_ && duckSilent_ > 0 && duckGain_ > 0.0f))
++            applyCommands(*live);
+         writeControls(*live);
+         if (fading_ != nullptr)
+             writeControls(*fading_);
+@@ -1312,6 +1371,8 @@ namespace tee
+                     --fadeInLeft_;
+                 }
+             }
++            if (ducked_)
++                duck(l, r, n);
+             for (int i = 0; i < n; ++i)
+                 peak = std::max(peak, std::max(std::fabs(l[i]), std::fabs(r[i])));
+             lastLeft_ = l[n - 1];
+diff --git a/tests/host/OpenDuckTest.cpp b/tests/host/OpenDuckTest.cpp
+new file mode 100644
+index 00000000..e51b1dd1
+--- /dev/null
++++ b/tests/host/OpenDuckTest.cpp
+@@ -0,0 +1,442 @@
++// tests/host/OpenDuckTest.cpp: a build opened over a running engine is ducked (SimHost::openingBuild; docs/handoffs/
++// heat-open-duck.md): the old engine's stop and the new one's start were a thump some eight times an idle's own. Every road a
++// whole build comes by (a file, a new document, undo and redo across either) goes through Build, which makes the call; a
++// field's edit does not; and nothing is changed, to the bit, where no engine runs.
++#include "Support.h"
++
++#include "tee/Build.h"
++#include "tee/SimHost.h"
++#include "tee/Warm.h"
++
++#include <catch2/catch_test_macros.hpp>
++
++#include <algorithm>
++#include <cmath>
++#include <cstdio>
++#include <cstring>
++#include <filesystem>
++#include <fstream>
++#include <functional>
++#include <regex>
++#include <string>
++#include <vector>
++
++using namespace tee;
++using namespace tee::test;
++
++namespace
++{
++    constexpr double kRate = 48000.0;
++    constexpr int kBlock = 480;
++    constexpr double kDown = 0.02, kSilent = 0.4, kAgain = 0.7, kRise = 0.3;     // SimHost.cpp's own
++
++    std::shared_ptr<Sim> engine()
++    {
++        std::string error;
++        const auto sim = compiled(std::filesystem::path(TEE_SOURCE_DIR) / "sim", {}, error);
++        INFO(error);
++        REQUIRE(sim != nullptr);
++        return sim;
++    }
++
++    struct Rig
++    {
++        SimHost host;
++        Build build;
++        SimControls c;
++        std::vector<float> left = std::vector<float>(kBlock), right = std::vector<float>(kBlock);
++
++        explicit Rig(const std::shared_ptr<Sim>& sim, bool warm = false) : build(sim->fields())
++        {
++            std::string error;
++            LoadOptions options = offline(kRate, kBlock);
++            if (warm)
++                options.initial = warmEngine();
++            REQUIRE(host.attach(sim, options, error));
++            build.attach(&host);
++        }
++        void open(const std::string& name) { part(name, BuildPart::Whole); }
++        void part(const std::string& name, BuildPart which)
++        {
++            std::vector<std::string> warnings;
++            std::string error;
++            REQUIRE(build.loadFile(std::filesystem::path(TEE_SOURCE_DIR) / "content/builds" / (name + ".json"), which,
++                                   warnings, error));
++        }
++        std::vector<float> play(double seconds)
++        {
++            std::vector<float> out;
++            for (int i = 0; i < int(seconds * kRate / kBlock); ++i)
++            {
++                host.setControls(c);
++                host.process(left.data(), right.data(), kBlock);
++                host.service();
++                out.insert(out.end(), left.begin(), left.end());
++            }
++            return out;
++        }
++        void start()
++        {
++            c.ignition = 1;
++            play(0.2);
++            c.ignition = 2;
++            play(1.3);
++            c.ignition = 1;
++            play(1.5);
++        }
++    };
++
++    // the loudest sample from `from` to `to`, s
++    double peak(const std::vector<float>& x, double from, double to)
++    {
++        double p = 0.0;
++        for (std::size_t i = std::size_t(from * kRate); i < std::min(x.size(), std::size_t(to * kRate)); ++i)
++            p = std::fmax(p, std::fabs(double(x[i])));
++        return p;
++    }
++    // the sharpest corner over one sample from `from` to `to`, s: a tick
++    double tick(const std::vector<float>& x, double from, double to)
++    {
++        double m = 0.0;
++        for (std::size_t i = std::size_t(from * kRate) + 2; i < std::min(x.size(), std::size_t(to * kRate)); ++i)
++            m = std::fmax(m, std::fabs(double(x[i]) - 2.0 * double(x[i - 1]) + double(x[i - 2])));
++        return m;
++    }
++    bool ducked(const std::vector<float>& x, double silent = kSilent) { return peak(x, kDown + 0.01, silent + 0.01) == 0.0; }
++}
++
++TEST_CASE("a build opened over a running engine is ducked, by every road a whole build comes, and by no edit", "[engine][simhost][open]")
++{
++    const auto sim = engine();
++    Rig rig(sim);
++    rig.open("first");
++    rig.start();
++    const std::vector<float> idle = rig.play(1.0);
++    CHECK(peak(idle, 0.0, 1.0) > 0.001);
++    double alone = tick(idle, 0.0, 1.0);
++
++    const auto road = [&](const char* what, const std::function<void()>& go, double silent) {
++        go();
++        const std::vector<float> x = rig.play(2.0);
++        INFO(what);
++        CHECK(ducked(x, silent > 0.0 ? silent : kSilent) == (silent > 0.0));
++        CHECK(peak(x, silent + kDown + 0.05, silent + kDown + kRise) > 0.0);     // and no longer
++        CHECK(peak(x, 1.2, 2.0) > 0.001);           // and it is heard again
++        if (silent > 0.0)
++            CHECK(tick(x, 0.0, 0.03) < 1.5 * alone);    // (the old one is down before the new one comes)
++        alone = tick(x, 1.0, 2.0);
++    };
++    road("a file opened", [&] { rig.open("archetypes/economy-four-15"); }, kSilent);
++    road("undone across it", [&] { REQUIRE(rig.build.undo()); }, kSilent);
++    road("redone across it", [&] { REQUIRE(rig.build.redo()); }, kSilent);
++    road("a new document", [&] { rig.build.reset(BuildPart::Whole); }, kSilent);
++    road("one field", [&] { rig.build.set("engine.compression", 9.0); }, 0.0);
++    road("that field undone", [&] { REQUIRE(rig.build.undo()); }, 0.0);
++    road("a tune that flips no model", [&] { rig.build.reset(BuildPart::Tune); }, 0.0);
++    road("a tune that flips its model", [&] { rig.part("archetypes/twin-cam-roadster-18", BuildPart::Tune); }, 0.0);
++    road("a car that flips its model", [&] { rig.part("archetypes/twin-cam-roadster-18", BuildPart::Car); }, 0.0);
++    road("a car that flips none", [&] { rig.part("archetypes/economy-four-15", BuildPart::Car); }, 0.0);
++    // every model switch, as sim/engine.fm has them, is either ducked, another engine, or kept: the same engine reckoned
++    // otherwise, which a person compares by ear (heat-open-duck.md, 11). One added there is red until someone says which it is
++    const std::vector<std::string> ducks{"engine.cycle"}, kept{"valve.model", "intake.model", "boost.model", "exhaust.model",
++                                                               "fuel.model", "ecu.model", "car.model", "voices.model",
++                                                               "sound.model", "engine.wallHeat"};
++    std::size_t switches = 0;
++    std::ifstream program(std::filesystem::path(TEE_SOURCE_DIR) / "sim/engine.fm");
++    const std::regex held("^ *holdModel\\([0-9]+, &spec\\.([a-zA-Z.]+),");
++    std::smatch m;
++    for (std::string line; std::getline(program, line);)
++        if (std::regex_search(line, m, held))
++        {
++            const std::string model = m[1];
++            const bool isDucked = std::find(ducks.begin(), ducks.end(), model) != ducks.end();
++            INFO(model);
++            CHECK(isDucked != (std::find(kept.begin(), kept.end(), model) != kept.end()));
++            road(model.c_str(), [&] { rig.build.set(model, rig.build.get(model) != 0.0 ? 0.0 : 1.0); }, isDucked ? kAgain : 0.0);
++            ++switches;
++        }
++    CHECK(switches == ducks.size() + kept.size());
++    road("the last one undone", [&] { REQUIRE(rig.build.undo()); }, kAgain);
++    road("and redone", [&] { REQUIRE(rig.build.redo()); }, kAgain);
++    road("an engine", [&] { rig.part("archetypes/twin-cam-roadster-18", BuildPart::Engine); }, kSilent);
++    road("the engine undone", [&] { REQUIRE(rig.build.undo()); }, kSilent);
++    road("the engine redone", [&] { REQUIRE(rig.build.redo()); }, kSilent);
++    road("the engine's defaults", [&] { rig.build.reset(BuildPart::Engine); }, kSilent);
++    road("attached again to the host that plays", [&] { rig.build.attach(&rig.host); }, kSilent);
++    road("the same values sent again", [&] { rig.build.rebind(rig.host.fields()); }, 0.0);
++    road("another quality", [&] {
++        std::string error;
++        REQUIRE(rig.host.setQuality(SimHost::Quality::Economy, error));
++    }, kAgain);
++    road("its fields sent again", [&] { rig.build.rebind(rig.host.fields()); }, 0.0);
++    road("by hand, for a caller that writes single fields", [&] { rig.host.openingBuild(); }, kSilent);
++}
++
++TEST_CASE("the duck: down without a step, silent, up without one; called again it stays down", "[engine][simhost][open]")
++{
++    const auto sim = engine();
++    Rig a(sim), b(sim);                                 // one engine twice, the second ducked and otherwise the same
++    for (Rig* r : {&a, &b})
++    {
++        r->open("first");
++        r->start();
++    }
++    b.host.openingBuild();
++    const std::vector<float> plain = a.play(1.5), x = b.play(1.5);
++    double last = 1.0, most = 0.0;
++    for (std::size_t i = 0; i < x.size(); ++i)
++        if (std::fabs(plain[i]) > 1.0e-4)
++        {
++            const double g = double(x[i]) / double(plain[i]);
++            most = std::fmax(most, std::fabs(g - last));
++            last = g;
++        }
++    std::printf("the duck's gain: the most between two samples heard %.4f\n", most);
++    CHECK(most < 0.08);                                 // (some samples between are too quiet to read it by)
++    CHECK(ducked(x));
++    CHECK(peak(x, kDown + kSilent + 0.03, kDown + kSilent + kRise) > 0.0);
++    CHECK(std::memcmp(x.data() + std::size_t((kDown + kSilent + kRise + 0.03) * kRate), plain.data() + std::size_t((kDown + kSilent + kRise + 0.03) * kRate),
++                      (x.size() - std::size_t((kDown + kSilent + kRise + 0.03) * kRate)) * sizeof(float)) == 0);     // the engine beneath went on, to the bit
++
++    b.host.openingBuild();
++    b.play(kSilent + 0.1);                              // (into the rise)
++    b.host.openingBuild();
++    CHECK(peak(b.play(kSilent + 0.1), kDown + 0.01, kSilent) == 0.0);     // (down in less than 20 ms, so back up a little sooner)
++}
++
++TEST_CASE("where no engine runs an opening is as it was, to the bit", "[engine][simhost][open]")
++{
++    const auto sim = engine();
++    // the call against no call, on an engine that stands and on one that cranks
++    std::vector<std::vector<float>> heard;
++    for (const bool called : {false, true})
++    {
++        Rig rig(sim);
++        rig.open("first");
++        std::vector<float> all = rig.play(0.2);
++        if (called)
++            rig.host.openingBuild();
++        rig.c.ignition = 1;
++        for (float v : rig.play(0.2))
++            all.push_back(v);
++        rig.c.ignition = 2;
++        for (float v : rig.play(0.1))
++            all.push_back(v);
++        double state = 0.0;
++        REQUIRE(rig.host.readState("ecu.state", state));
++        CHECK(state == 1.0);
++        if (called)
++            rig.host.openingBuild();
++        for (float v : rig.play(1.0))
++            all.push_back(v);
++        heard.push_back(all);
++    }
++    REQUIRE(heard[0].size() == heard[1].size());
++    CHECK(std::memcmp(heard[0].data(), heard[1].data(), heard[0].size() * sizeof(float)) == 0);
++    CHECK(peak(heard[0], 0.5, 1.5) > 0.001);
++}
++
++// Every field of the document moved on a running engine and put back: one that makes the engine again (nMade) is ducked, or is
++// one of the ten model switches, which stay as they are for a person who compares two by ear; and none is ducked for nothing
++namespace
++{
++    void walked(const std::string& name, const std::vector<std::string>& sections, int another)
++    {
++        const std::vector<std::string> kept{"spec.valve.model", "spec.intake.model", "spec.boost.model", "spec.exhaust.model",
++                                            "spec.fuel.model",  "spec.ecu.model",    "spec.car.model",   "spec.voices.model",
++                                            "spec.sound.model", "spec.engine.wallHeat"};
++        const auto sim = engine();
++        Rig rig(sim, true);
++        rig.open(name);
++        rig.start();
++        const auto read = [&](const char* path) {
++            double v = 0.0;
++            REQUIRE(rig.host.readState(path, v));
++            return v;
++        };
++        int fields = 0, makes = 0;
++        for (std::size_t i = 0; i < rig.host.fields().all().size(); ++i)
++        {
++            const FieldInfo& f = rig.host.fields().all()[i];
++            const std::vector<double> was = rig.build.values(static_cast<int>(i));
++            if (was.empty() || (!sections.empty()
++                                && std::none_of(sections.begin(), sections.end(), [&](const std::string& s) { return f.path.rfind("spec." + s + ".", 0) == 0; })))
++                continue;
++            // another value of its first element: the next whole one, or a tenth of its range on
++            const double lo = f.minimum.value_or(0.0), hi = f.maximum.value_or(1.0);
++            const double by = !f.choices.empty() || (std::floor(was[0]) == was[0] && std::floor(lo) == lo && hi - lo >= 1.0 && hi - lo <= 32.0) ? 1.0 : 0.1 * (hi - lo);
++            std::vector<double> to = was;
++            to[0] = was[0] + by <= hi ? was[0] + by : was[0] - by;
++            INFO(name << ", " << f.path << " from " << was[0] << " to " << to[0]);
++            const double before = read("nMade");
++            REQUIRE(rig.build.setValues(static_cast<int>(i), to));
++            CHECK(rig.build.values(static_cast<int>(i)) != was);        // (it moved: or this asks nothing)
++            const std::vector<float> x = rig.play(0.25);
++            const bool isMade = read("nMade") != before, isDucked = peak(x, kDown + 0.01, 0.25) == 0.0;
++            const bool isKept = std::find(kept.begin(), kept.end(), f.path) != kept.end();
++            CHECK(isDucked == (isMade && !isKept));
++            ++fields;
++            makes += isMade && !isKept ? 1 : 0;
++            if (isDucked)
++                rig.play(0.8);
++            REQUIRE(rig.build.setValues(static_cast<int>(i), was));
++            rig.play(isDucked ? 1.05 : 0.25);
++            if (read("ecu.state") != 2.0 || read("crank.rpm") < 200.0)
++                rig.start();
++        }
++        std::printf("%s: %d fields walked, %d make another engine\n", name.c_str(), fields, makes);
++        CHECK(makes == another);
++    }
++}
++
++TEST_CASE("a field that makes another engine is ducked and no other: the engine's sections", "[engine][simhost][open]")
++{
++    walked("archetypes/v6-35-na", {"engine", "boost", "fuel"}, 11);
++}
++
++TEST_CASE("a field that makes another engine is ducked and no other: every field, four kinds of engine", "[engine][sim][simhost][open][nightly]")
++{
++    walked("archetypes/v6-35-na", {}, 11);
++    walked("default", {}, 5);
++    walked("archetypes/rotary-twin-13", {}, 20);
++    walked("engines/two-stroke-kart", {}, 22);
++}
++
++// What an opening may be heard as (the lead's ruling, 31 Dec), in times of the louder idle's own second, the sharpest corner over
++// one sample (a tick) and over 1 ms (a thump): the switch itself, from the old engine's fall to 100 ms after the silence, within
++// 1.25; and the 2 s from it, in which the new engine runs up, no louder than that engine's own start by the key, or, for one that
++// catches as softly as it idles, than 1.2 times its own idle's swing (the most one of its seconds stands over the one before) and no less than 1.5.
++// An engine that stops after its opening and stops by itself too, started by the key, is passed over and counted. Every engine
++// and archetype in the nightly; four by day
++namespace
++{
++    double corner(const std::vector<float>& x, double from, double to, std::size_t d)
++    {
++        double m = 0.0;
++        for (std::size_t i = std::size_t(from * kRate) + 2 * d; i < std::min(x.size(), std::size_t(to * kRate)); ++i)
++            m = std::fmax(m, std::fabs(double(x[i]) - 2.0 * double(x[i - d]) + double(x[i - 2 * d])));
++        return m;
++    }
++
++    void openings(const std::vector<std::string>& builds, int stopAlone = 0)
++    {
++        const auto sim = engine();
++        int over[2] = {}, onFloor = 0, passed = 0;
++        double nearest = 0.0;
++        std::string nearestName;
++        for (const std::string& name : builds)
++        {
++            INFO(name);
++            // its own start by the key, from the catch
++            Rig key(sim, true);
++            key.open(name);
++            key.c.ignition = 1;
++            key.play(0.2);
++            key.c.ignition = 2;
++            double state = 0.0;
++            for (int i = 0; i < 300 && state != 2.0; ++i)
++            {
++                key.play(0.01);
++                REQUIRE(key.host.readState("ecu.state", state));
++            }
++            CHECK(state == 2.0);
++            std::vector<float> start = key.play(0.1);
++            key.c.ignition = 1;
++            for (float v : key.play(12.0))
++                start.push_back(v);
++            // and opened over another that idles
++            Rig rig(sim, true);
++            rig.open("first");
++            rig.start();
++            rig.play(5.0);
++            const std::vector<float> before = rig.play(1.0);
++            rig.open(name);
++            const std::vector<float> x = rig.play(12.0);
++            // (it runs on: a stopped one is no quiet one)
++            const double least = 0.1 * corner(start, 3.0, 6.0, 48);
++            if (corner(x, 11.0, 12.0, 48) < least)
++            {
++                double alone = corner(start, 11.0, 12.0, 48);
++                for (int i = 0; i < 4 && alone >= least; ++i)
++                {
++                    key.play(9.0);
++                    alone = corner(key.play(1.0), 0.0, 1.0, 48);
++                }
++                std::printf("%-42s stops after its opening, and by itself%s\n", name.c_str(), alone < least ? " too: passed over" : " runs on");
++                CHECK(alone < least);
++                ++passed;
++                continue;
++            }
++            for (const std::size_t d : {std::size_t(1), std::size_t(48)})
++            {
++                const double idle = std::fmax(corner(before, 0.0, 1.0, d), corner(x, 5.0, 6.0, d));
++                const double at = kDown + kSilent;
++                const double turn = corner(x, 0.0, at + 0.1, d) / idle;
++                const double after = corner(x, 0.0, 2.0, d) / idle;
++                std::vector<double> seconds;
++                for (int i = 4; i < 12; ++i)
++                    seconds.push_back(corner(start, i, i + 1.0, d));
++                // (its idle's swing: the most one second stands over the one before it, as started and as opened: some
++                // two-strokes hunt in the one and not in the other)
++                double swing = 1.0;
++                for (std::size_t i = 1; i < seconds.size(); ++i)
++                    swing = std::fmax(swing, seconds[i] / seconds[i - 1]);
++                for (int i = 5; i < 11; ++i)
++                    swing = std::fmax(swing, corner(x, i + 1.0, i + 2.0, d) / corner(x, i, i + 1.0, d));
++                std::sort(seconds.begin(), seconds.end());
++                const double usual = seconds[seconds.size() / 2];
++                const double own = corner(start, 0.0, 2.0, d) / usual, floor = std::fmax(1.5, 1.2 * swing), bound = std::fmax(own, floor);
++                double step = 0.0;
++                for (int i = 6; i < 11; ++i)
++                    step = std::fmax(step, corner(x, i + 1.0, i + 2.0, d) / corner(x, i, i + 1.0, d));
++                over[d == 1 ? 0 : 1] += after > 1.25 * step ? 1 : 0;
++                std::printf("%-42s %-5s the switch %.2f, the 2 s %.2f of an idle; its own start %.2f, its idle's swing %.2f, its own step %.2f\n", name.c_str(),
++                            d == 1 ? "tick" : "thump", turn, after, own, swing, step);
++                CHECK(turn < 1.25);
++                CHECK(after < bound);
++                onFloor += after >= own ? 1 : 0;
++                if (after / bound > nearest)
++                {
++                    nearest = after / bound;
++                    nearestName = name;
++                }
++            }
++        }
++        std::printf("over their own step by a quarter in the 2 s: %d by a tick, %d by a thump, of %zu\n", over[0], over[1], builds.size());
++        std::printf("on the floor and not under their own start: %d; the nearest to its bound %s, at %.2f of it; stopping by themselves %d\n", onFloor,
++                    nearestName.c_str(), nearest, passed);
++        CHECK(passed == stopAlone);
++    }
++}
++
++TEST_CASE("an opening's switch is under an idle, and what follows is no louder than a start: four builds", "[engine][simhost][open]")
++{
++    openings({"default", "engines/v16-45", "engines/ref-00-single", "archetypes/v12-65"});
++}
++
++TEST_CASE("an opening's switch is under an idle, and what follows is no louder than a start: every engine and archetype",
++          "[engine][sim][simhost][open][nightly]")
++{
++    std::vector<std::string> names{"default"};
++    for (const char* folder : {"engines", "archetypes"})
++        for (const auto& file : std::filesystem::directory_iterator(std::filesystem::path(TEE_SOURCE_DIR) / "content/builds" / folder))
++            if (file.path().extension() == ".json")
++                names.push_back(std::string(folder) + "/" + file.path().stem().string());
++    std::sort(names.begin(), names.end());
++    openings(names, 1);     // (engines/rotary-4: the rotaries' idle, docs/handoffs/n1-runner-tally.md, 11)
++}
++
++TEST_CASE("an opening's switch is under an idle, and what follows is no louder than a start: every build there is", "[.openall]")
++{
++    std::vector<std::string> names;
++    const std::filesystem::path root = std::filesystem::path(TEE_SOURCE_DIR) / "content/builds";
++    for (const auto& file : std::filesystem::recursive_directory_iterator(root))
++    {
++        // (not a part, which leaves the engine that runs, nor a finding's build, kept for its fault)
++        const std::string name = std::filesystem::relative(file.path(), root).replace_extension().generic_string();
++        if (file.path().extension() == ".json" && name.find("data/") == std::string::npos && name.rfind("parts/", 0) != 0 && name.rfind("combo/", 0) != 0)
++            names.push_back(name);
++    }
++    std::sort(names.begin(), names.end());
++    openings(names, 1);
++}
+-- 
+2.43.0
+

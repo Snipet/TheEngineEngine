@@ -212,6 +212,10 @@ namespace tee::ui
             while (!line.empty() && !fits(line))
             {
                 std::size_t cut = line.rfind("   ");
+                if (cut == std::string::npos)   // (the bake's doing: a shorter form of it, its count never without the total)
+                    if (const std::vector<std::string> forms = bakeDoingForms(bakeStatus()); !forms.empty() && line == forms.front())
+                        if (const auto form = std::find_if(forms.begin(), forms.end(), fits); form != forms.end())
+                            return *form;
                 if (cut == std::string::npos)
                     cut = line.rfind(' ');
                 line = cut == std::string::npos ? std::string() : line.substr(0, line.find_last_not_of(' ', cut) + 1);
@@ -376,6 +380,7 @@ namespace tee::ui
         // The card on the picture (over the stage), then the chat's place (mountChat fills it), then the key dialog
         // and the assistant's question over everything.
         cardItem_ = &make<FieldInspector>(doc_, units_, FieldInspector::Style::list);
+        cardItem_->setOnMoved([this](int field, double was) { current().inspectorMoved(field, was); });
         card_ = std::make_unique<PartCard>(*cardItem_);
         {
             auto slot = std::make_unique<ChatSlot>();
@@ -623,6 +628,12 @@ namespace tee::ui
         rpm_ = &make<RpmBar>([this] { return ctx_->live.get(telemetry::kSpeed) * kToRpm; },
                              [this] { return ctx_->live.get(telemetry::kRedline) * kToRpm; },
                              [this] { return (static_cast<long>(ctx_->live.get(telemetry::kFlags)) & 1) != 0; });
+        rpm_->setSlip([this] {
+            // The simulator's word for it (tel.car.clutchState): 3 is a clutch applied in full that has slipped for 0.3 s
+            // and is not coming to hold. A pull-away and a shift's closing are 1, a converter is always 0: its clutchSlip is
+            // the converter's.
+            return ctx_->live.get("car.clutchState") == 3.0 ? ctx_->live.get("car.clutchSlip") * kToRpm : std::nan("");
+        });
         const auto add = [this](const char* label, std::function<std::string()> n, std::function<std::string()> u,
                                 funkgui::TextStyle st = look::kNumberM) -> Readout& {
             Readout& r = make<Readout>(label, std::move(n), std::move(u), st);
@@ -662,7 +673,8 @@ namespace tee::ui
         start_->setHelp("Hold to turn the starter; let go once the engine runs.");
         modes_[0]->setHelp("Where the engine runs: BENCH, free with no load; DYNO, held against a dynamometer; DRIVE, in "
                            "the car. Click to change.");
-        rpm_->setHelp("Engine speed in rpm. The hatched zone is past the redline; the shift lights count down to it.");
+        rpm_->setHelp("Engine speed in rpm. The hatched zone is past the redline; the shift lights count down to it. "
+                      "An amber hatched stretch is what a slipping clutch loses.");
         brake_->setHelp("A heavy diesel's brakes: lit while each acts; the segments are the engine brake's stage.");
         static const char* const kReadoutHelp[] = {
             "The gear engaged (N neutral, R reverse).",
@@ -819,6 +831,7 @@ namespace tee::ui
         o.insetTop = static_cast<int>(room.y) + 2;
         o.insetRight = std::max(0, width() - static_cast<int>(room.right()) + 4);
         o.insetBottom = std::max(0, height() - static_cast<int>(room.bottom()));
+        o.widget = [this](const GuiNode& n, std::uint32_t id) { return fieldWidget(n, id, doc_, units_, telemetry_, [this](int f, double was) { current().inspectorMoved(f, was); }); };
         page.panel = std::make_unique<FieldPage>(doc_, units_, telemetry_, Sources{ { std::string(current().id()) + ".gui", textOf(page) } },
                                                  std::move(o));
         if (host() != nullptr)
@@ -886,6 +899,8 @@ namespace tee::ui
                     Outline entries;
                     if (k == 0)
                     {
+                        const Outline head = ws.sectionHead(sec);
+                        entries.insert(entries.end(), head.begin(), head.end());
                         for (const std::string& note : notes)
                             for (const std::string& line : outline::lines(note))
                                 entries.push_back(outline::note(line));
@@ -1003,6 +1018,7 @@ namespace tee::ui
                 page.rows->place(width(), height(), room);
                 page.rows->setOnTable([this](const RowsPage::Table& t) { openTable(t); });
                 page.rows->setOnAction([this](const std::string& id) { inspectorAction(id); });
+                page.rows->setOnMoved([this](int field, double was) { current().inspectorMoved(field, was); });
                 if (host() != nullptr)
                     page.rows->attach(*host());
             }
@@ -1156,6 +1172,9 @@ namespace tee::ui
         if (const RowsPage* rows = inspectorRows())
         {
             k.list = rows->rows().stand();
+            // At its very top with no hand on it (the frame's pointer: the list is not told when it leaves; what is typed in has the
+            // focus), it stands at its top again: what comes in above its rows is seen.
+            k.list->atTop = rows->rows().scroll() <= 0.0f && !rows->rows().contentRect().contains(pointer_) && k.list->focus < 0 && !k.list->searching;
             k.focused = rows->focus() >= 0;
             k.keys = panes_->hasKeys(rows);
         }
@@ -1199,10 +1218,16 @@ namespace tee::ui
         if (RowsPage* rows = inspectorRows(); rows != nullptr && now.second >= 0)
         {
             FieldInspector::Stand s = rows->rows().stand();   // as it stands, but for the wheel
-            s.pointer = pointer_;
-            s.under = -1;
+            comesAgain(s);
             rows->standAs(s, false);
         }
+    }
+
+    void AppFrame::comesAgain(FieldInspector::Stand& list) const
+    {
+        list.pointer = pointer_;
+        list.under = -1;
+        list.swipeRest = 1.0f;               // (what is not shown is not ticked: its half second stood still meanwhile)
     }
 
     bool AppFrame::inspectorAction(const std::string& id)
@@ -1506,9 +1531,7 @@ namespace tee::ui
             if (k.list)
             {
                 // The list comes anew under the pointer: its wheel waits. What was being typed was left when the settings opened.
-                k.list->pointer = pointer_;
-                k.list->under = -1;
-                k.list->swipeRest = 1.0f;       // (the list under the settings is not ticked: its half second would stand still while they are open)
+                comesAgain(*k.list);
                 k.list->typed = -1;
                 k.list->searching = false;
             }

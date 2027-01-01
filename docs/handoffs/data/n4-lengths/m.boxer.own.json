@@ -1,0 +1,346 @@
+{
+ "format": "tee-build",
+ "version": 1,
+ "name": "Boxer four turbo with unequal headers",
+ "notes": "A 2.5 L boxer four with one turbo, 99.5 x 79 mm (2457 cc), 8.2:1 (the EJ257 kind: 221 kW at 6000 rpm, 393 N m at 4000; Wikipedia and enthusiasts' tables). Its headers' primaries of unequal length are the burble: written in the exhaust builder (primSpread), which the program does not yet run. All-wheel drive, six-speed manual. Its exhaust: a cast or short log manifold, the primaries 0.61 times the layout's length: the class the real engine carries (recalled), its length JUDGEMENT. Its cams' second duration: the seat-to-1 mm step 18 deg a side, the bucket class's rule, the 1 mm duration held and the seat moved (section 8 of the judgement sources). Its knock-limit table is baked (the degrees taken from the best-torque spark by speed and load, baked in the app's own order: cams.py). Its intake cam map is baked (the cam swept at full load, the best advance by speed: cams.py).",
+ "spec": {
+  "engine": {
+   "layout": "Flat 4",
+   "custom": true,
+   "compression": 8.2,
+   "cylinders": 4,
+   "bankAngle": [
+    90,
+    -90
+   ],
+   "bank": [
+    0,
+    1,
+    0,
+    1
+   ],
+   "pin": [
+    90,
+    270,
+    270,
+    90
+   ],
+   "fireRev": [
+    0,
+    1,
+    0,
+    1
+   ],
+   "place": [
+    0.0,
+    0.1,
+    0.2,
+    0.3
+   ],
+   "displacement": 0.0024571,
+   "boreStroke": 1.2595,
+   "bore": 0.0995,
+   "stroke": 0.079,
+   "rodLength": 0.1305,
+   "redlineSpeed": 733.038,
+   "frictionValvetrain": "Finger follower",
+   "rough": 0.2,
+   "benchLoad": 0.3,
+   "wallHeat": "Woschni",
+   "cycle": "Four-stroke"
+  },
+  "valve": {
+   "model": "Lab",
+   "valves": 4,
+   "dIn": 0.036,
+   "dEx": 0.032,
+   "train": "Bucket",
+   "inDurSeat": 264.0,
+   "inDur1mm": 228,
+   "inLift": 0.01,
+   "inCentre": 127.5,
+   "exDurSeat": 260.0,
+   "exDur1mm": 224,
+   "exLift": 0.0096,
+   "exCentre": 112,
+   "inPhaseRange": 35,
+   "exPhaseRange": 0,
+   "springRate": 28100.0,
+   "springPreload": 175.0
+  },
+  "intake": {
+   "model": 1,
+   "runnerLength": 0.3
+  },
+  "boost": {
+   "model": "Machine",
+   "kind": "Turbo",
+   "level": 0.619,
+   "blowOff": 0.7,
+   "size": 1.0,
+   "target": 100000.0,
+   "gateSpring": 70000.0,
+   "blowOffKind": "Recirculating",
+   "icEffect": 0.75,
+   "icFlow": 0.31,
+   "chargeVolume": 0.0049
+  },
+  "exhaust": {
+   "model": "Builder",
+   "sides": 1,
+   "converter": [
+    1,
+    1
+   ],
+   "mufKind": [
+    2,
+    2
+   ],
+   "headers": 0.0,
+   "primSpread": 0.25
+  },
+  "fuel": {
+   "kind": "Gasoline",
+   "model": "Fuels",
+   "grade": "Premium (91)"
+  },
+  "ecu": {
+   "model": "Maps",
+   "timing": 0,
+   "pops": 0.1,
+   "starter": true,
+   "limiter": {
+    "kind": "Fuel cut",
+    "speed": 733.038
+   },
+   "idle": {
+    "speed": 83.776
+   },
+   "knock": {
+    "on": true
+   },
+   "maps": {
+    "camInAuto": false,
+    "camIn": {
+     "x": [
+      104.71975511965977,
+      189.9915184406292,
+      275.2632817615986,
+      360.53504508256805,
+      445.8068084035375,
+      531.0785717245069,
+      616.3503350454763,
+      701.6220983664458
+     ],
+     "y": [
+      0.0,
+      0.75,
+      0.95,
+      3.0
+     ],
+     "z": [
+      [
+       0.0,
+       0.0,
+       5.661520481109619,
+       5.661520481109619
+      ],
+      [
+       0.0,
+       0.0,
+       15.0,
+       15.0
+      ],
+      [
+       0.0,
+       0.0,
+       25.0,
+       25.0
+      ],
+      [
+       0.0,
+       0.0,
+       25.0,
+       25.0
+      ],
+      [
+       0.0,
+       0.0,
+       20.0,
+       20.0
+      ],
+      [
+       0.0,
+       0.0,
+       20.0,
+       20.0
+      ],
+      [
+       0.0,
+       0.0,
+       20.0,
+       20.0
+      ],
+      [
+       0.0,
+       0.0,
+       20.0,
+       20.0
+      ]
+     ]
+    },
+    "camInKey": 1212006714,
+    "knockLimitAuto": false,
+    "knockLimit": {
+     "x": [
+      104.71975511965977,
+      189.9915184406292,
+      275.2632817615986,
+      360.53504508256805,
+      445.8068084035375,
+      531.0785717245069,
+      616.3503350454763,
+      701.6220983664458
+     ],
+     "y": [
+      0.2,
+      0.45454923160974237,
+      0.7090984632194848,
+      0.963647694829227,
+      1.2181969264389694,
+      1.4727461580487116,
+      1.727295389658454,
+      1.9818446212681966
+     ],
+     "z": [
+      [
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0
+      ],
+      [
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0
+      ],
+      [
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0
+      ],
+      [
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       3.8580693078452146
+      ],
+      [
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       3.327607877392854
+      ],
+      [
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0
+      ],
+      [
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0
+      ],
+      [
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0
+      ]
+     ]
+    },
+    "knockLimitKey": 1597020928
+   }
+  },
+  "car": {
+   "model": "Vehicle",
+   "kind": "Car",
+   "mass": 1550,
+   "drive": "All",
+   "wheelbase": 2.63,
+   "cgHeight": 0.52,
+   "frontWeight": 0.58,
+   "track": 1.53,
+   "cdA": 0.72,
+   "tyre": "Sport",
+   "tyreRadius": 0.325,
+   "gearbox": "Manual",
+   "finalDrive": 3.9,
+   "centreSplit": 0.41,
+   "wheelInertia": 1.3,
+   "gears": 6,
+   "autoGearing": false,
+   "ratio": [
+    3.64,
+    2.24,
+    1.52,
+    1.13,
+    0.92,
+    0.75
+   ],
+   "brakeDecel": 1.1,
+   "abs": true
+  },
+  "env": {
+   "temperature": 288.15,
+   "pressure": 101325.0
+  },
+  "voices": {
+   "model": "Voices",
+   "timing": "Toothed belt",
+   "injection": "Port"
+  },
+  "sound": {
+   "model": "Places",
+   "place": "Field",
+   "ground": "Asphalt",
+   "enginePlace": "Front"
+  }
+ }
+}

@@ -105,7 +105,7 @@ module Exhaust
     float kInM;         // the loss coefficients the noise goes by: the muffler's inlet, its outlet
     float kOutM;
     float tGas[5];
-    float tWall[5];
+    double tWall[5];    // (double: heat2.fm's tWall says why)
     float tUse[5];
     float mdotSlow;     // the exhaust's mass flow over half a second
     float kUse;
@@ -497,14 +497,14 @@ module Exhaust
             const float mb = fmaxf(m / br[i], 2.0e-5f);
             const float ntu = 0.01352f * enh[i] * len[i] * expf(-0.2f * logf(mb) - 0.8f * logf(dia[i]));
             const float e = expf(-ntu);
-            const float tw = tWall[i];
+            const float tw = (float)tWall[i];
             tGas[i] = tw + (t - tw) * (1.0f - e) / ntu;
             t = tw + (t - tw) * e;
             const float sOut = 3.14159265f * dia[i] * len[i] * shellK[i];
             const float gIn = ntu * mb * 1150.0f;
             const float gOut = (20.0f + 4.0f * vAir + 4.536e-8f * (tw * tw + heat->tAmb * heat->tAmb) * (tw + heat->tAmb)) * sOut;
             const float tEq = (gIn * tGas[i] + gOut * heat->tAmb) / (gIn + gOut);
-            tWall[i] = tw + (tEq - tw) * fminf(dt * (gIn + gOut) / (hCap[i] * sOut), 1.0f);
+            tWall[i] += (double)((tEq - tw) * fminf(dt * (gIn + gOut) / (hCap[i] * sOut), 1.0f));
         }
     }
 
@@ -1840,7 +1840,7 @@ module Exhaust
         t->pairs = nPair;
         t->openEnds = nEnd;
         t->headerThermocouple = bead(tcNow + (t->headerTemperature - exitTemperature()),
-                                     model != 0 ? b.heat.tWall[XH_PRIM] : tWall[0]);
+                                     model != 0 ? (float)b.heat.tWall[XH_PRIM] : (float)tWall[0]);
         t->portCoolantHeat = qCool;
         t->portWallTemperature = tWallPort;
         t->portExitTemperature = exitTemperature();
@@ -1861,14 +1861,14 @@ module Exhaust
             if (model != 0)
             {
                 t->gasTemperature[i] = b.heat.on[i] != 0 ? b.heat.tGas[i] : 0.0f;
-                t->wallTemperature[i] = b.heat.on[i] != 0 ? b.heat.tWall[i] : 0.0f;
+                t->wallTemperature[i] = b.heat.on[i] != 0 ? (float)b.heat.tWall[i] : 0.0f;
                 t->mach[i] = b.mach[i];
             }
             else
             {
                 const int r = secOfRef[i];
                 t->gasTemperature[i] = r >= 0 ? tGas[r] : 0.0f;
-                t->wallTemperature[i] = r >= 0 ? tWall[r] : 0.0f;
+                t->wallTemperature[i] = r >= 0 ? (float)tWall[r] : 0.0f;
                 t->mach[i] = 0.0f;
             }
         }

@@ -255,6 +255,40 @@ sha256 `1fc5043fc49a688348b58ba6b1268f0bda6d149815a67d6b654cb739371ceef4`, over 
 
 sha256 `edab493ce175818f5eef53a2a887fd712cdd7aec6efaaea5da5779304daf6301`. One case, `frame.settings.rest`: a notch every 0.3 s for some five seconds writes nothing it passes; 0.4 s after a scroll a notch scrolls, 0.6 s after it steps the unit. Six breaks, each caught: a rest of 0.1, 0.3, 0.4 and 0.7 s; its clock doubled; the rest counted from the roll's beginning. `ui.*` all pass, lint 0.
 
+## Read for FP: `fp-page-top` 14f33644, 31 Dec: it keeps the rule
+
+Over the 24, `ie1-notice-by-box`, `fp-tune-notice` and `fp-car-rows-v5`; all plain; `ui.*` and `docs.*` by day 504 of 504, every case of `build.page.*` among them.
+
+- **By reading:** with the pointer over the rows, a value focused, the search open or the list scrolled, not a line of what runs is new. Only a list at its top without any of these stands otherwise. Each page made again is a new list, so "at its top" needs no scroll.
+- **MEASURED by a probe, not kept:** three builds, every page with a list, every number, choice and switch that makes the page again, there and back: 1,793 pages made again. No hand, or a wheel a moment before and the pointer gone: at its top every time (without the patch it left it by 27 to 51 px). A row under the pointer or with the focus: stood every time, but where the list's end stops it (24, in all the ways held). 379 times two notches after it: none wrote to another row.
+- **A button with the keyboard's focus is not counted as a hand, and that is right:** its place unchanged in 268 of 270, 28 px down in 2, the focus kept. Counted as one, it slides up 45 px in 98.
+- **Pages:** ENGINE, VALVES, TUNE, CAR and DRIVE are made again by a value. AIR, EXHAUST and LISTEN never were; GARAGE, FUEL and DYNO had no list here. There is no page BUILD.
+- **JUDGEMENT:** a hand on its way to a row when a line comes in above finds the row lower. Nothing is written by that; a press is on what is there. It is the price of the new line being seen.
+
+## TUNE's notice known by its box: `ie1-notice-by-box.patch`, REFILED 31 Dec, 06:57 UTC (before it 9b97401c, not to be used), for VER-E, after the application round's 24
+
+sha256 `f83f6f1a525e40f01ce9815bf0546c22941430d5f2a336e1bcecad448c331ec4`. One test file (`TextOverTests.cpp`); needs `fp-text-past-v2` under it. It mends the red `ui.frame.text.over.1.pictures` of the tables' window's long run (found out by IE-C).
+
+- **The fault is the check's, no page's.** TUNE's opaque notice over a map not baked yet is meant to hide the map's numbers. The check knew it by two phrases of its words; at 1280x800 its second line is "map)." alone, and the V6 pickup has "11.8" under that.
+- **The mend:** the notice is known by the words it begins with, its box, and its lines by their style and place, wherever they break.
+- **In the refile, VER-E's two:** (b) it may hide NUMBERS alone, so the notice moved over other words is a find (the old phrases let it pass too); (c) only its own lines count as its words, so a stray number or word on its empty ground, over a hidden number, is a find. A row of numbers close together reads as one word and counts as numbers.
+- **A new case by day, `frame.text.over.notice`** (inside `ui.build`, no time to speak of): eleven frames drawn there, two that must pass, nine that must not.
+- **Breaks of the check, each red in that case:** any word may be hidden; any word on the box is the notice's; hidden not asked; the box not asked. **Of the page, each red on the V6 pickup:** the notice moved up over the map's head; a number on its empty ground. On the first filing, not repeated: the box clear on the page (it is in the case now), the box ending above its second line, a number over its words, two other words one over the other, one hidden by another box, the notice's words hidden by another box.
+- **MEASURED, that pickup, TUNE, on 42 widths from 1100 to 1920,** the buttons pressed at each: the old check red at a dozen or more, this one at none.
+- **Run, Linux, on the 24 over 1d41b0ad (last tree a3506815):** the whole tree builds, no warning; lint 0; `ui.*` and `docs.*` by day 503 of 503; the six nightly parts 6 of 6; under `asan` the new case, `ui.frame.text.over` and that pickup on every page, no report. **With FP's `fp-tune-notice` 27469fce on it:** 503 of 503 and 6 of 6 again, no warning. The rest of the tier not: one test file moves.
+
+## One long drag by day, the rest by night: `ie1-held-by-day.patch`, filed 30 Dec, 15:00 UTC, for VER-E and K, over b8aa4a4 alone; for the next application round
+
+sha256 `ad5afd0a0c946004efb175d7471fe6ef9651df3ff2355b45427a2e4c7218b8ca`. One test file (`PageHeldTests.cpp`). The lead's ruling, 14:38: K read `build.listen.held` at 75.2 s on a CI runner, 30.1 before de4878bd.
+
+- **By day, `build.listen.held`:** 45 px, once, at 5520, the moment of the most tick. **By night, `build.enginenightly.held`:** all that the landed case played (45 px at 4640, 4960 and 5520; 25 and 10 px once), in a group that is there already, so no line of CMake.
+- **Both mends lost** (the pipes' ramp 0.08 s, both halves of the open end's), MEASURED: the day's one drag RED, 4.49 of the tick's bound; at 15 moments of the cycle (`TEE_LISTEN_EVERY=400`) red at every one, 4.09 at the least. The nightly form red as well, every drag, 4.60 at the most.
+- **Time,** the case's own, this machine: by day 28.3 and 27.3 s before, 9.6 and 9.5 after; the nightly form 28.2. JUDGEMENT: some 26 s on K's runner by the same ratio; K's own figure counts.
+- **What the day loses:** the worst thump (25 px, 0.68 of its bound) and the worst loudness (0.51, for 0.49) are heard by night alone.
+- **Two idles are played for nothing by day:** `listen::play` wants three moments named and plays the engine alone at each, also where no hand plays: 5 plays, 3 needed. A line in `Listen.h` (IE-C's) would take the day's case to some 6 s; not touched.
+- **Other breaks, each caught by day:** the page not held (the nightly form too); the last writes not sent; a sample added at each write.
+- **Run, Linux, on b8aa4a4:** the whole tree builds, no warning; lint 0; `ui.*` and `docs.*` by day 498 of 498; `ui.build.enginenightly` and `ui.build.reverse` passed (92 and 110 s); both forms under `asan`, no report. The rest of the tier not: one test file moves.
+
 ## Bore's long drags are played always: `ie1-long-drags.patch`, REFILED 24 Dec, 04:52 UTC (before it 33fb552f and 6e43639c, not to be used), over dff2a2ff; for a later round
 
 sha256 `95d07e7d2425840986f39ce153bce74690fb137cd88fc94842064746766cb627`: against 33fb552f, which has VER-E's GO, only the head's comment and the commit's message move. Tests alone (`PageHeldTests.cpp`). N1's pipes are in the fourth window (e76c023a, ff57c381), and the tick is gone. MEASURED at 75 moments of the cycle on that simulator (a016acf6), every drag green at every one, also with the room at 0.9; no bound moved.
@@ -308,8 +342,11 @@ sha256 `531650ca8cd377343c8a22075690b049c5632f88c07687324d74b2a85667c925`. The l
 **028a81d9, 16:18: a fault of mine in a case, not in the application:** `build.page.stands.settings` asked a frame that `open(rig)` had put away: freed memory, read by every run of it, the lead's, VER-E's and mine, and passed. K's AddressSanitizer job found it. Red here under the `asan` preset at c58d4709, clean after; **all of `ui.*` under it at 028a81d9: 482 of 482.** So: a new case of mine is run under `asan` before it is filed.
 
 **Open:**
-- `ie1-list-again`: filed, above; for the round after, with VER-E.
-- `ie1-long-drags`: filed, above.
+- `ie1-gear-says-v2`: waits for the owner's answer and D's mend of reverse: [ie1-gear-says.md](ie1-gear-says.md).
+- `ie1-truck-hands`: after it: [ie1-truck-hands.md](ie1-truck-hands.md).
+- `ie1-notice-by-box`: filed 31 Dec, below; after the round's 24.
+- `ie1-held-by-day`: filed 30 Dec, below; for the next application round.
+- **`ie1-list-again` (6bddacc1) and `ie1-long-drags` (de4878bd) HAVE LANDED, 30 Dec 11:54 UTC, leg 8 of the application's round, on the lead's word.** Rehearsed on e38eeb3b, Linux: no warning, lint 0, `ui.*` and `docs.*` with their nightly entries 521 of 522; the red one, `ui.frames.checked`, is e38eeb3b's own (`GarageLoadTest.cpp`), mended by FP in 7182c07b and green by its script on e4faaab5.
 
 ## The rest of VER-E's list on the settings: `ie1-settings-cases.patch`, filed 23 Dec, 15:03 UTC, over `ie1-settings-rest`; after those two have landed
 

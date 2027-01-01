@@ -42,7 +42,7 @@ namespace
                                 everySwitchOff(sc);
                                 return sc;
                             },
-                            "flip");
+                            "flip", kFlipByTimeCopies, static_cast<std::size_t>(kFlipByTimeCopies));
     }
 
     void flipCase(std::size_t i, const char* build)
@@ -53,7 +53,12 @@ namespace
         const Switch& w = s[i];
         Times tm;
         const tee::test::Run r = flipRun(w, build, 0.0, tm);
-        Verdict v = judge(r, tm, archetype(build), true, flipReference(build));
+        // over copies as every row is (the lead's ruling, 22:57: a single draw at 2.65 of 2.54 is nothing); the run kept
+        // for its stall check is the nominal draw's
+        Verdict v = judgeCopies([&w, build](double dT, Times& t) { return flipTimeline(&w, false, build, dT, t); },
+                                archetype(build), true, flipReference(build), anyFiled("flip " + w.path, build, "flip"),
+                                bimodalEventsFor("flip " + w.path, build, "flip"), heldFor("flip " + w.path, build, "flip"),
+                                filedEventsFor("flip " + w.path, build, "flip"));
         mustRun(r, 3.0, 11.0, v);
         report(v, "flip " + w.path, build, "flip");
     }
@@ -70,7 +75,7 @@ namespace
         if (w != nullptr || all)
             tm.flips = {5.0, 6.5, 8.0, 9.5};
         tee::test::Scenario sc(buildPath(build));
-        sc.at(0.0).spec("env.temperature", 293.15 + dT).control("mode", 1).lever(0).clutch(0).ignition(tee::On);
+        sc.at(0.0).spec("env.temperature", 293.15).seedAfterFirst(afterSeed(dT)).seed(loadSeed(dT)).control("mode", 1).lever(0).clutch(0).ignition(tee::On);
         sc.at(tm.start).ignition(tee::Start);
         sc.at(tm.started).ignition(tee::On);
         sc.at(3.0).shiftUp();
@@ -117,7 +122,7 @@ namespace
             t0 = Times{};
             t0.idleFrom = -1.0;
             tee::test::Scenario sc(buildPath("v8"));
-            sc.at(0.0).spec("env.temperature", 293.15 + dT).control("mode", 1).lever(0).clutch(0).ignition(tee::On);
+            sc.at(0.0).spec("env.temperature", 293.15).seedAfterFirst(afterSeed(dT)).seed(loadSeed(dT)).control("mode", 1).lever(0).clutch(0).ignition(tee::On);
             if (!stepped)
                 everySwitchOff(sc);
             sc.at(t0.start).ignition(tee::Start);
@@ -288,7 +293,11 @@ namespace
     {
         Times tm;
         const tee::test::Run r = flipTimeline(nullptr, true, build, 0.0, tm).run(tm.end);
-        Verdict v = judge(r, tm, archetype(build), true, flipReference(build));
+        Verdict v = judgeCopies([build](double dT, Times& t) { return flipTimeline(nullptr, true, build, dT, t); },
+                                archetype(build), true, flipReference(build), anyFiled("flip all at once", build, "flip"),
+                                bimodalEventsFor("flip all at once", build, "flip"),
+                                heldFor("flip all at once", build, "flip"),
+                                filedEventsFor("flip all at once", build, "flip"));
         mustRun(r, 3.0, 11.0, v);
         report(v, "flip all at once", build, "flip");
     }
@@ -332,4 +341,22 @@ TEST_CASE("the flip case's spread: every window's excess at each copy", "[.flipp
                         w.bound >= 0.0 && w.excess > w.bound ? "over" : "under", w.bound, w.basis.c_str(),
                         w.raised ? "raised" : "-");
     }
+}
+
+// x-known-ceiling v3 (the lead's ruling, 31 Dec 12:53): a flip is judged by time, and its reference's by-time bound is
+// played from kFlipByTimeCopies of its copies, not the 9 of every other reference (at 9 the bound's 95th spread was 8 to
+// 11.5 %, and three of the turbo six's flips stood at 0.90 to 0.92 of one low draw of it). Red if the flip references
+// fall back to 9, or draw fewer copies than their by-time bound needs.
+TEST_CASE("the flip references' by-time bound is played from kFlipByTimeCopies copies, not 9", "[nightly][combo]")
+{
+    struct NightlyFor
+    {
+        bool was = nightlyCase();
+        NightlyFor() { setNightlyCase(true); }
+        ~NightlyFor() { setNightlyCase(was); }
+    } nightly;
+    const ReferenceBound& r = flipReference("turbo-six");
+    CHECK(r.byTimeCopies == kFlipByTimeCopies);
+    CHECK(r.copiesDrawn >= kFlipByTimeCopies);
+    CHECK(kFlipByTimeCopies > static_cast<int>(kByTimeCopies));
 }

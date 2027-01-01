@@ -1,0 +1,154 @@
+From 20d939cbe6fd92ce4023bcbdb0d9285efe2b43a8 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Fri, 1 Jan 2027 03:11:54 +0000
+Subject: [PATCH] tests/ui/build: a bank's angle dragged across the turn on a
+ running V8 makes no other engine and no silence
+
+ENGINE's page carries the revolution with the angle (ie3-bank-drag), and the running engine takes the small step in place
+(HEAT's glide). Played through the host on the test's own thread, its count of engines made read between two blocks: the same
+before and after a drag out, back over the turn and out again; one more where the angle alone crosses, as a page without the rule
+writes it. Only with the glide: without it each such drag is another engine.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgQkLw99QkXUH6tkp9L
+---
+ tests/ui/build/BankDragTests.cpp | 109 +++++++++++++++++++++++++++++++
+ 1 file changed, 109 insertions(+)
+
+diff --git a/tests/ui/build/BankDragTests.cpp b/tests/ui/build/BankDragTests.cpp
+index ea2ed918..e402cb61 100644
+--- a/tests/ui/build/BankDragTests.cpp
++++ b/tests/ui/build/BankDragTests.cpp
+@@ -9,6 +9,8 @@
+ //                         the revolutions as they were before the drag
+ //   ui.build.bank.card    the card over the drawing: a pin wheeled there carries too
+ //   ui.build.bank.table   the pins' own table: dragged, typed, stepped by a controller, the same
++//   ui.build.bank.glide   on the running engine, the angle glided (HEAT): a drag across the turn makes no engine and no silence; the angle
++//                         alone, as a page without the rule writes it, makes one
+ //   ui.build.bank.says    how far apart a crank by hand fires, over the fold; two all but together, in amber, and no shipped engine
+ #include "build/BuildKit.h"
+ #include "build/EngineRig.h"
+@@ -18,6 +20,9 @@
+ #include "views/engine/EngineModel.h"
+ #include "views/engine/EngineSidebar.h"
+ 
++#include "tee/SimHost.h"
++#include "tee/Warm.h"
++
+ #include <algorithm>
+ #include <cmath>
+ #include <string>
+@@ -405,6 +410,110 @@ namespace
+         return 0;
+     }
+ 
++    // Over HEAT's glide (docs/handoffs/heat-open-duck.md, 13): dragged through the page across the turn, the angle and the revolutions
++    // in one gesture, the running engine takes it in place: none is made (`nMade`) and nothing is silent. The angle alone across the
++    // turn, as a page without the rule writes it, is another engine: one made, and ducked. The host is played here, on this thread,
++    // and its state read between two blocks: nothing else runs it. Fails under: the page not carrying the revolution; the glide out.
++    BUILD_TEST(bankGlideTest, "build.bank.glide")
++    {
++        if (!load(rig, "engines/ref-12-v8-cross.json"))
++            return 0;
++        tee::ui::AppFrame& f = *rig.frame;
++        tee::SimHost host;
++        tee::LoadOptions options;
++        options.sampleRate = 48000.0;
++        options.maxBlock = 480;
++        options.worker = false;
++        options.initial = tee::warmEngine();
++        std::string error;
++        CHECK_MSG(host.attach(rig.sim, options, error), error);
++        rig.build->attach(&host);
++        tee::SimControls controls;
++        std::vector<float> left(480), right(480);
++        const auto play = [&](double seconds) {   // the loudest of each tenth of a second
++            std::vector<double> loud;
++            for (int i = 0; i < static_cast<int>(seconds * 100.0 + 0.5); ++i)
++            {
++                host.setControls(controls);
++                host.process(left.data(), right.data(), 480);
++                host.service();
++                if (i % 10 == 0)
++                    loud.push_back(0.0);
++                for (const float v : left)
++                    loud.back() = std::max(loud.back(), std::fabs(static_cast<double>(v)));
++            }
++            return loud;
++        };
++        const auto read = [&](const char* path) {
++            double v = std::nan("");
++            CHECK_MSG(host.readState(path, v), path);
++            return v;
++        };
++        controls.ignition = 1;
++        play(0.2);
++        controls.ignition = 2;
++        play(1.3);
++        controls.ignition = 1;
++        play(3.0);
++        CHECK_MSG(read("crank.rpm") > 300.0, "the V8 does not idle");
++        f.show(f.find("engine"));
++        rig.host->tick(10);
++        f.inspectorRows()->rows().fold("BY HAND", false);
++        rig.host->tick(5);
++        const char* path = "engine.bankAngle[0]";
++        const int angle = rig.doc->find(path);
++        CHECK(f.openInspectorValue(path) == tee::ui::AppFrame::Opened::typing);
++        PRESS_KEYS(*rig.host, "escape");
++        rig.host->tick(40);
++        const funkgui::Rect v = f.inspectorValueRect(path);
++        CHECK(!v.isEmpty());
++        // by the page: a pixel at a time, a fiftieth of a second between
++        const double was = rig.doc->get(angle), made = read("nMade");
++        bool silent = false;
++        rig.host->press(v.centreX(), v.centreY());
++        for (int px = 1; px <= 8; ++px)
++        {
++            rig.host->moveTo(v.centreX() - static_cast<float>(px), v.centreY());
++            rig.host->tick(1);
++            for (const double loud : play(0.1))
++                silent = silent || loud == 0.0;
++        }
++        const double moved = rig.doc->get(angle) - was;
++        const double there = least(rig, 8);
++        // and back over the turn to where it began, out again, in the same hand
++        for (const int px : { 6, 3, 0, 4, 8 })
++        {
++            rig.host->moveTo(v.centreX() - static_cast<float>(px), v.centreY());
++            rig.host->tick(1);
++            if (px == 0)
++                CHECK_MSG(std::fabs(least(rig, 8) - 90.0) < 0.01, "back where it began: two fire " + std::to_string(least(rig, 8)) + " apart");
++            for (const double loud : play(0.1))
++                silent = silent || loud == 0.0;
++        }
++        rig.host->release();
++        rig.host->tick(1);
++        for (const double loud : play(0.6))
++            silent = silent || loud == 0.0;
++        CHECK_MSG(moved < -1.0 && std::fabs(there - (90.0 + moved)) < 0.01 && rig.doc->get(angle) == was + moved, "dragged by " + std::to_string(moved) + ": two fire " + std::to_string(least(rig, 8)) + " apart");
++        CHECK_MSG(read("nMade") == made && !silent, std::to_string(read("nMade") - made) + " engines made by a drag across the turn" + (silent ? ", and a silence" : ""));
++        CHECK(rig.build->undo());
++        play(2.0);
++        // the angle alone, as before the rule
++        const double then = read("nMade");
++        silent = false;
++        for (int i = 1; i <= 8; ++i)
++        {
++            rig.doc->set(angle, was + moved * i / 8.0);
++            for (const double loud : play(0.1))
++                silent = silent || loud == 0.0;
++        }
++        for (const double loud : play(0.6))
++            silent = silent || loud == 0.0;
++        CHECK_MSG(read("nMade") == then + 1.0 && silent, "the angle alone across the turn: " + std::to_string(read("nMade") - then) + " engines made" + (silent ? "" : ", no silence"));
++        rig.build->attach(nullptr);
++        return 0;
++    }
++
+     BUILD_TEST(bankSaysTest, "build.bank.says")
+     {
+         const auto page = [&] { return tee::ui::pages::outline(*rig.doc, en::sidebar(*rig.doc, rig.units, en::SidebarPart::layout)); };   // (what the block clicked shows)
+-- 
+2.43.0
+

@@ -1,0 +1,21 @@
+start 10:39:59
+tree=tee-b0 taskset=0-3 cost: build=first mode=edit cores=4 coarse=2.92 whole=6.80 tables=96.21 cpu=234.98 late=0 
+tree=tee-a0 taskset=0-3 cost: build=first mode=edit cores=4 coarse=2.85 whole=7.02 tables=409.95 cpu=432.89 late=0 
+tree=tee-a taskset=0-3 cost: build=first mode=edit cores=4 coarse=6.17 whole=15.54 tables=406.13 cpu=447.72 late=0 
+tree=tee-b0 taskset=0-3 cost: build=first mode=card cores=4 seconds=7.22 cpu=22.20 blocks=1354 late=0 lateWakes=0 bake="Bakes in a moment" 
+tree=tee-b0 taskset=0-3 cost: mode=launch cores=4 seconds=8.02 economyAt=8.02 cpu=12.38 blocks=1525 late=0 lateWakes=0 fullRateCompiles=0 bake="Bakes in a moment" 
+tree=tee-a0 taskset=0-3 cost: build=first mode=card cores=4 seconds=6.74 cpu=23.96 blocks=1263 late=0 lateWakes=0 bake="Bakes in a moment" 
+tree=tee-a0 taskset=0-3 cost: mode=launch cores=4 seconds=8.34 economyAt=8.34 cpu=12.80 blocks=1585 late=0 lateWakes=0 fullRateCompiles=0 bake="Bakes in a moment" 
+tree=tee-a taskset=0-3 cost: build=first mode=card cores=4 seconds=21.90 cpu=47.71 blocks=4106 late=0 lateWakes=0 bake="Bakes in a moment" 
+tree=tee-a taskset=0-3 cost: mode=launch cores=4 seconds=8.69 economyAt=8.69 cpu=13.28 blocks=1651 late=0 lateWakes=0 fullRateCompiles=0 bake="Bakes in a moment" 
+tree=tee-b0 taskset=0,1 cost: build=first mode=edit cores=4 coarse=5.91 whole=12.15 tables=139.66 cpu=250.11 late=0 
+tree=tee-a0 taskset=0,1 cost: build=first mode=edit cores=4 coarse=5.50 whole=9.99 tables=406.13 cpu=426.88 late=0 
+tree=tee-a taskset=0,1 cost: build=first mode=edit cores=4 coarse=10.24 whole=18.35 tables=406.40 cpu=443.54 late=0 
+tree=tee-b0 taskset=0,1 cost: build=first mode=card cores=4 seconds=13.42 cpu=25.47 blocks=2516 late=0 lateWakes=0 bake="Bakes in a moment" 
+tree=tee-b0 taskset=0,1 cost: mode=launch cores=4 seconds=9.76 economyAt=9.76 cpu=13.37 blocks=1852 late=0 lateWakes=0 fullRateCompiles=0 bake="Bakes in a moment" 
+tree=tee-b0 taskset=0 cost: build=first mode=edit cores=4 coarse=8.40 whole=21.37 tables=237.66 cpu=237.35 late=0 
+tree=tee-a0 taskset=0 cost: build=first mode=edit cores=4 coarse=8.62 whole=18.35 tables=449.43 cpu=449.07 late=0 
+tree=tee-a taskset=0 cost: build=first mode=edit cores=4 coarse=15.92 whole=34.25 tables=440.53 cpu=440.16 late=0 
+tree=tee-b0 taskset=0 cost: build=first mode=card cores=4 seconds=23.02 cpu=23.01 blocks=4316 late=0 lateWakes=0 bake="Bakes in a moment" 
+tree=tee-b0 taskset=0 cost: mode=launch cores=4 seconds=13.37 economyAt=13.37 cpu=13.36 blocks=2556 late=0 lateWakes=0 fullRateCompiles=0 bake="Bakes in a moment" 
+done 12:26:18

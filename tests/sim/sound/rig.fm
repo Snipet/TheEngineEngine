@@ -43,6 +43,7 @@ module Rig
     float displacement;
     int diesel;
     float starterOn;
+    int starterHelps;   // 1: on again after the catch, not by the key
     int bike;
     float wSprocket;
     int frontTeeth;
@@ -156,7 +157,7 @@ module Rig
             }
             vo.tick(hzNow, strike);
             strike = 0.0f;
-            vo.start.tick(hzNow, starterOn);
+            vo.start.tick(hzNow, starterOn, starterHelps == 0);
             vo.starter = vo.start.out;
             const float y = channel(which);
             if (!(y == y) || y > 1.0e6f || y < -1.0e6f)

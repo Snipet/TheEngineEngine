@@ -1,0 +1,40 @@
+bgfx, Vulkan: a view's render area is held inside the framebuffer it is drawn to.
+
+While a window goes into or out of full screen the swap chain's image can be smaller, for a frame, than the size the
+frame was laid out for: bgfx clamps the image to the window's size of the moment and did not clamp the area, which Vulkan
+forbids; Mesa's software driver then writes past the image and the application dies (docs/handoffs/m3-fullscreen-crash.md;
+docs/handoffs/funkgui-0.29-findings.md, D-12).
+
+Upstream's own lines, and nothing else of that commit: github.com/bkaradzic/bgfx, aa736d56918f1e76f3362144aa9ce4a4ca10c058
+(2 Aug 2026, "VK: Fixed device memory leaks, pipeline layout lifetime, compressed blit extent, and view rect clipping",
+#3865). Licence: bgfx's (BSD-2-Clause).
+
+For bgfx c7684e20da1e385edc439ef39cdb42b8c661016f only (cmake/TeePins.cmake); applied by shell/cmake/TeeGpu.cmake, which
+checks these, of the file's bytes as committed:
+  src/renderer_vk.cpp before  sha256 8d5a8361ab86ac6cf88886d40673a289e4a7d7c573ac5623b5e4c8b877b78847
+  src/renderer_vk.cpp after   sha256 8b0de71548c6d122a59bc7508170bf496960f33987d186025d4008cc8ebfc22d
+To take it out, once the pin is at or past that commit: delete this file and its block in TeeGpu.cmake.
+
+--- a/src/renderer_vk.cpp
++++ b/src/renderer_vk.cpp
+@@ -9778,8 +9778,18 @@
+ 						VkRenderPass renderPass = fb.getRenderPass(_render->m_view[view].m_clear.m_flags);
+ 
+ 						viewState.m_rect = _render->m_view[view].m_rect;
+-						const Rect& rect        = _render->m_view[view].m_rect;
+-						const Rect& renderArea  = _render->m_view[view].m_clippedRect;
++						const Rect& rect = _render->m_view[view].m_rect;
++
++						const Rect framebufferRect(
++							  0
++							, 0
++							, bx::narrowCast<uint16_t>(fb.m_width)
++							, bx::narrowCast<uint16_t>(fb.m_height)
++							);
++
++						Rect renderArea;
++						renderArea.setIntersect(_render->m_view[view].m_clippedRect, framebufferRect);
++
+ 						Rect scissorRect = _render->m_view[view].m_scissor;
+ 						viewHasScissor  = !scissorRect.isZero();
+ 						viewScissorRect = viewHasScissor ? scissorRect : renderArea;

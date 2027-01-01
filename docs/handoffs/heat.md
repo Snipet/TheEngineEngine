@@ -482,3 +482,265 @@ starts from 0 at the threshold, or a longer mean near it, would end that; not tr
 **What the card now has:** at light load, leave the 240 s and the + 10 to 20. At power, a gap that grows with the piston's heat, to some + 50 K at 4000 rpm full load on a V8, three quarters of it from the pistons.
 **Still not found:** a petrol engine's oil against TIME at high load; the first paper itself; the oil's mass by engine. So the target is sourced (second hand), its speed is not.
 **And it meets the hold:** + 50 K over a 368 K coolant is 418 K, for `Warm.h`'s 378. By P's figures (2.387 bar at 378, 2.305 at 389) that moves every full-load cell. Engines with an oil cooler sit lower; none of ours says whether it has one.
+
+## 12. N4's and VER-E's "420 K at full pedal": this card's own fault, still on `main`, mended by leg 8 (30 Dec 19:52 UTC)
+
+N4 (`n4.md` 23) and VER-E found on `main` what section 2 reproduced on 24 Dec. `heat-coolant` mends it; it is leg 8 of the tables' window and has not landed. The lead's four questions:
+
+**1. On the window's change: gone.** `main`'s simulator (b8aa4a4a) against the same with leg 8 alone, in scratch. The dyno, full pedal 100 s from the application's warm start, the build's own air; the torque is the mean of the last 20 s. One run each. The probe has no seed and changes nothing but the heat, where held.
+
+| build, rpm | `main`, free | leg 8, free | `main`, held at 368 K |
+|---|---|---|---|
+| boxer turbo four, 4000 | 420 K, 388 N m | **367.8 K, 405** | 404 |
+| turbo five, 3000 | 420, 414 | **366.8, 434** | 433 |
+| hot vee, 3000 | 420, 690 | **367.0, 739** | 732 |
+| V6 pickup, 5000 | 420, 538 | **369.8, 565** | 565 |
+| `first`, 5000 | 420, 320 | **369.0, 334** | 334 |
+| flat-plane 4.5, no turbo, 6000 | 420, 448 | **369.5, 469** | 470 |
+| four-cam V8, no turbo, 6000 | 420, 462 | **371.0, 480** | 475 (wanders 475 to 479) |
+| big block, no turbo, 4500 | 420, 504 | **370.2, 529** | 530 |
+| economy 1.5, no turbo, 5000 | 398, 138 | **370.8, 142** | 142 |
+| `default` (the reference's walls), 5000 | 420, 436 | 420, 436: the same | 443 |
+
+The boxer's and the five's rows on `main` are N4's figures again (388 for 405, 412 for 434): a second hand on both. The hot vee has wandering windows (727 to 739), so its 739 against 732 is no gain.
+
+**2. What a real one rejects.** Sections 3, 4 and 7, read then, not from memory: 0.55 to 0.9 of the brake power at full throttle without a turbo, 0.33 to 0.45 on a 1.5 L turbocharged direct-injection engine. `main` puts in 1.16 to 1.49 of it: about double. Leg 8 puts in 0.52 to 0.68, from the engine's own walls and ports. Its radiator is sized for 0.6 of the rated power over 58 K at 20 m/s; `main`'s goes by displacement alone.
+
+**3. Unblown engines do it too:** the table's last five rows: four at the ceiling on `main`, the 1.5 at 398 K.
+
+**4. The mend is filed and read (VER: GO).** What it moves: every sustained full-load figure played free. **"The bake holds the heat, so no cell" is NOT right:** section 8 measured that knock and cam cells move, though no further than the bake's own answer to nothing. That is why it rides with the values bake.
+
+**What stays after the window:** the builds on the reference's walls (231 of the 306 files, `default` among them) keep the original's coolant to the bit, for the null test, and run to 420 K at full load. On `default` at 5000 rpm it costs 1.4 % of the torque. To mend those would leave the owner's original, so it is the owner's word, not a card.
+
+### 12b. On the road (the lead's rows of 19:34 and 19:42, VER-E's and N4's cars; run 30 Dec, by 19:59 UTC)
+
+Full pedal from rest through the gears for 60 s, a manual shifted at 0.9 of its redline, the road's wind on, warm start, heat free. One run each; the same two simulators.
+
+| car | `main` | leg 8, the most in 60 s | speed at 60 s: `main` / leg 8 / held |
+|---|---|---|---|
+| boxer turbo four | 420 K at 10.8 s, and stays | **370.0 K** | 265 / 270 / 271 km/h |
+| turbo five | 420 K at 8.4 s | **370.2** | 211 all three (on its limiter) |
+| flat-plane 4.5, no turbo | 420 K at 8.7 s | **371.3** | 325 / 329 / 330 |
+| 2.0 diesel | 412 K at the most | **372.6** | 220 all three |
+
+- **The boxer's fall from 398 N m to 332 (VER-E's drive) is mostly the engine's own curve, not the heat.** At 5500 to 6500 rpm it makes 331 to 335 N m on `main`, 343 to 346 with leg 8, 343 to 347 held. The heat is some 12 N m of it.
+- **N4's six other dyno points, with leg 8:** 366 to 372 K, for 387 to 420 on `main`; the torque within 0.5 % of the held engine's, but the boxer at 3000, still climbing after 100 s in both (305 against 301).
+- **The road's air.** VER-E reads it right on `main`: the fan already gives the full 1, so the wind adds nothing. Leg 8 has a standing fan at 0.53 and the road up to 1 from 20 m/s. It still stops at 1 there, where a real car's flow goes on growing; no car above needs more, so I propose no second mend.
+
+### 12c. The builds on the reference's walls, for the owner's word (30 Dec)
+
+**(a) Which a person opens: 90 of the 231 files.** The other 141: 108 parts (a part runs on whatever engine it is put on) and the 33 of `combo`, test fixtures the library never shows.
+
+| of the 90 | full pedal 60 s on the dyno, at 0.85 of the redline, `main`, warm start, one run each |
+|---|---|
+| **60 at the 420 K ceiling** | the Default, `v10`, `boost`'s three, seven of `cams`' ten, `cars`' three, `exhausts`' eight, the adventure twin, the superbike and the 600, and 34 of `engines`' 51 |
+| 19 between 388 and 419 K | the V8 and its four `listeners` builds (407), two cams, two bikes, 10 of `engines` |
+| 11 under 385 K | both diesels, the cruiser and its V-twin, one single, the five two-strokes, and the compression brake's cam, which does not run at all (leg 10 takes it out) |
+
+NOT among them, so mended by leg 8: all 31 archetypes, `first`, the two trucks, the mechanical, tuned and V8 diesels.
+
+**(b) A mend that keeps the null test: one new choice in the Spec, "Cooling: Reference / Physical".** Leg 8's coolant already sits behind one gate, today tied to the wall heat. The Spec's default stays Reference, so the original's coolant is there to the bit; the null cases, which open these same files, set it back to Reference; the 90 files say Physical.
+**Tried in scratch** (leg 8 with its gate always open, one line; ten of the 90, 100 s): every one stands at 365 to 373 K, its torque within 0.5 % of the engine held at 368 K. No ceiling, no new law.
+
+| at 0.85 of the redline | `main`, free, 60 s | gate open, 60 s | held, 60 s |
+|---|---|---|---|
+| Default | 420 K, 387 N m | 369, 391 | 392 |
+| V8 | 407, 586 | 366, 592 | 591 |
+| V10 | 420, 446 | 366, 449 | 449 |
+| turbo four | 420, 264 | 373, 266 | 266 |
+| roots V8 | 420, 630 | 372, 629 | 629 |
+
+**What it costs:**
+- As played, the Default and the rest are no longer the owner's original to the bit: up to some 1.3 % more torque after half a minute flat out, a true gauge, and a cold idle that settles later (as leg 8's own price).
+- One field in the Spec, 90 files, and every test that opens one of them by name read again: not counted. None of the 90 carries a baked table (searched), so no values bake for them.
+- The null test then proves the simulator can still be the original, no longer that the shipped files are.
+
+## 13. The roadster's thump at 1760 (G's finding, the lead's question): the engine stands elsewhere in its cycle, and that is all (31 Dec, 05:12 UTC)
+
+**The question:** the muffler's length typed at 4 s of idle thumps 3.6 times as hard after the window, and 0.28 of the rise in its share came with `heat-coolant`. Expected?
+
+**Yes, and G's reading is right; measured.** The same row by a probe of its own, `sim` before and after 1332a0d4, content at 1d41b0ad; it gives G's two figures to every digit (0.00159146 and 0.00504422). One run each, 38 starts 160 samples apart, over one cycle:
+
+| | before | after |
+|---|---|---|
+| the crank when the write lands, starter held 1760 samples on | 206 degrees | 270 degrees |
+| the same, at each of the 38 starts | | **62 to 66 degrees later, every one** |
+| the thump there, of the idle's own | 0.12 | 0.40 |
+| **the worst of the 38** | **0.398** (at 117 degrees) | **0.404** (at 247 degrees) |
+| the mean of the 38 | 0.235 | 0.242 |
+| the idle | 1109 to 1124 rpm | 1114 to 1129 rpm |
+
+- Laid over each other by the START, the two curves are 0.165 apart (rms). Laid over by the CRANK's angle, 0.044. The old engine's curve read at 270 degrees is 0.36.
+- **Why so far:** a different heat turns the engine a little differently over the 4 s from the key. 64 degrees is 0.18 of a turn in some 70.
+- **So a moment fixed in samples does not hold a place in the cycle:** any patch that touches the heat, the friction or the idle moves every such row, up or down. The row's worst over the cycle is the figure to hold.
+- *Not run:* the walls' own step (82d6b6de, G: 0.40 to 0.45 at 1760) and the bake's; the other rows and engines; the starts between these.
+
+## 14. The cooling for the 90 on the reference's walls: a proposal (the lead, 09:51: the owner has taken the recommendation; 31 Dec, 09:53 UTC)
+
+**The recommendation:** the 90 builds of 12c, the Default among them, get the corrected cooling as shipped, the original behind a switch. Nothing lands before the owner has the sound's figures, if the Default's sound moves by more than its own scatter.
+
+**Prediction, before the run** (the 90, warm start: idle a minute, floored at 0.85 of the redline 40 s, idle again; today, corrected, and today at another moment for the scale):
+- idle after the warm start: the same within the engine's own scatter on nearly all; today's coolant sits at its thermostat there too;
+- floored: the torque up 0 to 1.5 %, the level within 0.2 dB, no octave by more than 0.5;
+- idle just after the pull: the largest step: today's coolant is still over 400 K, its fast idle and friction the same (both are done by 363 K), so under 0.3 dB;
+- the Default: not to be told from itself by ear in any of the three.
+
+### 14a. Measured (31 Dec, 10:52 UTC): THE DEFAULT's SOUND DOES NOT MOVE by more than its own scatter
+
+A scratch simulator, form A's with the corrected cooling on for every engine (one line), against the same without it. The library's builds on the reference's walls are **89 now** (the compression brake's cam has left). Warm start, as the application starts. One run each, and one more of today's at another moment for the scale. The left channel at each build's own camera.
+
+| | corrected less today | today at another moment, less today |
+|---|---|---|
+| idle, warm, dB(A): middle; 90 %; | 0.02; 0.11 | 0.02; 0.11 |
+| floored at 0.85 of the redline, after 40 s | 0.04; 0.14; most 0.21 | 0.02; 0.08; most 0.18 |
+| idle, 30 s after that | 0.04; 0.19 | 0.02; 0.09 |
+| the octave that moves most: middle, idle; floored; after | 0.35; 0.49; 0.43 | 0.33; 0.48; 0.30 |
+| torque after 40 s | **+0.8 % in the middle, -0.2 to +7.0** | 0.0; -0.3 to +0.3 |
+| the coolant: idle; floored; after, middle, K | 372; **369 (all of them 365 to 373)** | 364; **420 (363 to 420)**; 364 |
+
+- **THE DEFAULT:** idle 0.0 dB(A), no octave over 0.4; floored 0.0, one octave -1.6 dB (at 31 Hz, some 30 dB under the loudest); idle after -0.1. 700 rpm in each. 387.4 to 390.8 N m (+0.9 %). Its own other moment is as far off, but for that one octave (0.3).
+- **The V8 and the V10:** 0.1 dB(A) or less in all three; +0.8 % each.
+- **Torque, the largest: the bikes. The triple +7.0 %, the 600 +6.3, the superbike +6.2, five more +6.0 to +6.4:** all stood at the false 420 K.
+- **Sound, the largest:** `engines/two-stroke-road-twin` +1.4 dB(A) idling after the pull (its own scatter 0.0). `cams/hot-street`, `cams/race`, the three- and four-rotor wander as far by themselves; the rotors stop at idle in the script, today and corrected.
+
+**FROM COLD IT IS ANOTHER WARM-UP, AND THERE THE SOUND DOES MOVE.** 300 K, idling, to 353 K:
+
+| | today | corrected | the idle on the way, 60 s after the start |
+|---|---|---|---|
+| Default | 221 s | 416 s | 750 to 816 rpm |
+| roots V8 | 221 | 398 | 789 to 805 |
+| superbike | 148 | 341 | 1318 to 1455 |
+| V8 (`v8.json`) | 166 | **799** | 1306 to 1540 |
+| V10 | 186 | **815** | 1231 to 1460 |
+
+The fast idle lasts as long as the engine is cold, so it is up to 230 rpm higher for minutes. **The application starts engines warm unless a person asks for cold:** who never does, never meets this. (The large diesel does not start from cold in this script, either way.)
+- **The fan:** the electric fan comes on now, some 3 to 4 % of the time at a long warm idle of the Default, the roots V8 and the superbike, off at 373 K; today never, for the coolant never passes 364. Whether it is heard under these builds' voices: not run.
+
+**The prediction:** the torque's middle met, its top MISSED (the bikes); the level met; no octave over 0.5: MISSED at the edge (the middle 0.49, their own scatter as large); the Default not to be told by ear: met by the figures, warm.
+
+### 14b. The proposal (nothing written in `sim/`)
+
+1. **The switch: `engine.cooling`, "Cooling", "Reference" or "Physical",** on ENGINE beside "Wall heat", whose words it uses ("Cylinder heat", its group). Its help: "Reference: the original's coolant, which climbs to 147 C under a long full pedal. Physical: the coolant takes the engine's own heat and a radiator of its power holds it." With Woschni's walls the cooling is physical whatever it says, as today: greyed there, and said.
+2. **THE SPEC's DEFAULT STAYS "Reference"; the 89 files say "Physical".** So:
+   - at Reference the engine is today's to the bit: one integer in one gate (`engine.fm:1666`). The census is to show it;
+   - **a build a person has saved stays as it was:** its file does not have the field, so it keeps the original until they switch it. A new build starts from `default.json`, corrected;
+   - the null's cases compare with `sim/ref` through these same files: one line in their loader sets the field back. `sim/ref/` and the goldens untouched.
+3. **Which tests open one of the 89 by name** is not counted: 74 test files name a build of these folders or could. A case that holds the reference model goes to "Reference", its figures untouched; one that asks what a person meets keeps the file as it is and is named with what moves. That list comes with the file, and no golden is made again without the lead's word.
+4. **Tables:** none of the 89 has one. A new field moves the program's hash, so every table's key goes stale: it wants to ride a window with P's bake.
+5. **The label:** the owner said "keep the familiar sound and correct the label". Warm, that is what this does: the gauge and the long pull are put right, the sound stays.
+
+**FOR THE OWNER BEFORE IT IS WRITTEN: ONE POINT.** From cold, a slower warm-up and a longer fast idle, on the V8 and V10 some 13 minutes for 3. It is what the 31 archetypes do already. *My recommendation: take it, as part of "corrected".*
+
+### 14c. Peak torque and power, by build (31 Dec, 11:25 UTC)
+
+Warm start, 40 s floored at 0.85 of the redline, then twelve speeds from 0.97 down to 0.37 of it, 2.5 s to settle and 1.5 s read. One run each, on the file's own switch. A hot engine's figures: in a first pull from an idle there is no such difference.
+
+- **NOTHING MOVES BY A TENTH.** Peak power +0.8 % in the middle, peak torque +1.9 %.
+- **THE MOTORCYCLES GAIN, AND MORE THAN THE EIGHT I NAMED at one speed: thirteen by +4.7 to +6.5 % of power,** the screamer V4 the most (87 to 92 kW), then the 600, the triple, the crossplane four, the superbike (74 to 78). Six more by 1.4 to 3.2 %. All stood at the false 420 K.
+- The largest loss 1.5 %, `engines/ref-00-single`, whose coolant barely differs: within what one run reads.
+
+| build | torque today, N m at rpm | corrected | | power today, kW at rpm | corrected | |
+|---|---|---|---|---|---|---|
+| `bike-adventure-twin` | 96 at 3780 | 99 at 3780 | +3.1 % | 70 at 8730 | 74 at 8730 | +5.1 % |
+| `bike-cruiser` | 147 at 2613 | 149 at 2613 | +1.4 % | 64 at 5335 | 65 at 5335 | +1.4 % |
+| `bike-naked-twin` | 53 at 3650 | 54 at 6950 | +3.4 % | 42 at 9700 | 44 at 9700 | +5.5 % |
+| `bike-small-single` | 28 at 4410 | 28 at 4410 | +1.4 % | 23 at 10185 | 23 at 10185 | +3.1 % |
+| `bike-superbike` | 70 at 8960 | 74 at 8960 | +5.4 % | 74 at 12040 | 78 at 12040 | +6.3 % |
+| `bike-supersport-600` | 42 at 12000 | 44 at 12000 | +6.2 % | 60 at 15520 | 64 at 15520 | +6.4 % |
+| `boost/roots-v8` | 714 at 3445 | 715 at 3445 | +0.1 % | 389 at 6305 | 389 at 6305 | -0.0 % |
+| `boost/turbo-four` | 307 at 4480 | 310 at 4480 | +0.9 % | 176 at 6790 | 177 at 6790 | +0.1 % |
+| `boost/twin-turbo-v8` | 816 at 2730 | 828 at 2730 | +1.5 % | 385 at 6305 | 384 at 6305 | -0.1 % |
+| `cams/continuous-lift` | 504 at 3088 | 514 at 3088 | +2.0 % | 297 at 6305 | 299 at 6305 | +0.6 % |
+| `cams/cylinder-deactivation` | 482 at 3088 | 494 at 2372 | +2.4 % | 228 at 5232 | 231 at 5232 | +1.2 % |
+| `cams/dohc-vvt` | 501 at 3088 | 510 at 3088 | +2.0 % | 297 at 6305 | 298 at 6305 | +0.5 % |
+| `cams/early-intake-closing` | 460 at 2372 | 465 at 2372 | +1.2 % | 173 at 4875 | 174 at 4875 | +0.5 % |
+| `cams/hot-street` | 459 at 4160 | 467 at 4160 | +1.7 % | 240 at 6305 | 242 at 6305 | +0.6 % |
+| `cams/late-intake-closing` | 330 at 4875 | 336 at 4875 | +1.9 % | 192 at 6305 | 194 at 6305 | +0.8 % |
+| `cams/race` | 423 at 4160 | 431 at 4160 | +1.9 % | 247 at 6305 | 248 at 6305 | +0.4 % |
+| `cams/stock-v8` | 481 at 3088 | 490 at 3445 | +1.9 % | 224 at 5232 | 226 at 5232 | +1.2 % |
+| `cams/two-stage` | 494 at 3445 | 504 at 3445 | +2.1 % | 274 at 6305 | 276 at 6305 | +0.6 % |
+| `cars/awd-turbo-six` | 480 at 3445 | 489 at 3445 | +1.9 % | 235 at 6305 | 238 at 5232 | +1.2 % |
+| `cars/light-fwd-four` | 480 at 3445 | 489 at 3445 | +1.9 % | 235 at 6305 | 238 at 5232 | +1.2 % |
+| `cars/rwd-v8-coupe` | 480 at 3445 | 489 at 3445 | +1.9 % | 235 at 6305 | 238 at 5232 | +1.2 % |
+| `default` | 480 at 3445 | 489 at 3445 | +1.9 % | 235 at 6305 | 238 at 5232 | +1.2 % |
+| `diesel-marine-v12` | 3677 at 1106 | 3678 at 1106 | +0.0 % | 649 at 1729 | 649 at 1729 | -0.0 % |
+| `engines/bike-boxer-twin` | 96 at 3780 | 99 at 3780 | +3.1 % | 72 at 8730 | 75 at 8730 | +4.7 % |
+| `engines/bike-i4-600` | 43 at 12000 | 46 at 12000 | +6.0 % | 61 at 15520 | 65 at 15520 | +6.2 % |
+| `engines/bike-i4-crossplane` | 67 at 5880 | 71 at 5880 | +5.7 % | 73 at 12810 | 78 at 12810 | +6.3 % |
+| `engines/bike-i4-screamer` | 66 at 6887 | 70 at 6090 | +6.3 % | 77 at 13267 | 82 at 13267 | +6.2 % |
+| `engines/bike-single` | 27 at 4410 | 27 at 4410 | +0.7 % | 22 at 10185 | 23 at 10185 | +3.2 % |
+| `engines/bike-triple` | 56 at 6175 | 59 at 6175 | +5.7 % | 60 at 12610 | 64 at 12610 | +6.4 % |
+| `engines/bike-twin-180` | 52 at 3832 | 54 at 5565 | +3.3 % | 42 at 9607 | 44 at 9607 | +5.5 % |
+| `engines/bike-twin-270` | 52 at 3650 | 53 at 6950 | +3.1 % | 41 at 9700 | 43 at 9700 | +5.7 % |
+| `engines/bike-twin-360` | 47 at 3360 | 48 at 3360 | +0.6 % | 33 at 7760 | 33 at 7760 | +2.1 % |
+| `engines/bike-v4-bigbang` | 82 at 9035 | 84 at 9035 | +2.9 % | 91 at 12610 | 93 at 12610 | +2.6 % |
+| `engines/bike-v4-screamer` | 72 at 6887 | 75 at 6887 | +4.9 % | 87 at 14065 | 92 at 14065 | +6.5 % |
+| `engines/bike-vtwin-45` | 147 at 2613 | 148 at 2613 | +1.1 % | 64 at 5335 | 65 at 5335 | +1.7 % |
+| `engines/bike-vtwin-90` | 82 at 4015 | 85 at 4015 | +4.0 % | 66 at 9460 | 70 at 9460 | +5.9 % |
+| `engines/inline-8` | 468 at 3243 | 477 at 2818 | +2.0 % | 230 at 6215 | 231 at 6215 | +0.8 % |
+| `engines/ref-00-single` | 346 at 2367 | 346 at 2367 | -0.2 % | 102 at 3258 | 100 at 3258 | -1.5 % |
+| `engines/ref-01-twin-360` | 462 at 2310 | 464 at 2310 | +0.5 % | 153 at 3915 | 153 at 3648 | +0.0 % |
+| `engines/ref-02-twin-270` | 458 at 2310 | 460 at 2310 | +0.5 % | 154 at 3648 | 155 at 3915 | +0.6 % |
+| `engines/ref-03-vtwin-45` | 466 at 2310 | 471 at 2310 | +1.1 % | 154 at 3915 | 154 at 3648 | +0.7 % |
+| `engines/ref-04-inline-3` | 492 at 2645 | 498 at 2338 | +1.3 % | 182 at 4176 | 184 at 4176 | +1.2 % |
+| `engines/ref-05-inline-4` | 484 at 2237 | 492 at 2574 | +1.5 % | 199 at 4933 | 200 at 4933 | +0.5 % |
+| `engines/ref-06-flat-4` | 487 at 2574 | 496 at 2574 | +2.0 % | 200 at 4933 | 201 at 4933 | +0.6 % |
+| `engines/ref-07-xplane-i4` | 472 at 2237 | 482 at 2237 | +1.9 % | 197 at 4596 | 199 at 4596 | +1.0 % |
+| `engines/ref-08-inline-5` | 480 at 2772 | 488 at 3135 | +1.6 % | 213 at 4951 | 214 at 4951 | +0.7 % |
+| `engines/ref-09-v6-60` | 489 at 2560 | 498 at 2560 | +1.7 % | 224 at 5647 | 226 at 5647 | +0.9 % |
+| `engines/ref-10-inline-6` | 477 at 2560 | 486 at 2560 | +1.8 % | 223 at 5647 | 225 at 5647 | +0.9 % |
+| `engines/ref-11-flat-6` | 488 at 3332 | 499 at 2560 | +2.2 % | 224 at 5647 | 226 at 5261 | +0.6 % |
+| `engines/ref-12-v8-cross` | 480 at 4092 | 489 at 4092 | +1.9 % | 239 at 6215 | 241 at 6215 | +0.8 % |
+| `engines/ref-13-v8-flat` | 486 at 4092 | 493 at 4092 | +1.5 % | 243 at 6215 | 245 at 6215 | +0.8 % |
+| `engines/ref-14-v10-72` | 484 at 3950 | 494 at 3950 | +2.0 % | 257 at 6238 | 260 at 6238 | +1.1 % |
+| `engines/ref-15-v12-60` | 475 at 3712 | 485 at 3712 | +2.1 % | 269 at 6628 | 270 at 6628 | +0.4 % |
+| `engines/ref-16-rotary-2` | 1468 at 8730 | 1481 at 8730 | +0.9 % | 1342 at 8730 | 1354 at 8730 | +0.9 % |
+| `engines/rotary-3` | 1805 at 6305 | 1818 at 6305 | +0.7 % | 1192 at 6305 | 1200 at 6305 | +0.7 % |
+| `engines/rotary-4` | 2415 at 3445 | 2469 at 3445 | +2.2 % | 1475 at 6305 | 1486 at 6305 | +0.8 % |
+| `engines/triple-tplane` | 491 at 2645 | 497 at 2338 | +1.2 % | 184 at 4176 | 185 at 4176 | +0.8 % |
+| `engines/twin-180` | 483 at 2578 | 487 at 2310 | +0.9 % | 158 at 3915 | 158 at 3915 | -0.1 % |
+| `engines/two-stroke-kart` | 7 at 6388 | 7 at 6388 | +0.0 % | 10 at 14088 | 10 at 14088 | +0.0 % |
+| `engines/two-stroke-mx125` | 11 at 10062 | 11 at 10062 | +0.0 % | 12 at 10750 | 12 at 10750 | +0.0 % |
+| `engines/two-stroke-road-twin` | 21 at 8600 | 21 at 8600 | -0.5 % | 20 at 9150 | 20 at 9150 | +0.0 % |
+| `engines/two-stroke-triple` | 40 at 6880 | 40 at 6880 | -0.2 % | 30 at 7760 | 30 at 7760 | +0.0 % |
+| `engines/two-stroke-utility` | 3 at 3650 | 3 at 3650 | +0.0 % | 2 at 9700 | 2 at 9700 | +0.0 % |
+| `engines/v10-90` | 485 at 3950 | 495 at 3950 | +2.1 % | 258 at 6238 | 260 at 6238 | +0.8 % |
+| `engines/v16-45` | 478 at 3550 | 491 at 3550 | +2.7 % | 296 at 8365 | 298 at 8365 | +0.5 % |
+| `engines/v4-65` | 489 at 2574 | 496 at 2574 | +1.5 % | 198 at 4596 | 200 at 4596 | +0.7 % |
+| `engines/v4-90` | 486 at 2911 | 495 at 2574 | +1.9 % | 198 at 4933 | 200 at 4259 | +0.7 % |
+| `engines/v6-90-common` | 490 at 2560 | 500 at 2560 | +2.0 % | 224 at 5261 | 226 at 5261 | +1.0 % |
+| `engines/v6-90-split` | 491 at 2560 | 499 at 2560 | +1.6 % | 225 at 5647 | 228 at 5647 | +1.1 % |
+| `engines/vr6` | 484 at 2560 | 492 at 2560 | +1.6 % | 221 at 5647 | 223 at 5647 | +0.6 % |
+| `engines/vtwin-60` | 496 at 2310 | 498 at 2310 | +0.4 % | 157 at 3648 | 158 at 3648 | +0.7 % |
+| `engines/vtwin-90` | 491 at 2043 | 496 at 2310 | +0.9 % | 157 at 3915 | 158 at 3915 | +0.3 % |
+| `engines/w12` | 478 at 3712 | 488 at 3712 | +2.2 % | 270 at 6628 | 272 at 6628 | +0.6 % |
+| `engines/w16` | 478 at 3550 | 491 at 3550 | +2.7 % | 296 at 8365 | 298 at 8365 | +0.6 % |
+| `exhausts/dual-x-resonated-valved` | 485 at 3445 | 493 at 3445 | +1.7 % | 239 at 6305 | 242 at 5232 | +1.0 % |
+| `exhausts/four-4-2-1` | 476 at 2372 | 487 at 2372 | +2.4 % | 233 at 5232 | 236 at 5232 | +1.1 % |
+| `exhausts/glasspack-straight-through` | 489 at 3445 | 498 at 3445 | +1.8 % | 244 at 6305 | 245 at 5232 | +0.7 % |
+| `exhausts/log-manifold` | 482 at 3445 | 491 at 3445 | +1.9 % | 237 at 6305 | 238 at 5232 | +0.5 % |
+| `exhausts/reference-topology` | 481 at 3445 | 490 at 3445 | +2.0 % | 236 at 6305 | 238 at 5232 | +1.0 % |
+| `exhausts/straight-pipes` | 490 at 3445 | 499 at 3445 | +1.8 % | 249 at 6305 | 251 at 6305 | +0.8 % |
+| `exhausts/v8-180-degree` | 485 at 3445 | 494 at 3445 | +1.9 % | 238 at 5232 | 241 at 5232 | +1.3 % |
+| `exhausts/zoomies` | 490 at 3088 | 501 at 3088 | +2.2 % | 246 at 5232 | 249 at 5232 | +1.2 % |
+| `large-diesel` | 2165 at 1622 | 2157 at 1622 | -0.4 % | 521 at 2319 | 521 at 2319 | +0.1 % |
+| `listeners/v8-driver` | 672 at 4160 | 681 at 4160 | +1.2 % | 342 at 5947 | 345 at 5947 | +0.9 % |
+| `listeners/v8-tailpipe` | 672 at 4160 | 681 at 4160 | +1.2 % | 342 at 5947 | 345 at 5947 | +0.9 % |
+| `listeners/v8-trackside` | 672 at 4160 | 681 at 4160 | +1.2 % | 342 at 5947 | 345 at 5947 | +0.9 % |
+| `listeners/v8-tunnel-chase` | 672 at 4160 | 681 at 4160 | +1.2 % | 342 at 5947 | 345 at 5947 | +0.9 % |
+| `v10` | 669 at 4505 | 682 at 4505 | +2.0 % | 363 at 6375 | 368 at 6375 | +1.2 % |
+| `v8` | 672 at 4160 | 681 at 4160 | +1.2 % | 342 at 5947 | 345 at 5947 | +0.9 % |
+
+### 14d. The file: FILED, `heat-cooling-field.patch`
+
+Written as 14b has it, over `makeLive`'s. So far: the null's free revs with these files at "Reference": no difference at all; the coolant of the Default and the superbike 369 and 370 K where the original's is 420; a file without the field "Reference". Under Woschni's walls or the physical burn the row leaves the page and the search says why. 89 files: one line in 67, a section of one line in 22; `default.json`'s note put right. The whole tier runs next.
+
+**The first whole tier (tree 201784e7): 1098 passed, 8 failed, 0 skipped of 1106 (31 Dec, 15:17 UTC).** Two are the stale keys (`host.sim.bakes`, `ui.build`: the same lines as without the file). Five are mine, mended: the three car-only files carried an engine's section (`vehicle.cars.files` and the garage's library: they no longer do, **so 86 files, 19 of them with a section of one line** (cams, exhausts, boosts)); `docs/parameters.md` made again; 70 fields for 69 on a two-stroke's page; "every field of the default build at its default", but this one. The eighth is a coin of the idle's cases, H2's row: `engines/bike-v4-screamer` with the air conditioner on.
+
+**The coin counted: does the cooling stop engines under the air conditioner? No.** 24 moments of the screamer: dead 2 before, 1 with it. The builds the file changes, two moments each: the same 24 builds stop in both, 49 of 178 before and 47 with it (the screamer once, before). They are the small bikes, the two-strokes, the rotaries, the V16 and the W16: engines that never carried one. Told to H2.
+
+**FILED (31 Dec, 16:13 UTC): `patches/heat-cooling-field.patch`,** sha256 `1d00a3c620fa0e0dab9fa5be8e9f93c060c5d95afcf1ec8a5f7d8414f5f65286`, tree d7c17187, over `heat-one-road-v2`. Reader: VER-S. It lands with a bake: a new field moves the program's hash and every table's key.
+- **The whole default tier on that tree: 1103 passed, 3 failed, 0 skipped of 1106:** the two stale keys, and H2's coin (the screamer under the air conditioner). A second tier before it had one more red, my own case naming a car-only file. **No nights run on it.**
+- **At "Reference" nothing changes: 89 of 89 builds the same sound to the bit** (the 86, and the three car-only files), 7 s from the key to the floor, against the simulator and the files without it.
+- **What a person meets, from 14a and 14c:** the Default's sound where it was, warm; coolant 365 to 373 K under a long full pedal for 420; peak power 0.8 % up in the middle, none by 10 %; **a cold engine warms up two to five times slower** (the Default 416 s for 221, the V8 799 for 166).
+

@@ -1,0 +1,1220 @@
+From 89f4667be9fc2505aa6e0171f177a3ab42bc39e7 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Fri, 1 Jan 2027 05:33:36 +0000
+Subject: [PATCH] engine: an angle dragged on a running engine glides under the
+ hand
+
+A crank pin or a bank's angle of a custom four-stroke dragged while it ran made another engine each half second: a thump of up
+to ten times an idle's corners each time, or, ducked, silence for as long as the hand moved and a crank at 300 rpm. Its
+cylinders glide to where the fields say they fire now (anglesInPlace), at most 360 degrees a second and backwards never as fast
+as the crank turns, and the engine goes on and is heard. What counts is where each fires in the cycle's two turns, by
+whichever fields: a bank dragged through a pin, its cylinder's revolution moved in the same step, is a small step too.
+
+Made again as before, and ducked: a cylinder moved 10 degrees or more in one write, a pick; the turn crossed without its
+revolution; cylinders that would fire together; headers grouped by the firing order; an opening (stepIs); a rotary and a
+two-stroke, whose sizes stay the stopgap they were.
+
+Cases: eleven drags on five engines, slow, fast, and back and forth, no tick or thump over 1.25 of an idle, the crank within a
+tenth of its idle's speed all along, no engine made; the engine left fires to the bit as one built so and pulls within 1 %; the
+host ducks a pick and no drag.
+
+The host's word on it is one judge now, and the engine's own: what its next block will find, against where the cylinders fired at
+the last one. The silence an angle asks for has a mark of its own, and only that is taken back by a next write; in the first form
+it took the whole pick's, and the V6 at 15 degrees was heard over every engine, up to 5.1 of an idle (IE-3; VER3 its class). It
+is remembered no longer than until the engine is made again, or a second (VER3: a bank's angle moved seconds after a pin was
+taken for its other half). And a quick hand's moves of one frame, each small, are ten degrees together (VER-G). Of two lengths
+asked at once the longer holds.
+
+An angle brought back to where it began before the cylinders had followed it leaves none of them short: the fields read as the
+engine's own again, and it was not glided home.
+
+heat-switch-keeps-v2's two small ones (VER3): another engine made within half a second of a flip of the cams' model is not steered
+toward the last one's air (configure); a switch flipped back within the fade is held by a case, to the bit.
+
+The duck's cases, by C's reading: a click in the switch itself is excused by no pop of the new engine's, and both it and the
+openings' case hear from the opening's first sample (they began two samples late, and a fall that was a step was not heard).
+
+The flips' night cases have an entry of their own, out of the full forms' (H2: 259 s of them had grown to 1005).
+
+Three old cases of a remake (GeometryInPlaceTest) asked for one by a degree of a pin, which glides now: they ask by twelve,
+a pick, under the same bounds.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgSLu6F6S88BzyErb2B
+---
+ app/Offline.cpp                        |   2 +-
+ host/include/tee/Build.h               |  19 +-
+ host/include/tee/SimHost.h             |  15 +-
+ host/include/tee/Telemetry.h           |   4 +-
+ host/src/Build.cpp                     | 140 +++++++++++--
+ host/src/SimHost.cpp                   |   6 +-
+ sim/engine.fm                          |  77 ++++++-
+ tests/host/OpenDuckTest.cpp            | 265 ++++++++++++++++++++++++-
+ tests/sim/core/AngleDragTest.cpp       | 245 +++++++++++++++++++++++
+ tests/sim/core/CMakeLists.txt          |   6 +-
+ tests/sim/core/GeometryInPlaceTest.cpp |   7 +-
+ tests/sim/core/ModelFlipTest.cpp       |  48 +++++
+ 12 files changed, 797 insertions(+), 37 deletions(-)
+ create mode 100644 tests/sim/core/AngleDragTest.cpp
+
+diff --git a/app/Offline.cpp b/app/Offline.cpp
+index 99637121..e92edc04 100644
+--- a/app/Offline.cpp
++++ b/app/Offline.cpp
+@@ -954,7 +954,7 @@ namespace tee::app
+             const auto by = std::find_if(all.begin(), all.end(), [&](const FieldInfo& f) {
+                 return made.madeHeardBy >= f.offset && made.madeHeardBy < f.offset + f.size;
+             });
+-            std::fprintf(stderr, "FAILED: another engine was made %u times while it was heard, the last after %s was written\n", made.madeHeard,
++            std::fprintf(stderr, "FAILED: another engine was made %u times while it was heard, the last after %s was written (the last field before it: not always the one that made it)\n", made.madeHeard,
+                          by != all.end() ? by->path.c_str() : "an unknown field");
+             ++failures;
+         }
+diff --git a/host/include/tee/Build.h b/host/include/tee/Build.h
+index 6c5a1719..b02c93dc 100644
+--- a/host/include/tee/Build.h
++++ b/host/include/tee/Build.h
+@@ -378,9 +378,22 @@ namespace tee
+             another,
+             sameEngine
+         };
+-        Remade remade(int field) const;
+-        void openingBy(int field) noexcept;
+-        void openingBy(const std::vector<Change>& step) noexcept;
++        Remade remade(int field, const std::vector<double>& from, const std::vector<double>& to) const;
++        // Where each cylinder of a custom engine fires after the first, degrees into the cycle (LayoutGeom::derive), the fields in
++        // `as` read as given there; empty: two fire together
++        std::vector<double> firing(const std::map<int, const std::vector<double>*>& as) const;
++        // Whether the running engine takes the move from one such firing to another in place (Engine::anglesInPlace)
++        bool glides(const std::vector<double>& a, const std::vector<double>& b) const;
++        // openingBy's for an angle: where the cylinders fired as the host's last block found them, and which block that was; and, when a
++        // write went ten degrees from there, the engines made and the seconds played then
++        std::vector<double> firedFrom_;
++        std::uint32_t firedAt_ = 0, farMade_ = 0;
++        double farAt_ = 0.0;
++        bool far_ = false;
++        // The silence for cylinders that go from firing at `from` to `to`: asked, or the one asked since the last block taken back
++        void angled(std::vector<double> from, const std::vector<double>& to);
++        void openingBy(int field, const std::vector<double>& from, const std::vector<double>& to);
++        void openingBy(const std::vector<Change>& step, bool back);
+         void markOpening() noexcept;    // the open gesture's step as one that does
+         bool opens_ = false;            // between opening() and markOpening(): its model switches are no flips of their own
+         void clampValues(const FieldInfo& f, std::vector<double>& v) const;
+diff --git a/host/include/tee/SimHost.h b/host/include/tee/SimHost.h
+index 3c7fa2e3..fe27d116 100644
+--- a/host/include/tee/SimHost.h
++++ b/host/include/tee/SimHost.h
+@@ -202,7 +202,17 @@ namespace tee
+         // The engine, its telemetry and its scope go on beneath it; the meters of what is heard (the peak, clippedBlocks) read
+         // the ducked level: near nothing for 0.4 to 0.7 s, no engine gone quiet. A program without tel.engine.state is never
+         // seen to run, and an engine that is stopping does not: neither is ducked. HostStats::madeHeard counts what came without.
+-        void openingBuild(bool sameEngine = false) noexcept { opening_.store(sameEngine ? 2 : 1, std::memory_order_release); }
++        void openingBuild(bool sameEngine = false) noexcept { opening_.fetch_or(sameEngine ? kSame : kAnother, std::memory_order_acq_rel); }
++        // The same asked by where a cylinder fires alone, which a next write may make the same engine after all: openingAngleNot()
++        // takes this back and no other asked beside it (a pick writes its counts, then its angles one by one), until a block has
++        // begun it
++        void openingAngle() noexcept { opening_.fetch_or(kAngle, std::memory_order_acq_rel); }
++        void openingAngleNot() noexcept { opening_.fetch_and(~kAngle, std::memory_order_acq_rel); }
++        // For who judges that (Build): the blocks that have taken what was written, which see it as one; the engines made again under a
++        // running one (sim/engine.fm's nMade); and the seconds played
++        std::uint32_t taken() const noexcept { return takenNow_.load(std::memory_order_acquire); }
++        std::uint32_t made() const noexcept { return madeNow_.load(std::memory_order_acquire); }
++        double played() const noexcept { return static_cast<double>(samplesNow_.load(std::memory_order_acquire)) / rateNow_.load(std::memory_order_acquire); }
+         // The driver's controls: the newest frame wins.
+         void setControls(const SimControls& controls);
+         SimControls controls() const;
+@@ -310,7 +320,10 @@ namespace tee
+         int fadeInTotal_ = 0;
+         int fadeInLeft_ = 0;
+         // openingBuild(): asked; the level it holds the output at, and how long the silence and the rise have still to go
++        static constexpr int kAnother = 1, kSame = 2, kAngle = 4;
+         std::atomic<int> opening_{0};
++        std::atomic<std::uint32_t> takenNow_{0}, madeNow_{0};
++        std::atomic<double> rateNow_{48000.0};               // rate_, for played()
+         bool ducked_ = false;
+         float duckGain_ = 1.0f;
+         int duckSilent_ = 0, duckRise_ = 0;
+diff --git a/host/include/tee/Telemetry.h b/host/include/tee/Telemetry.h
+index e4aa9e61..d9d49211 100644
+--- a/host/include/tee/Telemetry.h
++++ b/host/include/tee/Telemetry.h
+@@ -126,8 +126,8 @@ namespace tee
+         // from loadPeak and lateCallbacks, with hysteresis. It changes nothing by itself.
+         std::int32_t fits = 1;
+         // Engines made again (sim/engine.fm's nMade) under a running one while it was heard, and the place in the instance of
+-        // the last field written before the newest: 0 where every edit that makes another engine asks for its duck
+-        // (SimHost::openingBuild), whatever list of fields the asker keeps
++        // the last field written before the newest (of several written at once, not always the one that made it): 0 where every
++        // edit that makes another engine asks for its duck (SimHost::openingBuild), whatever list of fields the asker keeps
+         std::uint32_t madeHeard = 0;
+         std::uint32_t madeHeardBy = 0;
+     };
+diff --git a/host/src/Build.cpp b/host/src/Build.cpp
+index e820c938..e3c78edf 100644
+--- a/host/src/Build.cpp
++++ b/host/src/Build.cpp
+@@ -373,9 +373,9 @@ namespace tee
+         std::vector<double>& now = values_[static_cast<std::size_t>(field)];
+         if (now != v)
+         {
++            openingBy(field, now, v);
+             keptHash_.forget();
+             now = std::move(v);
+-            openingBy(field);
+             send(field);
+         }
+         return true;
+@@ -595,6 +595,7 @@ namespace tee
+             undoIds_.reserve(undoIds_.size() + 1);
+         }
+ 
++        openingBy(field, now, after);
+         // nothing below throws but the send
+         keptHash_.forget();
+         now = std::move(after);
+@@ -631,7 +632,6 @@ namespace tee
+             undo_.push_back(std::move(step));
+             undoIds_.push_back(nextStep_++);
+         }
+-        openingBy(field);
+         send(field);
+     }
+ 
+@@ -906,7 +906,7 @@ namespace tee
+         undo_.pop_back();
+         redoIds_.push_back(undoIds_.back());
+         undoIds_.pop_back();
+-        openingBy(step);
++        openingBy(step, true);
+         revert(step);
+         redo_.push_back(std::move(step));
+         return true;
+@@ -921,7 +921,7 @@ namespace tee
+         redo_.pop_back();
+         undoIds_.push_back(redoIds_.back());
+         redoIds_.pop_back();
+-        openingBy(step);
++        openingBy(step, false);
+         for (Change& c : step)
+         {
+             if (!c.paper.empty())
+@@ -1128,7 +1128,56 @@ namespace tee
+                && std::any_of(step.begin(), step.end(), [](const Change& c) { return c.field >= 0; });
+     }
+ 
+-    Build::Remade Build::remade(int field) const
++    std::vector<double> Build::firing(const std::map<int, const std::vector<double>*>& as) const
++    {
++        const auto of = [&](const char* path) -> const std::vector<double>& {
++            const int f = fieldOf(path);
++            const auto at = as.find(f);
++            return at != as.end() ? *at->second : values(f);
++        };
++        const std::vector<double>&bankAngle = of("engine.bankAngle"), &pin = of("engine.pin"), &bank = of("engine.bank"), &rev = of("engine.fireRev");
++        const std::size_t n = static_cast<std::size_t>(std::max(0.0, get("engine.cylinders")));
++        std::vector<double> at;
++        if (n == 0 || n > pin.size() || n > bank.size() || n > rev.size() || bankAngle.empty())
++            return at;
++        const auto wrap = [](double x, double m) { return x - m * std::floor(x / m); };
++        for (std::size_t c = 0; c < n; ++c)
++        {
++            const std::size_t b = std::min(static_cast<std::size_t>(std::max(0.0, bank[c])), bankAngle.size() - 1);
++            at.push_back(wrap(bankAngle[b] - pin[c], 360.0) + (rev[c] != 0.0 ? 360.0 : 0.0));
++        }
++        const double first = at[0];
++        for (double& a : at)
++            a = wrap(a - first, 720.0);
++        std::vector<double> order = at;
++        std::sort(order.begin(), order.end());
++        for (std::size_t i = 1; i < n; ++i)
++            if (order[i] - order[i - 1] < 0.5)
++                return {};
++        return at;
++    }
++
++    bool Build::glides(const std::vector<double>& a, const std::vector<double>& b) const
++    {
++        // (Engine::anglesInPlace's rule, sim/engine.fm; tried against it in OpenDuckTest.cpp)
++        if (a.empty() || a.size() != b.size())
++            return false;
++        for (std::size_t c = 0; c < a.size(); ++c)
++        {
++            const double d = b[c] - a[c] - 720.0 * std::floor((b[c] - a[c]) / 720.0 + 0.5);
++            if (std::fabs(d) >= 9.98)
++                return false;
++        }
++        // (one bank whose headers are grouped by the firing order: an inline six's table over another count, or twin turbos)
++        const std::vector<double>& bank = values(fieldOf("engine.bank"));
++        const std::size_t n = a.size();
++        const bool oneBank = std::none_of(bank.begin(), bank.begin() + static_cast<std::ptrdiff_t>(n), [](double k) { return std::fmod(k, 2.0) != 0.0; });
++        const double kind = get("boost.kind"), laid = get("boost.layout");
++        const bool twins = get("boost.model") != 0.0 && kind >= 1.0 && kind <= 3.0 && (laid == 0.0 ? kind >= 2.0 : laid == 2.0 || laid == 5.0);
++        return !(oneBank && n >= 4 && n % 2 == 0 && ((get("engine.layout") == 10.0 && n != 6) || twins));
++    }
++
++    Build::Remade Build::remade(int field, const std::vector<double>& from, const std::vector<double>& to) const
+     {
+         const std::string& path = fields_->all()[static_cast<std::size_t>(field)].path;
+         const auto in = [&path](std::initializer_list<const char*> list) {
+@@ -1141,12 +1190,14 @@ namespace tee
+             return Remade::another;
+         const bool custom = get("engine.custom") != 0.0, twoStroke = custom && get("engine.cycle") != 0.0;
+         const bool rotary = custom ? get("engine.rotors") != 0.0 : get("engine.layout") == 16.0;
+-        if (custom && in({"spec.engine.cylinders", "spec.engine.rotors", "spec.engine.bank", "spec.engine.fireRev"}))
++        if (custom && in({"spec.engine.cylinders", "spec.engine.rotors", "spec.engine.bank"}))
+             return Remade::another;
++        // where the cylinders fire: a drag is glided by the running engine and heard under the hand; a pick, or a cylinder
++        // carried across the turn without its revolution, makes another engine
++        if (custom && in({"spec.engine.bankAngle", "spec.engine.pin", "spec.engine.fireRev"}))
++            return !rotary && !twoStroke && glides(firing({{field, &from}}), firing({{field, &to}})) ? Remade::no : Remade::another;
+         // STOPGAPS, for a hand that drags: made again each half second it moves, a thump each time. One silence from its first
+         // step to 0.4 s after its last, until they are carried by the running engine as a four-stroke's bore is
+-        if (custom && in({"spec.engine.bankAngle", "spec.engine.pin"}))
+-            return Remade::another;
+         if (twoStroke && in({"spec.engine.tsCylinders", "spec.engine.tsFiring"}))
+             return Remade::another;
+         if ((rotary || twoStroke) && path == "spec.engine.displacement")
+@@ -1158,23 +1209,74 @@ namespace tee
+         return Remade::no;
+     }
+ 
+-    void Build::openingBy(int field) noexcept
++    void Build::openingBy(int field, const std::vector<double>& from, const std::vector<double>& to)
++    {
++        if (opens_ || host_ == nullptr || from == to)
++            return;
++        const std::string& path = fields_->all()[static_cast<std::size_t>(field)].path;
++        if (path != "spec.engine.bankAngle" && path != "spec.engine.pin" && path != "spec.engine.fireRev")
++        {
++            if (const Remade r = remade(field, from, to); r != Remade::no)
++                opening(r == Remade::sameEngine);
++            return;
++        }
++        angled(firing({{field, &from}}), firing({{field, &to}}));
++    }
++
++    void Build::angled(std::vector<double> from, const std::vector<double>& to)
+     {
+-        if (opens_ || host_ == nullptr)
++        // (one judge, the engine's own (Engine::anglesInPlace): what its next block finds, against where its cylinders fired at the last
++        // one. A step across the turn is two writes, an angle and a revolution, and a pick is dozens; a quick hand's moves of one frame are
++        // each small and together ten degrees. And an engine that is to be made again goes on from where it stood until it is, within
++        // half a second of the first write: a hand still moving then keeps its silence)
++        if (far_ && (host_->made() != farMade_ || host_->played() - farAt_ > 1.0))
++            far_ = false;
++        if (const std::uint32_t taken = host_->taken(); !far_ && taken != firedAt_)
++        {
++            firedFrom_ = std::move(from);
++            firedAt_ = taken;
++        }
++        const bool custom = get("engine.custom") != 0.0, fourStroke = get("engine.rotors") == 0.0 && get("engine.cycle") == 0.0;
++        if (!custom || (fourStroke && glides(firedFrom_, to)))
++        {
++            far_ = false;
++            host_->openingAngleNot();
+             return;
+-        const Remade r = remade(field);
+-        if (r != Remade::no)
+-            opening(r == Remade::sameEngine);
++        }
++        if (!far_)
++        {
++            farMade_ = host_->made();
++            farAt_ = host_->played();
++        }
++        far_ = true;
++        host_->openingAngle();
+     }
+ 
+-    void Build::openingBy(const std::vector<Change>& step) noexcept
++    void Build::openingBy(const std::vector<Change>& step, bool back)
+     {
+         if (bringsAnother(step))
+             opening();
+-        else
+-            for (const Change& c : step)
+-                if (c.field >= 0)
+-                    openingBy(c.field);
++        if (bringsAnother(step) || host_ == nullptr || opens_)
++            return;
++        // (what says where the cylinders fire, together: the step's writes come as one)
++        std::map<int, const std::vector<double>*> angles;
++        for (const Change& c : step)
++        {
++            if (c.field < 0)
++                continue;
++            const std::vector<double>&from = values_[static_cast<std::size_t>(c.field)], &to = back ? c.before : c.after;
++            const std::string& path = fields_->all()[static_cast<std::size_t>(c.field)].path;
++            if (path == "spec.engine.bankAngle" || path == "spec.engine.pin" || path == "spec.engine.fireRev")
++                angles[c.field] = &to;
++            else if (from != to)
++            {
++                const Remade r = remade(c.field, from, to);
++                if (r != Remade::no)
++                    opening(r == Remade::sameEngine);
++            }
++        }
++        if (!angles.empty())
++            angled(firing({}), firing(angles));
+     }
+ 
+     void Build::markOpening() noexcept
+@@ -1199,6 +1301,8 @@ namespace tee
+     {
+         host_ = host;
+         waiting_.clear();
++        far_ = false;
++        firedAt_ = ~std::uint32_t{0};
+         opening();      // (a host that already plays: this build comes over the one it has)
+         sendAll();
+     }
+diff --git a/host/src/SimHost.cpp b/host/src/SimHost.cpp
+index d80281ee..25b7dfcd 100644
+--- a/host/src/SimHost.cpp
++++ b/host/src/SimHost.cpp
+@@ -282,6 +282,7 @@ namespace tee
+         }
+         options_ = options;
+         rate_ = options.sampleRate > 0.0 ? options.sampleRate : 48000.0;
++        rateNow_.store(rate_, std::memory_order_release);
+         maxBlock_ = std::max(options.maxBlock, 16);
+         const Fields& fields = sim->fields();
+         commands_ = std::make_unique<CommandQueue>(options.commandSlots, options.poolBytes);
+@@ -911,6 +912,7 @@ namespace tee
+             destroyLive(live_);
+         live_ = nullptr;
+         rate_ = sampleRate > 0.0 ? sampleRate : rate_;
++        rateNow_.store(rate_, std::memory_order_release);
+         maxBlock_ = std::max(maxBlock, 16);
+         scratchLeft_.assign(static_cast<std::size_t>(maxBlock_), 0.0f);
+         scratchRight_.assign(static_cast<std::size_t>(maxBlock_), 0.0f);
+@@ -976,6 +978,7 @@ namespace tee
+     void SimHost::applyCommands(Live& live) noexcept
+     {
+         sectionsTouched_ = 0;
++        takenNow_.fetch_add(1, std::memory_order_acq_rel);      // (before the queue is read: what is written from here on is the next block's)
+         unsigned char* data = static_cast<unsigned char*>(live.instance->data());
+         const std::size_t taken = commands_->drain([&](const CommandQueue::Command& c, const unsigned char* bytes) {
+             if (c.generation > live.generation)
+@@ -1177,7 +1180,7 @@ namespace tee
+         if ((opened != 0 || reloadKind == 2) && (ducked_ || engineRuns()))
+         {
+             ducked_ = true;
+-            duckSilent_ = static_cast<int>((reloadKind == 2 || opened == 2 ? kAgainSilentSeconds : kDuckSilentSeconds) * rate_);
++            duckSilent_ = static_cast<int>((reloadKind == 2 || (opened & kSame) != 0 ? kAgainSilentSeconds : kDuckSilentSeconds) * rate_);
+             duckRise_ = static_cast<int>(kDuckRiseSeconds * rate_);
+         }
+ 
+@@ -1333,6 +1336,7 @@ namespace tee
+                         stats_.madeHeardBy = static_cast<std::uint32_t>(lastWritten_);
+                     }
+                     live->made = made;
++                    madeNow_.store(static_cast<std::uint32_t>(made), std::memory_order_release);
+                 }
+             }
+             if (ok && fading_ != nullptr)
+diff --git a/sim/engine.fm b/sim/engine.fm
+index 4ba5bfb8..62e73852 100644
+--- a/sim/engine.fm
++++ b/sim/engine.fm
+@@ -333,6 +333,11 @@ module Engine
+     Heat heat;          // the coolant, the oil, the chamber's walls (core/fm)
+     // card D: a custom engine (spec.engine.custom) and what every engine reports of its mechanics
+     LayoutGeom geo;     // the layout as geometry: firing angles derived (core/layout.fm)
++    LayoutGeom geoTo;   // as the fields want it, while its angles are glided there (anglesInPlace)
++    float aimed[MAX_CYL];    // where each fires (after the first) by the fields as last glided to
++    int angling;        // 1: on the way there
++    float countSig;     // the layout's part that says where no cylinder fires (counts, banks), as configured
++    int splitByFiring;  // 1: this engine's headers are grouped by its firing order (customLayout), so its angles are remade
+     MovingMasses mm;    // the reciprocating masses: inertia torque, J(theta), the crank's energy-exact step (core/inertia.fm)
+     ShakeByOrder shake; // shaking forces and moments by order (core/shake.fm)
+     FrictionModel fric; // friction by part (core/friction.fm)
+@@ -663,6 +668,9 @@ module Engine
+         if (set.layout != lastLayout || set.fuel != fuelUse || set.asp != aspUse || fabsf(set.size - lastSize) > 0.1f * lastSize)
+             ecu.one.idle.learned = 0.0f;
+         car.m1.forgetTorque();      // (another engine, or this one remade: the car's clutch forgets the last one's torque)
++        airMean = 0.0f;             // (and its manifold the air the last one's cams closed on, keepAir)
++        airKept = 0.0f;
++        airLeft = 0.0f;
+         airToParts();
+         applyModels();
+         lay.load(set.layout);
+@@ -673,6 +681,8 @@ module Engine
+         laySig = layoutGeometry();
+         layUsed = laySig;
+         laySeen = laySig;
++        countSig = countGeometry();
++        angling = 0;
+         layRest = 0.0f;
+         layWait = 0.0f;
+         shapeSig = shapeGeometry();
+@@ -684,6 +694,8 @@ module Engine
+         massUsed = massSig;
+         if (customUse != 0)
+             customLayout();
++        for (int c = 0; c < MAX_CYL; ++c)
++            aimed[c] = c < lay.n && lay.fire[c] > 0.0f ? lay.cyc - lay.fire[c] : 0.0f;
+         lastLayout = set.layout;
+         fuelUse = set.fuel;
+         aspUse = set.asp < 0 ? 0 : (set.asp > 4 ? 4 : set.asp);
+@@ -887,6 +899,64 @@ module Engine
+ 
+     // ---- card N1: a custom engine's geometry in place (docs/handoffs/n1-geometry-in-place.md) ----
+ 
++    // layoutGeometry() without what says where a cylinder fires (its pin, its bank's angle, its revolution)
++    float countGeometry()
++    {
++        const EngineSpec* s = &spec.engine;
++        float g = 3.0f * (float)s->cylinders + 5.0f * (float)s->rotors;
++        for (int c = 0; c < MAX_CYL; ++c)
++            g += (1.0f + 0.173f * (float)c) * 0.31f * (float)s->bank[c];
++        return g;
++    }
++
++    // Every 16 samples on a custom four-stroke whose fields want another layout: when only a pin or a bank's angle has moved,
++    // and by a drag, its cylinders glide to where they now fire, at most 360 degrees a second (an idling crank turns 4200),
++    // and the engine goes on: the hand hears what it does. Each half second of a drag was another engine made, and a thump
++    // (docs/handoffs/heat-open-duck.md, 12). What counts is where each fires in the cycle's two turns, by whichever fields: an
++    // angle carried across the turn with its revolution moved too is a small step. True: taken care of. False, for a remake
++    // (layoutDue's, once the fields have stood; so the two halves of one step may come a block apart): a cylinder fires 10
++    // degrees or more from where it did, a pick or the turn crossed alone; a geometry that cannot run; headers grouped by the
++    // firing order; a rotary, a two-stroke, an engine that does not run
++    bool anglesInPlace(float d16)
++    {
++        if (customUse == 0 || spec.engine.custom == 0 || layoutRefused != 0 || splitByFiring != 0 || lay.rotary != 0 || cycleUse != 0
++            || ecu.state != 2 || countGeometry() != countSig || opened > 0.0f)     // (stepIs: a drag is an edit, no opening)
++            return false;
++        geoTo.derive(&spec.engine);
++        if (geoTo.ok == 0)
++            return false;
++        for (int c = 0; c < lay.n; ++c)
++            if (fabsf(wrapCycle(geoTo.fire[c] - aimed[c] + 0.5f * lay.cyc, lay.cyc) - 0.5f * lay.cyc) >= 9.99f)
++                return false;
++        for (int c = 0; c < lay.n; ++c)
++            aimed[c] = geoTo.fire[c];
++        // (backwards no further in one step than half of what the crank turns in a sample: a cylinder whose angle fell would
++        // take it for the next cycle's, and fire or breathe twice)
++        const float on = 360.0f * d16;
++        const float back = fminf(on, 0.5f * crank.omega * dt * 57.29578f);
++        int landed = 1;
++        for (int c = 0; c < lay.n; ++c)
++        {
++            const float to = geoTo.fire[c] > 0.0f ? geoTo.cyc - geoTo.fire[c] : 0.0f;
++            const float d = wrapCycle(to - lay.fire[c] + 0.5f * lay.cyc, lay.cyc) - 0.5f * lay.cyc;
++            if (d > on || d < -back)
++            {
++                lay.fire[c] = wrapCycle(lay.fire[c] + (d > 0.0f ? on : -back), lay.cyc);
++                landed = 0;
++            }
++            else
++                lay.fire[c] = to;
++        }
++        angling = landed != 0 ? 0 : 1;
++        if (landed != 0)
++        {
++            massesInPlace();            // (the balance and the crank's inertia: its geometry too)
++            ecu.fireGap = longestGap();
++            layUsed = laySig;
++        }
++        return true;
++    }
++
+     // Whether a custom engine's layout wants a remake now (every 16 samples). Its layout's part of geometry() (counts,
+     // banks, pins, firing; and, on an engine that cannot take its shape in place, the shape's too) is remade once it has
+     // stood still 0.15 s, as the size dial is, or 0.5 s after it first moved, whichever comes first: a stream of writes
+@@ -909,7 +979,8 @@ module Engine
+         }
+         else
+             shapeRest += d16;
+-        const bool want = laySig != layUsed || (!shapeInPlaceOk() && shapeSig != shapeUsed);
++        // (and on the way, whatever the fields say: a hand back where it began is no engine at rest there)
++        const bool want = ((laySig != layUsed || angling != 0) && !anglesInPlace(d16)) || (!shapeInPlaceOk() && shapeSig != shapeUsed);
+         layWait = want ? layWait + d16 : 0.0f;
+         return want && ((layRest > 0.15f && (shapeInPlaceOk() || shapeRest > 0.15f)) || layWait > 0.5f);
+     }
+@@ -1423,6 +1494,7 @@ module Engine
+         // a geometry that cannot run (two cylinders firing together: the Spec's own defaults, every pin 0, are one) is
+         // refused: the layout dial's table runs, with the custom engine's sizes, masses and friction (X-001)
+         layoutRefused = geo.ok == 0 ? 1 : 0;
++        splitByFiring = 0;
+         layoutWhy = geo.reason;             // (for tel.engine.layoutReason: the table's below clears geo's)
+         if (layoutRefused != 0)
+         {
+@@ -1464,7 +1536,10 @@ module Engine
+                                                                     : 0;
+         const int twins = spec.boost.model != 0 && (bl == 2 || bl == 5) ? 1 : 0;
+         if (keepSplit == 0 && twoBanks == 0 && geo.rotary == 0 && geo.n >= 4 && geo.n % 2 == 0 && (tableTopo == 1 || twins != 0))
++        {
++            splitByFiring = 1;
+             evenSplit = splitEvenly();
++        }
+         // the exhaust: one bank's cylinders into one pipe; two banks, each its own (dual); a split's two headers into one
+         lay.topo = keepSplit != 0 || evenSplit != 0 ? 1 : (twoBanks != 0 ? (lay.topo == 0 ? 2 : lay.topo) : 0);
+     }
+diff --git a/tests/host/OpenDuckTest.cpp b/tests/host/OpenDuckTest.cpp
+index 00239c51..630fcbe1 100644
+--- a/tests/host/OpenDuckTest.cpp
++++ b/tests/host/OpenDuckTest.cpp
+@@ -313,6 +313,256 @@ TEST_CASE("a field that makes another engine is ducked and no other: every field
+     walked("engines/two-stroke-kart", {}, 22);
+ }
+ 
++TEST_CASE("an angle dragged is heard and makes no engine; one picked, or dragged across the turn, is ducked", "[engine][simhost][open]")
++{
++    // (each build's angle, its element, degrees; whether the way there crosses the turn, where a cylinder of the bank that
++    // stands over its pin comes to fire on the other revolution)
++    struct Drag
++    {
++        const char *build, *path;
++        std::size_t index;
++        double by;
++        bool crosses;
++        bool revolution = false;        // each cylinder carried across the turn has its revolution moved in the same step
++    };
++    const auto sim = engine();
++    for (const Drag& d : {Drag{"archetypes/v6-35-na", "engine.bankAngle", 0, 12.0, false}, {"engines/v6-90-common", "engine.pin", 1, 20.0, false},
++                          {"engines/v6-90-common", "engine.pin", 2, -20.0, false}, {"archetypes/v12-65", "engine.bankAngle", 0, 12.0, false},
++                          {"engines/ref-12-v8-cross", "engine.bankAngle", 0, -8.0, true}, {"engines/ref-12-v8-cross", "engine.bankAngle", 0, -8.0, false, true},
++                          {"engines/ref-12-v8-cross", "engine.pin", 0, 8.0, false, true}, {"engines/vtwin-90", "engine.bankAngle", 0, -15.0, false, true},
++                          {"engines/vtwin-90", "engine.bankAngle", 0, 15.0, false}})
++    {
++        INFO(d.build << ", " << d.path << "[" << d.index << "] by " << d.by);
++        Rig rig(sim, true);
++        rig.open(d.build);
++        rig.start();
++        const auto made = [&] {
++            double v = 0.0;
++            REQUIRE(rig.host.readState("nMade", v));
++            return v;
++        };
++        const double from = rig.build.get(d.path, d.index), before = made();
++        const std::vector<float> idle = rig.play(1.0);
++        std::vector<float> x;
++        rig.build.beginGesture();
++        for (int i = 1; i <= 50; ++i)
++        {
++            const auto off = [&](std::size_t c) {       // (a cylinder's angle over its pin, 0 to 360)
++                const double a = rig.build.get("engine.bankAngle", static_cast<std::size_t>(rig.build.get("engine.bank", c))) - rig.build.get("engine.pin", c);
++                return a - 360.0 * std::floor(a / 360.0);
++            };
++            const std::size_t n = static_cast<std::size_t>(rig.build.get("engine.cylinders"));
++            std::vector<double> stood;
++            for (std::size_t c = 0; c < n; ++c)
++                stood.push_back(off(c));
++            REQUIRE(rig.build.set(d.path, from + d.by * i / 50.0, d.index));
++            if (d.revolution)
++            {
++                const int field = rig.build.fields().indexOf("spec.engine.fireRev");
++                std::vector<double> rev = rig.build.values(field);
++                for (std::size_t c = 0; c < n; ++c)
++                    if (std::fabs(off(c) - stood[c]) > 180.0)
++                        rev[c] = 1.0 - rev[c];
++                rig.build.setValues(field, rev);
++            }
++            for (float v : rig.play(0.02))
++                x.push_back(v);
++        }
++        rig.build.endGesture();
++        for (float v : rig.play(0.5))
++            x.push_back(v);
++        bool silent = false;                                // (a tenth of a second of nothing: the duck, not a twin's own pause)
++        for (int i = 0; i + 1 < 15; ++i)
++            silent = silent || peak(x, 0.1 * i, 0.1 * (i + 1)) == 0.0;
++        CHECK(silent == d.crosses);
++        CHECK((made() != before) == d.crosses);
++        rig.play(1.0);
++        // the whole drag undone is a jump
++        const double then = made();
++        REQUIRE(rig.build.undo());
++        CHECK(ducked(rig.play(0.5)) == (std::fabs(d.by) >= 10.0 || d.crosses));
++        CHECK((made() != then) == (std::fabs(d.by) >= 10.0 || d.crosses));
++        CHECK(rig.build.get(d.path, d.index) == from);
++    }
++}
++
++// A layout picked on ENGINE's page: its counts, then its angles cylinder by cylinder, in one gesture (ui/views/engine/EngineChoice.cpp,
++// choose). Each angle's own silence may be taken back by the next write, and took the counts' with it: the V6 at 15 degrees was heard
++// over every engine it was picked over, up to 5.1 of an idle (IE-3). And angles alone: one cylinder's small step took back another's
++TEST_CASE("a layout picked field by field is ducked, whatever its angles take back", "[engine][simhost][open]")
++{
++    const auto sim = engine();
++    const auto put = [](Build& b, const std::string& path, std::vector<double> to) {
++        for (std::size_t i = 0; i < to.size(); ++i)
++            REQUIRE(b.set(path, to[i], i));
++    };
++    const std::vector<double> bank{0, 1, 0, 1, 0, 1}, pin{7.5, 232.5, 127.5, 112.5, 247.5, 352.5}, rev{0, 1, 0, 1, 0, 1};
++    for (const char* over : {"default", "archetypes/rotary-twin-13"})
++    {
++        INFO("the V6 at 15 degrees over " << over);
++        Rig rig(sim, true);
++        rig.open(over);
++        rig.start();
++        const std::vector<float> idle = rig.play(1.0);
++        Build& b = rig.build;
++        b.beginGesture();
++        for (const auto& [path, v] : {std::pair{"engine.custom", 1.0}, {"engine.cycle", 0.0}, {"engine.layout", 10.0}, {"engine.rotors", 0.0}, {"engine.cylinders", 6.0}})
++            REQUIRE(b.set(path, v));
++        put(b, "engine.bankAngle", {7.5, -7.5});
++        for (std::size_t c = 0; c < 6; ++c)
++        {
++            REQUIRE(b.set("engine.bank", bank[c], c));
++            REQUIRE(b.set("engine.pin", pin[c], c));
++            REQUIRE(b.set("engine.fireRev", rev[c], c));
++        }
++        b.endGesture();
++        const std::vector<float> x = rig.play(0.6);
++        CHECK(ducked(x));
++        CHECK(tick(x, 0.0, 0.03) < 1.25 * tick(idle, 0.0, 1.0));
++    }
++    // a pin by thirty degrees, a pick; then another cylinder's pin across the turn with its revolution, a small step of its own
++    Rig rig(sim, true);
++    rig.open("engines/v6-90-common");
++    rig.start();
++    Build& b = rig.build;
++    const double one = b.get("engine.pin", 1), zero = b.get("engine.pin", 0);
++    const double off = b.get("engine.bankAngle", static_cast<std::size_t>(b.get("engine.bank", 0))) - zero;
++    b.beginGesture();
++    REQUIRE(b.set("engine.pin", one + 30.0 <= 360.0 ? one + 30.0 : one - 30.0, 1));
++    const double to = zero + (off - 360.0 * std::floor(off / 360.0) < 180.0 ? off - 360.0 * std::floor(off / 360.0) + 4.0 : off - 360.0 * std::floor(off / 360.0) - 356.0);
++    REQUIRE(b.set("engine.pin", to < 0.0 ? to + 360.0 : to, 0));
++    REQUIRE(b.set("engine.fireRev", 1.0 - b.get("engine.fireRev", 0), 0));
++    b.endGesture();
++    CHECK(ducked(rig.play(0.6)));
++}
++
++// Who asked for the silence, and who may take it back (VER3's table, IE-3's pick): only a small step of the angles takes back what the
++// angles asked, in the same block; what else asked stands, before it or after; and nothing is remembered of a step once it is played
++TEST_CASE("a silence asked for is taken back by nobody else, and no step is remembered", "[engine][simhost][open]")
++{
++    const auto sim = engine();
++    const auto made = [](Rig& rig) {
++        double v = 0.0;
++        REQUIRE(rig.host.readState("nMade", v));
++        return v;
++    };
++    using Step = std::vector<std::pair<const char*, double>>;       // ("pin", "bank": twelve degrees of the second cylinder's; else the value)
++    const Step pair{{"pin", 12.0}, {"bank", 12.0}};
++    const auto with = [&](const char* field, double v, bool last) {
++        Step s = pair;
++        s.insert(last ? s.end() : s.begin(), {field, v});
++        return s;
++    };
++    struct Case
++    {
++        const char* what;
++        std::vector<Step> steps;
++        bool silent;                // the last one is
++        double seconds = kSilent;
++    };
++    const Case cases[] = {{"a pin", {{{"pin", 12.0}}}, true},
++                          {"a bank's angle seconds after a pin", {{{"pin", 12.0}}, {{"bank", 12.0}}}, true},
++                          {"a pin and its bank in one step", {pair}, false},
++                          {"a pin and its bank, each its own, in one step twice", {pair, pair}, false},
++                          {"a blower, then the two", {with("boost.kind", 1.0, false)}, true},
++                          {"the two, then a blower", {with("boost.kind", 1.0, true)}, true},
++                          {"another fuel, then the two", {with("fuel.kind", 1.0, false)}, true},
++                          {"the listed layout, then the two", {with("engine.layout", 9.0, false)}, true},
++                          {"another cycle, then the listed layout", {{{"engine.cycle", 1.0}, {"engine.layout", 9.0}}}, true, kAgain}};
++    for (const bool gesture : {true, false})
++        for (const Case& c : cases)
++        {
++            INFO(c.what << (gesture ? ", in a gesture" : ", with none"));
++            Rig rig(sim, true);
++            rig.open("engines/vtwin-90");
++            rig.start();
++            const auto write = [&](const Step& step) {
++                if (gesture)
++                    rig.build.beginGesture();
++                for (const auto& [field, v] : step)
++                {
++                    const std::string f = field;
++                    if (f == "pin" || f == "bank")
++                    {
++                        const char* path = f == "pin" ? "engine.pin" : "engine.bankAngle";
++                        REQUIRE(rig.build.set(path, rig.build.get(path, 1) + v, 1));
++                    }
++                    else
++                        REQUIRE(rig.build.set(f, v));
++                }
++                if (gesture)
++                    rig.build.endGesture();
++            };
++            for (std::size_t i = 0; i + 1 < c.steps.size(); ++i)
++            {
++                write(c.steps[i]);
++                rig.play(3.0);
++            }
++            const double then = made(rig);
++            write(c.steps.back());
++            const std::vector<float> x = rig.play(1.2);
++            CHECK(ducked(x, c.seconds) == c.silent);
++            CHECK((made(rig) != then) == c.silent);
++            // and undone in one step, over whatever it holds
++            if (gesture)
++            {
++                rig.play(1.0);
++                REQUIRE(rig.build.undo());
++                CHECK(ducked(rig.play(0.6)) == c.silent);
++            }
++        }
++}
++
++// A quick hand (VER-G): the window hands on every motion, so one frame holds several small moves, which the engine finds as one. Ten
++// degrees or more of them is a pick and ducked as one, whatever follows; no engine is made that is heard (HostStats::madeHeard)
++TEST_CASE("an angle dragged by a quick hand, several moves to a block, makes no engine that is heard", "[engine][simhost][open]")
++{
++    const auto sim = engine();
++    struct Hand
++    {
++        const char* what;
++        int moves;              // in a frame, each of 1.5 degrees
++        int frames;
++        int slow;               // frames after them, one move of half a degree each
++        bool silent;
++    };
++    for (const char* path : {"engine.pin", "engine.bankAngle"})
++        for (const char* build : {"archetypes/v6-35-na", "engines/vtwin-90"})
++            for (const Hand& h : {Hand{"one frame of eight", 8, 1, 0, true}, {"three frames of eight", 8, 3, 0, true}, {"two frames of four", 4, 2, 0, false},
++                                  {"a frame of eight, then slowly on for a second", 8, 1, 60, true}})
++            {
++                INFO(build << ", " << path << ", " << h.what);
++                Rig rig(sim, true);
++                rig.open(build);
++                rig.start();
++                const auto stats = [&] {
++                    TelemetryFrame t;
++                    REQUIRE(rig.host.telemetry(t));
++                    return t.host.madeHeard;
++                };
++                const std::uint32_t heard = stats();
++                std::vector<float> x;
++                const auto move = [&](double by) { REQUIRE(rig.build.set(path, rig.build.get(path, 1) + by, 1)); };
++                const double way = rig.build.get(path, 1) > 180.0 ? -1.0 : 1.0;
++                rig.build.beginGesture();
++                for (int f = 0; f < h.frames + h.slow; ++f)
++                {
++                    for (int m = 0; m < (f < h.frames ? h.moves : 1); ++m)
++                        move(way * (f < h.frames ? 1.5 : 0.5));
++                    for (float v : rig.play(0.02))
++                        x.push_back(v);
++                }
++                rig.build.endGesture();
++                for (float v : rig.play(1.0))
++                    x.push_back(v);
++                CHECK(stats() == heard);
++                bool silent = false;
++                for (int i = 0; i < 9; ++i)
++                    silent = silent || peak(x, 0.05 + 0.1 * i, 0.15 + 0.1 * i) == 0.0;
++                CHECK(silent == h.silent);
++            }
++}
++
+ // What an opening may be heard as (the lead's ruling, 31 Dec), in times of the louder idle's own second, the sharpest corner over
+ // one sample (a tick) and over 1 ms (a thump): the switch itself, from the old engine's fall to 100 ms after the silence, within
+ // 1.25; and the 2 s from it, in which the new engine runs up, no louder than that engine's own start by the key, or, for one that
+@@ -403,7 +653,11 @@ namespace
+             {
+                 const double idle = std::fmax(corner(before, 0.0, 1.0, d), corner(x, 5.0, 6.0, d));
+                 const double at = kDown + kSilent;
+-                const double turn = corner(x, 0.0, at + 0.1, d) / idle;
++                // (from the opening's first sample, over the last before it: a fall that is a step is there)
++                std::vector<float> switched(before.end() - 4096, before.end());
++                switched.insert(switched.end(), x.begin(), x.begin() + std::ptrdiff_t((at + 0.2) * kRate));
++                const double zero = 4096.0 / kRate;
++                const double turn = corner(switched, zero - 2.0 * double(d) / kRate, zero + at + 0.1, d) / idle;
+                 const double after = corner(x, 0.0, 2.0, d) / idle;
+                 std::vector<double> seconds;
+                 for (int i = 4; i < 12; ++i)
+@@ -455,7 +709,7 @@ TEST_CASE("an opening's switch is under an idle, and what follows is no louder t
+             if (file.path().extension() == ".json")
+                 names.push_back(std::string(folder) + "/" + file.path().stem().string());
+     std::sort(names.begin(), names.end());
+-    openings(names, 1);     // (engines/rotary-4: the rotaries' idle, docs/handoffs/n1-runner-tally.md, 11)
++    openings(names);        // (none stops by itself: engines/rotary-4 did, until the rotaries of three and four held their idle)
+ }
+ 
+ // A layout picked over the engine that runs (IE-3's picks), by the same bounds. What is over them in the 2 s is excused only by a control:
+@@ -535,12 +789,15 @@ namespace
+                 double state = 0.0;
+                 REQUIRE(rig.host.readState("ecu.state", state));
+                 CHECK(state == 2.0);
+-                const double turn = corner(x, at, at + kDown + kSilent + 0.1, d) / idle;
++                // (the switch itself, the fall and the silence: the host's own, and no pop excuses a click in it. What follows, from the
++                // rise's first sample, is the engine's)
++                const double turn = corner(x, at - 2.0 * double(d) / kRate, at + kDown + kSilent, d) / idle;     // (from its first sample)
++                CHECK(turn < 1.25);
+                 const double quiet = std::fmax(loudest(x, 0.0, 1.0), loudest(x, at + 4.0, at + 5.0)), loud = loudest(x, at, at + 2.0) / quiet;
+                 louder = std::fmax(louder, loud);
+                 switched = std::fmax(switched, turn);
+                 most[d == 1 ? 0 : 1] = std::fmax(most[d == 1 ? 0 : 1], after.corner / idle);
+-                if (turn < 1.25 && after.corner < 1.5 * idle && loud < 1.25)
++                if (after.corner < 1.5 * idle && loud < 1.25)
+                     continue;
+                 // over: the control
+                 Heard own{0.0, 0.0};
+diff --git a/tests/sim/core/AngleDragTest.cpp b/tests/sim/core/AngleDragTest.cpp
+new file mode 100644
+index 00000000..68846e99
+--- /dev/null
++++ b/tests/sim/core/AngleDragTest.cpp
+@@ -0,0 +1,245 @@
++// tests/sim/core/AngleDragTest.cpp: a crank pin or a bank's angle dragged on a running custom engine glides there
++// (Engine::anglesInPlace; docs/handoffs/heat-open-duck.md, 12 and 13). Each half second of a drag was another engine made, and
++// a thump of up to ten times an idle's own corners
++#include "Engine.h"
++#include "tee/Warm.h"
++
++#include <algorithm>
++#include <cmath>
++#include <cstdio>
++#include <string>
++#include <vector>
++
++using tee::test::core::Bench;
++
++namespace
++{
++constexpr double kBlockS = double(Bench::kBlock) / Bench::kRate;
++
++struct Drag
++{
++    const char *build, *path;
++    std::size_t index;
++    double by;
++    bool turn = false;      // across the turn, each cylinder's revolution moved with it (as the page does)
++};
++// (a bank whose cylinder stands over its pin crosses the turn one way at once)
++const Drag kDrags[] = {{"archetypes/v6-35-na", "engine.bankAngle", 0, 20.0}, {"archetypes/v6-35-na", "engine.pin", 2, -15.0},
++                       {"engines/v6-90-common", "engine.pin", 1, 30.0},      {"engines/v6-90-common", "engine.pin", 2, -30.0},
++                       {"archetypes/v12-65", "engine.bankAngle", 0, 15.0},   {"engines/ref-12-v8-cross", "engine.bankAngle", 0, 15.0},
++                       {"engines/ref-12-v8-cross", "engine.pin", 2, -40.0},  {"engines/ref-12-v8-cross", "engine.pin", 2, 40.0},
++                       {"engines/vtwin-90", "engine.bankAngle", 0, 30.0},      {"engines/ref-12-v8-cross", "engine.bankAngle", 0, -15.0, true},
++                       {"engines/vtwin-90", "engine.bankAngle", 0, -30.0, true}};
++
++void warmed(Bench& b)
++{
++    std::string error;
++    for (const tee::HeldValue& h : tee::warmEngine())
++        b.player().instance().write(b.player().schema(), h.path, h.value, error);
++}
++
++std::vector<float> heard(Bench& b, double seconds)
++{
++    std::vector<float> x;
++    b.play(seconds, [&] { x.insert(x.end(), b.left().begin(), b.left().end()); });
++    return x;
++}
++
++double corner(const std::vector<float>& x, std::size_t d)
++{
++    double m = 0.0;
++    for (std::size_t i = 2 * d; i < x.size(); ++i)
++        m = std::max(m, std::fabs(double(x[i]) - 2.0 * double(x[i - d]) + double(x[i - 2 * d])));
++    return m;
++}
++
++// the angle at a place of the hand's way, 0 to 1
++void put(Bench& b, const Drag& d, double from, double at)
++{
++    auto& p = b.player();
++    const auto index = [&](const char* path) { return std::size_t(p.specIndex(path)); };
++    const std::size_t angle = index(d.path), bank = index("engine.bankAngle"), pin = index("engine.pin"), of = index("engine.bank"), rev = index("engine.fireRev");
++    const auto off = [&](std::size_t c) {
++        const double a = double(p.spec(bank, std::size_t(p.spec(of, c)))) - double(p.spec(pin, c));
++        return a - 360.0 * std::floor(a / 360.0);
++    };
++    const std::size_t n = std::size_t(p.spec(index("engine.cylinders")));
++    std::vector<double> stood;
++    for (std::size_t c = 0; c < n; ++c)
++        stood.push_back(off(c));
++    p.setSpec(angle, float(from + d.by * at), d.index);
++    for (std::size_t c = 0; d.turn && c < n; ++c)
++        if (std::fabs(off(c) - stood[c]) > 180.0)
++            p.setSpec(rev, 1.0f - float(p.spec(rev, c)), c);
++}
++}
++
++namespace
++{
++void dragged(std::size_t first, std::size_t end)
++{
++    for (std::size_t i = first; i < end; ++i)
++    {
++        const Drag& d = kDrags[i];
++        Bench b(d.build);
++        warmed(b);
++        b.start(6.0);
++        const double from = b.player().spec(std::size_t(b.player().specIndex(d.path)), d.index), made = b.field("nMade");
++        const std::vector<float> before = heard(b, 4.0);      // (as long as the longest drag: the most of a longer time is more)
++        double worst[2] = {}, least = 1.0e9, most = 0.0;
++        // four seconds there, 0.3 s back, and there and back three times in two
++        std::vector<std::vector<float>> parts;
++        const auto drag = [&](double seconds, auto way) {
++            std::vector<float> x;
++            const int n = int(seconds / kBlockS + 0.5);
++            for (int k = 1; k <= n; ++k)
++            {
++                put(b, d, from, way(double(k) / n));
++                for (float v : heard(b, kBlockS))
++                    x.push_back(v);
++                least = std::min(least, b.field("ecu.rpmAvg"));
++                most = std::max(most, b.field("ecu.rpmAvg"));
++            }
++            parts.push_back(x);
++        };
++        drag(4.0, [](double t) { return t; });
++        const std::vector<float> there = heard(b, 2.0);      // (its idle at the far end is another idle)
++        drag(0.3, [](double t) { return 1.0 - t; });
++        drag(2.0, [](double t) { return 0.5 - 0.5 * std::cos(6.0 * 3.14159265 * t); });
++        parts.push_back(heard(b, 1.0));
++        const std::vector<float> after = heard(b, 2.0);
++        for (int k = 0; k < 2; ++k)
++        {
++            const std::size_t n = k == 0 ? 1 : 48;
++            const double idle = std::max({corner(before, n), corner(there, n), corner(after, n)});
++            for (const auto& x : parts)
++                worst[k] = std::max(worst[k], corner(x, n) / idle);
++        }
++        const double idle = b.field("ecu.idleRpm");
++        std::printf("%-26s %-17s[%zu] by %+.0f: tick %.2f, thump %.2f of an idle; %.0f to %.0f rpm of %.0f\n", d.build, d.path, d.index, d.by, worst[0],
++                    worst[1], least, most, idle);
++        INFO(d.build << ", " << d.path << "[" << d.index << "] by " << d.by);
++        CHECK(worst[0] < 1.25);
++        CHECK(worst[1] < 1.25);
++        CHECK(b.field("nMade") == made);
++        // (a drag remade fell to some 300 rpm and caught: VER-G)
++        CHECK(least > 0.9 * idle);
++        CHECK(most < 1.1 * idle);
++    }
++}
++}
++
++// (a V6 by its bank forwards, another by a pin backwards)
++TEST_CASE("an angle dragged on an idling engine, slow, fast, and back and forth, is heard as the idle", "[core][engine][drag]")
++{
++    dragged(0, 1);
++    dragged(3, 4);
++}
++
++TEST_CASE("an angle dragged on an idling engine is heard as the idle: five engines", "[core][engine][drag][nightly]")
++{
++    dragged(1, 3);
++    dragged(4, std::size(kDrags));
++}
++
++TEST_CASE("an engine whose angle was dragged is the one built so: its firing to the bit, its pull", "[core][engine][drag]")
++{
++    const auto pull = [](Bench& b) {
++        double t = 0.0;
++        int n = 0;
++        b.play(2.0, [&] { t += b.tel("engine.dynoTorque"); ++n; });
++        return t / n;
++    };
++    const auto held = [](Bench& b) {
++        warmed(b);
++        b.start(1.5);
++        b.ctl().mode = 2;
++        b.ctl().dynoSpeed = float(0.5 * b.field("ecu.redRpm") * 0.10471976);
++        b.ctl().throttle = 1.0f;
++        b.play(4.0);
++    };
++    for (const Drag& d : {kDrags[0], kDrags[6]})
++    {
++        INFO(d.build << ", " << d.path << "[" << d.index << "] by " << d.by);
++        double dragged = 0.0, from = 0.0;
++        std::vector<double> fire, fresh;
++        // (what goes by where they fire or stand: each one's top, the moving masses, the longest wait for a firing; VER-G's breaks)
++        const auto rest = [](Bench& b) {
++            std::vector<double> v;
++            for (const char* f : {"ecu.fireGap", "mm.jMean", "layUsed"})
++                v.push_back(b.field(f));
++            for (int c = 0; c < int(b.field("lay.n")); ++c)
++                v.push_back(b.field("geo.tdc[" + std::to_string(c) + "]"));
++            return v;
++        };
++        std::vector<double> restThere, restFresh;
++        {
++            Bench b(d.build);
++            held(b);
++            from = b.player().spec(std::size_t(b.player().specIndex(d.path)), d.index);
++            for (int i = 1; i <= 100; ++i)
++            {
++                put(b, d, from, i / 100.0);
++                b.play(kBlockS);
++            }
++            b.play(4.0);
++            dragged = pull(b);
++            restThere = rest(b);
++            for (int c = 0; c < int(b.field("lay.n")); ++c)
++                fire.push_back(b.field("lay.fire[" + std::to_string(c) + "]"));
++        }
++        Bench b(d.build);
++        put(b, d, from, 1.0);
++        held(b);
++        b.play(4.0);
++        const double built = pull(b);
++        restFresh = rest(b);
++        for (int c = 0; c < int(b.field("lay.n")); ++c)
++            fresh.push_back(b.field("lay.fire[" + std::to_string(c) + "]"));
++        std::printf("%-26s %s by %+.0f: dragged %.2f N m, built so %.2f\n", d.build, d.path, d.by, dragged, built);
++        CHECK(fire == fresh);
++        CHECK(restThere == restFresh);
++        CHECK(std::fabs(dragged - built) < 0.01 * built);
++    }
++}
++
++// A four given two turbos (no shipped build is one) has its headers grouped by its firing order: another order is other pipes, so it is made again (the
++// simulator's own rule; the host's copy of it, Build::glides, is tried in tests/host/OpenDuckTest.cpp)
++TEST_CASE("an engine whose headers go by its firing order is made again by a pin's drag", "[core][engine][drag]")
++{
++    Bench b("first", {{"boost.kind", 2.0}});
++    b.start(2.0);
++    REQUIRE(b.field("spec.engine.custom") == 1.0);
++    REQUIRE(b.field("splitByFiring") == 1.0);
++    const std::size_t pin = std::size_t(b.player().specIndex("engine.pin"));
++    const double made = b.field("nMade"), from = b.player().spec(pin, 1);
++    b.player().setSpec(pin, from + 3.0, 1);
++    b.play(1.0);
++    CHECK(b.field("nMade") == made + 1.0);
++}
++
++// A hand that brings an angle back to where it began before the cylinders are there: they go back all the way. The fields read as the
++// engine's own again and it was left nine degrees short, until the next move, which with those nine was a pick (found by VER-G's drags)
++TEST_CASE("an angle brought back to where it began while it glides ends where it began", "[core][engine][drag]")
++{
++    Bench b("engines/ref-09-v6-60");
++    b.start(3.0);
++    const std::size_t pin = std::size_t(b.player().specIndex("engine.pin"));
++    const double made = b.field("nMade"), was = b.player().spec(pin, 0);
++    const auto fires = [&] {
++        std::vector<double> v;
++        for (int c = 0; c < int(b.field("lay.n")); ++c)
++            v.push_back(b.field("lay.fire[" + std::to_string(c) + "]"));
++        return v;
++    };
++    const std::vector<double> began = fires();
++    for (const double by : {-9.0, 0.0})
++    {
++        b.player().setSpec(pin, was + by, 0);
++        b.play(0.011);
++    }
++    CHECK(fires() != began);
++    b.play(0.3);
++    CHECK(fires() == began);
++    CHECK(b.field("nMade") == made);
++}
+diff --git a/tests/sim/core/CMakeLists.txt b/tests/sim/core/CMakeLists.txt
+index f72c724e..c535c434 100644
+--- a/tests/sim/core/CMakeLists.txt
++++ b/tests/sim/core/CMakeLists.txt
+@@ -29,13 +29,13 @@ set_tests_properties("core: engines opened live, one process" PROPERTIES TIMEOUT
+ # one row of each kind, the sentinels, a full 15 s: in feet the V12 at 0.05, in heldtwin the V12 100 rpm under, in jolts the twin
+ # 180's cam, the W12's air conditioner, the V10 90's key off 0.5 s and the V-twin 90's cam step; a braked car's all do, in moves)
+ add_test(NAME "core: the engine's cases' full forms, one process"
+-         COMMAND tee-tests-core "[engine][nightly]~[aircon]~[cold]~[feet]~[held]~[heldtwin]~[jolts]~[moves]~[restarts]~[rotaries]" --durations yes)
++         COMMAND tee-tests-core "[engine][nightly]~[aircon]~[cold]~[feet]~[flip]~[held]~[heldtwin]~[jolts]~[moves]~[restarts]~[rotaries]" --durations yes)
+ set_tests_properties("core: the engine's cases' full forms, one process" PROPERTIES TIMEOUT 1800 LABELS "core;engine;nightly")
+ # Each TIMEOUT: over one and a half times what CI's slowest class would take, by the full forms' entry, 230 s here and 528 there (K):
+ # and a fifth more, this machine's own spread; quiet, here, 30 Dec: feet 492 s, held 497, heldtwin 233, jolts 323, moves 341,
+-# restarts 525. COST: ctest starts the dearest
++# restarts 525; flip (a model switch flipped, ModelFlipTest.cpp) 740, H2, 1 Jan. COST: ctest starts the dearest
+ # first, on a fresh runner too, so that these do not make the job's tail
+-foreach(_tee_idle "feet 2400" "held 2400" "restarts 2400" "jolts 1500" "moves 1500" "heldtwin 1200" "cold 1800" "aircon 1500" "rotaries 1800")
++foreach(_tee_idle "feet 2400" "held 2400" "restarts 2400" "jolts 1500" "moves 1500" "heldtwin 1200" "cold 1800" "aircon 1500" "rotaries 1800" "flip 3000")
+   separate_arguments(_tee_idle)
+   list(GET _tee_idle 0 _tee_tag)
+   list(GET _tee_idle 1 _tee_limit)
+diff --git a/tests/sim/core/GeometryInPlaceTest.cpp b/tests/sim/core/GeometryInPlaceTest.cpp
+index fbd8028b..c76c1aa5 100644
+--- a/tests/sim/core/GeometryInPlaceTest.cpp
++++ b/tests/sim/core/GeometryInPlaceTest.cpp
+@@ -907,7 +907,8 @@ TEST_CASE("geometry in place: a stream of layout writes remakes at most twice a
+     {
+         // (each write a layout not yet made: a stream that returned to the configured one between writes would owe no
+         // remake, and the first drive, 190 and 180 alternately, read 0 during it for that reason)
+-        b.player().setSpec(std::size_t(pin), 181.0 + double(i), 1);
++        // (and twelve degrees at a time: a degree at a time is a drag, which the running engine follows with no remake, AngleDragTest.cpp)
++        b.player().setSpec(std::size_t(pin), std::fmod(185.0 + 12.0 * double(i), 360.0), 1);
+         b.play(0.05, watch);
+     }
+     const double streamed = b.field("nMade") - made0;
+@@ -1178,7 +1179,7 @@ TEST_CASE("geometry in place: a remake keeps the crank's speed", "[core][geometr
+         const int pin = b.player().specIndex("engine.pin");
+         REQUIRE(pin >= 0);
+         const double made0 = b.field("nMade");
+-        b.player().setSpec(std::size_t(pin), 181.0, 1);
++        b.player().setSpec(std::size_t(pin), 192.0, 1);     // (a pick: under ten degrees the running engine glides there, and is not remade)
+         double before = 0.0, after = -1.0, lowest = 1.0e9;
+         const double block = double(Bench::kBlock) / Bench::kRate;   // (the bench plays whole blocks of 512)
+         for (int k = 0; k < int(1.0 / block + 0.5); ++k)
+@@ -1232,7 +1233,7 @@ void remakeOnDyno(const char* build, double rpm, float pedal, bool model, bool s
+     if (model)
+         REQUIRE(b.player().setSpec("boost.kind", b.field("spec.boost.kind") != 0.0 ? 0.0 : 1.0, error));
+     else
+-        b.player().setSpec(std::size_t(b.player().specIndex("engine.pin")), 181.0, 1);
++        b.player().setSpec(std::size_t(b.player().specIndex("engine.pin")), 192.0, 1);     // (a pick, as above)
+     const double block = double(Bench::kBlock) / Bench::kRate;   // (the bench plays whole blocks of 512)
+     const int window = int(0.1 / block + 0.5);
+     double before = w0, first = -1.0, next = -1.0;
+diff --git a/tests/sim/core/ModelFlipTest.cpp b/tests/sim/core/ModelFlipTest.cpp
+index f8b3c255..6eb20709 100644
+--- a/tests/sim/core/ModelFlipTest.cpp
++++ b/tests/sim/core/ModelFlipTest.cpp
+@@ -300,6 +300,54 @@ TEST_CASE("a build opened with other models and another size is made again, and
+         }
+ }
+ 
++// Flipped and flipped back before the fade's quiet, nothing is to be made: its pipes are not emptied, and half a second later the
++// engine beneath the fade stands where one never touched does, to the bit
++TEST_CASE("a model switch flipped back within the fade leaves the engine as it was, to the bit", "[core][engine][flip]")
++{
++    std::vector<std::vector<double>> ends;
++    for (const bool touched : {false, true})
++    {
++        Bench b("default");
++        warmed(b);
++        b.start(3.0);
++        std::vector<float> l(64), r(64);
++        const double was = b.field("spec.exhaust.model");
++        if (touched)
++            set(b, "exhaust.model", 1.0 - was);
++        b.player().process(l.data(), r.data(), 64);
++        if (touched)
++            set(b, "exhaust.model", was);
++        std::vector<double> at;
++        for (int i = 0; i < 50; ++i)
++        {
++            b.play(0.01);
++            for (const char* f : {"crank.omega", "cyl[0].p", "cyl[3].m", "exh.outL", "intk.pPlenum"})
++                at.push_back(b.field(f));
++        }
++        ends.push_back(at);
++    }
++    CHECK(ends[0] == ends[1]);
++}
++
++// Another engine opened while the manifold is still steered after a flip: it is not steered toward the last one's air (VER3)
++TEST_CASE("another engine made just after the cams' model is flipped has no air of the last one's to keep", "[core][engine][flip]")
++{
++    Bench b("archetypes/v12-65");
++    warmed(b);
++    b.start(4.0);
++    set(b, "valve.model", other(b, "valve.model"));
++    b.play(0.1);
++    CHECK(b.field("airLeft") > 0.0);
++    CHECK(b.field("airKept") > 0.0);
++    const double made = b.field("nMade");
++    set(b, "boost.kind", 1.0);
++    for (int i = 0; i < 40 && b.field("nMade") == made; ++i)
++        b.play(0.01);
++    CHECK(b.field("nMade") > made);
++    CHECK(b.field("airLeft") == 0.0);
++    CHECK(b.field("airKept") == 0.0);
++}
++
+ // The engine a flip leaves is the one a build opened with the other model is: full load at half the redline, on the dyno
+ namespace
+ {
+-- 
+2.43.0
+

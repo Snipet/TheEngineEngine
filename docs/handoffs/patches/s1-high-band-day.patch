@@ -1,0 +1,160 @@
+From 0b1e848d951b2d02ff3feda974125c0621e52919 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 31 Dec 2026 23:20:28 +0000
+Subject: [PATCH] tests: the high band's day case in 17 s for 62, and a case
+ for the growing plenum's gas
+
+The day case compiled sim/ for each of its six runs and played first's null twice. It takes the kept player,
+reset (a fresh one to the bit: EngineTest), plays that null once and hears 5 s; its night, on the same player,
+still hears the 10 s its bounds were read on. The click case's runs take the kept player too. New: a plenum
+growing with its engine keeps the pressure it stands at; no case missed that line (VER3's LOW).
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgRFLCqUWR2wQGFuR6o
+---
+ tests/sim/core/GeometryInPlaceTest.cpp | 72 +++++++++++++++++++++-----
+ 1 file changed, 58 insertions(+), 14 deletions(-)
+
+diff --git a/tests/sim/core/GeometryInPlaceTest.cpp b/tests/sim/core/GeometryInPlaceTest.cpp
+index b53980c5..43ad4196 100644
+--- a/tests/sim/core/GeometryInPlaceTest.cpp
++++ b/tests/sim/core/GeometryInPlaceTest.cpp
+@@ -597,7 +597,7 @@ struct ClickDrive
+ std::vector<double> clickRun(const char* build, const ClickDrive* d, int writes, int seed = 0)
+ {
+     const int blocks = kClickBefore + writes * kClickApart;
+-    Bench b(build, true);
++    Bench b(build);     // (the kept player, reset: a fresh one to the bit, EngineTest)
+     if (seed != 0)
+         b.write("noise.rs", double(seed));
+     b.start(1.5);
+@@ -735,7 +735,7 @@ TEST_CASE("geometry in place: one write of a larger bore at idle makes no click
+ }
+ 
+ // The sizes' ramp heard, against a NULL drive (VER's and VER-G's test, the lead's of 22:30): the high band as the first
+-// difference's energy in 10 ms frames, and the sharpest sample-to-sample step, over the 5 s after the drive starts, the
++// difference's energy in 10 ms frames, and the sharpest sample-to-sample step, over the seconds after the drive starts, the
+ // drive against the same build run with nothing written. The 80 ms glide's staircase read 24 to 30 dB over its null on
+ // first.json in 4 to 16 kHz (one write of the bore +18 %), its step 10 times the null's. Stated before the run: the
+ // loudest frame within 5 dB of the null's loudest, and the step within 1.5 times
+@@ -746,10 +746,14 @@ struct Band
+     double frame = 0.0;     // the loudest 10 ms frame of the first difference's energy
+     double step = 0.0;      // the largest sample-to-sample step
+ };
+-// (seed, after: another moment of the same engine's idle: its noise's stream, and how long it idles first)
+-Band bandOf(const char* build, const std::string& field, double factor, int writes, double over, int seed = 0, double after = 2.0)
++// (seed, after: another moment of the same engine's idle: its noise's stream, and how long it idles first. seconds: how long
++// it is heard. Until 31 Dec the blocks were counted at 256 samples and played at 512, so 5 s written were 10 s heard: the
++// night's stay so, their bounds were read on it; the day's hears 5. The kept player, reset, is a fresh one to the bit
++// (EngineTest): a player of its own for each run cost a compile of sim/ each, 40 of the day's 62 s)
++Band bandOf(const char* build, const std::string& field, double factor, int writes, double over, int seed = 0, double after = 2.0,
++            double seconds = 10.0)
+ {
+-    Bench b(build, true);
++    Bench b(build);
+     b.start(1.5);
+     std::string error;
+     if (seed != 0)
+@@ -782,7 +786,8 @@ Band bandOf(const char* build, const std::string& field, double factor, int writ
+             }
+         }
+     };
+-    const int blocks = int(5.0 * 48000.0 / 256.0);
++    const int blocks = int(seconds * Bench::kRate / Bench::kBlock);
++    // (blocks a write: the drive takes twice `over`)
+     const int every = writes > 0 ? std::max(1, int(over * 48000.0 / 256.0) / writes) : 0;
+     int written = 0;
+     for (int k = 0; k < blocks; ++k)
+@@ -792,18 +797,17 @@ Band bandOf(const char* build, const std::string& field, double factor, int writ
+             written += 1;
+             REQUIRE(b.player().setSpec(field, was * (1.0 + (factor - 1.0) * written / writes), error));
+         }
+-        b.play(256.0 / 48000.0, hear);
++        b.play(double(Bench::kBlock) / Bench::kRate, hear);
+     }
+     CHECK(b.tel("engine.state") == 2.0);
+     return out;
+ }
+ // (stepHeldBy: a drive whose step is held by the band alone, named with its reason and its measured figure; the bound
+ // itself moves for no one)
+-void quietRamp(const char* build, const std::string& field, double factor, int writes, double over,
+-               const char* stepHeldBy = nullptr)
++void quietRampOver(const Band& null, const char* build, const std::string& field, double factor, int writes, double over,
++                   const char* stepHeldBy, double seconds)
+ {
+-    const Band null = bandOf(build, field, factor, 0, 0.0);
+-    const Band drive = bandOf(build, field, factor, writes, over);
++    const Band drive = bandOf(build, field, factor, writes, over, 0, 2.0, seconds);
+     const double db = 10.0 * std::log10(drive.frame / null.frame);
+     std::printf("%s, %s x%.2f in %d writes over %.1f s: the high band %+.1f dB over the null, the step %.2f times\n", build,
+                 field.c_str(), factor, writes, over, db, drive.step / null.step);
+@@ -817,6 +821,11 @@ void quietRamp(const char* build, const std::string& field, double factor, int w
+     }
+     CHECK(drive.step < 1.5 * null.step);
+ }
++void quietRamp(const char* build, const std::string& field, double factor, int writes, double over,
++               const char* stepHeldBy = nullptr)
++{
++    quietRampOver(bandOf(build, field, factor, 0, 0.0), build, field, factor, writes, over, stepHeldBy, 10.0);
++}
+ }
+ 
+ // The step of one write, heard at twenty moments of the idle (five streams by four places). It is the largest of ten
+@@ -846,9 +855,13 @@ TEST_CASE("geometry in place: a larger bore at idle steps no more than its null,
+ TEST_CASE("geometry in place: a larger bore at idle makes nothing over its null in the high band", "[core][geometry]")
+ {
+     // (its step at one moment wanders over the bound on a healthy engine, 3 of 80 draws: held nightly, on twenty moments)
+-    quietRamp("first", "engine.bore", 1.18, 1, 0.0, "1.26 at the median of twenty moments, 1.50 at the worst; held nightly");
+-    quietRamp("first", "engine.bore", 1.18, 18, 0.3);
+-    quietRamp(kRoadster, "engine.bore", 1.18, 1, 0.0);
++    const double day = 5.0;     // s heard: the sizes and the pipes have landed by the first second
++    const Band first = bandOf("first", "engine.bore", 1.18, 0, 0.0, 0, 2.0, day);
++    quietRampOver(first, "first", "engine.bore", 1.18, 1, 0.0,
++                  "1.26 at the median of twenty moments, 1.50 at the worst; held nightly", day);
++    quietRampOver(first, "first", "engine.bore", 1.18, 18, 0.3, nullptr, day);
++    quietRampOver(bandOf(kRoadster, "engine.bore", 1.18, 0, 0.0, 0, 2.0, day), kRoadster, "engine.bore", 1.18, 1, 0.0,
++                  nullptr, day);
+ }
+ 
+ TEST_CASE("geometry in place: a larger bore at idle makes nothing over its null in the high band, more builds and a slow drag",
+@@ -1447,6 +1460,37 @@ TEST_CASE("geometry in place: a bore typed to the field's largest: the older exh
+     typedToLargest({kRoadster, false, 0.25, 1.65});
+ }
+ 
++// A plenum the engine derives grows with its size, and its gas is taken again at each step of the way at the pressure it
++// stands at (sim/engine.fm, intk.mPlenum): the mass left as it was, the new volume spreads it and the manifold falls ahead
++// of the engine's own draw. It does no harm that is heard (at most 0.011 of an atmosphere over the whole way), so no other
++// case misses the line (VER3, 31 Dec). Here the first tenth of a second, before the two engines part: the plenum 3.9 %
++// larger, the manifold against the same engine's left alone. Read at twenty moments: 0.990 to 0.995; the line out,
++// 0.968 to 0.981
++TEST_CASE("geometry in place: a plenum growing with its engine keeps the pressure it stands at", "[core][geometry]")
++{
++    for (const char* build : {"first", kRoadster})
++    {
++        double p[2] = {}, grown = 1.0;
++        for (int write = 0; write < 2; ++write)
++        {
++            Bench b(build);
++            b.start(2.0);
++            const double was = b.field("intk.vPlenum");
++            std::string error;
++            if (write == 1)
++                REQUIRE(b.player().setSpec("engine.bore", 1.5 * b.field("spec.engine.bore"), error));
++            b.play(10.0 * Bench::kBlock / Bench::kRate);
++            p[write] = b.field("intk.pPlenum");
++            grown = b.field("intk.vPlenum") / was;
++        }
++        std::printf("%s: a tenth of a second into its size's way the plenum %.3f times its own, the manifold %.4f of the engine's "
++                    "left alone\n", build, grown, p[1] / p[0]);
++        INFO(build);
++        CHECK(grown > 1.02);
++        CHECK(p[1] > 0.985 * p[0]);
++    }
++}
++
+ // An engine that states its plenum (two shipped ones do) keeps it, and the gas in it, while its size moves: counted twice a
+ // step, on air without the charge's heating, the warm big block's idle manifold rose to some 90 times the air's. Its own
+ // at a smaller bore stands at 0.83 (it draws less)
+-- 
+2.43.0
+

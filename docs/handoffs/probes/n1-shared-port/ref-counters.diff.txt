@@ -1,0 +1,20 @@
+diff -r /tmp/claude-0/s/882565191540/scratchpad/win/sim/ref/cylinder.fm /tmp/claude-0/s/882565191540/scratchpad/sh/refc/cylinder.fm
+70a71
+>     float bkI;
+279a281
+>         bkI = mOutI;
+diff -r /tmp/claude-0/s/882565191540/scratchpad/win/sim/ref/engine.fm /tmp/claude-0/s/882565191540/scratchpad/sh/refc/engine.fm
+268a269,272
+>     double bkThr;
+>     double bkVlv;
+>     float pin;
+>     float shut;
+1697a1702,1705
+>         if (pin > 0.0f)
+>             omega = pin;
+>         if (shut > 0.0f)
+>             throttle = 0.0f;
+1775a1784
+>             bkVlv -= (double)(cy->bkI * dt);
+2049a2059
+>         bkThr += (double)(mT * dt);

@@ -26,8 +26,11 @@ namespace tee::ui
             std::string id;
         };
         std::vector<AirHit> airHits(const Workspace& w);   // empty for a workspace that is not AIR's
-        // The mismatch lines shown under the row, their words (for tests; U1 for U3, 26 Nov); empty for one not AIR's.
+        // The mismatch lines, every one's words (for tests; U1 for U3, 26 Nov); empty for one not AIR's. On a low stage not all are
+        // shown at a time: those that are, "and N more" the last of them; and where a press turns to the next (no width without it).
         std::vector<std::string> airWarnings(const Workspace& w);
+        std::vector<std::string> airWarningsShown(const Workspace& w);
+        funkgui::Rect airMoreWarnings(const Workspace& w);
         // The absolute pressure after each part of the row, Pa, in the row's order (for tests; U1 for U3, 26 Nov).
         std::vector<double> airAbsolutes(const Workspace& w);
         // The outside air's line's words, then " / " and the prediction's when there is one (for tests).

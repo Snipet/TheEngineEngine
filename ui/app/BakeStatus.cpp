@@ -68,6 +68,8 @@ namespace tee::ui
         {
             case BakeStatus::Phase::resting:   // no number: the rest is a debounce, not counted down under the cursor
                 return "bakes in a moment";
+            case BakeStatus::Phase::preparing:
+                return "preparing to bake";
             case BakeStatus::Phase::checking:
                 return "checking the calibration" + countOf(b);
             case BakeStatus::Phase::baking:
@@ -112,6 +114,20 @@ namespace tee::ui
         else if (!b.kept.empty())
             line += "   " + b.kept + " kept, still current";
         return line;
+    }
+
+    std::vector<std::string> bakeDoingForms(const BakeStatus& b)
+    {
+        const std::string whole = capital(bakeDoing(b));
+        if (whole.empty())
+            return {};
+        std::vector<std::string> forms{ whole };
+        if (const std::size_t the = whole.find(" the "); the != std::string::npos && !countOf(b).empty())
+        {
+            forms.push_back(whole.substr(0, the) + whole.substr(the + 4));
+            forms.push_back(whole.substr(0, the) + countOf(b));
+        }
+        return forms;
     }
 
     std::vector<std::string> bakeReasonForms(const BakeStatus& b)

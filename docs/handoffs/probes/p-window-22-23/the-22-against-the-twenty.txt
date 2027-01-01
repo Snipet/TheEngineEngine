@@ -1,0 +1,60 @@
+air-cooled-flat-six-36       knockLimit moved 13, most  0.28 y-axis top 0.994->0.994
+big-block-74-pushrod-v8      knockLimit moved  0, most  0.00 y-axis top 0.994->0.994
+big-bore-70-pushrod-v8       knockLimit moved  2, most  0.05 y-axis top 0.994->0.994
+boxer-four-turbo-unequal     knockLimit moved  2, most  0.29 y-axis top 1.989->1.978
+boxer-four-turbo-unequal     camIn      moved  6, most  7.50; over threshold: 1000/0.95 -5.0, 1000/3.00 -5.0, 5886/0.95 +7.5, 5886/3.00 +7.5, 6700/0.95 -5.0, 6700/3.00 -5.0
+economy-four-15              knockLimit moved 18, most  1.02 y-axis top 1.012->1.012; over threshold: 1000/1.01 -1.0
+economy-four-15              camIn      moved  6, most  5.00; over threshold: 1000/0.95 -5.0, 1000/3.00 -5.0, 1757/0.95 +5.0, 1757/3.00 +5.0, 3271/0.95 -5.0, 3271/3.00 -5.0
+flat-plane-v8-39-twin-turbo  knockLimit moved 14, most  5.59 y-axis top 2.276->2.321; over threshold: 2914/1.68 +1.5, 2914/1.98 -3.2, 2914/2.28 +5.6, 4829/2.28 -1.3, 5786/1.98 +2.5, 5786/2.28 +1.1
+flat-plane-v8-39-twin-turbo  camIn      moved 10, most 10.00; over threshold: 1000/0.95 -5.0, 1000/3.00 -5.0, 2914/0.95 +5.0, 2914/3.00 +5.0, 4829/0.95 -10.0, 4829/3.00 -10.0, 5786/0.95 -10.0, 5786/3.00 -10.0, 6743/0.95 -5.0, 6743/3.00 -5.0
+flat-plane-v8-45             knockLimit moved  5, most  0.50 y-axis top 0.994->0.994
+flat-plane-v8-45             camIn      moved  6, most  5.00; over threshold: 2100/0.95 -5.0, 2100/3.00 -5.0, 4300/0.95 +5.0, 4300/3.00 +5.0, 8700/0.95 -5.0, 8700/3.00 -5.0
+four-cam-v8-50               knockLimit moved 14, most  3.12 y-axis top 0.996->0.996; over threshold: 1886/0.88 -3.1
+four-cam-v8-50               camIn      moved  2, most 10.00; over threshold: 1886/0.95 -10.0, 1886/3.00 -10.0
+hot-hatch-16-16v             knockLimit moved  4, most  0.09 y-axis top 1.016->1.016
+inline-five-turbo-rally      knockLimit moved  5, most  0.24 y-axis top 2.305->2.302
+kei-660-triple-turbo         knockLimit moved  4, most  0.41 y-axis top 1.647->1.620
+pushrod-v6-38                knockLimit moved  2, most  0.06 y-axis top 0.993->0.993
+rotary-twin-13               knockLimit moved 21, most  3.54 y-axis top 1.727->1.734; over threshold: 1957/1.51 +1.2, 1957/1.73 +1.2, 2914/1.51 +1.0, 5786/0.20 +3.4, 5786/0.42 +3.4, 5786/0.64 +3.4, 5786/0.85 +3.4, 5786/1.07 +3.4, 5786/1.29 +3.4, 5786/1.51 +3.2, 5786/1.73 -3.5
+rotary-twin-na-side-port     knockLimit moved  1, most  0.07 y-axis top 0.993->0.993
+small-block-57-carb          knockLimit moved  1, most  0.03 y-axis top 0.992->0.992
+straight-six-32-high-rev     knockLimit moved  8, most  0.74 y-axis top 0.995->0.995
+straight-six-32-high-rev     camIn      moved  2, most  5.00; over threshold: 5786/0.95 -5.0, 5786/3.00 -5.0
+straight-six-twin-turbo-30   knockLimit moved 35, most  2.53 y-axis top 1.984->1.986; over threshold: 6700/0.96 +1.2, 6700/1.22 +1.8, 6700/1.47 +2.5
+straight-six-twin-turbo-30   camIn      moved  0, most  0.00
+supercharged-v8-62           knockLimit moved 21, most  2.68 y-axis top 1.609->1.609; over threshold: 1700/1.01 -1.6, 1700/1.21 -2.7, 2400/0.80 -1.4, 2400/1.01 -2.6, 2400/1.21 -1.7, 3100/0.80 -2.0, 3100/1.01 -2.7, 3100/1.21 -1.7
+three-cylinder-10-turbo      knockLimit moved 33, most  0.66 y-axis top 1.988->1.980
+three-cylinder-10-turbo      camIn      moved 10, most  5.00; over threshold: 2486/0.95 +5.0, 2486/3.00 +5.0, 3971/0.95 -5.0, 3971/3.00 -5.0, 4714/0.95 -5.0, 4714/3.00 -5.0, 5457/0.95 -5.0, 5457/3.00 -5.0, 6200/0.95 -5.0, 6200/3.00 -5.0
+turbo-four-20-gdi            knockLimit moved 28, most  2.39 y-axis top 2.216->2.215; over threshold: 4143/1.64 -2.4, 5714/1.93 +1.4
+turbo-four-20-gdi            camIn      moved 10, most 10.00; over threshold: 2772/0.95 -10.0, 2772/3.00 -10.0, 3131/0.95 -10.0, 3131/3.00 -10.0, 3357/0.95 -10.0, 3357/3.00 -10.0, 4143/0.95 -5.0, 4143/3.00 -5.0, 5714/0.95 +5.0, 5714/3.00 +5.0
+twin-cam-roadster-18         knockLimit moved 13, most  0.33 y-axis top 1.012->1.012
+twin-turbo-hot-vee-v8-40     knockLimit moved 33, most  1.05 y-axis top 2.187->2.185; over threshold: 2571/1.90 -1.0, 2571/2.19 -1.0
+twin-turbo-hot-vee-v8-40     camIn      moved  4, most  5.00; over threshold: 1786/0.95 -5.0, 1786/3.00 -5.0, 2571/0.95 -5.0, 2571/3.00 -5.0
+two-stage-cam-20             knockLimit moved  6, most  2.80 y-axis top 0.990->0.990; over threshold: 2100/0.99 +2.8
+v10-52                       knockLimit moved  7, most  0.34 y-axis top 0.995->0.995
+v10-52                       camIn      moved  6, most  5.00; over threshold: 2057/0.95 -5.0, 2057/3.00 -5.0, 3114/0.95 -5.0, 3114/3.00 -5.0, 4171/0.95 -5.0, 4171/3.00 -5.0
+v12-65                       knockLimit moved 17, most  1.05 y-axis top 0.995->0.995; over threshold: 4257/1.00 -1.0
+v12-65                       camIn      moved  4, most  5.00; over threshold: 6429/0.95 -5.0, 6429/3.00 -5.0, 7514/0.95 +5.0, 7514/3.00 +5.0
+v6-35-na                     knockLimit moved 14, most  0.58 y-axis top 0.994->0.994
+v6-35-na                     camIn      moved  6, most  5.00; over threshold: 3314/0.95 -5.0, 3314/3.00 -5.0, 4086/0.95 +5.0, 4086/3.00 +5.0, 4857/0.95 +5.0, 4857/3.00 +5.0
+v6-35-twin-turbo-pickup      knockLimit moved 41, most  0.43 y-axis top 1.992->1.982
+v6-35-twin-turbo-pickup      camIn      moved  4, most  5.00; over threshold: 2343/0.95 -5.0, 2343/3.00 -5.0, 3686/0.95 -5.0, 3686/3.00 -5.0
+vr6-28                       knockLimit moved  6, most  2.51 y-axis top 0.993->0.994; over threshold: 3229/0.99 -2.5
+tables with any move: {'knockLimit': 27, 'camIn': 13}
+cells moved by row: {('knockLimit', '1000'): 95, ('knockLimit', 'above'): 273, ('camIn', '1000'): 6, ('camIn', 'above'): 70}
+cells that move on the w22: 444; outside the twenty's eight readings: 47; of those by more than 0.5 deg (knock) or any step (cam): 15
+four-cam-v8-50 knockLimit 1886/0.88: 3.3 outside 6.3..6.4
+four-cam-v8-50 knockLimit 1886/1.00: 5.9 outside 6.7..6.9
+four-cam-v8-50 camIn 1886/0.95: 35.0 outside 45.0..45.0
+four-cam-v8-50 camIn 1886/3.00: 35.0 outside 45.0..45.0
+rotary-twin-13 knockLimit 2914/1.51: 5.0 outside 1.0..4.3
+rotary-twin-13 knockLimit 5786/0.20: 3.4 outside 0.0..0.0
+rotary-twin-13 knockLimit 5786/0.42: 3.4 outside 0.0..0.0
+rotary-twin-13 knockLimit 5786/0.64: 3.4 outside 0.0..0.0
+rotary-twin-13 knockLimit 5786/0.85: 3.4 outside 0.0..0.0
+rotary-twin-13 knockLimit 5786/1.07: 3.4 outside 0.0..0.0
+rotary-twin-13 knockLimit 5786/1.29: 3.4 outside 0.0..0.0
+rotary-twin-13 knockLimit 5786/1.51: 3.4 outside 0.0..2.6
+rotary-twin-13 knockLimit 5786/1.73: 0.0 outside 3.3..4.0
+v10-52 camIn 4171/0.95: 15.0 outside 20.0..20.0
+v10-52 camIn 4171/3.00: 15.0 outside 20.0..20.0

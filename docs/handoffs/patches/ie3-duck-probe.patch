@@ -1,0 +1,55 @@
+diff --git a/tests/ui/build/ZzDuckTests.cpp b/tests/ui/build/ZzDuckTests.cpp
+new file mode 100644
+index 00000000..e794580a
+--- /dev/null
++++ b/tests/ui/build/ZzDuckTests.cpp
+@@ -0,0 +1,49 @@
++// NOT TO LAND: IE-3's probe for HEAT's duck (docs/handoffs/ie3-engine-layout.md, "The probe"). 31 layouts picked and 10 whole builds
++// opened over the idling 3.5 V6, three moments each, through the engine player; each written as stereo float32 at 48 kHz, the
++// change at sample 48128 (188 blocks of 256). It needs ie3-layout.patch (EngineChoice.h).
++//   PART=0 PARTS=1 OUT=/some/dir build-dev/bin/tee-ui-build-tests zz.duck ; python3 ie3-duck-probe.py /some/dir
++#include "build/BuildKit.h"
++#include "build/EngineRig.h"
++#include "views/engine/EngineChoice.h"
++#include <cstdio>
++#include <cstdlib>
++namespace
++{
++    namespace en = tee::ui::engine;
++    BUILD_TEST(zzDuck, "zz.duck")
++    {
++        const int part = std::atoi(std::getenv("PART")), parts = std::atoi(std::getenv("PARTS"));
++        const std::string out = std::getenv("OUT");
++        const auto file = [&](const std::string& f) {
++            std::vector<std::string> w; std::string e;
++            CHECK_MSG(rig.build->loadFile(std::filesystem::path(TEE_UI_BUILDS_DIR) / f, tee::BuildPart::Whole, w, e), f + e);
++        };
++        const std::vector<std::string> builds{ "engines/inline-8.json", "archetypes/rotary-twin-13.json", "boost/turbo-four.json", "bike-cruiser.json",
++            "diesel-marine-v12.json", "engines/two-stroke-mx125.json", "engines/w16.json", "v10.json", "first.json", "truck-15l-six.json" };
++        tee::test::build::PlayedEngine p(rig);
++        int job = 0;
++        const int picks = static_cast<int>(en::choices().size());
++        for (int k = 0; k < picks + static_cast<int>(builds.size()); ++k)
++            for (int m = 0; m < 3; ++m)
++            {
++                if (job++ % parts != part) continue;
++                file("archetypes/v6-35-na.json");
++                CHECK(p.start(*rig.build, "v6"));
++                p.run(130 + 7 * m);
++                std::vector<float> all;
++                float l[256], r[256];
++                const auto play = [&](int blocks) { for (int i = 0; i < blocks; ++i) { p.player->process(l, r, 256); for (int j = 0; j < 256; ++j) { all.push_back(l[j]); all.push_back(r[j]); } } };
++                play(188);
++                std::string why;
++                if (k < picks) CHECK_MSG(en::choose(*rig.doc, en::choices()[static_cast<std::size_t>(k)], &why), why);
++                else file(builds[static_cast<std::size_t>(k - picks)]);
++                CHECK(p.follow(*rig.build, "x"));
++                play(750);
++                double v = 0; std::string e; p.player->read("tel.engine.speed", v, e);
++                const std::string name = (k < picks ? "pick" : "open") + std::to_string(k) + "_" + std::to_string(m);
++                std::printf("%s %.0f rpm\n", name.c_str(), v * 9.5493);
++                if (FILE* f = std::fopen((out + "/" + name + ".f32").c_str(), "wb")) { std::fwrite(all.data(), 4, all.size(), f); std::fclose(f); }
++            }
++        return 0;
++    }
++}

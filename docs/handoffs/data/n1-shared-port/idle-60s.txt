@@ -1,0 +1,10 @@
+today ALONE engines/ref-16-rotary-2                60 s: 58 to 2317 rpm, mean 1145, sd 447.2, STOPS after 52.1 s
+today ALONE engines/rotary-3                       60 s: 319 to 1468 rpm, mean 804, sd 94.9, runs
+today ALONE engines/rotary-4                       60 s: 68 to 1998 rpm, mean 954, sd 443.0, STOPS after 10.5 s
+today ALONE archetypes/rotary-twin-na-side-port    60 s: 907 to 1057 rpm, mean 982, sd 39.6, runs
+today ALONE archetypes/rotary-twin-13              60 s: 920 to 1057 rpm, mean 988, sd 36.8, runs
+joint ALONE engines/ref-16-rotary-2                60 s: 848 to 2164 rpm, mean 1521, sd 315.6, runs
+joint ALONE engines/rotary-3                       60 s: 1111 to 1212 rpm, mean 1164, sd 26.1, runs
+joint ALONE engines/rotary-4                       60 s: 858 to 1622 rpm, mean 1117, sd 127.5, runs
+joint ALONE archetypes/rotary-twin-na-side-port    60 s: 906 to 1057 rpm, mean 982, sd 39.6, runs
+joint ALONE archetypes/rotary-twin-13              60 s: 916 to 1058 rpm, mean 988, sd 36.8, runs

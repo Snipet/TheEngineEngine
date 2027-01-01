@@ -1,0 +1,767 @@
+From 0ee157b3022b1cf21260c29780007a59e5b7e882 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 31 Dec 2026 23:51:42 +0000
+Subject: [PATCH] sim: a build is the same engine however it was reached
+
+Each cylinder's own difference (its bias, up to 2.5 %, "it never changes") was drawn at every configure from wherever the
+engine's noise stood. A build opened after another had run, a size typed there and back, a device opened again or a
+quality changed each made another engine: a turbo four's torque by up to 4 %.
+
+It is now drawn from a stream of its own, begun again at each configure from the numbers a fresh open of the build always
+drew (Engine::spreadSeed): 305 of 305 shipped builds opened fresh give the same sound to the bit. The engine's noise still
+moves on by as many numbers as before.
+
+For a test, another engine off the line is Engine's `line`, written with noise.rs before the first block; noise.rs alone
+is another moment of the same engine, whenever it is written. scripts/lint.sh, rule 16: a test's "noise.rs" says which, in
+every file git knows. A scenario's seed (host/test) writes both.
+
+It wants a values bake. Cases: by every route, to the bit; which engine a fresh open is, by its figures; a model switched
+and switched back.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgSLu6F6S88BzyErb2B
+---
+ host/include/tee/SimHost.h             |   9 +-
+ host/test/Scenario.cpp                 |   8 +-
+ scripts/lint-air.allow                 |   4 +
+ scripts/lint-seed.py                   |  47 ++++++
+ scripts/lint.sh                        |  13 ++
+ sim/engine.fm                          |  32 +++-
+ tests/host/AfterFirstTest.cpp          |   5 +-
+ tests/host/SameEngineTest.cpp          |  84 ++++++++++
+ tests/sim/combo/DecisionsTest.cpp      |   5 +-
+ tests/sim/core/EngineExplore.cpp       |  10 +-
+ tests/sim/core/EngineTest.cpp          |   8 +-
+ tests/sim/core/FieldDiff.h             |   7 +-
+ tests/sim/core/GeometryInPlaceTest.cpp |   3 +
+ tests/sim/core/SameEngineTest.cpp      | 208 +++++++++++++++++++++++++
+ tests/sim/exhaust/RebuildKindTest.cpp  |   1 +
+ tests/sim/vehicle/ClutchHoldTest.cpp   |   5 +-
+ tests/sim/vehicle/EngineTest.cpp       |   5 +-
+ 17 files changed, 424 insertions(+), 30 deletions(-)
+ create mode 100644 scripts/lint-seed.py
+ create mode 100644 tests/host/SameEngineTest.cpp
+ create mode 100644 tests/sim/core/SameEngineTest.cpp
+
+diff --git a/host/include/tee/SimHost.h b/host/include/tee/SimHost.h
+index be0de284..23171f96 100644
+--- a/host/include/tee/SimHost.h
++++ b/host/include/tee/SimHost.h
+@@ -151,11 +151,10 @@ namespace tee
+         // where it is written again with the same values. A swap writes neither. A reload that carries the state goes
+         // on from wherever the stream stood; a quality change carries the heat alone (warmEngine()'s paths), so its
+         // instance starts from the program's own stream and the seed is gone: every run, seeded or not, shares one
+-        // stream from there and the biases are drawn again (VER3's, 30 Dec). A build sent BEFORE the first process()
+-        // has its configure in that first chunk, so what it drew (the cylinders' biases) stays as it was: a seed here
+-        // (noise.rs) gives the same engine at another moment, where one in `initial` gives another engine, its biases
+-        // drawn anew (docs/handoffs/heat-seeds.md, kinds 2 and 3). A build sent after the first block configures after
+-        // the seed and draws its biases from it: another engine (VER3's). Its paths are resolved to handles
++        // stream from there (VER3's, 30 Dec). A seed here (noise.rs) gives the same engine at another moment. The
++        // engine itself, its cylinders' own differences, goes by the build alone since 31 Dec, however it was reached
++        // (Engine::spreadSeed); another engine of the same build is `line` in `initial` (a quality change loses it)
++        // (docs/handoffs/heat-seeds.md, kinds 2 and 3). Its paths are resolved to handles
+         // when the instance is made, off the audio thread; written on the audio thread with no lookup, lock or
+         // allocation. A path the program lacks is skipped.
+         std::vector<HeldValue> afterFirst;
+diff --git a/host/test/Scenario.cpp b/host/test/Scenario.cpp
+index 6ab70681..dd66a18e 100644
+--- a/host/test/Scenario.cpp
++++ b/host/test/Scenario.cpp
+@@ -353,8 +353,12 @@ namespace tee::test
+         load.worker = false;
+         load.log = log_;
+         if (timeline_.warm) load.hold = warmEngine();
+-        if (seed_ != 0) load.initial.push_back({"noise.rs", static_cast<double>(seed_)});
+-        if (seedLater_ != 0) load.afterFirst.push_back({"noise.rs", static_cast<double>(seedLater_)});
++        if (seed_ != 0)     // another engine: its own number, and its noise from elsewhere
++        {
++            load.initial.push_back({"line", static_cast<double>(seed_)});
++            load.initial.push_back({"noise.rs", static_cast<double>(seed_)});
++        }
++        if (seedLater_ != 0) load.afterFirst.push_back({"noise.rs", static_cast<double>(seedLater_)});     // lint: moment
+         if (!host.attach(run.sim_, load, errors))
+         {
+             run.error_ = errors;
+diff --git a/scripts/lint-air.allow b/scripts/lint-air.allow
+index 9b3f457e..34c87baa 100644
+--- a/scripts/lint-air.allow
++++ b/scripts/lint-air.allow
+@@ -85,3 +85,7 @@ sim/core/twostroke/cylinder2.fm	lastCap = capVol * 1.18f * (pAir / 101325.0f);
+ # air box's air (N1's file; 20 C) and a two-stroke's carburettor volume flow over its mass flow
+ sim/intake/airbox.fm	const float rho = 1.204f * (pAir > 0.0f ? pAir / 101325.0f : 1.0f);    // (20 C; at the stated air: item 15)
+ sim/engine.fm	intk.qThr = two.mIn / (1.18f * (spec.env.pressure / 101325.0f));     // (the carburettors' volume at the stated air: item 15)
++
++# Not an air read by anything: whether the dial still stands where start-up set it (spreadSeed: a build whose dials are all
++# start-up's own was never configured again after init; docs/handoffs/heat-same-engine.md)
++sim/engine.fm	&& fabsf(set.ambF - 80.33f) <= 0.25f && spec.env.pressure == 101325.0f;
+diff --git a/scripts/lint-seed.py b/scripts/lint-seed.py
+new file mode 100644
+index 00000000..fac1b6ad
+--- /dev/null
++++ b/scripts/lint-seed.py
+@@ -0,0 +1,47 @@
++#!/usr/bin/env python3
++"""scripts/lint-seed.py: a test that writes the engine's random stream says what it means by it (scripts/lint.sh, rule 16).
++
++"noise.rs" before the first block was, until a build became the same engine every time (docs/handoffs/heat-same-engine.md),
++the way to ask for ANOTHER ENGINE (other cylinder biases). It is now another MOMENT of the same engine, before the first
++block or after it. A test that meant several engines and writes it alone stays green and measures one. So every string
++"noise.rs" in any file git knows is one of these, or the lint is red:
++  - another engine: the engine's number, a string "line", written on the same line or in the 3 before it;
++  - another moment: the line says `// lint: moment` (and why, if it is not plain);
++  - no write: it is compared (==, !=) or read (readState, read, field, tel).
++A name for the path (a constant, a table) is flagged where the string stands: say it there. "ex.noise.rs", the exhaust's
++own stream, is another string and no engine hangs on it.
++Which files: every one git knows, with no list of directories to forget one from (a list of tests/ and tools/ missed the
++helper in host/test that seeds a whole judge), but for what is named here: docs/ (pages, patches, probes), sim/ (the
++stream itself; a .fm writes noise.rs without quotes) and this rule's own two files.
++Usage: lint-seed.py [file ...]   (no file: those). Prints `file:line: text`; exit 1."""
++import pathlib, re, subprocess, sys
++
++root = pathlib.Path(__file__).resolve().parent.parent
++if len(sys.argv) > 1:
++    files = [pathlib.Path(a) for a in sys.argv[1:]]
++else:
++    out = subprocess.run(["git", "-C", str(root), "grep", "-lI", "-F", "noise.rs", "--", ".", ":!docs", ":!sim", ":!scripts/lint-seed.py",
++                          ":!scripts/lint.sh"], capture_output=True, text=True)
++    if out.returncode > 1:      # (1: nothing found)
++        sys.exit("git grep: " + out.stderr)
++    files = [root / f for f in out.stdout.split("\n") if f]
++SEED, LINE = '"noise.rs"', '"line"'
++READ = re.compile(r'(?:[=!]=\s*|\b(?:readState|read|field|tel)\s*\((?:[^()"]|\([^()]*\))*)"noise\.rs"|"noise\.rs"\s*[=!]=')
++bad = 0
++for path in files:
++    if not path.is_file():
++        continue
++    lines = path.read_text(encoding="utf-8", errors="replace").split("\n")
++    code = [l.split("//")[0] for l in lines]
++    for n, c in enumerate(code):
++        if SEED not in READ.sub("", c) or "lint: moment" in lines[n]:
++            continue
++        if any(LINE in x for x in code[max(0, n - 3) : n + 1]):
++            continue
++        try:
++            name = path.resolve().relative_to(root).as_posix()
++        except ValueError:
++            name = str(path)
++        print(f"{name}:{n + 1}: {lines[n].strip()}")
++        bad = 1
++sys.exit(bad)
+diff --git a/scripts/lint.sh b/scripts/lint.sh
+index 6b95cc4e..85212583 100755
+--- a/scripts/lint.sh
++++ b/scripts/lint.sh
+@@ -53,6 +53,10 @@
+ #  14. scripts/test-night-reading.sh: the night's reading of its past nights (TEE_LINT_NIGHT=0 skips it).
+ #  15. scripts/test-xvfb-run.sh: a window test that dies by a signal keeps its lines, names its signal and, with a core
+ #      and gdb, prints the falling thread's stack first (TEE_LINT_XVFB=0 skips it).
++#  16. a test that writes the engine's random stream ("noise.rs") says whether it means another engine (it then writes
++#      the engine's number "line" too) or another moment (`// lint: moment`): scripts/lint-seed.py. The seed alone
++#      was another engine until a build became the same engine every time, and a test that still means that stays
++#      green on one engine (docs/handoffs/heat-same-engine.md).
+ #
+ # Our files are the ones git knows (the dependencies are not in the checkout).
+ set -euo pipefail
+@@ -262,6 +266,15 @@ if [ "${TEE_LINT_XVFB:-1}" != 0 ]; then
+   fi
+ fi
+ 
++# ---- 16. a seed says what it means: another engine or another moment ---------------------------------------------------
++if command -v python3 > /dev/null; then
++  if ! out=$(python3 scripts/lint-seed.py 2>&1); then
++    while IFS= read -r l; do
++      [ -n "$l" ] && say "$l: \"noise.rs\" alone is another MOMENT of the same engine: another engine needs \"line\" written with it, a moment says // lint: moment"
++    done <<< "$out"
++  fi
++fi
++
+ if [ "$fail" -ne 0 ]; then
+   echo "lint: the rules are at the top of scripts/lint.sh"
+   exit 1
+diff --git a/sim/engine.fm b/sim/engine.fm
+index 75a78cb1..913149cf 100644
+--- a/sim/engine.fm
++++ b/sim/engine.fm
+@@ -231,7 +231,12 @@ module Engine
+     float rate;         // the engine's own: 96 kHz whatever the host's (render resamples)
+     float dt;
+     int ready;
+-    Noise noise;        // the engine's white noise: the cylinders' spread, the burns' scatter, the flows' and jets' noise
++    Noise noise;        // the engine's white noise: the burns' scatter, the flows' and jets' noise
++    Noise spread;       // the cylinders' own differences (Cylinder::bias): set at every configure, so that a build is the
++                        // same engine however it was reached (spreadSeed)
++    int line;           // which engine off the line: 0 the one the application plays; any other a seed for another one of
++                        // the same build, for a test (written after init; taken at once by a stopped engine)
++    int lineUse;        // as configured
+     // what the layout and the dials made
+     int lastLayout;
+     float lastSize;
+@@ -419,6 +424,8 @@ module Engine
+         listen.setup(rate, rateIn);
+         dt = 1.0f / rate;
+         noise.rs = 123456789;
++        line = 0;
++        lineUse = 0;
+         intk.setup(rate);
+         // the longest each pipe could be, cold (330 m/s), at this rate
+         exh.implied = builderImplied();
+@@ -578,6 +585,22 @@ module Engine
+             exh.b.net.d[i].pAmb = pa;
+     }
+ 
++    // Where the cylinders' differences are drawn from, for this build: never from where the engine's noise happens to
++    // stand, as they were until 31 Dec: a build opened after another had run, a size typed there and back, a device opened
++    // again or a quality changed each made another engine, up to 2.5 % a cylinder and 4 % of a turbo four's torque
++    // (docs/handoffs/heat-same-engine.md). Two seeds, which look odd and are what a fresh open of each build always drew,
++    // kept so that none of them changes: a build whose dials are start-up's own is not configured again after init, so it
++    // had the stream's first numbers; every other the ninth on, after the eight of init's V8. The dials are compared with
++    // start-up's own values and not with the last configure's (dialsMoved): that would depend on how the build was reached
++    int spreadSeed()
++    {
++        if (line != 0)
++            return line;
++        const bool own = set.layout == 12 && set.fuel == 0 && set.asp == 0 && geometry() == 0.0f && fabsf(set.size - 5.76f) <= 0.001f
++                         && fabsf(set.ambF - 80.33f) <= 0.25f && spec.env.pressure == 101325.0f;
++        return own ? 123456789 : 236130416;
++    }
++
+     void configure()
+     {
+         // (another engine has not learned this one's idle air; a small edit's, or the air's, is the same engine. A tenth of
+@@ -682,13 +705,16 @@ module Engine
+         // and more the bigger it is: some 0.85 kg m^2 for a 6.7 L six, 2.2 for a 15 L truck's)
+         clatSize = expf(0.33333333f * logf(swept / 0.0005f));
+         mech.jBase = fuelUse != 0 ? 2.0f * lay.inertia * expf(1.2f * logf(scale)) : lay.inertia * expf(0.6f * logf(scale));
++        lineUse = line;
++        spread.rs = spreadSeed();
+         for (int c = 0; c < lay.n; ++c)
+         {
+             Cylinder* cy = &cyl[c];
+             cy->setup(swept, smCR, rodRatio, lay.rotary, lay.cyc);
+             cy->tw = heat.tSurf;
+             cy->diesel = fuelUse;
+-            cy->bias = 0.025f * noise.rnd();
++            cy->bias = 0.025f * spread.rnd();
++            noise.rnd();        // (thrown away: the bias was drawn here, and the burns' scatter goes on from where it did)
+             const float a0 = wrapCycle(crank.theta + lay.fire[c], lay.cyc);
+             cy->reset(a0);
+             cy->t = heat.tAmb + 30.0f * heat.warm;
+@@ -1549,7 +1575,7 @@ module Engine
+     // parts and what they hold at rest at once, not at the key)
+     bool dialsMoved()
+     {
+-        return set.layout != lastLayout || set.fuel != fuelUse || set.asp != aspUse || geoSig != geoUsed || fabsf(set.size - lastSize) > 0.001f
++        return line != lineUse || set.layout != lastLayout || set.fuel != fuelUse || set.asp != aspUse || geoSig != geoUsed || fabsf(set.size - lastSize) > 0.001f
+                || fabsf(set.ambF - heat.ambSeen) > 0.25f || spec.env.pressure != airSeen;
+     }
+ 
+diff --git a/tests/host/AfterFirstTest.cpp b/tests/host/AfterFirstTest.cpp
+index 69edff0e..f4c0ae11 100644
+--- a/tests/host/AfterFirstTest.cpp
++++ b/tests/host/AfterFirstTest.cpp
+@@ -2,7 +2,7 @@
+ // heat-seeds.md, kind 2: X's ask for the judge, the lead's order of 17:32). The build `first` over the default engine,
+ // as the application opens it: its configure at the first block draws the cylinders' biases. A seed written after that
+ // block leaves them as they were and changes the draws after it; the same seed in LoadOptions::initial (before the
+-// first block) gives another engine, its biases drawn anew from the seed (kind 3).
++// first block), with `line` (Engine's own number for another engine of a build), gives another engine (kind 3).
+ #include "Support.h"
+ 
+ #include "tee/Build.h"
+@@ -76,7 +76,8 @@ TEST_CASE("a seed after the first block keeps the engine's biases and changes it
+     LoadOptions plain = offline(48000.0, 512);
+     constexpr double kSeed = 1.0 + 1000003.0;   // heat-seeds.md's first: 1 + 1000003 k, k = 1
+     LoadOptions later = plain, atLoad = plain;
+-    later.afterFirst.push_back({"noise.rs", kSeed});
++    later.afterFirst.push_back({"noise.rs", kSeed});   // lint: moment
++    atLoad.initial.push_back({"line", kSeed});       // (the engine: SameEngineTest.cpp; the seed alone is a moment)
+     atLoad.initial.push_back({"noise.rs", kSeed});
+ 
+     for (const int first : {512, 1, 300, 1536})
+diff --git a/tests/host/SameEngineTest.cpp b/tests/host/SameEngineTest.cpp
+new file mode 100644
+index 00000000..07941ca4
+--- /dev/null
++++ b/tests/host/SameEngineTest.cpp
+@@ -0,0 +1,84 @@
++// tests/host/SameEngineTest.cpp: a build is the same engine after a device opened again, a rate changed and a quality
++// changed there and back (docs/handoffs/heat-same-engine.md; VER3's find). Each makes a new instance and runs init with the
++// build's Spec in place; until 31 Dec that drew the cylinders' differences (Cylinder::bias) from another place in the
++// noise: `first` -0.42 % and -2.17 % for a fresh open's -2.28 and +0.67. The core's cases are tests/sim/core/SameEngineTest.cpp.
++#include "Support.h"
++
++#include "tee/Build.h"
++#include "tee/SimHost.h"
++
++#include <cstdio>
++#include <filesystem>
++#include <string>
++#include <vector>
++#include <catch2/catch_test_macros.hpp>
++
++using namespace tee;
++using namespace tee::test;
++
++TEST_CASE("a build is the same engine after a device change and after a change of quality", "[engine][sim][simhost]")
++{
++    std::string error;
++    const auto sim = compiled(std::filesystem::path(TEE_SOURCE_DIR) / "sim", {}, error);
++    REQUIRE(sim != nullptr);
++    std::vector<float> left(1024), right(1024);
++    const auto play = [&](SimHost& host, int blocks) {
++        for (int i = 0; i < blocks; ++i)
++        {
++            host.process(left.data(), right.data(), 512);
++            host.service();
++        }
++    };
++    const auto biases = [](const SimHost& host, int n) {
++        std::vector<double> out;
++        for (int c = 0; c < n; ++c)
++        {
++            double b = 0.0;
++            REQUIRE(host.readState("cyl[" + std::to_string(c) + "].bias", b));
++            out.push_back(b);
++        }
++        return out;
++    };
++    struct Of
++    {
++        const char* build;
++        int cylinders;
++    };
++    for (const Of& of : {Of{"first", 4}, Of{"archetypes/straight-six-twin-turbo-30", 6}, Of{"archetypes/four-cam-v8-50", 8},
++                         Of{"archetypes/v12-65", 12}})
++    {
++        CAPTURE(of.build);
++        SimHost host;
++        REQUIRE(host.attach(sim, offline(48000.0, 512), error));
++        Build build(host.fields());
++        std::vector<std::string> warnings;
++        REQUIRE(build.loadFile(std::filesystem::path(TEE_SOURCE_DIR) / "content/builds" / (std::string(of.build) + ".json"),
++                               BuildPart::Whole, warnings, error));
++        build.attach(&host);
++        build.flush();
++        play(host, 4);
++        const std::vector<double> fresh = biases(host, of.cylinders);
++        SimControls c;
++        c.ignition = 2;
++        host.setControls(c);
++        play(host, 100);
++        CHECK(biases(host, of.cylinders) == fresh);
++        host.prepare(48000.0, 512);                 // the device opened again
++        play(host, 4);
++        CHECK(biases(host, of.cylinders) == fresh);
++        host.prepare(44100.0, 512);                 // another rate
++        play(host, 4);
++        CHECK(biases(host, of.cylinders) == fresh);
++        if (of.cylinders != 4 && of.cylinders != 12)
++            continue;                               // (two programs compiled a build: a four and a twelve say it)
++        REQUIRE(host.setQuality(SimHost::Quality::Economy, error));
++        play(host, 40);
++        REQUIRE(host.quality() == SimHost::Quality::Economy);
++        CHECK(biases(host, of.cylinders) == fresh);
++        REQUIRE(host.setQuality(SimHost::Quality::Full, error));
++        play(host, 40);
++        CHECK(biases(host, of.cylinders) == fresh);
++        std::printf("%s: %+.4f %% and %+.4f %% on cylinders 1 and 2, after two devices and two qualities\n", of.build,
++                    100.0 * fresh[0], 100.0 * fresh[1]);
++    }
++}
+diff --git a/tests/sim/combo/DecisionsTest.cpp b/tests/sim/combo/DecisionsTest.cpp
+index 9a73e24c..901b3571 100644
+--- a/tests/sim/combo/DecisionsTest.cpp
++++ b/tests/sim/combo/DecisionsTest.cpp
+@@ -453,9 +453,8 @@ namespace
+         if (ends(".rev") || p.rfind("revSeen[", 0) == 0 || p.rfind("modelRev[", 0) == 0 || p == "exh.seenRev" ||
+             p == "boost.mach.mapRev")
+             return "a revision count: each route writes the Spec a different number of times";
+-        if ((p.rfind("cyl[", 0) == 0 && ends(".bias")) || p == "noise.rs")
+-            return "a configure's draws (the cylinders' bias, the noise stream): each route configures a different number "
+-                   "of times";
++        if (p == "noise.rs")
++            return "a configure's draws (the noise stream's place): each route configures a different number of times";
+         if ((p.rfind("exh.", 0) == 0 || p.rfind("intk.", 0) == 0) && (ends(".ageF") || ends(".dPrevF") || ends(".rF")))
+             return "a configure's pipes' delay history (the exhaust's and the intake runners'): each route configures a "
+                    "different number of times";
+diff --git a/tests/sim/core/EngineExplore.cpp b/tests/sim/core/EngineExplore.cpp
+index f08b034e..f2538636 100644
+--- a/tests/sim/core/EngineExplore.cpp
++++ b/tests/sim/core/EngineExplore.cpp
+@@ -436,7 +436,7 @@ TEST_CASE("first.json's two routes, every field", "[.routediff]")
+         auto& in = b.player().instance();
+         for (int k = 0; k < 4; ++k)
+             REQUIRE(in.write(*schema, "cyl[" + std::to_string(k) + "].bias", 0.01 * k, e));
+-        REQUIRE(in.write(*schema, "noise.rs", 12345.0, e));
++        REQUIRE(in.write(*schema, "noise.rs", 12345.0, e));   // lint: moment
+         REQUIRE(in.write(*schema, "ex.noise.rs", 67890.0, e));
+         b.play(1.0 - double(Bench::kBlock) / Bench::kRate);
+         b.ctl().ignition = tee::EnginePlayer::kIgnitionOn;
+@@ -485,7 +485,7 @@ TEST_CASE("first.json's two routes, paired", "[.routepair]")
+             auto& in = b.player().instance();
+             for (int k = 0; k < 4; ++k)
+                 REQUIRE(in.write(b.player().schema(), "cyl[" + std::to_string(k) + "].bias", bias[k], e));
+-            REQUIRE(in.write(b.player().schema(), "noise.rs", 12345.0 + draw, e));
++            REQUIRE(in.write(b.player().schema(), "noise.rs", 12345.0 + draw, e));   // lint: moment
+             REQUIRE(in.write(b.player().schema(), "ex.noise.rs", 67890.0 + draw, e));
+             b.play(1.0 - double(Bench::kBlock) / Bench::kRate);
+             b.ctl().ignition = tee::EnginePlayer::kIgnitionOn;
+@@ -540,7 +540,7 @@ TEST_CASE("first.json's two routes, every field at the key", "[.routekey]")
+         auto& in = b.player().instance();
+         for (int k = 0; k < 4; ++k)
+             REQUIRE(in.write(*schema, "cyl[" + std::to_string(k) + "].bias", 0.01 * k, e));
+-        REQUIRE(in.write(*schema, "noise.rs", 12345.0, e));
++        REQUIRE(in.write(*schema, "noise.rs", 12345.0, e));   // lint: moment
+         REQUIRE(in.write(*schema, "ex.noise.rs", 67890.0, e));
+         const auto* d = static_cast<const unsigned char*>(in.data());
+         snap[route].assign(d, d + in.size());
+@@ -572,7 +572,7 @@ TEST_CASE("first.json: a nudge at the key, carried to load", "[.routenudge]")
+             auto& in = b.player().instance();
+             for (int k = 0; k < 4; ++k)
+                 REQUIRE(in.write(b.player().schema(), "cyl[" + std::to_string(k) + "].bias", bias[k], e));
+-            REQUIRE(in.write(b.player().schema(), "noise.rs", 12345.0 + draw, e));
++            REQUIRE(in.write(b.player().schema(), "noise.rs", 12345.0 + draw, e));   // lint: moment
+             REQUIRE(in.write(b.player().schema(), "ex.noise.rs", 67890.0 + draw, e));
+             if (run == 1)
+                 REQUIRE(in.write(b.player().schema(), "cyl[0].m", b.field("cyl[0].m") * (1.0 + 1e-6), e));
+@@ -754,7 +754,7 @@ TEST_CASE("first.json: a knock-quiet point for the routes' torque", "[.quietpoin
+                 auto& in = b.player().instance();
+                 for (int k = 0; k < 4; ++k)
+                     REQUIRE(in.write(b.player().schema(), "cyl[" + std::to_string(k) + "].bias", 0.025 * std::sin(1.7 * (draw * 4 + k) + 0.3), e));
+-                REQUIRE(in.write(b.player().schema(), "noise.rs", 12345.0 + draw, e));
++                REQUIRE(in.write(b.player().schema(), "noise.rs", 12345.0 + draw, e));   // lint: moment
+                 REQUIRE(in.write(b.player().schema(), "ex.noise.rs", 67890.0 + draw, e));
+                 if (run == 2)
+                     REQUIRE(in.write(b.player().schema(), "cyl[0].m", b.field("cyl[0].m") * (1.0 + 1e-6), e));
+diff --git a/tests/sim/core/EngineTest.cpp b/tests/sim/core/EngineTest.cpp
+index 361f56e9..4849896c 100644
+--- a/tests/sim/core/EngineTest.cpp
++++ b/tests/sim/core/EngineTest.cpp
+@@ -813,13 +813,13 @@ TEST_CASE("the application's first build: no configuration field differs between
+         auto& in = b.player().instance();
+         // (both noise streams set before the key's first block too: the configure in it and its first samples draw on
+         // them (the valves' hiss, Net::vnHp and vnLp), and each route had its own)
+-        REQUIRE(in.write(*schema, "noise.rs", 12345.0, e));
++        REQUIRE(in.write(*schema, "noise.rs", 12345.0, e));   // lint: moment (the biases are written below)
+         REQUIRE(in.write(*schema, "ex.noise.rs", 67890.0, e));
+         b.ctl().ignition = tee::EnginePlayer::kIgnitionStart;
+         b.play(double(Bench::kBlock) / Bench::kRate);
+         for (int k = 0; k < 4; ++k)
+             REQUIRE(in.write(*schema, "cyl[" + std::to_string(k) + "].bias", 0.01 * k, e));
+-        REQUIRE(in.write(*schema, "noise.rs", 12345.0, e));
++        REQUIRE(in.write(*schema, "noise.rs", 12345.0, e));   // lint: moment
+         REQUIRE(in.write(*schema, "ex.noise.rs", 67890.0, e));
+         b.play(1.0 - double(Bench::kBlock) / Bench::kRate);
+         b.ctl().ignition = tee::EnginePlayer::kIgnitionOn;
+@@ -887,14 +887,14 @@ TEST_CASE("the application's first build, written after a default init, runs as
+         // configure a different number of times)
+         std::string e;
+         auto& in = b.player().instance();
+-        REQUIRE(in.write(b.player().schema(), "noise.rs", 12345.0, e));
++        REQUIRE(in.write(b.player().schema(), "noise.rs", 12345.0, e));   // lint: moment (the biases are written below)
+         REQUIRE(in.write(b.player().schema(), "ex.noise.rs", 67890.0, e));
+         b.ctl().ignition = tee::EnginePlayer::kIgnitionStart;
+         b.play(double(Bench::kBlock) / Bench::kRate);
+         const double bias[4] = {0.0074, 0.0248, -0.0087, -0.0207};
+         for (int k = 0; k < 4; ++k)
+             REQUIRE(in.write(b.player().schema(), "cyl[" + std::to_string(k) + "].bias", bias[k], e));
+-        REQUIRE(in.write(b.player().schema(), "noise.rs", 12345.0, e));
++        REQUIRE(in.write(b.player().schema(), "noise.rs", 12345.0, e));   // lint: moment
+         REQUIRE(in.write(b.player().schema(), "ex.noise.rs", 67890.0, e));
+         b.play(1.0 - double(Bench::kBlock) / Bench::kRate);
+         b.ctl().ignition = tee::EnginePlayer::kIgnitionOn;
+diff --git a/tests/sim/core/FieldDiff.h b/tests/sim/core/FieldDiff.h
+index 71ab2f68..6f54ea25 100644
+--- a/tests/sim/core/FieldDiff.h
++++ b/tests/sim/core/FieldDiff.h
+@@ -152,11 +152,10 @@ namespace tee::test::core
+             return "an open end past the builder's count";
+         if ((indexAfter(p, "exh.b.jMuf", i) && i / 5 >= u.nSides) || (indexAfter(p, "exh.b.prevMuf", i) && i >= u.nSides))
+             return "a muffler's side past the build's count";
+-        // (the pipes' delay history under exh. and intk. alike; noise.rs: the bias's draws come from the engine's stream)
+-        if (draws && (p.find(".bias") != std::string::npos || p == "noise.rs" || p.find(".ageF") != std::string::npos ||
++        // (the pipes' delay history under exh. and intk. alike; noise.rs: a configure throws a number a cylinder away)
++        if (draws && (p == "noise.rs" || p.find(".ageF") != std::string::npos ||
+                       p.find(".dPrevF") != std::string::npos || p.find(".rF") != std::string::npos))
+-            return "a configure's draws: the cylinders' bias drawn again from the engine's noise, the pipes' delay smoothing from where "
+-                   "the last left it";
++            return "a configure's draws: the noise's place, the pipes' delay smoothing from where the last left it";
+         return nullptr;
+     }
+ } // namespace tee::test::core
+diff --git a/tests/sim/core/GeometryInPlaceTest.cpp b/tests/sim/core/GeometryInPlaceTest.cpp
+index e021804f..ccafa021 100644
+--- a/tests/sim/core/GeometryInPlaceTest.cpp
++++ b/tests/sim/core/GeometryInPlaceTest.cpp
+@@ -596,7 +596,10 @@ std::vector<double> clickRun(const char* build, const ClickDrive* d, int writes,
+     const int blocks = kClickBefore + writes * kClickApart;
+     Bench b(build, true);
+     if (seed != 0)
++    {
++        b.write("line", double(seed));          // (the engine; the noise after it: heat-same-engine.md)
+         b.write("noise.rs", double(seed));
++    }
+     b.start(1.5);
+     std::string error;
+     const double was = d != nullptr ? b.field("spec." + d->field) : 0.0;
+diff --git a/tests/sim/core/SameEngineTest.cpp b/tests/sim/core/SameEngineTest.cpp
+new file mode 100644
+index 00000000..025b0459
+--- /dev/null
++++ b/tests/sim/core/SameEngineTest.cpp
+@@ -0,0 +1,208 @@
++// tests/sim/core/SameEngineTest.cpp: a build is the same engine however it was reached (docs/handoffs/heat-same-engine.md).
++// Each cylinder burns a little more or less than its neighbours for good (Cylinder::bias, up to 2.5 %). Until 31 Dec it was
++// drawn at every configure from wherever the engine's noise stood, so a build opened after another had run, or a size typed
++// there and back, was another engine: 256 to 266 N m for the turbo boxer's 265. Here: the fresh open's, to the bit.
++#include "Engine.h"
++
++#include <cmath>
++#include <cstdio>
++#include <limits>
++#include <map>
++#include <string>
++#include <vector>
++
++using tee::test::core::Bench;
++
++namespace
++{
++    std::vector<double> biases(const Bench& b)
++    {
++        std::vector<double> out;
++        const int n = int(b.field("lay.n"));
++        for (int c = 0; c < n; ++c)
++            out.push_back(b.field("cyl[" + std::to_string(c) + "].bias"));
++        return out;
++    }
++
++    // `build` written over whatever the player plays, as the application opens one, the engine left as it is
++    void openOver(Bench& b, const std::string& build)
++    {
++        tee::EngineBuild next;
++        std::string errors, warnings;
++        const auto file = std::filesystem::path(TEE_SOURCE_DIR) / "content" / "builds" / (build + ".json");
++        const bool ok = tee::loadBuild(b.player(), file, next, errors, warnings);
++        INFO(errors);
++        REQUIRE(ok);
++        tee::applyBuild(b.player(), next);
++    }
++
++    std::vector<double> fresh(const std::string& build, const std::map<std::string, double>& set = {})
++    {
++        Bench b(build, set);
++        b.play(0.05);
++        return biases(b);
++    }
++
++    void show(const char* what, const std::string& build, const std::vector<double>& v)
++    {
++        std::printf("%-34s %-44s", what, build.c_str());
++        for (std::size_t c = 0; c < v.size() && c < 4; ++c)
++            std::printf(" %+.4f %%", 100.0 * v[c]);
++        std::printf("\n");
++    }
++
++    // A four, a six, an eight, a twelve, and the program's own V8, which is not configured again after init
++    const char* const kBuilds[] = {"first", "archetypes/straight-six-twin-turbo-30", "archetypes/four-cam-v8-50",
++                                   "archetypes/v12-65", "default"};
++} // namespace
++
++TEST_CASE("the same engine: a build opened after another has run draws its cylinders as a fresh one does", "[core][engine][same]")
++{
++    for (const char* build : kBuilds)
++    {
++        INFO(build);
++        const std::vector<double> alone = fresh(build);
++        show("opened fresh", build, alone);
++        for (const char* before : {"v8", "first"})
++            for (double ran : {0.5, 1.25})
++            {
++                Bench b(before);
++                b.start(ran);
++                b.ctl().ignition = tee::EnginePlayer::kIgnitionOff;
++                b.play(3.0);
++                openOver(b, build);
++                b.play(0.05);
++                INFO("after " << before << " had run " << ran << " s more");
++                CHECK(biases(b) == alone);
++            }
++    }
++}
++
++TEST_CASE("the same engine: started up on the build itself, as a device opened again does", "[core][engine][same]")
++{
++    // (SimHost::prepare and setQuality make a new instance and run init with the build's Spec in place: tests/host has
++    // them; here the player's own reset, for every count of cylinders)
++    for (const char* build : kBuilds)
++    {
++        INFO(build);
++        const std::vector<double> alone = fresh(build);
++        Bench b(build);
++        b.player().reset(Bench::kRate, true);
++        b.play(0.05);
++        CHECK(biases(b) == alone);
++    }
++}
++
++TEST_CASE("the same engine: a size typed there and back while it runs", "[core][engine][same]")
++{
++    // (a layout there and back: a size alone is taken in place and draws nothing)
++    for (const char* build : {"first", "default"})
++    {
++        INFO(build);
++        const std::vector<double> alone = fresh(build);
++        Bench b(build);
++        b.start(0.5);
++        std::string e;
++        const double layout = b.field("spec.engine.layout"), litres = b.field("spec.engine.displacement");
++        REQUIRE(b.player().setSpec("engine.custom", 0.0, e));
++        REQUIRE(b.player().setSpec("engine.layout", layout == 5.0 ? 4.0 : 5.0, e));
++        REQUIRE(b.player().setSpec("engine.displacement", 1.4 * litres, e));
++        b.play(1.0);
++        CHECK(biases(b) != alone);          // (it was another build in between)
++        openOver(b, build);
++        b.play(2.0);
++        CHECK(biases(b) == alone);
++    }
++}
++
++TEST_CASE("the same engine: a model switched and switched back while it runs", "[core][engine][same]")
++{
++    // (every model's switch makes the engine anew under the fade, the sound's and the voices' as well: each flip dealt the
++    // cylinders again, on every shipped build that runs)
++    for (const char* build : {"first", "archetypes/economy-four-15", "archetypes/straight-six-32-high-rev"})
++        for (const char* model : {"voices.model", "sound.model", "car.model", "fuel.model"})
++        {
++            INFO(build << ", " << model);
++            Bench b(build);
++            b.start(0.5);
++            const std::vector<double> alone = biases(b);
++            const double was = b.field(std::string("spec.") + model), made = b.field("nMade");
++            std::string e;
++            REQUIRE(b.player().setSpec(model, 1.0 - was, e));
++            b.play(0.4);
++            CHECK(biases(b) == alone);
++            REQUIRE(b.player().setSpec(model, was, e));
++            b.play(0.4);
++            CHECK(biases(b) == alone);
++            CHECK(b.field("nMade") == made + 2.0);      // (it was made anew, twice: or this case asks nothing)
++        }
++}
++
++TEST_CASE("the same engine: the outside's pressure alone off start-up's, by both routes", "[core][engine][same]")
++{
++    // (written over a default start it asks for a configure, started up on it none: the draw may go by neither)
++    const std::map<std::string, double> thin = {{"env.pressure", 80000.0}};
++    const std::vector<double> alone = fresh("default", thin);
++    Bench b("default", thin);
++    b.player().reset(Bench::kRate, true);
++    b.play(0.05);
++    CHECK(biases(b) == alone);
++}
++
++TEST_CASE("the same engine: which one a fresh open is", "[core][engine][same]")
++{
++    // (the cases above ask that the routes agree, and they would on a wrong engine too. The figures are those the program
++    // drew before 31 Dec, sim/ 4426ef63: cylinders 1 to 4, a share. A build on start-up's own dials has the stream's first
++    // numbers, any other the ninth on, the air's pressure being one of the dials)
++    const struct { const char* build; std::map<std::string, double> set; double is[4]; } rows[] = {
++        {"default", {}, {-0.014079086, 0.022815881, 0.016475463, 0.003084773}},
++        {"first", {}, {-0.022808550, 0.006698287, -0.021913638, -0.002523053}},
++        {"default", {{"env.pressure", 80000.0}}, {-0.022808550, 0.006698287, -0.021913638, -0.002523053}}};
++    for (const auto& r : rows)
++    {
++        INFO(r.build << (r.set.empty() ? "" : ", in thin air"));
++        const std::vector<double> is = fresh(r.build, r.set);
++        REQUIRE(is.size() >= 4);
++        for (int c = 0; c < 4; ++c)
++            CHECK(std::fabs(is[std::size_t(c)] - r.is[c]) < 1.0e-8);
++    }
++}
++
++TEST_CASE("the same engine: after a fault taken back", "[core][engine][same]")
++{
++    for (const char* build : {"first", "default"})
++    {
++        INFO(build);
++        const std::vector<double> alone = fresh(build);
++        Bench b(build);
++        b.start(0.5);
++        b.write("cyl[0].p", std::numeric_limits<double>::quiet_NaN());
++        b.play(0.1);
++        REQUIRE(b.field("faults") == 1.0);
++        CHECK(biases(b) == alone);
++    }
++}
++
++TEST_CASE("another engine off the line is asked for by its number, not by the noise", "[core][engine][same]")
++{
++    for (const char* build : {"first", "default"})
++    {
++        INFO(build);
++        const std::vector<double> alone = fresh(build);
++        Bench noise(build);
++        noise.write("noise.rs", 1000004.0);   // lint: moment
++        noise.play(0.05);
++        CHECK(biases(noise) == alone);      // the same engine at another moment
++        Bench other(build);
++        other.write("line", 1000004.0);
++        other.play(0.05);
++        const std::vector<double> off = biases(other);
++        show("off the line, 1000004", build, off);
++        CHECK(off != alone);
++        for (double v : off)
++            CHECK(std::fabs(v) <= 0.025);
++        Bench again(build);                 // and it is the build's own again at the next open
++        again.play(0.05);
++        CHECK(biases(again) == alone);
++    }
++}
+diff --git a/tests/sim/exhaust/RebuildKindTest.cpp b/tests/sim/exhaust/RebuildKindTest.cpp
+index 20db6575..c6f0974d 100644
+--- a/tests/sim/exhaust/RebuildKindTest.cpp
++++ b/tests/sim/exhaust/RebuildKindTest.cpp
+@@ -112,6 +112,7 @@ namespace
+             applyBuild(p, b);
+             p.reset(48000.0, true);
+             std::string error;
++            REQUIRE(p.instance().write(p.schema(), "line", seed, error));      // (the engine; the noise after it)
+             REQUIRE(p.instance().write(p.schema(), "noise.rs", seed, error));
+         }
+         else
+diff --git a/tests/sim/vehicle/ClutchHoldTest.cpp b/tests/sim/vehicle/ClutchHoldTest.cpp
+index 7043fa90..e682e43c 100644
+--- a/tests/sim/vehicle/ClutchHoldTest.cpp
++++ b/tests/sim/vehicle/ClutchHoldTest.cpp
+@@ -210,7 +210,10 @@ namespace
+     {
+         Bench b("archetypes/twin-cam-roadster-18", {{"ecu.model", 1.0}, {"ecu.traction.on", 1.0}, {"car.tyre", 6.0}, {"env.temperature", 300.0}});
+         if (k > 0)
+-            b.write("noise.rs", 1.0 + 1000003.0 * k);     // (k 0: the default engine, no seed)
++        {
++            b.write("line", 1.0 + 1000003.0 * k);         // (k 0: the default engine, no seed)
++            b.write("noise.rs", 1.0 + 1000003.0 * k);
++        }
+         b.ctl().mode = tee::EnginePlayer::kModeDrive;
+         b.ctl().lever = 0;
+         b.start(1.0);
+diff --git a/tests/sim/vehicle/EngineTest.cpp b/tests/sim/vehicle/EngineTest.cpp
+index 600098ad..31f53fdb 100644
+--- a/tests/sim/vehicle/EngineTest.cpp
++++ b/tests/sim/vehicle/EngineTest.cpp
+@@ -159,7 +159,10 @@ namespace
+         {
+             tee::test::core::Bench b("v8", car);
+             if (k > 0)
+-                b.write("noise.rs", 1.0 + 1000003.0 * k);     // (k 0: the default engine, no seed)
++            {
++                b.write("line", 1.0 + 1000003.0 * k);         // (k 0: the default engine, no seed)
++                b.write("noise.rs", 1.0 + 1000003.0 * k);
++            }
+             const double dt = 512.0 / 48000.0;
+             double t = 0.0, first = 0.0, hold = 0.0, into = 0.0, slip = 0.0, synced = -1.0, n = 0.0;
+             double load[2] = {0, 0}, tread[2] = {0, 0}, tq[2] = {0, 0};
+-- 
+2.43.0
+

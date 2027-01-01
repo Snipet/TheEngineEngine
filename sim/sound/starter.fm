@@ -39,6 +39,7 @@ module StarterVoice
     float red;          // armature turns to the pinion's
     float level;
     float wasOn;
+    bool struck;        // its solenoid is home by the key: it falls back once
     float armHz;        // the armature's turns a second while it runs down
     float env;          // the motor's current, eased
     float armEnv;       // the armature's turning, eased (it runs down after the key)
@@ -76,6 +77,7 @@ module StarterVoice
         clack.clear();
         strike.clear();
         wasOn = 0.0f;
+        struck = false;
         armHz = 0.0f;
         env = 0.0f;
         armEnv = 0.0f;
@@ -106,20 +108,23 @@ module StarterVoice
         house.setBandpass(420.0f * expf(-0.33333333f * logf(fmaxf(s, 0.05f))), 3.0f, rate);
     }
 
-    // One sample. crankHz; on: the starter's current (the ECU's starterOn, 0 or 1)
-    void tick(float crankHz, float on)
+    // One sample. crankHz; on: the starter's current (the ECU's starterOn, 0 or 1); key: on by the key (the ECU's help after the
+    // catch throws no solenoid again: it is the same engagement. Struck anew it was some 30 dB under the cranking's whine, VER-G)
+    void tick(float crankHz, float on, bool key)
     {
         out = 0.0f;
-        if (on > 0.0f && wasOn <= 0.0f)
+        if (on > 0.0f && wasOn <= 0.0f && key)
         {
+            struck = true;
             // the key: the solenoid home, the pinion's strike to follow
             kick += level;
             clackKick += level;
             strikeLeft = 0.003f * rate;
             strikeAmp = level * (0.8f + 0.2f * noise.rnd());
         }
-        else if (on <= 0.0f && wasOn > 0.0f)
+        else if (on <= 0.0f && wasOn > 0.0f && struck)
         {
+            struck = false;
             // let go: the plunger back, the armature free
             clackKick += 0.5f * level;
         }

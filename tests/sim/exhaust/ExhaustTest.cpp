@@ -617,3 +617,53 @@ static void packedSweep(bool full)
                 "reference's order those would reach %.4f\n", cases, flagged, worst, worstAt, worstRef);
     CHECK(worstRef > 1.01);
 }
+
+// A slow state stepped by less than half its own step stands still (VER's sweep, 24 Dec: an economy four's walls up to
+// 33 K short after 25 minutes of idle). A wall set 5 K under its rest must close on it as the same law says when it is
+// taken in steps of a tenth of a second, large enough for any number. The bound, stated first: 0.05 K after a minute,
+// where every wall has moved by more than 0.2 K.
+TEST_CASE("the walls: near their rest they still move, at the control's step as at a tenth of a second",
+          "[exhaust][heat]")
+{
+    Rig fine(3), coarse(3);
+    std::string error;
+    auto* soak = program().function<void(void*, float, float, float, float, float)>("XHeat::soak", error);
+    INFO(error);
+    REQUIRE(soak != nullptr);
+    fine.configure();
+    coarse.configure();
+    auto heat = [](Rig& r) { return static_cast<void*>(static_cast<char*>(r.instance()) + r.offset("b.heat")); };
+    void *const hFine = heat(fine), *const hCoarse = heat(coarse);
+    // an idle's gas and flow: 700 K at the ports, 3 g/s, a car at rest at 15 C
+    const float tIn = 700.0f, m = 0.003f, air = 288.15f;
+    tee::ScopedFlushDenormals flush;
+    for (int i = 0; i < 20000; ++i)
+        soak(hCoarse, tIn, m, 1.0f, air, 0.0f);
+    double from[7] = {};
+    int sections = 0;
+    for (int i = 0; i < 7; ++i)
+    {
+        const std::string n = "[" + std::to_string(i) + "]";
+        if (coarse.get("b.heat.on" + n) == 0.0)
+            continue;
+        ++sections;
+        from[i] = coarse.get("b.heat.tWall" + n) - 5.0;
+        fine.set("b.heat.tWall" + n, from[i]);
+        coarse.set("b.heat.tWall" + n, from[i]);
+    }
+    REQUIRE(sections >= 3);
+    for (int i = 0; i < 600; ++i)
+        soak(hCoarse, tIn, m, 0.1f, air, 0.0f);
+    for (int i = 0; i < 360000; ++i)
+        soak(hFine, tIn, m, 16.0f / 96000.0f, air, 0.0f);
+    for (int i = 0; i < 7; ++i)
+    {
+        const std::string n = "[" + std::to_string(i) + "]";
+        if (coarse.get("b.heat.on" + n) == 0.0)
+            continue;
+        const double a = fine.get("b.heat.tWall" + n), b = coarse.get("b.heat.tWall" + n);
+        std::printf("wall %d: from %.3f K, a minute on %.3f at the control's step, %.3f at 0.1 s\n", i, from[i], a, b);
+        CHECK(b - from[i] > 0.2);
+        CHECK(std::fabs(a - b) < 0.05);
+    }
+}

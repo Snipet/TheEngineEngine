@@ -289,6 +289,42 @@ TEST_CASE("prepare makes the instance afresh at the new rate with the Spec the h
     CHECK(tel(host, t, "tel.probe.calls") == 2);   // the instance is new: two calls since
 }
 
+// prepare() on a host whose own worker runs (the application's road: SimAdapter attaches, then prepares at each load
+// and at each opening of the audio device). The worker's service() reads the rate and the restart policy's counts and
+// may hand in a fresh instance; prepare() writes them. Before 30 Dec prepare() did so outside the worker's lock: a race
+// only tsan calls. The overlap is made, not waited for (VER2's, 30 Dec: with the worker's own 4 ms beside a 3 ms sleep
+// the race was caught one run in three): a second thread calls service() without pause (it is public, off the audio
+// thread) while this one prepares, beside the worker. In the plain build the case checks that every prepare leaves an
+// instance at its rate and the engine running. Its name carries "simhost" for the tsan preset's filter (its tag alone
+// is not matched there).
+TEST_CASE("simhost: prepare on a host whose worker runs: each rate taken, nothing raced", "[simhost]")
+{
+    SimHost host;
+    std::string errors;
+    LoadOptions options = offline();
+    options.worker = true;   // the host's own thread calls service() every few milliseconds, as in the application
+    REQUIRE(host.attach(standinSim(), options, errors));
+    host.setControls(running());
+    std::atomic<bool> going{true};
+    std::thread servicing([&] {
+        while (going.load())
+            host.service();
+    });
+    Blocks b(256);
+    for (int i = 0; i < 200; ++i)
+    {
+        const double rate = i % 2 == 0 ? 96000.0 : 48000.0;
+        host.prepare(rate, 256);   // the audio stopped (this thread plays it), service() not
+        CHECK(host.sampleRate() == rate);
+        b.play(host, 4);
+    }
+    going = false;
+    servicing.join();
+    TelemetryFrame t;
+    REQUIRE(host.telemetry(t));
+    CHECK(tel(host, t, "tel.probe.calls") > 0);
+}
+
 TEST_CASE("the scope is copied only while asked for, and ctl.scopeOn says so", "[simhost][scope]")
 {
     SimHost host;
@@ -443,6 +479,56 @@ TEST_CASE("a read of the telemetry or the scope that fails leaves the reader's f
 }
 
 // [timing]: a wall-clock budget, so it runs alone (tests/host/CMakeLists.txt: host.timing, RUN_SERIAL)
+// LoadOptions::afterFirst on the audio thread (the lead's 17:32: show it takes no lock and allocates nothing): a fresh
+// host's very first block counted, the value written after it read back on the caller's thread (an offline host), and
+// written once: the program's own counting goes on from it. The stand-in's tel.probe.calls (a call counter).
+TEST_CASE("simhost: afterFirst is written once, after the first block, and the audio thread allocates nothing for it",
+          "[simhost][realtime]")
+{
+    for (const bool with : {false, true})
+    {
+        CAPTURE(with);
+        SimHost host;
+        std::string errors;
+        LoadOptions options = offline();
+        if (with)
+            options.afterFirst.push_back({"tel.probe.calls", 1000.0});
+        REQUIRE(host.attach(standinSim(), options, errors));
+        host.setControls(running());
+        Blocks b(512);
+        const long before = AllocationCounter::count();
+        AllocationCounter::countThisThread(true);
+        host.process(b.left.data(), b.right.data(), 512);   // the first block, and the write after it
+        AllocationCounter::countThisThread(false);
+        if (AllocationCounter::available())
+            CHECK(AllocationCounter::count() - before == 0);
+        double calls = 0.0;
+        REQUIRE(host.readState("tel.probe.calls", calls));
+        CHECK(calls == (with ? 1000.0 : 1.0));
+        host.process(b.left.data(), b.right.data(), 512);
+        REQUIRE(host.readState("tel.probe.calls", calls));
+        CHECK(calls == (with ? 1001.0 : 2.0));   // once: not written again
+
+        // a fault's fresh instance is a new instance: written again after ITS first block (VER3's (2), 30 Dec): the
+        // same values, so a seeded run restarted by the guard starts from the same moment again
+        const float nan = std::numeric_limits<float>::quiet_NaN();
+        const FieldRef level = ref(host, "spec.sound.level");
+        REQUIRE(host.setBytes(level, &nan, sizeof nan));
+        b.play(host, 20);
+        TelemetryFrame t;
+        REQUIRE(host.telemetry(t));
+        REQUIRE(t.host.guardTrips >= 1);
+        REQUIRE(host.set(level, 0.3));
+        b.play(host, 50);   // the fresh instance made by service() and played
+        REQUIRE(host.readState("tel.probe.calls", calls));
+        CAPTURE(calls);
+        if (with)
+            CHECK(calls >= 1000.0);   // its counting went on from the value written after its own first block
+        else
+            CHECK(calls < 1000.0);
+    }
+}
+
 TEST_CASE("nothing on the audio thread allocates, and the host's own work in a block is small", "[simhost][realtime][timing]")
 {
     SimHost host;

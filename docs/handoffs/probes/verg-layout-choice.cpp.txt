@@ -1,0 +1,131 @@
+// verg-layout-choice.cpp.txt: VER-G's probes on ie3-layout (docs/handoffs/ver-g.md, section 54), for tests/ui/build/EngineChoiceTests.cpp, before engineChoiceFilesTest;
+// want <cstdio>, <cstdlib>, <filesystem>, ../Frames.h, ../Picture.h, funkgui's SoftRaster.h and FontService.h. vg.stall takes VG_PART=0..3.
+    BUILD_TEST(vgChoiceAll, "build.vg.choiceall")
+    {
+        std::vector<std::filesystem::path> files; for (const auto& e : std::filesystem::recursive_directory_iterator(TEE_UI_BUILDS_DIR)) if (e.path().extension() == ".json") files.push_back(e.path()); std::sort(files.begin(), files.end());
+        int builds = 0, picks = 0, not0 = 0, moved = 0, step = 0, refused = 0, sized = 0, lit0 = 0, sides = 0, joins = 0, again = 0; std::string eg;
+        for (const auto& file : files)
+        {
+            std::vector<std::string> w; std::string err; if (!rig.build->loadFile(file, tee::BuildPart::Whole, w, err)) continue; tee::ui::FieldDoc& doc = *rig.doc; const std::string name = file.filename().string(); const en::Chosen was = en::chosenOf(doc); if (!was.offered) continue;
+            const std::string saved = rig.build->save(); const double each = en::sizeOf(doc).swept; ++builds; if (doc.find("exhaust.sides") >= 0 && doc.get(doc.find("exhaust.sides")) != 0.0) ++sides; if (doc.find("exhaust.primaryTo[0]") >= 0 && doc.get(doc.find("exhaust.primaryTo[0]")) != -2.0) ++joins;
+            for (const en::Choice& c : en::choices())
+            {
+                ++picks; std::string why; const std::string what = name + " to " + idOf(c); const bool already = was.choice == &c && !was.refused; if (!en::choose(doc, c, &why)) { ++not0; std::printf("  no: %s: %s\n", what.c_str(), why.c_str()); continue; }
+                const en::Chosen now = en::chosenOf(doc); if (now.choice != &c || now.refused) { ++refused; if (refused < 6) std::printf("  read otherwise: %s\n", what.c_str()); }
+                const en::EngineSize z = en::sizeOf(doc); if (std::fabs(z.swept - each) > 1e-3 * each) { ++moved; if (moved < 12) std::printf("  a cylinder moved: %s: %.1f to %.1f cc\n", what.c_str(), each * 1e6, z.swept * 1e6); }
+                const tee::EngineNamed n = en::engineOf(doc); if (std::isfinite(n.litres) && c.shape != en::Shape::rotary && std::fabs(n.litres - c.count * each) > 2e-3 * c.count * each) { ++sized; if (sized < 6) std::printf("  litres: %s: %.2f for %.2f\n", what.c_str(), n.litres, c.count * each * 1000); }
+                const tee::ui::Outline page = pageOf(rig); if (lit(page, "count") != std::to_string(c.count) + ";") ++lit0;
+                const std::string s1 = rig.build->save(); std::string w2; if (!press(doc, c, w2) || rig.build->save() != s1) ++again;
+                if (!already) rig.build->undo(); if (rig.build->save() != saved) { ++step; rig.build->loadFile(file, tee::BuildPart::Whole, w, err); }
+            }
+        }
+        std::printf("VG %d builds, %d picks: not taken %d, read otherwise %d, cylinder moved %d, litres not count x cylinder %d, not lit %d, its own rows pressed again wrote %d, not undone in one step %d; builds that state sides %d, joins %d\n", builds, picks, not0, refused, moved, sized, lit0, again, step, sides, joins);
+        return 0;
+    }
+    BUILD_TEST(vgChoiceFlat, "build.vg.flat")
+    {
+        for (const char* file : { "cars/rwd-v8-coupe.json", "v8.json", "archetypes/v6-35-na.json" }) for (const int n : { 2, 4 }) for (int m = 0; m < 6; ++m)
+        {
+            tee::test::build::PlayedEngine p(rig); if (!load(rig, file)) continue; p.start(*rig.build, file); p.run(20 + 37 * m); double v = 0; const en::Choice& c = *en::kindsOf(en::Shape::flat, n).front();
+            en::choose(*rig.doc, c); p.follow(*rig.build, idOf(c)); p.run(600); p.player->read("tel.engine.speed", v, p.error); const double on = v * 9.5493;
+            p.start(*rig.build, idOf(c)); p.run(400); p.player->read("tel.engine.speed", v, p.error); std::printf("  %s to flat %d, moment %d: picked running %.0f rpm, started afresh %.0f\n", file, n, m, on, v * 9.5493);
+        }
+        return 0;
+    }
+    // the choices picked on an engine that idles, `VG_PART` of 4 of the builds; the list's own Layout moved the same way beside it
+    BUILD_TEST(vgChoiceStall, "build.vg.stall")
+    {
+        const char* part = std::getenv("VG_PART"); const int mine = part != nullptr ? std::atoi(part) : 0; int k = 0;
+        for (const char* file : { "v8.json", "default.json", "first.json", "v10.json", "cars/rwd-v8-coupe.json", "cars/awd-turbo-six.json", "archetypes/economy-four-15.json", "archetypes/twin-cam-roadster-18.json", "archetypes/flat-plane-v8-45.json", "diesel-pickup-tuned.json", "bike-superbike.json", "boost/turbo-four.json", "archetypes/air-cooled-flat-six-36.json", "large-diesel.json", "archetypes/inline-five-turbo-rally.json", "bike-cruiser.json" })
+        {
+            if (k++ % 4 != mine || !std::filesystem::exists(std::filesystem::path(TEE_UI_BUILDS_DIR) / file)) continue;
+            tee::test::build::PlayedEngine p(rig); if (!load(rig, file)) continue; double v = 0; const auto rpm = [&] { p.player->read("tel.engine.speed", v, p.error); return v * 9.5493; };
+            const auto up = [&](const std::string& n) { p.player->reset(); p.follow(*rig.build, n); p.player->controls().ignition = tee::EnginePlayer::kIgnitionStart; for (int q = 0; q < 60; ++q) { p.run(20); if (rpm() > 420) break; } p.run(40); p.player->controls().ignition = tee::EnginePlayer::kIgnitionOn; };
+            up(file); p.run(400); const double idle = rpm(); std::string out, list; int stops = 0, listStops = 0, picks = 0, listPicks = 0; const bool listed = en::chosenOf(*rig.doc).listed;
+            for (const en::Choice& c : en::choices()) for (const int m : { 0, 45, 101 })
+            {
+                load(rig, file); if (en::chosenOf(*rig.doc).choice == &c) continue; up(file); p.run(200 + m); if (rpm() < 300) break; ++picks; en::choose(*rig.doc, c); p.follow(*rig.build, idOf(c)); p.run(400);
+                if (rpm() < 300) { ++stops; up(idOf(c)); p.run(200); out += idOf(c) + " (afresh " + std::to_string(int(rpm())) + "); "; }
+            }
+            if (listed) for (int l = 0; l < en::kPresetCount; ++l) for (const int m : { 0, 45, 101 }) { load(rig, file); if (int(rig.doc->get(rig.doc->find("engine.layout"))) == l) continue; up(file); p.run(200 + m); ++listPicks; rig.doc->set(rig.doc->find("engine.layout"), l); p.follow(*rig.build, "list"); p.run(400); if (rpm() < 300) { ++listStops; list += std::string(en::presetName(l)) + "; "; } }
+            std::printf("  STALL %s idles %.0f%s: %d of %d picks stop it: %s| by the list's own dial %d of %d: %s\n", file, idle, listed ? " (listed)" : "", stops, picks, out.c_str(), listStops, listPicks, list.c_str()); std::fflush(stdout);
+        }
+        return 0;
+    }
+    BUILD_TEST(vgChoiceLook, "build.vg.look")
+    {
+        rig.host->resize(1280, 800); int k = 0; tee::ui::AppFrame& f = *rig.frame;
+        for (const char* file : { "archetypes/v6-35-na.json", "v8.json", "engines/ref-14-v10-72.json" }) { load(rig, file); f.show(f.find("engine")); f.selection().clear(); rig.host->tick(20); TEE_PICTURE(funkgui::rasterise(TEE_DRAW(*rig.host), funkgui::FontService::get().atlas(), 2), std::string("/tmp/vg-look-") + std::to_string(k++) + ".png"); }
+        // a crank by hand, then its own lit buttons
+        { tee::ui::FieldDoc& doc = *rig.doc; const std::string was = rig.build->save(); std::string why; const en::Chosen n = en::chosenOf(doc); en::chooseById(doc, "shape." + std::to_string(int(n.shape)), &why); std::printf("  LOOK v10-72, its lit shape pressed: %s, bank %.1f\n", rig.build->save() == was ? "nothing" : "written", doc.get(doc.find("engine.bankAngle[0]"))); }
+        // a two-stroke given rotors by hand, then a V6
+        for (const char* file : { "engines/two-stroke-road-twin.json" }) { load(rig, file); tee::ui::FieldDoc& doc = *rig.doc; doc.set(doc.find("engine.rotors"), 2.0); rig.host->tick(5); const en::Chosen n = en::chosenOf(doc); std::printf("  LOOK two-stroke with 2 rotors: offered %d, refused %d, %s; ", n.offered, n.refused, en::engineOf(doc).name.c_str()); std::string why; const bool ok = en::choose(doc, *en::kindsOf(en::Shape::vee, 6).front(), &why); std::printf("V6 picked %d: runs as %s, two-stroke %d %s\n", ok, en::engineOf(doc).name.c_str(), en::twoStrokeRuns(doc), why.c_str()); }
+        // a dual exhaust stated, an inline four picked
+        return 0;
+    }
+    BUILD_TEST(vgChoiceRun, "build.vg.choicerun")
+    {
+        for (const char* file : { "truck-15l-six.json", "cars/rwd-v8-coupe.json", "bike-superbike.json", "diesel-pickup-tuned.json", "archetypes/rotary-twin-13.json", "first.json" })
+        {
+            tee::test::build::PlayedEngine played(rig); if (!load(rig, file)) continue; const std::string saved = rig.build->save();
+            if (!(played.player != nullptr && played.start(*rig.build, file))) { std::printf("  %s does not start: %s\n", file, played.error.c_str()); continue; }
+            double v = 0; const auto read = [&](const char* p) { v = std::nan(""); played.player->read(p, v, played.error); return v; };
+            const double r0 = read("ecu.redRpm"), i0 = read("tel.engine.speed") * 9.5493; std::printf("  %s: idles %.0f, redline %.0f\n", file, i0, r0); std::string row;
+            for (const en::Choice& c : en::choices()) { std::string why; const bool own = en::chosenOf(*rig.doc).choice == &c; en::choose(*rig.doc, c, &why); played.follow(*rig.build, idOf(c)); double low = 1e9; for (int k = 0; k < 10; ++k) { played.run(60); low = std::min(low, read("tel.engine.speed") * 9.5493); } const double rpm = read("tel.engine.speed") * 9.5493, red = read("ecu.redRpm"); const bool bad = rpm < 300 || read("layoutRefused") != 0.0 || read("lay.n") != en::engineOf(*rig.doc).chambers; char b[160]; std::snprintf(b, sizeof b, "%s%s %.0f (low %.0f, red %.0f); ", bad ? "BAD " : "", idOf(c).c_str(), rpm, low, red); row += b; if (!own) rig.build->undo(); if (rig.build->save() != saved) std::printf("not undone\n"); if (bad) { played.player->reset(); played.start(*rig.build, file); } }
+            std::printf("    %s\n", row.c_str());
+        }
+        return 0;
+    }
+
+
+// 31 Dec, on ie3-layout-3 (folded):
+    BUILD_TEST(vgFold, "build.vg.fold")
+    {
+        using Row = tee::ui::FieldInspector::Row; tee::ui::FieldDoc& doc = *rig.doc; tee::ui::AppFrame& f = *rig.frame; const auto list = [&]() -> tee::ui::FieldInspector& { return f.inspectorRows()->rows(); };
+        const auto entry = [&](const Row& r) { return list().outline()[std::size_t(r.entry)]; };
+        const auto rowOf = [&](Row::Kind k, const std::string& t) { for (std::size_t i = 0; i < list().rows().size(); ++i) if (const Row& r = list().rows()[i]; r.kind == k && (entry(r).text == t || entry(r).value == t)) return int(i); return -1; };
+        const auto isFolded = [&] { const int i = rowOf(Row::Kind::heading, "LAYOUT"); return i < 0 ? -1 : int(list().rows()[std::size_t(i)].folded); };
+        const auto squeeze = [](std::string t) { std::erase(t, ' '); return t; };
+        const auto drawn = [&](const std::string& t) { for (const auto& w : tee::test::inkWords(TEE_DRAW(*rig.host))) if (w.text.find(squeeze(t)) != std::string::npos) return true; return false; };
+        rig.host->resize(1100, 700); f.show(f.find("engine")); f.selection().clear();
+        for (const char* file : { "archetypes/v6-35-na.json", "truck-15l-six.json" })
+        {
+            int whole = 0, over = 0; std::set<std::string> said; std::string cut;
+            for (const en::Choice& c : en::choices()) { load(rig, file); en::choose(doc, c); rig.host->tick(6); const std::string w = beside(pageOf(rig), "Runs"); said.insert(w.substr(0, w.rfind(','))); if (drawn(w)) ++whole; else cut += "[" + w + "] "; for (const auto& o : tee::test::textOver(TEE_DRAW(*rig.host), true)) if (o.a.find(squeeze(w)) != std::string::npos || o.b.find(squeeze(w)) != std::string::npos) ++over; }
+            std::printf("  FOLD %s: %d of 31 drawn whole at 1100 x 700, %zu different, %d over other words; not: %s\n", file, whole, said.size(), over, cut.c_str());
+        }
+        for (const char* file : { "engines/bike-v4-bigbang.json", "engines/ref-14-v10-72.json", "engines/triple-tplane.json", "engines/v4-65.json", "engines/v6-90-common.json" }) { if (!load(rig, file)) continue; rig.host->tick(6); const std::string h = beside(pageOf(rig), "Layout"); std::printf("  FOLD %s: \"%s\", \"%s\", drawn %d, folded %d\n", file, beside(pageOf(rig), "Runs").c_str(), h.c_str(), drawn(h), isFolded()); }
+        // by the mouse at 1100 x 700: the heading opened, the count reached, the heading still there, a pick, undo, redo
+        load(rig, "archetypes/v6-35-na.json"); rig.host->tick(6);
+        int h = rowOf(Row::Kind::heading, "LAYOUT"); funkgui::Rect at = list().rowRect(h), view = list().viewRect(); std::printf("  FOLD heading at %.0f..%.0f of view %.0f..%.0f, fold %d", at.y, at.bottom(), view.y, view.bottom(), isFolded());
+        rig.host->click(at.x + 30, at.centreY()); rig.host->tick(20); std::printf(", clicked: %d;", isFolded());
+        const auto countRow = [&] { return rowOf(Row::Kind::action, "count.2"); }; int notches = 0; const auto inView = [&] { const int k = countRow(); if (k < 0) return false; const funkgui::Rect r = list().rowRect(k), v = list().viewRect(); return r.y >= v.y && r.bottom() <= v.bottom(); };
+        while (!inView() && notches < 60) { rig.host->wheel(view.x + 4, view.centreY(), -0.25f); rig.host->tick(40); ++notches; }
+        const funkgui::Rect r = list().rowRect(countRow()); std::printf(" the counts in view %d after %d quarter notches at %.0f..%.0f; LAYOUT's word drawn %d, Runs' line %d\n", inView(), notches, r.y, r.bottom(), drawn("LAYOUT"), drawn("V6, 60 deg, 3.46 L"));
+        TEE_PICTURE(funkgui::rasterise(TEE_DRAW(*rig.host), funkgui::FontService::get().atlas(), 2), std::string("/tmp/fold-open.png"));
+        const std::string saved = rig.build->save(); const float w7 = r.w / 7.0f; rig.host->click(r.x + 3.5f * w7, r.centreY()); rig.host->tick(20);
+        const auto say = [&](const char* what) { std::printf("  FOLD %s: %s, fold %d, counts in view %d\n", what, beside(pageOf(rig), "Runs").c_str(), isFolded(), inView()); };
+        say("the fourth count pressed by the mouse"); f.edit(tee::ui::EditCommand::undo); rig.host->tick(20); say("undo"); std::printf("  FOLD undone to the byte %d\n", rig.build->save() == saved); f.edit(tee::ui::EditCommand::redo); rig.host->tick(20); say("redo");
+        list().fold("LAYOUT", true); rig.host->tick(5); f.edit(tee::ui::EditCommand::undo); rig.host->tick(20); say("folded by hand, then undo"); f.edit(tee::ui::EditCommand::redo); rig.host->tick(20); say("redo");
+        for (const char* q : { "layout", "inline", "cylinders", "V8" }) { list().setFilter(q); rig.host->tick(5); int acts = 0, flds = 0; for (const Row& x : list().rows()) { acts += x.kind == Row::Kind::action; flds += x.kind == Row::Kind::field; } std::printf("  FOLD a search for %s: %d button rows, %d fields\n", q, acts, flds); } list().setFilter("");
+        load(rig, "archetypes/v6-35-na.json"); rig.host->tick(20); TEE_PICTURE(funkgui::rasterise(TEE_DRAW(*rig.host), funkgui::FontService::get().atlas(), 2), std::string("/tmp/fold-shut.png"));
+        return 0;
+    }
+
+
+// 31 Dec, on ie3-layout-6 at P's 20a: the rows walked by the keys
+    // the rows walked by the keys' rowDown from the top, open and folded: the order is the page's, none twice, none missed; the friction's lines
+    BUILD_TEST(vgWalk, "build.vg.walk")
+    {
+        using Row = tee::ui::FieldInspector::Row; tee::ui::AppFrame& f = *rig.frame; rig.host->resize(1280, 900); f.show(f.find("engine")); f.selection().clear();
+        for (const char* file : { "archetypes/v6-35-na.json", "engines/two-stroke-road-twin.json", "archetypes/rotary-twin-13.json", "v8.json" }) for (const bool open : { false, true })
+        {
+            load(rig, file); rig.host->tick(10); auto& l = f.inspectorRows()->rows(); if (open) for (const char* h : { "LAYOUT", "BY HAND", "FRICTION BY PART" }) l.fold(h, false); rig.host->tick(10);
+            std::vector<int> can; for (std::size_t i = 0; i < l.rows().size(); ++i) { const Row& r = l.rows()[i]; if (r.kind == Row::Kind::field || r.kind == Row::Kind::heading || r.kind == Row::Kind::action || r.kind == Row::Kind::table) can.push_back(int(i)); }
+            for (int k = 0; k < 200; ++k) f.edit(tee::ui::EditCommand::rowUp); std::vector<int> got { l.focusedRow() }; for (int k = 0; k < 200; ++k) { f.edit(tee::ui::EditCommand::rowDown); rig.host->tick(1); if (l.focusedRow() == got.back()) break; got.push_back(l.focusedRow()); }
+            std::string miss; for (int i : can) if (std::find(got.begin(), got.end(), i) == got.end()) miss += l.outline()[std::size_t(l.rows()[std::size_t(i)].entry)].text + ", "; bool rising = std::is_sorted(got.begin(), got.end());
+            std::string heads; for (const Row& r : l.rows()) if (r.kind == Row::Kind::heading) heads += l.outline()[std::size_t(r.entry)].text + (r.folded ? "(shut) " : " "); int air = -1; for (std::size_t i = 0; i < l.rows().size(); ++i) if (l.rows()[i].kind == Row::Kind::field && rig.doc->info(l.rows()[i].field).path == "engine.airCon") air = int(i);
+            std::printf("  WALK %s %s: %zu can be focused, %zu walked, in order %d, missed: %s| air conditioner row %d (walked %d) | %s| words over one another %zu\n", file, open ? "open" : "as it opens", can.size(), got.size(), rising, miss.c_str(), air, std::find(got.begin(), got.end(), air) != got.end(), heads.c_str(), tee::test::textOver(TEE_DRAW(*rig.host)).size());
+        }
+        load(rig, "archetypes/v6-35-na.json"); rig.host->tick(10); auto& l = f.inspectorRows()->rows(); (void)l; TEE_PICTURE(funkgui::rasterise(TEE_DRAW(*rig.host), funkgui::FontService::get().atlas(), 2), std::string("/tmp/l6-shut.png")); f.inspectorRows()->rows().fold("LAYOUT", false); rig.host->tick(20); TEE_PICTURE(funkgui::rasterise(TEE_DRAW(*rig.host), funkgui::FontService::get().atlas(), 2), std::string("/tmp/l6-open.png")); return 0;
+    }

@@ -58,6 +58,138 @@ the D-3 gate taken out fails `shell.window.wake` with "(49, then 55)"). FG0's in
 642 of 642 at the pin (its two new tests), no golden touched. The soak for the nightly window tests is called by the
 lead once, at the end of phase 1, on the combined tip.
 
+**1 Jan 02:55 UTC: `main` IS AT 0e841ee6 (fast-forwarded from 0429792f at 02:53:32, not forced): THE PUSH AFTER THE
+ROUND AND C's MEND OF ITS ONE RED.** WHAT IT BRINGS OVER 0429792f (39 files outside `docs/`, none under `sim/` or
+`content/`): the bgfx crash at a change of the window's size worked around in our own build (`m3-bgfx-render-area`;
+D-12); the quality's hold and the full-rate cards (B); the Economy bake on the predictor's workers with its keep (C);
+AIR's two names kept apart (IE-X); the Windows and macOS looks as scripts (IE-C); X's judge with its known ceiling
+(v5); the night's lists in two parts (K). ITS RUNS: ce7e9cf2, run 53049823445: Linux, Windows, asan green, both
+long-run parts green (289 of 289), macOS red on one wall clock (`EngineTest.cpp:3405`, 0.114 s for 0.1); C's mend
+(`c-drop-bound`, tests only: the fact in place of the clock) pushed with no "[soak]" line as 0e841ee6, run
+53072142265: GREEN IN ALL FIVE (Linux 1127, Windows 1115, macOS 1125 with `host.sim.bakes` green, asan 503). THE SOAK
+OF ce7e9cf2 STANDS FOR THE MENDED HEAD by IE-C's proof (`iec-mend-proof.md`: one file; 64 of 65 programs the same by
+sha256; both host entries whole and green on the mended tree with every printed figure compared). ONE CONDITION ADDED
+ON THE WAY AND MET: K's read of the soak logs on runners of equal speed: the Economy player beside a bake 0.34 to 3.0
+ms (C's file: three lowered workers where one ran on four cores): C's pinned measure (2 and 4 cores, alone and four
+abreast, both trees): no block late on the mended tree where the old tree had two; the cost (the middle up some 2.3 ms
+four abreast) recorded; the lever (two workers while a device plays) measured with the knock rule. `main`'s own run:
+53078644581. NOTHING WAS RUN AGAIN. NEXT: the `sim` window (30 files on tree 5f447ae6, its night running; G's row
+file, C's small tests file and K's split to join; two parts whole unless the owner says three); then the turbo window,
+whose values bake is held for C's knock rule (version 9) and the cam stage band (version 10). THE OWNER's TURBO
+COMPLAINT IS RUN TO GROUND IN THE PHYSICS: the pipes before the turbine reckoned at the outside's pressure
+(`duct.fm:363`; N3, N4) and a tail's bore that does not know of the boost (N3): G's two cards.
+
+**31 Dec 19:45 UTC: `main` IS AT 0429792f (fast-forwarded from b8aa4a4a at 19:44, not forced): THE APPLICATION's ROUND
+HAS LANDED.** Its two steps and two one-file mends: A (a806ea1a), B (9c851746, with the new click judge, the night in
+two parts, the guard on skipped entries), then one attribute for Windows (fd8c6827) and one header for the Mac's
+library (0429792f). Green on 0429792f: Linux 1122 of 1122 with the window's 21, Windows 1111 of 1111, macOS 1121 of
+1121, asan; the long run green on B in both parts (139 and 138 entries) and standing for 0429792f because every
+program and library of the three commits is the same to the byte (65 of 65, twice). Two compile faults reached CI in
+one evening, each on a platform nobody could build here; both can now be seen before a push (a look as Windows sees it
+and as libc++ sees it: `iec-windows-look-v4`, `iec-mac-look-v3`), and that look is part of every round's report. KNOWN
+ON `main` WITH ITS FILE WAITING: the graphics library's crash at a change of the window's size (D-12), the
+`QualityBakeTest` race, torque reading nan after a recovered fault, the mild six's click at the lift. NEXT: the push
+after the round (IE-C's list in the queue's FREEZE STATE), then the next `sim` window, then the turbo window. WITH THE
+OWNER: whether the long run becomes three parts (recommended; `k-soak-three-parts-v5` is ready and laid nowhere).
+
+**31 Dec 17:58 UTC: `main` STILL AT b8aa4a4a: THE ROUND's TWO STEPS ARE ON THE BRANCH; THE SECOND IS RED ON WINDOWS BY
+ONE UNUSED FUNCTION AND WAITS FOR A ONE-LINE MEND.** STEP ONE (A, a806ea1a, 13:04): green on macOS, Windows and asan;
+Linux red by one window entry dead by a signal: FOUND the same afternoon (M3): an old fault in bgfx as FunkGui pins it
+(a render pass larger than its image at a change of the window's size; D-12 in
+`docs/handoffs/funkgui-0.29-findings.md`; upstream has the mend); a workaround in our own build is filed
+(`m3-bgfx-render-area`, second form) for the push after the round. STEP TWO (B, 9c851746, 16:22, with the long run):
+Linux and asan green; WINDOWS RED AT THE COMPILE (`bootId` unused there); macOS given no runner; both parts of the
+long run still running. THE MEND is one attribute on one line with no line moved, so that the Linux programs can be
+the same bytes and the long run now running can stand for it: that is being proved by three clean builds; then it is
+pushed without a long run and `main` moves when its three platforms and both parts are green. LEARNED: the Windows
+build can be seen here in part (clang set to Windows with MinGW's headers): a script for it is filed and is part of
+every round's report from now. THE OWNER TODAY (their own words): "Go with your recommendations" (about 10:46); "Allow
+one re-run" (17:55: one failed job may be started once again where its printed stack shows exactly the bgfx crash; the
+limits are in the queue's FREEZE STATE); "Fold under LAYOUT" (17:58: the engine's layout rows fold under a LAYOUT
+heading; IE-3 refiles for the next `sim` window). THE NEXT `sim` WINDOW gathers: the clutch's light, the starter's own
+clutch, reverse, the two-stroke's start, the redline at rest, engines opened live, the cooling field, the wall's carry
+(`s1-wall-carry`), the layout rows, the gear's words; NOT YET: the truck's sounds (a fourth form: read in dB(A) at all
+five views, the cabin through the older listener's own floor filter), the rotaries' idle with `n1-shared-port-3` after
+it, the duck. THE TURBO WINDOW waits on the valve floor's row and the predictor's file lands with P's bake.
+
+**31 Dec 09:53 UTC: THE OWNER's DECISIONS AND REPORTS OF THIS HOUR.** Decided: the CAR page accepted (it rides part
+A); the turbo window's content (`first.json` on A/R 0.47 and the lead's recommendation for each other: it lands after
+the next `sim` window); the lead's recommendations on the other open questions it had made one on (the gain kept; the
+air conditioner sized to the engine; a nightly thread check; the reference model's 90 engines' cooling), as the lead
+reads "the others"; a clutch-slip indicator wanted. REPORTED, each with a session on it and none yet reproduced: the
+large diesel trucks cannot be got out of neutral; with a turbo the engine is much quieter and an air sound stands over
+it; the engine's layout and the cylinder count are confusing together. `main` still at b8aa4a4a.
+
+**31 Dec 09:22 UTC: THE OWNER: "Accept and split".** The new click judge (X's v4, at 40 copies) lands with its cost
+accepted (the long run from some 216 to some 396 machine minutes on the slowest runner class), run as two jobs. `main`
+is still at b8aa4a4a and moves when part B's long run is green: B waits now for the held-rows file and for a local
+night of its final tree; part A (the application's round) goes first, after today's scheduled night has fired on the
+old head.
+
+**31 Dec 09:01 UTC: `main` STILL AT b8aa4a4a: THE WINDOW's RED IS READ, THE APPLICATION's ROUND IS IN TWO PARTS, AND
+`main` WAITS FOR THE OWNER's WORD ON THE NEW CLICK JUDGE's COST.** CORRECTING THE PARAGRAPH BENEATH: the soak on
+1d41b0ad was 233 passed, 14 Skipped, 23 failed of 270 (not "passed 247"; and the green soak of 30 Dec skipped the same
+14, not 0); the judge its 21 `combo` entries fail on is the combos' own, in the tree since 23 to 24 Dec, not new. A
+SECOND MACHINE (K) REPEATED THAT NIGHT: the same 23 by name and all 2,002 printed rows identical to the digit: the
+night is deterministic across machines. The tree's click judge reads one fixed draw and is condemned (5 % of other
+draws over on rows it passed); one row truly grew (the flat-plane 3.9's 2-3 shift, from one tied cell of the baked cam
+map; no louder click by measure). THE ROUND: part A (the application's 30 files and more: all three of the soak's
+application reds green on its stack; D's `d-clutch-closing`, which gives back the shifts v2 changed and is being
+refiled for one case on the rotary; a mend of a new timing case that was a coin) asks no soak and is pushed after
+today's scheduled night has fired on the old head; part B (X's judge v4 with its lock, K's guard on Skipped entries,
+the held-rows list, and the long run split in two jobs) asks the soak, and `main` moves on its green alone. B WAITS
+FOR THE OWNER: v4 takes the long run from some 216 to some 396 machine minutes on the slowest runner class and fits no
+single job (limit 350). v4 alone does not end the coin either (one hand's interim: 41 to 94 % of `sim` changes would
+show a red, 16 rows standing over their bound): rows at or over their bound are held by name by their own interval and
+a red is confirmed on a pooled redraw: the line is under 2 red nights in 100 for a change that moved nothing. FOUND ON
+THE BRANCH AND MENDED IN THE NEXT `sim` WINDOW: a model switch flipped as the engine runs re-deals its cylinders' heat
+(301 of 305 builds; not heard at idle). THE TURBO WINDOW is shown to cure the uneven idle and the first write's thump
+on `first.json` as well; it has four conditions before it lands (`docs/plan/integration-queue.md`'s head).
+
+**31 Dec 05:57 UTC: `main` STAYS AT b8aa4a4a: THE TABLES' WINDOW IS ON THE BRANCH WITH ITS DAY GREEN AND ITS LONG RUN
+RED** (`claude/awesome-gates-ntdb58` at 1d41b0ad, pushed by P at 02:32 UTC in one fast-forward push: 32 filed files
+and a bake, 40 commits; `sim` 4426ef63). GREEN ON THAT COMMIT (run 52887013483): linux-x64 passed 1104 of 1104 with
+the window's 21 of 21; linux-x64-asan 497 of 497; windows-x64 1093 of 1093; macos-arm64 1103 of 1103. RED: the long
+run, job 163729602450: passed 247, failed 23, of 270, and the window's nightly step 8 of 9. 21 of the 23 are `combo`
+entries on the combos' own click judge (five copies of the reference), which the window did not touch and which passed
+the long run of 30 Dec on the simulator before it, so THE WINDOW's SIMULATOR OR ITS BAKE MOVED THE ROWS (the lead
+first wrote that the judge was new in this window: wrong, corrected): 52 of 2002 rows over their bound by event, the
+median 1.09 over, the most 1.54 (the shipped flat-plane V8 as built at its 2-3 shift), spread over every archetype and
+switch, with 101 passing rows within a tenth of the bound; one row by dc. Two are `ui` picture entries (a name not
+drawn on a map in one frame; two texts touching by 0.65 px in one frame of 8022) and one is the window's
+`shell.window.edits` (no intake phase asked at 6700 rpm floored where its script waits for one: the script is stale,
+the baked map asks none there). Which patch moved the click rows, whether the combination grew or the bound made from
+the reference shrank, and whether any is heard, is being measured with thresholds written first
+(`docs/plan/integration-queue.md`'s head); nothing is re-run. WHAT THE BRANCH HOLDS OVER `main` AND `main` DOES NOT:
+the tables' faults mended (cam events once a cycle, the ECU's cam maps and both lobes, the spark and knock tables
+baked again), the coolant and the exhaust's walls, the idle law with its cold start, the car's speed and the clutch's
+hold, the exhaust's junction step and rebuilds. KNOWN ON THE BRANCH: a reference-ECU engine with its own geometry may
+want a second press of START after a warm stop on the bench (the cure, `h2-starter-back-v2`, has both its GOs for the
+next window); a typed size costs real time while it travels, as on `main` (the cure, `s1-valves-in-place`, is in its
+final run). THE LEAD's HOLE: no hand ran the night's 270 on the assembled tree before the push; the rule now stands
+that one does.
+
+**30 Dec 16:59 UTC: `main` HAS THE GUARD's MEND AND THE APPLICATION's ROUND** (b8aa4a4a, fast-forwarded from 028a81d9
+at 16:59:35, never forced; 44 code commits above the base R: the guard's two, the round's 41 in twelve legs by nine
+authors, and one `ci:` commit). GREEN ON THAT COMMIT (run 52755198891): linux-x64 passed 1089 of 1089 with the
+window's 21 of 21 and the verdict step; linux-x64-asan 497 of 497; windows-x64 1078 of 1078; macos-arm64 passed 1088
+of 1088 (its fourth start: GitHub cancelled the first three unacquired with no step run; no warning from our tree, no
+annotation). THE LONG RUN on 2ad8e81 under it (the same trees but `.github`; run 52745722150): passed 251, failed 0,
+skipped 0 of 251, the fuzz's four all passed, the warnings' step's first run: none. The lead's own build of 2ad8e81: 0
+warnings, tier 1089 of 1089, the 27 nightly `ui.` entries 27 of 27; VER2 and VER3 each a tier of 1089 of 1089 on fresh
+containers. WHAT IT HOLDS over 028a81d9: the guard's bounds mended and its bake; the frame checks, the faulted-engine
+stops and their words, the gearing chart, the engine card, the editing pages' fixes, the shards of the application's
+cases, the fuzz's cost bound, the schedule's nights. KNOWN ON `main` AND NOT YET MENDED (each with its patch filed or
+its card written; `docs/plan/integration-queue.md`'s head has the state): at ECONOMY a bake's workers are not lowered
+under the audio (C's classes: approved, in the next application round); a data race between `SimHost::prepare` and the
+worker that the application's own road reaches at each load and each opening of the audio device (C's lock: the cure
+approved, its case being refiled); `ui.build.listen.held` takes 75 s on a runner (IE-1's split: approved); the tables'
+faults (the next window: 23 patches and a bake, waiting for two tests-only patches); a build opened after another has
+run is a slightly other engine (the cylinders' biases are drawn again at every configure: HEAT's card); compressor
+surge at low speed and full pedal on several turbo builds, and a turbine housing whose fault the shipped petrol
+turbines were matched with (N4's patches: the owner's table first); the long run's job at two thirds of its limit on
+the slowest runner class; no job runs the tsan preset.
+
 **23 Dec 18:43 UTC: `main` HAS THE GAUGES' WHOLE READS, THE SETTINGS PAGE'S WHEEL AND THE MEMORY CHECK** (028a81d9,
 fast-forwarded from 2e729b92 at 18:42; its own four jobs green, the ASan job among them, and a long run of the batch
 green on f9bf13ad under it with the same eight trees). Over 2e729b92 it holds: a failed read of the telemetry or the

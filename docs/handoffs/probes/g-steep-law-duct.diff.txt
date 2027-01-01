@@ -1,0 +1,394 @@
+# G, 31 Dec, g-steepening-high: the shock by equal areas, in scratch (wtTW: 1d41b0ad + the pipe-mean mend + counters). NOT FILED.
+# Plus, in slots.fm's shape() after pPre (the pipe-mean key): for (i < XN_DUCTS) if (net.d[i].cutOn != turbo) { net.d[i].cutOn = turbo; if (ready) cutReset(); }
+# and network.fm's settle(): p->cutReset() after p->dPrevF = d0. The harness: steepRun's steepOn 2 sets cutOn.
+# (14:35Z: the crossing on R exact within a segment (rSeg, quadratic), halved to it; and SCRATCH dbg rings)
+--- sim/exhaust/duct.fm (scratch, before the law)	2026-12-31 14:10:49.882771847 +0000
++++ sim/exhaust/duct.fm	2026-12-31 14:26:03.751398213 +0000
+@@ -122,6 +122,27 @@
+     float nLo;          // SCRATCH: x at its -0.6 clamp
+     float nFl;          // SCRATCH: the floor binding
+     float nW;           // SCRATCH: samples written
++    // the shock by equal areas (g-steepening-high; on only where the exhaust is the builder's and a turbine is fitted:
++    // cutOn, set with pMean): no floor; each sample arrives on its own characteristic at the simple wave's exact c + u,
++    // and where they cross, the curve (A, R), R the integral of p dA along it, is cut where it crosses itself (the
++    // equal-area rule, Whitham 1974, 2.8 and 6.11): the loop between is taken out, so the mass is kept
++    int cutOn;
++    double* fr;         // R at each sample (the curve's integral of p dA, from the line's clear)
++    float* fx;          // each sample: 0 kept, 1 cut out, 2 pending (written while the curve runs back)
++    int kL;             // the last kept sample
++    int pS;             // the first pending one (-1: none)
++    double rPrev;       // the chain as written: the last sample's R, its wave, its delay
++    float pPrevF;
++    float nCut;         // SCRATCH: cuts made; fallbacks (a cut too near the reader, or none found)
++    float nFb;
++    float nFbNear;      // SCRATCH: of the fallbacks, a cut at or behind the reader; none found; pending too long
++    float nFbEnd;
++    float nFbLong;
++    float nHold;        // SCRATCH: reads held at a pending sample
++    float dbgP[16384];  // SCRATCH: the stream written (wave, delay) until the first "none found", then held
++    float dbgD[16384];
++    int dbgN;
++    int dbgHold;
+     float kMin;
+     float rawF;         // (lanes) this sample's waves as read from the lines, before the tracker and the wall
+     float rawB;
+@@ -169,6 +190,8 @@
+         fw = calloc(2 * cap, sizeof(float));
+         bw = calloc(2 * cap, sizeof(float));
+         fd = calloc(cap, sizeof(float));
++        fr = calloc(cap, sizeof(double));
++        fx = calloc(cap, sizeof(float));
+         for (int j = 0; j < cap; ++j)
+             fd[j] = 4.0f;
+         rF = cap - 4;
+@@ -178,6 +201,10 @@
+         kMin = 0.0007f;
+         w = 0;
+         di = 4;
++        cutOn = 0;
++        nCut = 0.0f;
++        nFb = 0.0f;
++        cutReset();
+         c0 = 0.0f;
+         c1 = 1.0f;
+         c2 = 0.0f;
+@@ -258,6 +285,8 @@
+             free(fw);
+             free(bw);
+             free(fd);
++            free(fr);
++            free(fx);
+         }
+         ready = 0;
+     }
+@@ -282,6 +311,7 @@
+         ageF = i0 + 1;
+         dPrevF = d0;
+         mInF = 0.0f;
++        cutReset();
+         for (int i = 0; i < 3; ++i)
+         {
+             wsF[i] = 0.0f;
+@@ -490,6 +520,39 @@
+         }
+     }
+ 
++    // the cut curve read between its last two kept arrivals (the cut-out skipped; a pending one not passed)
++    float cutRead()
++    {
++        int nx = cutNext(rF);
++        int g = (nx - rF + cap) % cap;
++        while (fx[nx] < 0.5f && (float)(ageF - g) >= fd[nx])
++        {
++            rF = nx;
++            ageF -= g;
++            nx = cutNext(rF);
++            g = (nx - rF + cap) % cap;
++        }
++        if (fx[nx] > 0.5f)
++        {
++            nHold += 1.0f;
++            return fw[rF];
++        }
++        return fw[rF] + (fw[nx] - fw[rF]) * (((float)ageF - fd[rF]) / ((float)g + fd[nx] - fd[rF]));
++    }
++
++    // the next sample after j not cut out (kept or pending)
++    int cutNext(int j)
++    {
++        int nx = j + 1 >= cap ? 0 : j + 1;
++        int g = 1;
++        while (fx[nx] > 0.5f && fx[nx] < 1.5f && g < cap)
++        {
++            nx = nx + 1 >= cap ? 0 : nx + 1;
++            g += 1;
++        }
++        return nx;
++    }
++
+     void read()
+     {
+         moveJ();
+@@ -502,14 +565,19 @@
+             // a strong pulse outruns its own front (c + u): what has arrived (fd above), so the front steepens as it
+             // goes down a long pipe, as a real exhaust pulse does, into a shock at full load
+             ageF += 1;
+-            int nx = rF + 1 >= cap ? 0 : rF + 1;
+-            while ((float)(ageF - 1) >= fd[nx])
++            if (cutOn != 0)
++                f = cutRead();
++            else
+             {
+-                rF = nx;
+-                ageF -= 1;
+-                nx = rF + 1 >= cap ? 0 : rF + 1;
++                int nx = rF + 1 >= cap ? 0 : rF + 1;
++                while ((float)(ageF - 1) >= fd[nx])
++                {
++                    rF = nx;
++                    ageF -= 1;
++                    nx = rF + 1 >= cap ? 0 : rF + 1;
++                }
++                f = fw[rF] + (fw[nx] - fw[rF]) * (((float)ageF - fd[rF]) / (1.0f + fd[nx] - fd[rF]));
+             }
+-            f = fw[rF] + (fw[nx] - fw[rF]) * (((float)ageF - fd[rF]) / (1.0f + fd[nx] - fd[rF]));
+         }
+         else
+             f = c0 * fw[k + 1] + c1 * fw[k] + c2 * fw[k - 1] + c3 * fw[k - 2];
+@@ -586,14 +654,19 @@
+         if (steep > 0.0f)
+         {
+             ageF += 1;
+-            int nx = rF + 1 >= cap ? 0 : rF + 1;
+-            while ((float)(ageF - 1) >= fd[nx])
++            if (cutOn != 0)
++                f = cutRead();
++            else
+             {
+-                rF = nx;
+-                ageF -= 1;
+-                nx = rF + 1 >= cap ? 0 : rF + 1;
++                int nx = rF + 1 >= cap ? 0 : rF + 1;
++                while ((float)(ageF - 1) >= fd[nx])
++                {
++                    rF = nx;
++                    ageF -= 1;
++                    nx = rF + 1 >= cap ? 0 : rF + 1;
++                }
++                f = fw[rF] + (fw[nx] - fw[rF]) * (((float)ageF - fd[rF]) / (1.0f + fd[nx] - fd[rF]));
+             }
+-            f = fw[rF] + (fw[nx] - fw[rF]) * (((float)ageF - fd[rF]) / (1.0f + fd[nx] - fd[rF]));
+         }
+         else
+             f = c0 * fw[k + 1] + c1 * fw[k] + c2 * fw[k - 1] + c3 * fw[k - 2];
+@@ -636,6 +709,191 @@
+         near = gain * b + mBv;
+     }
+ 
++    // the cut's state at rest: every sample kept, R from 0 (configure, clear, the network's settle)
++    void cutReset()
++    {
++        for (int j = 0; j < cap; ++j)
++        {
++            fr[j] = 0.0;
++            fx[j] = 0.0f;
++        }
++        kL = w == 0 ? cap - 1 : w - 1;
++        pS = -1;
++        rPrev = 0.0;
++        pPrevF = 0.0f;
++    }
++
++    // sample j's arrival, from now (w: the one being written)
++    float relA(int j)
++    {
++        return fd[j] - (float)((w - j + cap) % cap);
++    }
++
++    // R at arrival a (from now) on the segment u to v, exact for the wave linear in A between them
++    double rSeg(int u, int v, float a)
++    {
++        const float au = relA(u);
++        const float t = a - au;
++        return fr[u] + (double)fw[u] * (double)t + 0.5 * (double)(fw[v] - fw[u]) * (double)t * (double)t / (double)(relA(v) - au);
++    }
++
++    // drops the pending samples from pS to the one before w (a fallback: the shock's front as the floor made it)
++    void cutDrop()
++    {
++        int j = pS;
++        while (j != w)
++        {
++            fx[j] = 1.0f;
++            j = j + 1 >= cap ? 0 : j + 1;
++        }
++        pS = -1;
++        nFb += 1.0f;
++    }
++
++    // sample w written with wave p and delay df: its place on the curve, and the cut where the curve crosses itself
++    void cutWrite(float p, float df)
++    {
++        if (dbgHold == 0)
++        {
++            dbgP[dbgN % 16384] = p;
++            dbgD[dbgN % 16384] = df;
++            dbgN += 1;
++        }
++        fd[w] = df;
++        fw[w] = p;
++        fw[w + cap] = p;
++        const double r = rPrev + 0.5 * (double)(p + pPrevF) * (double)(1.0f + df - dPrevF);
++        fr[w] = r;
++        rPrev = r;
++        pPrevF = p;
++        dPrevF = df;
++        if (pS < 0)
++        {
++            if (df > relA(kL))
++            {
++                fx[w] = 0.0f;
++                kL = w;
++            }
++            else
++            {
++                fx[w] = 2.0f;
++                pS = w;
++            }
++            return;
++        }
++        fx[w] = 2.0f;
++        const int q0 = w == 0 ? cap - 1 : w - 1;
++        const float a0 = relA(q0);
++        if ((w - pS + cap) % cap > cap / 2)
++        {
++            nFbLong += 1.0f;
++            cutDrop();
++            fd[w] = fmaxf(df, relA(kL) + 0.5f);
++            fx[w] = 0.0f;
++            kL = w;
++            return;
++        }
++        if (df <= a0)
++            return;
++        // the new segment q0 to w runs forward: does it cross a kept one, back from the last kept?
++        int s1 = kL;
++        int hit = -1;
++        int hs0 = -1;
++        float aHit = 0.0f;
++        for (int steps = 0; steps < 2048 && hit < 0; ++steps)
++        {
++            int s0 = s1 == 0 ? cap - 1 : s1 - 1;
++            while (fx[s0] > 0.5f && s0 != w)
++                s0 = s0 == 0 ? cap - 1 : s0 - 1;
++            if (s0 == w)
++                break;
++            const float A1 = relA(s1);
++            const float A0 = relA(s0);
++            if (A1 < a0)
++                break;
++            const float lo = fmaxf(A0, a0);
++            const float hi = fminf(A1, df);
++            if (hi >= lo && A1 > A0)
++            {
++                const double dl = rSeg(q0, w, lo) - rSeg(s0, s1, lo);
++                const double dh = rSeg(q0, w, hi) - rSeg(s0, s1, hi);
++                if (dl * dh <= 0.0 && dl != dh)
++                {
++                    // (the difference is quadratic in A: halved to the crossing)
++                    float a = lo;
++                    float b = hi;
++                    double da = dl;
++                    for (int it = 0; it < 24; ++it)
++                    {
++                        const float m = 0.5f * (a + b);
++                        const double dm = rSeg(q0, w, m) - rSeg(s0, s1, m);
++                        if ((dm > 0.0) == (da > 0.0))
++                        {
++                            a = m;
++                            da = dm;
++                        }
++                        else
++                            b = m;
++                    }
++                    hit = s1;
++                    hs0 = s0;
++                    aHit = 0.5f * (a + b);
++                }
++            }
++            s1 = s0;
++        }
++        if (hit < 0)
++        {
++            if (df > relA(kL))
++            {
++                nFbEnd += 1.0f;
++                dbgHold = dbgN > 16384 ? 1 : dbgHold;
++                cutDrop();
++                fx[w] = 0.0f;
++                kL = w;
++            }
++            return;
++        }
++        if (aHit <= 1.0f)
++        {
++            // (a cut at or behind the reader: the pending samples dropped, this one just after the last kept)
++            nFbNear += 1.0f;
++            cutDrop();
++            fd[w] = fmaxf(df, relA(kL) + 0.5f);
++            fx[w] = 0.0f;
++            kL = w;
++            return;
++        }
++        // the kept segment's end moved back to the crossing; the pending one before w moved on to it (just after)
++        const float A0 = relA(hs0);
++        const float A1 = relA(hit);
++        const float f = (aHit - A0) / (A1 - A0);
++        const float p1 = fw[hs0] + (fw[hit] - fw[hs0]) * f;
++        const double r1 = rSeg(hs0, hit, aHit);
++        const float g = (aHit - a0) / (df - a0);
++        const float p3 = fw[q0] + (p - fw[q0]) * g;
++        const double r3 = rSeg(q0, w, aHit);
++        fw[hit] = p1;
++        fw[hit + cap] = p1;
++        fr[hit] = r1;
++        fd[hit] = aHit + (float)((w - hit + cap) % cap);
++        int j = hit + 1 >= cap ? 0 : hit + 1;
++        while (j != q0)
++        {
++            fx[j] = 1.0f;
++            j = j + 1 >= cap ? 0 : j + 1;
++        }
++        fw[q0] = p3;
++        fw[q0 + cap] = p3;
++        fr[q0] = r3;
++        fd[q0] = aHit + 0.001f + (float)((w - q0 + cap) % cap);
++        fx[q0] = 0.0f;
++        fx[w] = 0.0f;
++        kL = w;
++        pS = -1;
++        nCut += 1.0f;
++    }
++
+     void write(float nearIn, float farIn)
+     {
+         qAbs += fabsf(nearIn - near) + fabsf(far - farIn);
+@@ -646,17 +904,31 @@
+             // simple wave's c + u to second order, within 4 % of exact to 0.7 bar; P the gas's own pressure there,
+             // about twice the wave's mean above the air's), arriving no sooner than half a sample after the one before
+             // (a shock's front, as steep as the sampling allows without folding)
+-            mInF += kMin * (nearIn - mInF);
++            // (the mean the law steepens over: at 5 Hz the floor's; at 0.5 Hz the cut's, so that a pulse does not move
++            // its own mean, which skews its mass: 0.7 % at a tenth of P, 7 % at 1.5 P with the 5 Hz mean)
++            mInF += (cutOn != 0 ? 0.1f * kMin : kMin) * (nearIn - mInF);
+             const float xr = steep * (nearIn - mInF) * 101325.0f / fmaxf(outside() + 2.0f * mInF, 50000.0f);
+             nHi += xr > 1.0f ? 1.0f : 0.0f;
+             nLo += xr < -0.6f ? 1.0f : 0.0f;
+             nW += 1.0f;
+-            const float xf = fminf(fmaxf(xr, -0.6f), 1.0f);
+-            float df = dNom / (1.0f + xf - 0.437f * xf * xf);
+-            nFl += df < dPrevF - 0.5f ? 1.0f : 0.0f;
+-            df = fminf(fmaxf(df, fmaxf(dPrevF - 0.5f, 2.0f)), (float)(cap - 4));
+-            fd[w] = df;
+-            dPrevF = df;
++            if (cutOn != 0)
++            {
++                // the simple wave's exact c + u over a0, 6 (1 + pi)^(1/7) - 5 (gamma 1.4), pi the wave over P (x / 0.87)
++                const float pi = fminf(fmaxf(xr / 0.87f, -0.69f), 4.0f);
++                const float sp = 6.0f * expf(logf(1.0f + pi) / 7.0f) - 5.0f;
++                const float dc = fminf(fmaxf(dNom / sp, 2.0f), (float)(cap - 4));
++                nFl += dc < dPrevF - 0.5f ? 1.0f : 0.0f;
++                cutWrite(nearIn, dc);
++            }
++            else
++            {
++                const float xf = fminf(fmaxf(xr, -0.6f), 1.0f);
++                float df = dNom / (1.0f + xf - 0.437f * xf * xf);
++                nFl += df < dPrevF - 0.5f ? 1.0f : 0.0f;
++                df = fminf(fmaxf(df, fmaxf(dPrevF - 0.5f, 2.0f)), (float)(cap - 4));
++                fd[w] = df;
++                dPrevF = df;
++            }
+         }
+         fw[w] = nearIn;
+         fw[w + cap] = nearIn;

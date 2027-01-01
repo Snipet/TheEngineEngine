@@ -1,0 +1,102 @@
+From 5fb00689046ea35552a7cadcfa70df8c276da3f0 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Wed, 30 Dec 2026 18:51:51 +0000
+Subject: [PATCH] tests: exhaust: a tail bore typed while idling, by day at one
+ moment on the application's engine
+
+VER3 timed the window's day cases alone: "a tail bore typed while idling is not heard as a tick,
+five moments" took 34.4 s against the day's 30. By day it is now one moment, 3600 samples into the
+beat, on the application's engine (reset(rate), then the build). Tests only.
+- Why one: on the application's engine at the five moments, first reads 1.42 to 1.55 times left
+  alone; with bc07e8f6's spreading taken out (b11) 3.13 to 3.39, with the end's part alone out
+  2.61 to 2.87, with the junction's alone out 2.72 to 2.97: each red at all five. 3600 is where
+  the weaker part reads highest (2.84). On the engine the harness has always drawn the parts
+  alone are red at only 2 and 3 of the five, so the application's engine by day.
+- The other moments are the night's: "a tail bore typed while idling is not heard over a whole
+  cycle" already holds 75 starts 80 samples apart, the five among them.
+- The case is renamed without a comma ("... at one moment"), so that its name selects it.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgSkq1paVPmFHkoNNei
+---
+ tests/sim/exhaust/TailJunctionTest.cpp | 38 +++++++++++++++++++-------
+ 1 file changed, 28 insertions(+), 10 deletions(-)
+
+diff --git a/tests/sim/exhaust/TailJunctionTest.cpp b/tests/sim/exhaust/TailJunctionTest.cpp
+index 8d45892a..6a3606fa 100644
+--- a/tests/sim/exhaust/TailJunctionTest.cpp
++++ b/tests/sim/exhaust/TailJunctionTest.cpp
+@@ -19,14 +19,24 @@ namespace
+     // The engine idling (the bench), its tails' bore stated at `bore` from the start (a move off 0 would rebuild), the
+     // starter held `pre` samples longer; at 4 s, if typed, the bore written 4/3 of itself in one write. The sharpest
+     // corner |x - 2 x1 + x2| of either ear from 4 s to 9 s
+-    double cornerAfter(EnginePlayer& p, const std::string& file, double bore, int pre, bool typed)
++    // (app: the application's engine, reset(rate) then the build, as a fresh open draws its cylinders' biases; else the
++    // engine this harness has always drawn, reset(), the build, reset(rate, true): HEAT's docs/handoffs/heat-seeds.md)
++    double cornerAfter(EnginePlayer& p, const std::string& file, double bore, int pre, bool typed, bool app = false)
+     {
+         EngineBuild b = test::engineBuild(p, file);
+         const std::size_t n = b.values.count("exhaust.tailD") != 0 ? b.values["exhaust.tailD"].size() : 2;
+         b.values["exhaust.tailD"] = std::vector<double>(std::max<std::size_t>(n, 1), bore);
+-        p.reset();
+-        applyBuild(p, b);
+-        p.reset(48000.0, true);
++        if (app)
++        {
++            p.reset(48000.0);
++            applyBuild(p, b);
++        }
++        else
++        {
++            p.reset();
++            applyBuild(p, b);
++            p.reset(48000.0, true);
++        }
+         EnginePlayer::Controls& c = p.controls();
+         c.mode = EnginePlayer::kModeBench;
+         c.throttle = 0.0f;
+@@ -131,7 +141,7 @@ namespace
+         double bound;   // on Linux, drawn from the mend's own 75 starts (below)
+     };
+ 
+-    void typedOver(const std::vector<Engine>& engines, const std::vector<int>& starts)
++    void typedOver(const std::vector<Engine>& engines, const std::vector<int>& starts, bool app = false)
+     {
+         EnginePlayer* p = test::enginePlayer(48000.0).release();
+         for (const Engine& e : engines)
+@@ -145,8 +155,8 @@ namespace
+             int over = 0;
+             for (const int pre : starts)
+             {
+-                const double alone = cornerAfter(*p, e.file, e.bore, pre, false);
+-                const double typed = cornerAfter(*p, e.file, e.bore, pre, true);
++                const double alone = cornerAfter(*p, e.file, e.bore, pre, false, app);
++                const double typed = cornerAfter(*p, e.file, e.bore, pre, true, app);
+                 const double x = typed / std::max(alone, 1.0e-12);
+                 std::printf("the tail bore typed 4/3 at 4 s, %s, %d samples into the beat: %.4f times the engine left alone\n",
+                             e.file, pre, x);
+@@ -182,10 +192,18 @@ TEST_CASE("a tail bore typed while idling is not heard over a whole cycle", "[ex
+                {"archetypes/twin-turbo-hot-vee-v8-40", 0.064, 2.06}}, every);
+ }
+ 
+-// The same on first at five moments of the cycle (the default tier's share of the case above), at its drawn bound
+-TEST_CASE("a tail bore typed while idling is not heard as a tick, five moments", "[exhaust][engine][junction][part-2]")
++// The same on first at one moment of the cycle, on the application's engine (the default tier's share of the case
++// above), at its drawn bound. By day one moment is what the claim needs (VER3's day rule, 30 s a case: five took 34 s):
++// measured 30 Dec on the application's engine at the five moments the day case had (0, 1200, 2400, 3600, 4800 samples
++// in), first's tail typed 4/3 reads 1.42 to 1.55 times left alone; with the spreading of bc07e8f6 taken out (the
++// junction's and the end's step once a control step again) 3.13 to 3.39 at all five; with the end's part alone out 2.61
++// to 2.87, the junction's alone 2.72 to 2.97: each red at all five. Of the five, 3600 is where the weaker part reads
++// highest (the end's 2.84, the junction's 2.97; unbroken 1.49). On the engine this harness has always drawn, the parts
++// alone are red at only 2 and 3 of the five (2.31 to 2.58, 2.40 to 2.59): so the application's engine, by day. The
++// other moments are the night's: the case above's 75 starts, 80 samples apart, hold all five of them
++TEST_CASE("a tail bore typed while idling is not heard as a tick at one moment", "[exhaust][engine][junction][part-2]")
+ {
+-    typedOver({{"first", 0.045, 2.51}}, {0, 1200, 2400, 3600, 4800});
++    typedOver({{"first", 0.045, 2.51}}, {3600}, true);
+ }
+ 
+ // A size typed on a three-pass muffler (VER-G, 24 Dec 13:38Z: the case the first filings lacked). In the three-pass branch
+-- 
+2.43.0
+

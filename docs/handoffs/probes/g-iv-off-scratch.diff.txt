@@ -1,0 +1,1363 @@
+# G, 31 Dec, g-steepening-high (iv) for VER-G's ear: SCRATCH, NOT FILED. Against 1d41b0ad: sim/ (the pipe-mean mend + the law's code + the key's pipes read linearly: cutOn 2) and the [.gsound] probe in tests/sim/core/EngineExplore.cpp (with the other scratch probes there). git apply in a 1d41b0ad worktree.
+diff --git a/sim/engine.fm b/sim/engine.fm
+index 75a78cb1..e00d254f 100644
+--- a/sim/engine.fm
++++ b/sim/engine.fm
+@@ -2101,6 +2101,7 @@ module Engine
+         float iShare[MAX_PORTS];
+         float qE0[MAX_CYL];
+         float qI0[MAX_CYL];
++        for (int c = 0; c < lay.n; ++c) cyl[c].vE.pMean = exh.portMean[lay.port[c]];   // (G's lent line: g-pipe-mean)
+         if (np < lay.n)
+         {
+             for (int i = 0; i < np; ++i)
+diff --git a/sim/exhaust/duct.fm b/sim/exhaust/duct.fm
+index 244b7a39..6ec7023d 100644
+--- a/sim/exhaust/duct.fm
++++ b/sim/exhaust/duct.fm
+@@ -118,6 +118,36 @@ module Duct
+     int ageF;
+     float dPrevF;
+     float mInF;         // the wave's mean as written (what it steepens over)
++    float nHi;          // SCRATCH: x at its +1 clamp
++    float nLo;          // SCRATCH: x at its -0.6 clamp
++    float nFl;          // SCRATCH: the floor binding
++    float nW;           // SCRATCH: samples written
++    // the shock by equal areas (g-steepening-high; on only where the exhaust is the builder's and a turbine is fitted:
++    // cutOn, set with pMean): no floor; each sample arrives on its own characteristic at the simple wave's exact c + u,
++    // and where they cross, the curve (A, R), R the integral of p dA along it, is cut where it crosses itself (the
++    // equal-area rule, Whitham 1974, 2.8 and 6.11): the loop between is taken out, so the mass is kept
++    int cutOn;
++    double* fr;         // R at each sample (the curve's integral of p dA, from the line's clear)
++    float* fx;          // each sample: 0 kept, 1 cut out, 2 pending (written while the curve runs back)
++    int kL;             // the last kept sample
++    int pS;             // the first pending one (-1: none)
++    double rPrev;       // the chain as written: the last sample's R, its wave, its delay
++    float pPrevF;
++    float nCut;         // SCRATCH: cuts made; fallbacks (a cut too near the reader, or none found)
++    float nFb;
++    float nFbNear;      // SCRATCH: of the fallbacks, a cut at or behind the reader; none found; pending too long
++    float nFbEnd;
++    float nFbLong;
++    float nHold;        // SCRATCH: reads held at a pending sample
++    float dbgP[16384];  // SCRATCH: the stream written (wave, delay) until the first "none found", then held
++    float dbgD[16384];
++    int dbgN;
++    double eIn;         // SCRATCH: the forward wave's energy written and read, (wave - mean)^2 summed
++    double eOut;
++    double sIn;         // SCRATCH: the raw sums, for the variance over a window (the mean common to in and out)
++    double sOut;
++    double nOut;
++    int dbgHold;
+     float kMin;
+     float rawF;         // (lanes) this sample's waves as read from the lines, before the tracker and the wall
+     float rawB;
+@@ -138,7 +168,8 @@ module Duct
+     // which its impedance, density and viscosity are taken (set); 0, never handed, reads as the reference's
+     float pAmb;
+     float outside() { return pAmb > 0.0f ? pAmb : 101325.0f; }
+-    float rho;          // the gas's density, kg/m^3 (at the outside pressure)
++    float rho;          // the gas's density, kg/m^3 (at the pipe's mean pressure: pMean, else the outside's)
++    float pMean;        // the pipe's mean pressure, Pa absolute, as its builder gives it (0: the outside's)
+     float cWall;        // the wall's design: the sound speed, length, bore and rate it was made for (all four its
+     float lWall;        // loss depends on: the integrator's diff of the two init routes, 25 Nov: first.json written
+     float dWall;        // over the V8 kept the V8's runners' wall, the same length and sound speed at another bore)
+@@ -164,6 +195,8 @@ module Duct
+         fw = calloc(2 * cap, sizeof(float));
+         bw = calloc(2 * cap, sizeof(float));
+         fd = calloc(cap, sizeof(float));
++        fr = calloc(cap, sizeof(double));
++        fx = calloc(cap, sizeof(float));
+         for (int j = 0; j < cap; ++j)
+             fd[j] = 4.0f;
+         rF = cap - 4;
+@@ -173,6 +206,10 @@ module Duct
+         kMin = 0.0007f;
+         w = 0;
+         di = 4;
++        cutOn = 0;
++        nCut = 0.0f;
++        nFb = 0.0f;
++        cutReset();
+         c0 = 0.0f;
+         c1 = 1.0f;
+         c2 = 0.0f;
+@@ -253,6 +290,8 @@ module Duct
+             free(fw);
+             free(bw);
+             free(fd);
++            free(fr);
++            free(fx);
+         }
+         ready = 0;
+     }
+@@ -277,6 +316,7 @@ module Duct
+         ageF = i0 + 1;
+         dPrevF = d0;
+         mInF = 0.0f;
++        cutReset();
+         for (int i = 0; i < 3; ++i)
+         {
+             wsF[i] = 0.0f;
+@@ -360,7 +400,8 @@ module Duct
+         len = lenIn;
+         c = cIn;
+         y = a * c;
+-        z = 1.4f * outside() / (c * a);            // rho c = gamma p / c, at the pipe's mean pressure (the outside's)
++        const float pm = pMean > 0.0f ? pMean : outside();
++        z = 1.4f * pm / (c * a);                   // rho c = gamma p / c, at the pipe's mean pressure
+         if (aJ > 0.0f && (a != aJ || zJN > 0))
+         {
+             zJTo = z;
+@@ -373,7 +414,7 @@ module Duct
+             zJN = 0;
+         }
+         aJ = a;
+-        rho = 1.35f * outside() / (c * c);
++        rho = 1.35f * pm / (c * c);
+         rateD = rate;
+         setDelay(len * rate / c);
+         if (fabsf(c - cWall) > 1.5f || fabsf(len - lWall) > 0.001f || outside() != pWall
+@@ -484,6 +525,39 @@ module Duct
+         }
+     }
+ 
++    // the cut curve read between its last two kept arrivals (the cut-out skipped; a pending one not passed)
++    float cutRead()
++    {
++        int nx = cutNext(rF);
++        int g = (nx - rF + cap) % cap;
++        while (fx[nx] < 0.5f && (float)(ageF - g) >= fd[nx])
++        {
++            rF = nx;
++            ageF -= g;
++            nx = cutNext(rF);
++            g = (nx - rF + cap) % cap;
++        }
++        if (fx[nx] > 0.5f)
++        {
++            nHold += 1.0f;
++            return fw[rF];
++        }
++        return fw[rF] + (fw[nx] - fw[rF]) * (((float)ageF - fd[rF]) / ((float)g + fd[nx] - fd[rF]));
++    }
++
++    // the next sample after j not cut out (kept or pending)
++    int cutNext(int j)
++    {
++        int nx = j + 1 >= cap ? 0 : j + 1;
++        int g = 1;
++        while (fx[nx] > 0.5f && fx[nx] < 1.5f && g < cap)
++        {
++            nx = nx + 1 >= cap ? 0 : nx + 1;
++            g += 1;
++        }
++        return nx;
++    }
++
+     void read()
+     {
+         moveJ();
+@@ -491,19 +565,27 @@ module Duct
+         float f = 0.0f;
+         const int kb = w - bdi + cap;
+         float b = bc0 * bw[kb + 1] + bc1 * bw[kb] + bc2 * bw[kb - 1] + bc3 * bw[kb - 2];
+-        if (steep > 0.0f)
++        if (steep > 0.0f && cutOn != 2)
+         {
+             // a strong pulse outruns its own front (c + u): what has arrived (fd above), so the front steepens as it
+             // goes down a long pipe, as a real exhaust pulse does, into a shock at full load
+             ageF += 1;
+-            int nx = rF + 1 >= cap ? 0 : rF + 1;
+-            while ((float)(ageF - 1) >= fd[nx])
++            if (cutOn != 0)
++                f = cutRead();
++            else
+             {
+-                rF = nx;
+-                ageF -= 1;
+-                nx = rF + 1 >= cap ? 0 : rF + 1;
++                int nx = rF + 1 >= cap ? 0 : rF + 1;
++                while ((float)(ageF - 1) >= fd[nx])
++                {
++                    rF = nx;
++                    ageF -= 1;
++                    nx = rF + 1 >= cap ? 0 : rF + 1;
++                }
++                f = fw[rF] + (fw[nx] - fw[rF]) * (((float)ageF - fd[rF]) / (1.0f + fd[nx] - fd[rF]));
+             }
+-            f = fw[rF] + (fw[nx] - fw[rF]) * (((float)ageF - fd[rF]) / (1.0f + fd[nx] - fd[rF]));
++            eOut += (double)f * (double)f;
++            sOut += (double)f;
++            nOut += 1.0;
+         }
+         else
+             f = c0 * fw[k + 1] + c1 * fw[k] + c2 * fw[k - 1] + c3 * fw[k - 2];
+@@ -577,17 +659,25 @@ module Duct
+         float f = 0.0f;
+         const int kb = w - bdi + cap;
+         rawB = bc0 * bw[kb + 1] + bc1 * bw[kb] + bc2 * bw[kb - 1] + bc3 * bw[kb - 2];
+-        if (steep > 0.0f)
++        if (steep > 0.0f && cutOn != 2)
+         {
+             ageF += 1;
+-            int nx = rF + 1 >= cap ? 0 : rF + 1;
+-            while ((float)(ageF - 1) >= fd[nx])
++            if (cutOn != 0)
++                f = cutRead();
++            else
+             {
+-                rF = nx;
+-                ageF -= 1;
+-                nx = rF + 1 >= cap ? 0 : rF + 1;
++                int nx = rF + 1 >= cap ? 0 : rF + 1;
++                while ((float)(ageF - 1) >= fd[nx])
++                {
++                    rF = nx;
++                    ageF -= 1;
++                    nx = rF + 1 >= cap ? 0 : rF + 1;
++                }
++                f = fw[rF] + (fw[nx] - fw[rF]) * (((float)ageF - fd[rF]) / (1.0f + fd[nx] - fd[rF]));
+             }
+-            f = fw[rF] + (fw[nx] - fw[rF]) * (((float)ageF - fd[rF]) / (1.0f + fd[nx] - fd[rF]));
++            eOut += (double)f * (double)f;
++            sOut += (double)f;
++            nOut += 1.0;
+         }
+         else
+             f = c0 * fw[k + 1] + c1 * fw[k] + c2 * fw[k - 1] + c3 * fw[k - 2];
+@@ -630,22 +720,228 @@ module Duct
+         near = gain * b + mBv;
+     }
+ 
++    // the cut's state at rest: every sample kept, R from 0 (configure, clear, the network's settle)
++    void cutReset()
++    {
++        for (int j = 0; j < cap; ++j)
++        {
++            fr[j] = 0.0;
++            fx[j] = 0.0f;
++        }
++        kL = w == 0 ? cap - 1 : w - 1;
++        pS = -1;
++        rPrev = 0.0;
++        pPrevF = 0.0f;
++    }
++
++    // sample j's arrival, from now (w: the one being written)
++    float relA(int j)
++    {
++        return fd[j] - (float)((w - j + cap) % cap);
++    }
++
++    // R at arrival a (from now) on the segment u to v, exact for the wave linear in A between them
++    double rSeg(int u, int v, float a)
++    {
++        const float au = relA(u);
++        const float t = a - au;
++        return fr[u] + (double)fw[u] * (double)t + 0.5 * (double)(fw[v] - fw[u]) * (double)t * (double)t / (double)(relA(v) - au);
++    }
++
++    // drops the pending samples from pS to the one before w (a fallback: the shock's front as the floor made it)
++    void cutDrop()
++    {
++        int j = pS;
++        while (j != w)
++        {
++            fx[j] = 1.0f;
++            j = j + 1 >= cap ? 0 : j + 1;
++        }
++        pS = -1;
++        nFb += 1.0f;
++    }
++
++    // sample w written with wave p and delay df: its place on the curve, and the cut where the curve crosses itself
++    void cutWrite(float p, float df)
++    {
++        if (dbgHold == 0)
++        {
++            dbgP[dbgN % 16384] = p;
++            dbgD[dbgN % 16384] = df;
++            dbgN += 1;
++        }
++        fd[w] = df;
++        fw[w] = p;
++        fw[w + cap] = p;
++        const double r = rPrev + 0.5 * (double)(p + pPrevF) * (double)(1.0f + df - dPrevF);
++        fr[w] = r;
++        rPrev = r;
++        pPrevF = p;
++        dPrevF = df;
++        if (pS < 0)
++        {
++            if (df > relA(kL))
++            {
++                fx[w] = 0.0f;
++                kL = w;
++            }
++            else
++            {
++                fx[w] = 2.0f;
++                pS = w;
++            }
++            return;
++        }
++        fx[w] = 2.0f;
++        const int q0 = w == 0 ? cap - 1 : w - 1;
++        const float a0 = relA(q0);
++        if ((w - pS + cap) % cap > cap / 2)
++        {
++            nFbLong += 1.0f;
++            cutDrop();
++            fd[w] = fmaxf(df, relA(kL) + 0.5f);
++            fx[w] = 0.0f;
++            kL = w;
++            return;
++        }
++        if (df <= a0)
++            return;
++        // the new segment q0 to w runs forward: does it cross a kept one, back from the last kept?
++        int s1 = kL;
++        int hit = -1;
++        int hs0 = -1;
++        float aHit = 0.0f;
++        for (int steps = 0; steps < 2048 && hit < 0; ++steps)
++        {
++            int s0 = s1 == 0 ? cap - 1 : s1 - 1;
++            while (fx[s0] > 0.5f && s0 != w)
++                s0 = s0 == 0 ? cap - 1 : s0 - 1;
++            if (s0 == w)
++                break;
++            const float A1 = relA(s1);
++            const float A0 = relA(s0);
++            if (A1 < a0)
++                break;
++            const float lo = fmaxf(A0, a0);
++            const float hi = fminf(A1, df);
++            if (hi >= lo && A1 > A0)
++            {
++                const double dl = rSeg(q0, w, lo) - rSeg(s0, s1, lo);
++                const double dh = rSeg(q0, w, hi) - rSeg(s0, s1, hi);
++                if (dl * dh <= 0.0 && dl != dh)
++                {
++                    // (the difference is quadratic in A: halved to the crossing)
++                    float a = lo;
++                    float b = hi;
++                    double da = dl;
++                    for (int it = 0; it < 24; ++it)
++                    {
++                        const float m = 0.5f * (a + b);
++                        const double dm = rSeg(q0, w, m) - rSeg(s0, s1, m);
++                        if ((dm > 0.0) == (da > 0.0))
++                        {
++                            a = m;
++                            da = dm;
++                        }
++                        else
++                            b = m;
++                    }
++                    hit = s1;
++                    hs0 = s0;
++                    aHit = 0.5f * (a + b);
++                }
++            }
++            s1 = s0;
++        }
++        if (hit < 0)
++        {
++            if (df > relA(kL))
++            {
++                nFbEnd += 1.0f;
++                dbgHold = dbgN > 16384 ? 1 : dbgHold;
++                cutDrop();
++                fx[w] = 0.0f;
++                kL = w;
++            }
++            return;
++        }
++        if (aHit <= 1.0f)
++        {
++            // (a cut at or behind the reader: the pending samples dropped, this one just after the last kept)
++            nFbNear += 1.0f;
++            cutDrop();
++            fd[w] = fmaxf(df, relA(kL) + 0.5f);
++            fx[w] = 0.0f;
++            kL = w;
++            return;
++        }
++        // the kept segment's end moved back to the crossing; the pending one before w moved on to it (just after)
++        const float A0 = relA(hs0);
++        const float A1 = relA(hit);
++        const float f = (aHit - A0) / (A1 - A0);
++        const float p1 = fw[hs0] + (fw[hit] - fw[hs0]) * f;
++        const double r1 = rSeg(hs0, hit, aHit);
++        const float g = (aHit - a0) / (df - a0);
++        const float p3 = fw[q0] + (p - fw[q0]) * g;
++        const double r3 = rSeg(q0, w, aHit);
++        fw[hit] = p1;
++        fw[hit + cap] = p1;
++        fr[hit] = r1;
++        fd[hit] = aHit + (float)((w - hit + cap) % cap);
++        int j = hit + 1 >= cap ? 0 : hit + 1;
++        while (j != q0)
++        {
++            fx[j] = 1.0f;
++            j = j + 1 >= cap ? 0 : j + 1;
++        }
++        fw[q0] = p3;
++        fw[q0 + cap] = p3;
++        fr[q0] = r3;
++        fd[q0] = aHit + 0.001f + (float)((w - q0 + cap) % cap);
++        fx[q0] = 0.0f;
++        fx[w] = 0.0f;
++        kL = w;
++        pS = -1;
++        nCut += 1.0f;
++    }
++
+     void write(float nearIn, float farIn)
+     {
+         qAbs += fabsf(nearIn - near) + fabsf(far - farIn);
+         qN += 2;
+-        if (steep > 0.0f)
++        if (steep > 0.0f && cutOn != 2)
+         {
+             // each sample's own delay, over the wave's mean: D0 / (1 + x - 0.38 x^2 / 0.87), x = steep p p0 / P (the
+             // simple wave's c + u to second order, within 4 % of exact to 0.7 bar; P the gas's own pressure there,
+             // about twice the wave's mean above the air's), arriving no sooner than half a sample after the one before
+             // (a shock's front, as steep as the sampling allows without folding)
+-            mInF += kMin * (nearIn - mInF);
+-            const float xf = fminf(fmaxf(steep * (nearIn - mInF) * 101325.0f / fmaxf(outside() + 2.0f * mInF, 50000.0f), -0.6f), 1.0f);
+-            float df = dNom / (1.0f + xf - 0.437f * xf * xf);
+-            df = fminf(fmaxf(df, fmaxf(dPrevF - 0.5f, 2.0f)), (float)(cap - 4));
+-            fd[w] = df;
+-            dPrevF = df;
++            // (the mean the law steepens over: at 5 Hz the floor's; at 0.5 Hz the cut's, so that a pulse does not move
++            // its own mean, which skews its mass: 0.7 % at a tenth of P, 7 % at 1.5 P with the 5 Hz mean)
++            mInF += (cutOn != 0 ? 0.1f * kMin : kMin) * (nearIn - mInF);
++            const float xr = steep * (nearIn - mInF) * 101325.0f / fmaxf(outside() + 2.0f * mInF, 50000.0f);
++            eIn += (double)nearIn * (double)nearIn;
++            sIn += (double)nearIn;
++            nHi += xr > 1.0f ? 1.0f : 0.0f;
++            nLo += xr < -0.6f ? 1.0f : 0.0f;
++            nW += 1.0f;
++            if (cutOn != 0)
++            {
++                // the simple wave's exact c + u over a0, 6 (1 + pi)^(1/7) - 5 (gamma 1.4), pi the wave over P (x / 0.87)
++                const float pi = fminf(fmaxf(xr / 0.87f, -0.69f), 4.0f);
++                const float sp = 6.0f * expf(logf(1.0f + pi) / 7.0f) - 5.0f;
++                const float dc = fminf(fmaxf(dNom / sp, 2.0f), (float)(cap - 4));
++                nFl += dc < dPrevF - 0.5f ? 1.0f : 0.0f;
++                cutWrite(nearIn, dc);
++            }
++            else
++            {
++                const float xf = fminf(fmaxf(xr, -0.6f), 1.0f);
++                float df = dNom / (1.0f + xf - 0.437f * xf * xf);
++                nFl += df < dPrevF - 0.5f ? 1.0f : 0.0f;
++                df = fminf(fmaxf(df, fmaxf(dPrevF - 0.5f, 2.0f)), (float)(cap - 4));
++                fd[w] = df;
++                dPrevF = df;
++            }
+         }
+         fw[w] = nearIn;
+         fw[w + cap] = nearIn;
+@@ -707,6 +1003,7 @@ module Valve
+     // builds this part alone), reads as the reference's 101325
+     float pAmb;
+     float outside() { return pAmb > 0.0f ? pAmb : 101325.0f; }
++    float pMean;        // the pipe's mean pressure, Pa absolute, its z was taken at (Engine hands it each sample; 0: the outside's)
+     int conv;           // 1: solved to convergence (flowConv); 0: the three passes (flowPasses). Set by the cylinder
+     float wq;           // the last solve's root (m^3/s; out of the volume positive) and its secant's slope: the next
+     float ws;           // solve's start, when the valve flowed the same way (wOn 1)
+@@ -737,11 +1034,12 @@ module Valve
+         return fmaxf(0.5f * po * expf(2.0f * (pl / po - 0.5f)), 1000.0f);
+     }
+ 
+-    // The pipe's finite-wave gain per m^3/s: (gamma + 1)/4 over rho c^2, times z (both solves share it): with z at the
+-    // outside's pressure (Duct::set, item 15 stage 2), gk does not depend on it
++    // The pipe's finite-wave gain per m^3/s: (gamma + 1)/4 over rho c^2, times z (both solves share it): rho c^2 is gamma
++    // p at the pipe's mean, the same mean its z was taken at (Duct::set), so gk does not depend on it
+     float gkOf(float z)
+     {
+-        const float gk = 0.59f * z / (1.4f * outside());             // (gamma + 1)/4 over rho c^2, times z: per m^3/s
++        const float pm = pMean > 0.0f ? pMean : outside();
++        const float gk = 0.59f * z / (1.4f * pm);                    // (gamma + 1)/4 over rho c^2, times z: per m^3/s
+         return gk;
+     }
+ 
+diff --git a/sim/exhaust/exhaust.fm b/sim/exhaust/exhaust.fm
+index 09d787e7..286efcad 100644
+--- a/sim/exhaust/exhaust.fm
++++ b/sim/exhaust/exhaust.fm
+@@ -60,6 +60,7 @@ module Exhaust
+     Layout* lay;
+     Heat* heat;
+     Duct prim[MAX_PORTS];      // the headers (a rotary's: one a rotor)
++    float portMean[MAX_PORTS]; // each port's pipe's mean pressure its z is at, for the cylinders' valves (0: the outside's)
+     Duct sec[2];        // from each bank's collector
+     Duct pipe[2];       // the main pipe (two, when dual)
+     Duct ch1[2];        // the muffler: a chamber, a tube, a chamber
+@@ -1043,9 +1044,12 @@ module Exhaust
+             {
+                 prim[i].near = b.net.portWave(i);
+                 prim[i].z = b.net.portZ(i);
++                portMean[i] = b.net.portMean(i);
+             }
+             return;
+         }
++        for (int i = 0; i < MAX_PORTS; ++i)
++            portMean[i] = 0.0f;   // (model 0's pipes are the reference's: at the outside's)
+         const int np = lay->ports;
+         const int nb = lay->topo == 0 ? 1 : 2;
+         int n = 0;
+diff --git a/sim/exhaust/network.fm b/sim/exhaust/network.fm
+index 7e93c795..d3f22108 100644
+--- a/sim/exhaust/network.fm
++++ b/sim/exhaust/network.fm
+@@ -425,6 +425,7 @@ module XNet
+             p->rF = (p->w - i0 - 1 + 2 * p->cap) % p->cap;
+             p->ageF = i0 + 1;
+             p->dPrevF = d0;
++            p->cutReset();
+         }
+     }
+ 
+@@ -454,6 +455,12 @@ module XNet
+         return d[portD[i]].z;
+     }
+ 
++    // The mean pressure (Pa absolute) the port's pipe takes its z at: 0, the outside's
++    float portMean(int i)
++    {
++        return d[portD[i]].pMean;
++    }
++
+     // The wave arriving at a branch's end
+     float arriving(int k)
+     {
+diff --git a/sim/exhaust/slots.fm b/sim/exhaust/slots.fm
+index df5c58c0..3429332b 100644
+--- a/sim/exhaust/slots.fm
++++ b/sim/exhaust/slots.fm
+@@ -1067,6 +1067,44 @@ module XBuild
+     void shape()
+     {
+         sections();
++        // (each pipe at its own mean pressure where a turbine stands in the exhaust: before it the collectors' mean,
++        // after it its side's; the tail and the tips at the outside's; an engine with no turbine leaves every pipe at the
++        // outside's, to the bit)
++        {
++            int turbo = 0;
++            for (int h = 0; h < 8; ++h)
++                turbo = jHouse[h] >= 0 ? 1 : turbo;
++            const float pPre = turbo != 0 ? outside() + fmaxf(pTurb, 0.0f) : 0.0f;
++            // (and the shock by equal areas, on with the mean: g-steepening-high; off, the floor, to the bit)
++            for (int i = 0; i < XN_DUCTS; ++i)
++                if (net.d[i].cutOn != 2 * turbo)   // (SCRATCH (iv): 2, the key's pipes linear, the steepening off)
++                {
++                    net.d[i].cutOn = 2 * turbo;
++                    if (net.d[i].ready != 0)
++                        net.d[i].cutReset();
++                }
++            for (int i = 0; i < 16; ++i)
++            {
++                net.d[XD_PRIM + i].pMean = pPre;
++                net.d[XD_STEP + i].pMean = pPre;
++            }
++            for (int c = 0; c < 8; ++c)
++            {
++                net.d[XD_COLL + c].pMean = pPre;
++                net.d[XD_VOL + c].pMean = pPre;
++            }
++            for (int s = 0; s < XS_SIDES; ++s)
++            {
++                const int on = turbo != 0 && turbSide[s] != 0 ? 1 : 0;
++                const float pPost = on != 0 ? outside() + fmaxf(pConv[s], 0.0f) : 0.0f;
++                const float pM = on != 0 ? outside() + fmaxf(pMuf[s], 0.0f) : 0.0f;
++                for (int o = XO_MAIN; o <= XO_LINK; ++o)
++                    net.d[slot(s, o)].pMean = pPost;
++                for (int o = XO_MUF; o <= XO_BYP; ++o)
++                    net.d[slot(s, o)].pMean = pM;
++                net.d[slot(s, XO_MIN)].pMean = pM;
++            }
++        }
+         const float hk = expf(0.9808293f * (eng.smHdr - 0.5f));     // headers: 0.61 to 1.63 times
+         const float pk = expf(1.3862944f * (eng.smPipe - 0.5f));    // pipe: half to twice
+         const float dHead = 0.46f * eng.bore;
+diff --git a/tests/sim/core/EngineExplore.cpp b/tests/sim/core/EngineExplore.cpp
+index f08b034e..c13f511c 100644
+--- a/tests/sim/core/EngineExplore.cpp
++++ b/tests/sim/core/EngineExplore.cpp
+@@ -3,6 +3,7 @@
+ #include "Presets.h"
+ #include "FieldDiff.h"
+ #include "tee/Warm.h"
++#include "tee/Measures.h"
+ 
+ #include <algorithm>
+ #include <cstdlib>
+@@ -1409,3 +1410,763 @@ TEST_CASE("Item 15: what a stopped engine holds after a pressure write", "[.item
+                     b.field("hd.pPrev"), b.field("airSeen"), b.field("exh.prim[0].near"), b.field("exh.prim[0].far"));
+     }
+ }
++
++// SCRATCH (G, not filed): the first field the two routes into a build stating exhaust lengths part at
++static void gLeaves(const std::vector<tee::Schema::Node>& nodes, std::size_t base, const std::string& prefix,
++                    std::vector<std::pair<std::string, std::pair<std::size_t, std::size_t>>>& out)
++{
++    for (const auto& n : nodes)
++        for (std::size_t i = 0; i < n.count(); ++i)
++        {
++            const std::size_t off = base + n.offset + i * n.stride;
++            const std::string path = prefix + n.name + (n.extents.empty() ? "" : "[" + std::to_string(i) + "]");
++            if (!n.children.empty())
++                gLeaves(n.children, off, path + ".", out);
++            else if (n.scalar != tee::Scalar::None && n.scalar != tee::Scalar::Pointer)
++                out.push_back({path, {off, n.stride}});
++        }
++}
++
++TEST_CASE("scratch g routes first part", "[.groutes]")
++{
++    const char* build = std::getenv("G_BUILD") ? std::getenv("G_BUILD") : "first";
++    // G_COPY: comma-separated path prefixes; route 0 takes route 1's bytes for them at the moment named by G_AT
++    // (0: after load, before the first block)
++    std::vector<std::string> pre;
++    if (const char* c = std::getenv("G_COPY"))
++    {
++        std::stringstream ss(c);
++        std::string t;
++        while (std::getline(ss, t, ','))
++            if (!t.empty())
++                pre.push_back(t);
++    }
++    std::vector<unsigned char> load1;
++    std::vector<unsigned char> snap[2][2];
++    const tee::Schema* schema = nullptr;
++    double tq[2] = {0, 0};
++    for (int route = 1; route >= 0; --route)
++    {
++        Bench b(build);
++        schema = &b.player().schema();
++        if (route == 1)
++            b.player().reset(Bench::kRate, true);
++        std::string e;
++        auto& in = b.player().instance();
++        auto* d = static_cast<unsigned char*>(in.data());
++        auto dumpD = [&](const char* when) {
++            if (!std::getenv("G_DUMP"))
++                return;
++            std::printf("route %d %s dNom:", route, when);
++            for (int i = 0; i < 24; ++i)
++                std::printf(" %.2f%s", b.field("exh.b.net.d[" + std::to_string(i) + "].dNom"), b.field("exh.b.net.d[" + std::to_string(i) + "].steep") > 0 ? "s" : "");
++            std::printf("\n");
++        };
++        dumpD("at load");
++        if (std::getenv("G_FADE"))
++            std::printf("route %d at load: model %g want %g fadeG %g needBuild %g seenRev %g rev %g\n", route,
++                        b.field("exh.model"), b.field("exh.want"), b.field("exh.fadeG"), b.field("exh.needBuild"),
++                        b.field("exh.seenRev"), b.field("spec.exhaust.rev"));
++        if (route == 1)
++            load1.assign(d, d + in.size());
++        else if (!pre.empty())
++        {
++            std::vector<std::pair<std::string, std::pair<std::size_t, std::size_t>>> lv;
++            gLeaves(schema->fields(), 0, "", lv);
++            int n = 0;
++            for (const auto& l : lv)
++                for (const auto& p : pre)
++                    if (l.first.rfind(p, 0) == 0)
++                    {
++                        std::memcpy(d + l.second.first, load1.data() + l.second.first, l.second.second);
++                        ++n;
++                        break;
++                    }
++            std::printf("copied %d leaves\n", n);
++        }
++        REQUIRE(in.write(*schema, "noise.rs", 12345.0, e));
++        REQUIRE(in.write(*schema, "ex.noise.rs", 67890.0, e));
++        b.ctl().ignition = tee::EnginePlayer::kIgnitionStart;
++        b.play(double(Bench::kBlock) / Bench::kRate);
++        for (int k = 0; k < 4; ++k)
++            REQUIRE(in.write(*schema, "cyl[" + std::to_string(k) + "].bias", 0.01 * k, e));
++        REQUIRE(in.write(*schema, "noise.rs", 12345.0, e));
++        REQUIRE(in.write(*schema, "ex.noise.rs", 67890.0, e));
++        dumpD("after block 1");
++        if (std::getenv("G_FADE"))
++        {
++            for (int k = 0; k < 12; ++k)
++            {
++                std::printf("route %d block %d: model %g want %g fadeG %g needBuild %g seenRev %g rev %g | bore %.6g smSwept %.6g customUse %g shapeUsed %g redBase %.6g jFly %.6g\n", route, k + 1,
++                            b.field("exh.model"), b.field("exh.want"), b.field("exh.fadeG"), b.field("exh.needBuild"),
++                            b.field("exh.seenRev"), b.field("spec.exhaust.rev"), b.field("bore"), b.field("smSwept"),
++                            b.field("customUse"), b.field("shapeUsed"), b.field("redBase"), b.field("jFly"));
++                b.play(double(Bench::kBlock) / Bench::kRate);
++            }
++        }
++        snap[route][0].assign(d, d + in.size());
++        b.play(0.2);
++        snap[route][1].assign(d, d + in.size());
++        if (std::getenv("G_TQ"))
++        {
++            b.play(0.8);
++            b.ctl().ignition = tee::EnginePlayer::kIgnitionOn;
++            b.play(1.5);
++            b.ctl().mode = 2;
++            b.ctl().throttle = 1.0f;
++            b.ctl().dynoSpeed = float(1500.0 / 9.5492966);
++            b.play(5.0);
++            double s = 0.0, n = 0.0;
++            b.play(1.0, [&] { s += b.tel("engine.torque"); n += 1.0; });
++            tq[route] = s / n;
++        }
++    }
++    if (std::getenv("G_TQ"))
++        std::printf("torque: route0 %.9f route1 %.9f\n", tq[0], tq[1]);
++    for (int t = 0; t < 2; ++t)
++    {
++        std::vector<tee::test::core::Diff> across;
++        tee::test::core::walk(schema->fields(), 0, "", snap[0][t].data(), snap[1][t].data(), across);
++        std::printf("%s stage %d: %zu fields differ\n", build, t, across.size());
++        int shown = 0;
++        for (const auto& x : across)
++            if (std::getenv("G_ALL") || shown++ < 30)
++                std::printf("  %s: %.9g vs %.9g\n", x.path.c_str(), x.a, x.b);
++    }
++}
++
++// SCRATCH (G, not filed): each shipped build's two routes, paired as the torque case pairs them, hashed
++TEST_CASE("scratch g routes hashed", "[.groutehash]")
++{
++    std::vector<std::string> names;
++    const auto root = std::filesystem::path(TEE_SOURCE_DIR) / "content" / "builds";
++    for (const auto& e : std::filesystem::recursive_directory_iterator(root))
++    {
++        if (!e.is_regular_file() || e.path().extension() != ".json")
++            continue;
++        const std::string rel = std::filesystem::relative(e.path(), root).replace_extension("").generic_string();
++        std::ifstream in(e.path());
++        std::stringstream ss;
++        ss << in.rdbuf();
++        if (ss.str().find("\"format\": \"tee-build\"") == std::string::npos)
++            continue;
++        if (const char* only = std::getenv("TEE_SIMHASH_ONLY"); only != nullptr && rel.find(only) == std::string::npos)
++            continue;
++        names.push_back(rel);
++    }
++    std::sort(names.begin(), names.end());
++    int apart = 0;
++    for (const std::string& name : names)
++    {
++        std::uint64_t hh[2] = {0, 0};
++        for (int route = 0; route < 2; ++route)
++        {
++            Bench b(name);
++            if (route == 1)
++                b.player().reset(Bench::kRate, true);
++            std::string e;
++            auto& in = b.player().instance();
++            const auto& sc = b.player().schema();
++            REQUIRE(in.write(sc, "noise.rs", 12345.0, e));
++            REQUIRE(in.write(sc, "ex.noise.rs", 67890.0, e));
++            b.ctl().ignition = tee::EnginePlayer::kIgnitionStart;
++            b.play(double(Bench::kBlock) / Bench::kRate);
++            for (int k = 0; k < 16; ++k)
++                in.write(sc, "cyl[" + std::to_string(k) + "].bias", 0.003 * (k % 5) - 0.006, e);
++            REQUIRE(in.write(sc, "noise.rs", 12345.0, e));
++            REQUIRE(in.write(sc, "ex.noise.rs", 67890.0, e));
++            b.play(1.0 - double(Bench::kBlock) / Bench::kRate);
++            b.ctl().ignition = tee::EnginePlayer::kIgnitionOn;
++            b.play(1.5);
++            std::uint64_t h = 1469598103934665603ull;
++            auto mix = [&](const void* p, std::size_t n) {
++                const unsigned char* c = static_cast<const unsigned char*>(p);
++                for (std::size_t i = 0; i < n; ++i)
++                    h = (h ^ c[i]) * 1099511628211ull;
++            };
++            auto each = [&] {
++                mix(b.left().data(), b.left().size() * sizeof(float));
++                mix(b.right().data(), b.right().size() * sizeof(float));
++            };
++            b.play(1.0, each);
++            b.ctl().throttle = 1.0f;
++            b.play(1.0, each);
++            b.ctl().throttle = 0.0f;
++            b.play(1.0, each);
++            hh[route] = h;
++        }
++        apart += hh[0] != hh[1] ? 1 : 0;
++        std::printf("%-56s %016llx %016llx %s\n", name.c_str(), (unsigned long long)hh[0], (unsigned long long)hh[1],
++                    hh[0] == hh[1] ? "same" : "APART");
++    }
++    std::printf("routes apart: %d of %zu\n", apart, names.size());
++}
++
++
++// SCRATCH (G, not filed): what a person hears of a sim change, the application's route, three windows by octave
++static double gBand(const tee::measure::Spectrum& s, double fc)
++{
++    double e = 0.0;
++    for (std::size_t k = 1; k < s.db.size(); ++k)
++    {
++        const double f = (double)k * s.binHz;
++        double w = 1.0;
++        if (fc > 0.0)
++        {
++            if (f < fc / std::sqrt(2.0) || f >= fc * std::sqrt(2.0))
++                continue;
++        }
++        else
++        {
++            const double f2 = f * f;
++            const double ra = 12194.0 * 12194.0 * f2 * f2
++                              / ((f2 + 20.6 * 20.6) * std::sqrt((f2 + 107.7 * 107.7) * (f2 + 737.9 * 737.9)) * (f2 + 12194.0 * 12194.0));
++            w = ra * ra * std::pow(10.0, 0.2);
++        }
++        e += w * std::pow(10.0, s.db[k] / 10.0);
++    }
++    return 10.0 * std::log10(e + 1.0e-30);
++}
++
++TEST_CASE("scratch g heard", "[.ghear]")
++{
++    std::stringstream ss(std::getenv("G_BUILDS") ? std::getenv("G_BUILDS") : "first");
++    std::string name;
++    while (std::getline(ss, name, ','))
++    {
++        Bench b(name);
++        std::vector<float> w[3];
++        auto keep = [&](int i) { return [&, i] { w[i].insert(w[i].end(), b.left().begin(), b.left().end()); }; };
++        b.ctl().ignition = tee::EnginePlayer::kIgnitionStart;
++        if (const char* sd = std::getenv("G_SEED"))
++        {
++            // (kind 2, HEAT's: another moment of the same engine, the noise seeded after the first block)
++            b.play(double(Bench::kBlock) / Bench::kRate, keep(0));
++            b.write("noise.rs", std::atof(sd));
++            b.play(0.5 - double(Bench::kBlock) / Bench::kRate, keep(0));
++        }
++        else
++            b.play(0.5, keep(0));
++        b.play(0.5);
++        b.ctl().ignition = tee::EnginePlayer::kIgnitionOn;
++        b.play(1.5);
++        b.play(2.0, keep(1));
++        b.ctl().throttle = 1.0f;
++        b.play(0.2, keep(2));
++        b.ctl().throttle = 0.0f;
++        b.play(1.3, keep(2));
++        const char* wn[3] = {"key 0-0.5 s", "idle 2 s", "blip 1.5 s"};
++        for (int i = 0; i < 3; ++i)
++        {
++            const auto sp = tee::measure::spectrum(w[i], Bench::kRate);
++            std::printf("%-44s %-12s A %7.2f |", name.c_str(), wn[i], gBand(sp, 0.0));
++            for (double fc : {31.5, 63.0, 125.0, 250.0, 500.0, 1000.0, 2000.0, 4000.0, 8000.0})
++                std::printf(" %7.2f", gBand(sp, fc));
++            std::printf("\n");
++        }
++    }
++}
++
++
++// SCRATCH (G, not filed): each build's exhaust model and the model-1 implied flag, after the start (the census's route)
++TEST_CASE("scratch g models", "[.gmodels]")
++{
++    std::stringstream ss(std::getenv("G_BUILDS") ? std::getenv("G_BUILDS") : "first");
++    std::string name;
++    while (std::getline(ss, name, ','))
++    {
++        Bench b(name);
++        b.play(0.05);
++        std::printf("%-50s exh.model %g\n", name.c_str(), b.field("exh.model"));
++    }
++}
++
++
++// SCRATCH (G, not filed): first.json's idle pulses, free, held at its own speed, and held wandering (the lead, 07:42)
++TEST_CASE("scratch g held idle pulses", "[.gheld]")
++{
++    const char* all[] = {"free", "wander", "pinned"};
++    for (const char* how : all)
++    {
++        Bench b("first");
++        {
++            tee::EngineBuild eb;
++            std::string e, w;
++            REQUIRE(tee::loadBuild(b.player(), std::filesystem::path(TEE_SOURCE_DIR) / "content" / "builds" / "first.json", eb, e, w));
++            // (the listener's sizes, every element stated, as its bare stage states them)
++            const std::pair<const char*, std::pair<int, double>> sizes[] = {
++                {"exhaust.primD", {16, 0.038}}, {"exhaust.primLen", {16, 0.60}}, {"exhaust.colD", {8, 0.050}},
++                {"exhaust.colLen", {8, 0.30}}, {"exhaust.mainD", {2, 0.050}}, {"exhaust.mainLen", {2, 1.6}},
++                {"exhaust.mufLen", {2, 0.40}}, {"exhaust.tailD", {2, 0.045}}, {"intake.runnerBore", {1, 0.040}},
++                {"intake.runnerLength", {1, 0.45}}};
++            if (std::getenv("G_BARE") == nullptr)
++                for (const auto& [path, nv] : sizes)
++                    eb.values[path] = std::vector<double>(static_cast<std::size_t>(nv.first), nv.second);
++            tee::applyBuild(b.player(), eb);
++        }
++        b.start(3.0);
++        double w0 = 0, n = 0;
++        b.play(1.0, [&] { w0 += b.tel("engine.speed"); n += 1; });
++        w0 /= n;
++        const std::string hw(how);
++        const bool bench = false;
++        const bool pinned = hw == "pinned" || hw == "pinnedw";
++        if (pinned)
++        {
++            // (SCRATCH: the crank's speed written every block, so the speed is the one asked to within a block's torques)
++            b.play(1.0, [&] { b.write("crank.omega", w0); });
++        }
++        if (hw != "free" && !bench)
++        {
++            b.ctl().mode = 2;
++            b.ctl().throttle = 0.0f;
++            b.ctl().dynoSpeed = float(w0);
++            b.play(1.0);
++        }
++        if (bench)
++        {
++            b.ctl().mode = tee::EnginePlayer::kModeBench;
++            b.ctl().throttle = 0.0f;
++            b.ctl().holdSpeed = float(w0);
++            b.play(1.0);
++        }
++        std::vector<float> x;
++        double lo = 1e9, hi = 0, t = 0;
++        b.play(2.0, [&] {
++            if (hw == "wander")
++                b.ctl().dynoSpeed = float(w0 + (15.0 / 9.5492966) * std::sin(6.28318531 * 0.5 * t));
++            if (hw == "pinned")
++                b.write("crank.omega", w0);
++            if (hw == "pinnedw")
++                b.write("crank.omega", w0 + (15.0 / 9.5492966) * std::sin(6.28318531 * 0.5 * t));
++            t += double(Bench::kBlock) / Bench::kRate;
++            x.insert(x.end(), b.left().begin(), b.left().end());
++            const double r = b.tel("engine.speed") * 9.5492966;
++            lo = std::min(lo, r);
++            hi = std::max(hi, r);
++        });
++        std::vector<double> depth;
++        const std::size_t N = x.size();
++        for (std::size_t i = 0; i < N; i += 1000)
++        {
++            std::size_t m = i;
++            for (std::size_t j = i; j < std::min(N, i + 1000); ++j)
++                if (x[j] < x[m])
++                    m = j;
++            bool trough = true;
++            for (std::size_t j = m > 500 ? m - 500 : 0; j < std::min(N, m + 500); ++j)
++                if (x[j] < x[m])
++                    trough = false;
++            if (trough)
++                depth.push_back(-double(x[m]));
++        }
++        std::vector<double> srt = depth;
++        std::sort(srt.begin(), srt.end());
++        const double med = srt.empty() ? 0 : srt[srt.size() / 2];
++        int o15 = 0, o10 = 0;
++        for (double d : depth)
++        {
++            o15 += d > 1.15 * med ? 1 : 0;
++            o10 += d > 1.10 * med ? 1 : 0;
++        }
++        std::printf("%-6s %.0f to %.0f rpm: %zu pulses, median %.5f, over 1.10: %d, over 1.15: %d, the largest %.3f, the least %.3f\n",
++                    how, lo, hi, depth.size(), med, o10, o15, srt.empty() ? 0 : srt.back() / med, srt.empty() ? 0 : srt.front() / med);
++    }
++}
++
++
++// SCRATCH (G, not filed): the turbo's hiss: first.json floored, turbo and unblown, the output's octaves and the jet's speed
++TEST_CASE("scratch g hiss", "[.ghiss]")
++{
++    for (int rpm : {3000, 6000})
++        for (int kind : {1, 0})
++        {
++            std::map<std::string, double> set;
++            if (kind == 0)
++                set["boost.kind"] = 0.0;
++            Bench b("first", set);
++            b.warm();
++            b.start();
++            b.ctl().mode = 2;
++            b.ctl().throttle = 1.0f;
++            b.ctl().dynoSpeed = float(rpm / 9.5492966);
++            b.play(8.0);
++            std::vector<float> w;
++            double tq = 0, n = 0;
++            b.play(1.0, [&] { w.insert(w.end(), b.left().begin(), b.left().end()); tq += b.tel("engine.torque"); n += 1; });
++            const auto sp = tee::measure::spectrum(w, Bench::kRate);
++            std::printf("%s %d rpm, exh.model %g, %.0f N m: A %7.2f |", kind == 1 ? "turbo  " : "unblown", rpm, b.field("exh.model"), tq / n, gBand(sp, 0.0));
++            for (double fc : {31.5, 63.0, 125.0, 250.0, 500.0, 1000.0, 2000.0, 4000.0, 8000.0})
++                std::printf(" %7.2f", gBand(sp, fc));
++            std::printf(" | jet un:");
++            const int ne = int(b.field("exh.b.net.ne"));
++            for (int e = 0; e < ne; ++e)
++            {
++                const std::string pe = "exh.b.net.ends[" + std::to_string(e) + "].";
++                const double a = b.field(pe + "radA");
++                if (a > 0)
++                    std::printf(" e%d %.2f (u %.0f m/s)", e, b.field(pe + "qJet") / a * 0.025, b.field(pe + "qJet") / a);
++            }
++            std::printf("\n");
++        }
++}
++
++
++// SCRATCH (G, not filed): the turbine's loss at the firing tone, first.json floored: the wave arriving at the housing
++// from the collector against the wave leaving into the downpipe, as power p^2 / z, within 8 Hz of the tone
++static double gToneEnergy(const std::vector<float>& x, double fc)
++{
++    const auto sp = tee::measure::spectrum(x, Bench::kRate);
++    double e = 0.0;
++    for (std::size_t k = 1; k < sp.db.size(); ++k)
++    {
++        const double f = double(k) * sp.binHz;
++        if (f >= fc - 8.0 && f <= fc + 8.0)
++            e += std::pow(10.0, sp.db[k] / 10.0);
++    }
++    return e;
++}
++
++TEST_CASE("scratch g turbine loss", "[.gloss]")
++{
++    const int coll = std::getenv("G_COLL") ? std::atoi(std::getenv("G_COLL")) : 32;
++    const int main = std::getenv("G_MAIN") ? std::atoi(std::getenv("G_MAIN")) : 48;
++    for (int rpm : {3000, 6000})
++    {
++        Bench b("first");
++        b.warm();
++        b.start();
++        b.ctl().mode = 2;
++        b.ctl().throttle = 1.0f;
++        b.ctl().dynoSpeed = float(rpm / 9.5492966);
++        b.play(8.0);
++        const auto& sc = b.player().schema();
++        auto& in = b.player().instance();
++        std::string e;
++        tee::Schema::Handle hA, hZa, hL, hZl;
++        REQUIRE(sc.find("exh.b.net.d[" + std::to_string(coll) + "].far", hA, e));
++        REQUIRE(sc.find("exh.b.net.d[" + std::to_string(coll) + "].z", hZa, e));
++        REQUIRE(sc.find("exh.b.net.nearIn[" + std::to_string(main) + "]", hL, e));
++        REQUIRE(sc.find("exh.b.net.d[" + std::to_string(main) + "].z", hZl, e));
++        std::vector<float> a, l;
++        float bl[1], br[1];
++        double za = 0, zl = 0;
++        for (int i = 0; i < int(Bench::kRate); ++i)
++        {
++            b.player().process(bl, br, 1);
++            za = in.read(hZa);
++            zl = in.read(hZl);
++            a.push_back(float(in.read(hA) / std::sqrt(za)));
++            l.push_back(float(in.read(hL) / std::sqrt(zl)));
++        }
++        const double tone = rpm / 60.0 * 2.0;
++        const double ea = gToneEnergy(a, tone), el = gToneEnergy(l, tone);
++        std::printf("%d rpm, the tone %.0f Hz: the turbine's loss %.2f dB (arriving z %.4g, leaving z %.4g, pTurb %.0f Pa over)\n", rpm,
++                    tone, 10.0 * std::log10(ea / el), za, zl, b.field("exh.b.pTurb"));
++    }
++}
++
++
++// SCRATCH (G, not filed): the pipes' mean moving as boost builds: first.json from idle floored on the dyno at 3000,
++// the output's sharpest corner (1 sample each side) and its thump's (48) over the rise, and the idle's own before it
++TEST_CASE("scratch g drift", "[.gdrift]")
++{
++    Bench b("first");
++    b.warm();
++    b.start(2.0);
++    auto corner = [](const std::vector<float>& x, std::size_t over) {
++        double m = 0.0;
++        for (std::size_t i = 2 * over; i < x.size(); ++i)
++            m = std::max(m, std::fabs(double(x[i]) - 2.0 * x[i - over] + x[i - 2 * over]));
++        return m;
++    };
++    std::vector<float> idle, rise;
++    b.play(1.0, [&] { idle.insert(idle.end(), b.left().begin(), b.left().end()); });
++    b.ctl().mode = 2;
++    b.ctl().dynoSpeed = float(3000 / 9.5492966);
++    b.play(1.0);
++    b.ctl().throttle = 1.0f;
++    double p0 = b.field("exh.b.pTurb"), lo = 1e9, hi = 0;
++    b.play(3.0, [&] {
++        rise.insert(rise.end(), b.left().begin(), b.left().end());
++        const double pt = b.field("exh.b.pTurb");
++        lo = std::min(lo, pt);
++        hi = std::max(hi, pt);
++    });
++    std::printf("pTurb %.0f before, %.0f to %.0f over the rise; tick: the rise %.5f, the idle %.5f; thump: the rise %.5f, the idle %.5f; peak %.4f\n",
++                p0, lo, hi, corner(rise, 1), corner(idle, 1), corner(rise, 48), corner(idle, 48),
++                *std::max_element(rise.begin(), rise.end()));
++}
++
++
++// SCRATCH (G, not filed): figure (4): unblown builds floored, the torque, the ports' mean pressure, the output's octaves
++TEST_CASE("scratch g unblown full load", "[.gfour]")
++{
++    std::stringstream ss(std::getenv("G_BUILDS") ? std::getenv("G_BUILDS") : "default");
++    std::string name;
++    while (std::getline(ss, name, ','))
++        for (int rpm : {3000, 5000})
++        {
++            Bench b(name);
++            b.warm();
++            b.start();
++            b.ctl().mode = 2;
++            b.ctl().throttle = 1.0f;
++            b.ctl().dynoSpeed = float(rpm / 9.5492966);
++            b.play(6.0);
++            std::vector<float> w;
++            double tq = 0, pp = 0, n = 0;
++            b.play(1.0, [&] {
++                w.insert(w.end(), b.left().begin(), b.left().end());
++                tq += b.tel("engine.torque");
++                pp += b.field("exh.pPortMean");
++                n += 1;
++            });
++            const auto sp = tee::measure::spectrum(w, Bench::kRate);
++            std::printf("%-34s %d rpm: %.1f N m, the ports' mean %.0f Pa over, exh.model %g | A %6.2f |", name.c_str(), rpm, tq / n, pp / n,
++                        b.field("exh.model"), gBand(sp, 0.0));
++            for (double fc : {63.0, 125.0, 250.0, 500.0, 1000.0, 2000.0, 4000.0})
++                std::printf(" %6.2f", gBand(sp, fc));
++            std::printf("\n");
++        }
++}
++
++
++// SCRATCH (G, not filed): the variable-vane brake on High at 2000 rpm, second by second: the shaft, the boost, the
++// collectors' mean (pTurb), the turbine's inlet and the primaries' z (the diesel brake case's fixture)
++TEST_CASE("scratch g brake", "[.gbrake]")
++{
++    std::map<std::string, double> set = {{"exhaust.model", 1}, {"boost.model", 1}, {"boost.kind", 1}, {"boost.layout", 1},
++                                          {"boost.vanes", 1}, {"boost.gateSpring", 220000.0}, {"boost.target", 260000.0},
++                                          {"boost.size", 1.0}, {"ecu.brakeSwitch", 3}};
++    Bench b("truck-15l-six", set);
++    auto warm = [&] { b.write("heat.tCool", 368.0); b.write("heat.tOil", 378.0); b.write("heat.tSurf", 455.0); };
++    b.ctl().ignition = tee::EnginePlayer::kIgnitionStart;
++    b.play(1.0, warm);
++    b.ctl().ignition = tee::EnginePlayer::kIgnitionOn;
++    b.play(1.5, warm);
++    b.ctl().mode = 2;
++    b.ctl().dynoSpeed = float(2000 * 0.10471976);
++    b.ctl().throttle = 1.0f;
++    b.play(1.0, warm);
++    b.write("spec.exhaust.heatSettle", 1);
++    b.write("spec.boost.heatSettle", 1);
++    b.play(4.0, warm);
++    const double om = b.field("boost.mach.omegaMax[0]");
++    std::printf("STATE %.0f speed %.0f; prim0 far %g near %g kL %g pS %g cutOn %g\n", b.tel("engine.state"), b.tel("engine.speed") * 9.5493, b.field("exh.b.net.d[0].far"), b.field("exh.b.net.d[0].near"), b.field("exh.b.net.d[0].kL"), b.field("exh.b.net.d[0].pS"), b.field("exh.b.net.d[0].cutOn"));
++    std::printf("fired: shaft %.3f, manifold %.0f, pTurb %.0f, turbine in %.0f, z prim0 %.4g\n", b.field("tel.boost.shaftSpeed[0]") / om,
++                b.field("tel.engine.manifold"), b.field("exh.b.pTurb"), b.field("tel.boost.turbineIn[0]"), b.field("exh.b.net.d[0].z"));
++    if (std::getenv("G_E"))
++    {
++        // per primary: the variance over the window of what is written and of what is read (the same window's mean)
++        struct S { double e, s, n, eo, so; };
++        auto snap = [&] { std::vector<S> v; for (int i = 0; i < 6; ++i) { auto f = [&](const char* n) { return b.field("exh.b.net.d[" + std::to_string(i) + "]." + n); }; v.push_back({f("eIn"), f("sIn"), f("nW"), f("eOut"), f("sOut")}); } return v; };
++        auto ratio = [&](const std::vector<S>& a, const std::vector<S>& z) {
++            double vi = 0, vo = 0;
++            for (int i = 0; i < 6; ++i)
++            {
++                const double n = z[i].n - a[i].n;
++                const double mi = (z[i].s - a[i].s) / n, mo = (z[i].so - a[i].so) / n;
++                vi += (z[i].e - a[i].e) / n - mi * mi;
++                vo += (z[i].eo - a[i].eo) / n - mo * mo;
++            }
++            return std::make_pair(vo / vi, vi);
++        };
++        auto cuts = [&] { double c = 0, f = 0; for (int i = 0; i < 6; ++i) { c += b.field("exh.b.net.d[" + std::to_string(i) + "].nCut"); f += b.field("exh.b.net.d[" + std::to_string(i) + "].nFb"); } return std::make_pair(c, f); };
++        auto a = snap(); auto c0 = cuts();
++        b.play(1.0, warm);
++        auto z = snap(); auto c1 = cuts(); auto r = ratio(a, z);
++        std::printf("ENERGY fired 1 s (cutOn %.0f): out/in %.4f (in var %.4g); cuts %.0f, fallbacks %.0f\n", b.field("exh.b.net.d[0].cutOn"), r.first, r.second, c1.first - c0.first, c1.second - c0.second);
++        b.ctl().throttle = 0.0f;
++        a = snap(); c0 = cuts();
++        b.play(1.0, warm);
++        z = snap(); c1 = cuts(); r = ratio(a, z);
++        std::printf("ENERGY brake 1 s: out/in %.4f (in var %.4g); cuts %.0f, fallbacks %.0f; shaft %.3f\n", r.first, r.second, c1.first - c0.first, c1.second - c0.second, b.field("tel.boost.shaftSpeed[0]") / om);
++        return;
++    }
++    b.ctl().throttle = 0.0f;
++    if (std::getenv("G_FREEZE"))
++        b.write("exh.b.freezeMean", 1.0);
++    if (std::getenv("G_CLAMP"))
++    {
++        auto sum = [&](const char* f) { double t = 0; for (int i = 0; i < 6; ++i) t += b.field("exh.b.net.d[" + std::to_string(i) + "]." + f); return t; };
++        const double h0 = sum("nHi"), l0 = sum("nLo"), f0 = sum("nFl"), c0 = sum("nCut"), b0 = sum("nFb"), n0 = sum("nFbNear"), e0 = sum("nFbEnd"), g0 = sum("nFbLong"), o0 = sum("nHold"), w0 = sum("nW");
++        b.play(2.0, warm);
++        std::printf("the brake's first 2 s, the six primaries (cutOn %.0f): x over +1 %.0f, under -0.6 %.0f, the floor would bind %.0f samples; cuts %.0f, fallbacks %.0f\n",
++                    b.field("exh.b.net.d[0].cutOn"), sum("nHi") - h0, sum("nLo") - l0, sum("nFl") - f0, sum("nCut") - c0, sum("nFb") - b0);
++        if (const char* dd = std::getenv("G_DBG"))
++        {
++            FILE* fo = std::fopen(dd, "w");
++            const int n = int(b.field("exh.b.net.d[0].dbgN"));
++            std::fprintf(fo, "%d %d %g\n", n, int(b.field("exh.b.net.d[0].dbgHold")), b.field("exh.b.net.d[0].dNom"));
++            for (int k = 0; k < 16384; ++k)
++            {
++                const int j = (n + k) % 16384;
++                std::fprintf(fo, "%.9g %.9g\n", b.field("exh.b.net.d[0].dbgP[" + std::to_string(j) + "]"), b.field("exh.b.net.d[0].dbgD[" + std::to_string(j) + "]"));
++            }
++            std::fclose(fo);
++        }
++        std::printf("  fallbacks: near the reader %.0f, none found %.0f, pending too long %.0f; reads held %.0f; writes %.0f\n", sum("nFbNear") - n0, sum("nFbEnd") - e0, sum("nFbLong") - g0, sum("nHold") - o0, sum("nW") - w0);
++        return;
++    }
++    for (int sec = 1; sec <= 12; ++sec)
++    {
++        b.play(1.0, warm);
++        std::printf("brake %2d s: shaft %.3f, manifold %.0f, pTurb %.0f, turbine in %.0f, z prim0 %.4g, z coll %.4g, torque %.0f\n", sec,
++                    b.field("tel.boost.shaftSpeed[0]") / om, b.field("tel.engine.manifold"), b.field("exh.b.pTurb"), b.field("tel.boost.turbineIn[0]"),
++                    b.field("exh.b.net.d[0].z"), b.field("exh.b.net.d[32].z"), b.tel("engine.torque"));
++    }
++}
++
++
++// SCRATCH (G, not filed): the lead's count for g-steepening-high (4): first.json floored, the steepening's x at its clamps
++// and the shock floor binding, per builder duct, over one second after 8 s
++TEST_CASE("scratch g clamp count", "[.gclamp]")
++{
++    for (int rpm : {3000, 6000})
++    {
++        Bench b("first");
++        b.warm();
++        b.start();
++        b.ctl().mode = 2;
++        b.ctl().throttle = 1.0f;
++        b.ctl().dynoSpeed = float(rpm / 9.5492966);
++        b.play(8.0);
++        double h0[80], l0[80], f0[80], w0[80];
++        auto f = [&](int i, const char* n) { return b.field("exh.b.net.d[" + std::to_string(i) + "]." + n); };
++        for (int i = 0; i < 80; ++i) { h0[i] = f(i, "nHi"); l0[i] = f(i, "nLo"); f0[i] = f(i, "nFl"); w0[i] = f(i, "nW"); }
++        b.play(1.0);
++        std::printf("first %d rpm, pTurb %.0f Pa over, boost %.0f\n", rpm, b.field("exh.b.pTurb"), b.field("tel.engine.manifold"));
++        for (int i = 0; i < 80; ++i)
++        {
++            const double w = f(i, "nW") - w0[i];
++            if (w <= 0) continue;
++            std::printf("  d[%2d] steep %.3g pMean %.0f: written %.0f, x at +1 %5.2f %%, at -0.6 %5.2f %%, the floor %5.2f %%\n", i, f(i, "steep"),
++                        f(i, "pMean"), w, 100 * (f(i, "nHi") - h0[i]) / w, 100 * (f(i, "nLo") - l0[i]) / w, 100 * (f(i, "nFl") - f0[i]) / w);
++        }
++    }
++}
++
++// SCRATCH (G, 31 Dec): the census of where the steepening's floor binds (unblown and model 0), PROBE_LIST, PROBE_SHARD of 4
++TEST_CASE("scratch g floor census", "[.gcensus]")
++{
++    std::ifstream in(std::getenv("PROBE_LIST"));
++    const int shard = std::atoi(std::getenv("PROBE_SHARD"));
++    std::string rel;
++    int k = -1;
++    while (std::getline(in, rel))
++    {
++        if (rel.empty() || (++k % 4) != shard)
++            continue;
++        for (const double frac : {0.45, 0.85})
++        {
++            Bench b(rel);
++            b.warm();
++            // (cranked until it runs, up to 12 s, the ignition on 0.25 s first: a diesel's plugs; CarRowsTests' start)
++            b.ctl().ignition = tee::EnginePlayer::kIgnitionOn;
++            b.play(0.25);
++            b.ctl().ignition = tee::EnginePlayer::kIgnitionStart;
++            int ic = 0;
++            for (; ic < 160 && std::lround(b.tel("engine.state")) != 2; ++ic) b.play(0.125);
++            std::printf("CRANK %s: %.3f s, state %.0f speed %.0f\n", rel.c_str(), 0.125 * ic, b.tel("engine.state"), b.tel("engine.speed") * 9.5492966);
++            b.ctl().ignition = tee::EnginePlayer::kIgnitionOn;
++            b.play(1.5);
++            std::printf("ON %s: state %.0f speed %.0f\n", rel.c_str(), b.tel("engine.state"), b.tel("engine.speed") * 9.5492966);
++            const double red = b.tel("engine.redline");
++            b.ctl().mode = 2;
++            b.ctl().throttle = 1.0f;
++            b.ctl().dynoSpeed = float(frac * red);
++            b.play(8.0);
++            struct D { std::string p; double f0, w0; };
++            std::vector<D> ds;
++            auto has = [&](const std::string& p) { double v; std::string e; return b.player().read(p + ".nW", v, e); };
++            auto add = [&](const std::string& p) { if (has(p) && b.field(p + ".steep") > 0) ds.push_back({p, b.field(p + ".nFl"), b.field(p + ".nW")}); };
++            for (int i = 0; i < 16; ++i) add("exh.prim[" + std::to_string(i) + "]");
++            for (int i = 0; i < 2; ++i) { add("exh.sec[" + std::to_string(i) + "]"); add("exh.pipe[" + std::to_string(i) + "]"); }
++            for (int i = 0; i < 80; ++i) add("exh.b.net.d[" + std::to_string(i) + "]");
++            b.play(1.0);
++            double mx = 0, tot = 0, totw = 0;
++            std::string line;
++            char buf[96];
++            for (auto& d : ds)
++            {
++                const double w = b.field(d.p + ".nW") - d.w0, f = b.field(d.p + ".nFl") - d.f0;
++                if (w <= 0) continue;
++                tot += f; totw += w; mx = std::fmax(mx, f / w);
++                std::snprintf(buf, sizeof buf, " %s %.2f", d.p.substr(4).c_str(), 100 * f / w);
++                line += buf;
++            }
++            std::printf("STATE %s @%.2f: state %.0f speed %.1f rpm redline %.1f rpm dyno %.1f rpm\n", rel.c_str(), frac, b.tel("engine.state"), b.tel("engine.speed") * 9.5492966, red * 9.5492966, double(b.ctl().dynoSpeed) * 9.5492966);
++            std::printf("CENSUS %s @%.2f (%.0f rpm) ducts %zu: floor all %.3f %%, most %.2f %% |%s\n", rel.c_str(), frac,
++                        frac * red * 9.5492966, ds.size(), totw > 0 ? 100 * tot / totw : -1.0, 100 * mx, line.c_str());
++            std::fflush(stdout);
++        }
++    }
++}
++
++// SCRATCH (G, 31 Dec): why two census rows are off: the state through start and the dyno, PROBE_LIST's builds
++TEST_CASE("scratch g census off", "[.gcensusoff]")
++{
++    std::ifstream in(std::getenv("PROBE_LIST"));
++    std::string rel;
++    while (std::getline(in, rel))
++    {
++        if (rel.empty()) continue;
++        Bench b(rel);
++        b.warm();
++        std::printf("%s warmed: state %.0f speed %.0f\n", rel.c_str(), b.tel("engine.state"), b.tel("engine.speed") * 9.5492966);
++        for (const int md : {0, 1, 2})
++        {
++            Bench c(rel);
++            c.warm();
++            c.ctl().mode = md;
++            c.ctl().ignition = tee::EnginePlayer::kIgnitionOn;
++            c.play(0.25);
++            c.ctl().ignition = tee::EnginePlayer::kIgnitionStart;
++            for (int i = 0; i < 12; ++i) { c.play(0.25); std::printf("  mode %d crank +%.2f s: state %.0f speed %.0f\n", md, 0.25 * (i + 1), c.tel("engine.state"), c.tel("engine.speed") * 9.5492966); }
++        }
++        b.start();
++        std::printf("  started: state %.0f speed %.0f\n", b.tel("engine.state"), b.tel("engine.speed") * 9.5492966);
++        b.play(3.0);
++        std::printf("  +3 s idle: state %.0f speed %.0f\n", b.tel("engine.state"), b.tel("engine.speed") * 9.5492966);
++        b.ctl().mode = 2;
++        b.ctl().throttle = 1.0f;
++        b.ctl().dynoSpeed = float(0.45 * b.tel("engine.redline"));
++        for (int i = 0; i < 8; ++i) { b.play(0.5); std::printf("  dyno +%.1f s: state %.0f speed %.0f\n", 0.5 * (i + 1), b.tel("engine.state"), b.tel("engine.speed") * 9.5492966); }
++    }
++}
++
++// SCRATCH (G, 31 Dec, g-steepening-high (iv)): the turbo four, six and V8 on the dyno at 0.3 and full pedal, 2500 rpm and
++// 0.97 of the redline, 4 s settled, 1 s of the left channel written raw (float) to G_SOUND_DIR/<build>-<pedal>-<rpm>.f32
++TEST_CASE("scratch g sound", "[.gsound]")
++{
++    const std::string dir = std::getenv("G_SOUND_DIR");
++    std::vector<std::string> builds = {"boost/turbo-four", "combo/turbo-six", "boost/twin-turbo-v8"};
++    if (const char* only = std::getenv("G_SOUND_BUILDS"))
++        builds = {only};
++    for (const std::string& buildS : builds)
++        for (const double pedal : {0.3, 1.0})
++            for (const int top : {0, 1})
++            {
++                const char* build = buildS.c_str();
++                Bench b(build);
++                b.warm();
++                b.start();
++                const double red = b.tel("engine.redline");
++                const double w = top != 0 ? 0.97 * red : 2500.0 / 9.5492966;
++                b.ctl().mode = 2;
++                b.ctl().throttle = float(pedal);
++                b.ctl().dynoSpeed = float(w);
++                b.play(4.0);
++                std::vector<float> all;
++                b.play(1.0, [&] { all.insert(all.end(), b.left().begin(), b.left().end()); });
++                std::string name = std::string(build);
++                for (auto& c : name) c = c == '/' ? '_' : c;
++                const std::string path = dir + "/" + name + "-" + (pedal < 0.5 ? "p30" : "p100") + "-" + (top != 0 ? "red" : "2500") + ".f32";
++                FILE* fo = std::fopen(path.c_str(), "wb");
++                std::fwrite(all.data(), sizeof(float), all.size(), fo);
++                std::fclose(fo);
++                std::printf("SOUND %s pedal %.1f at %.0f rpm (speed %.0f, boost %.0f): %zu samples\n", build, pedal, w * 9.5492966, b.tel("engine.speed") * 9.5492966, b.tel("engine.manifold"), all.size());
++                std::fflush(stdout);
++            }
++}

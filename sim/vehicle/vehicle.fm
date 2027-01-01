@@ -92,6 +92,7 @@ module Vehicle
     VehEnv env;
     VehTel tel;
     VehGearbox box;
+    ClutchWord word;    // the clutch in a word, for the telemetry
     VehConverter conv;
     VehDiff centre;
     VehDiff front;
@@ -187,7 +188,16 @@ module Vehicle
     bool tcOn;
     float tcTarget;
     float tqSum;        // the engine's torque summed over the 16 samples since control()
-    float tqSeen;       // the most of its 16-sample means, fading over a minute
+    float tqSeen;       // the most of its whole cycles' means, fading over a minute
+    float cycRad;       // radians an engine cycle (the engine's: 4 pi a four-stroke, 2 pi a two-stroke, 6 pi a rotary's
+                        // face), set by the engine before each step; 0 until it is (then 4 pi)
+    float cycTq;        // the torque times the angle turned, summed over the cycle under way
+    float cycAng;       // the angle turned in it
+    float tqCycle;      // the last whole cycle's mean torque
+    bool closing;       // a closing under way: from an opening (a shift, the pedal, the robot) until the slip is under 3 rad/s
+    float closeT;       // its seconds fully applied and still slipping
+    float sinceSync;    // seconds since the last closing synchronised (the capacity brought up to the full over 0.25 s)
+    float closeGear;    // the gear the closing's seconds were counted in (a shift puts them to nought)
     float tqLast;       // its last 16-sample mean
     float launchSet;    // launch control's speed (rad/s) when it is on, else 0
     float wLaunch;      // the engine speed a launch holds: launchSet, or 60 % of the redline
@@ -251,6 +261,12 @@ module Vehicle
         tsh = 0.0f;
         tClutch = 0.0f;
         slipC = 0.0f;
+        word.reset();
+        forgetTorque();
+        closing = false;
+        closeT = 0.0f;
+        sinceSync = 0.0f;
+        closeGear = 0.0f;
         fAbsorb = 0.0f;
         engage = 1.0f;
         brakeIn = 0.0f;
@@ -303,6 +319,55 @@ module Vehicle
         eLift = 0.0;
     }
 
+    // The dry clutch's capacity, N m: the build's own (car.clutchTorque), else 1.35 times the larger of the engine's own
+    // estimate of its peak and the torque it has shown (tqSeen: the most of its means over a whole engine cycle, fading
+    // over a minute: a real dry clutch is sized near 1.3 to 1.5 times the peak mean torque, not a firing's pulse).
+    // On the estimate alone it slipped for good under any engine that made more: the rotaries and the two-strokes,
+    // whose estimate is a four-stroke's from their displacement, about half their torque (rotary-twin-13 at 7,925 rpm
+    // in fifth with the wheels at 6,406; card D's sweep, the lead's ruling (ii), 30 Dec). tqSeen never falls under the
+    // last whole cycle's mean, so once a cycle has passed the capacity is never under 1.35 times the mean the engine
+    // makes now, however long the torque seen has faded. The launch helper is on the same law (it had sized on the most
+    // of 16-sample means since P's NA rotary); a hand-set clutch, and the automatic's lock-up (lockCap), are left as
+    // they were.
+    // The torque seen is this engine's: put back at a reset (a change of model or of DRIVE) and when the engine itself is
+    // remade (Engine::configure: a load of another engine, or its layout, cylinders, size, fuel or aspiration changed;
+    // a part that keeps the engine, its cams, pipes, boost or tune, does not remake it, and the torque seen stays).
+    // Until a whole cycle has turned the clutch is on the estimate; the next cycle's mean refills it.
+    void forgetTorque()
+    {
+        tqSeen = 0.0f;
+        tqCycle = 0.0f;
+        cycTq = 0.0f;
+        cycAng = 0.0f;
+    }
+
+    // A closing is on the estimate's capacity, as it was before the torque seen: the capacity is to hold the engine
+    // once the clutch is shut (top gear floored), not to close a shift harder and in half the time (v2 did, at every
+    // floored upshift of every car on this model: the flat-plane V8's 2-3 in 0.184 s for 0.372, at 684 N m for 464;
+    // card D, the lead's ruling, 31 Dec 06:28). Once synchronised the capacity is brought up to the full over 0.25 s
+    // (stepped, the clutch's torque rose at up to 669 N m per ms at the lock, for 114 on the estimate). A closing still
+    // slipping 0.6 s after the clutch is fully applied (0.8 s from a paddle shift's opening) is brought up to the full
+    // over 0.5 s, or an engine past its estimate never locks (the rotary's clutch slipped for good on the estimate). A
+    // hand-set clutch is its capacity throughout.
+    // The full capacity: a hand-set clutch's own, else 1.35 times the larger of the estimate and the torque seen (never
+    // under clutchCap, 1.35 times the estimate). The launch helper sizes on it throughout (Vehicle::launch: a launch is
+    // one long closing, held to the tyres by the helper, and on the closing's estimate an engine past it hung at its
+    // limiter on drag slicks: the rotary 0 to 100 km/h in 13.99 s for 7.58 before v2, VER-E's medium on the refile)
+    float fullCap()
+    {
+        return spec.clutchTorque > 0.0f ? clutchCap : 1.35f * fmaxf(peakTq, tqSeen);
+    }
+
+    float dryCap()
+    {
+        if (spec.clutchTorque > 0.0f)
+            return clutchCap;
+        const float full = fullCap();
+        if (!closing)
+            return clutchCap + fminf(sinceSync / 0.25f, 1.0f) * (full - clutchCap);
+        return clutchCap + fminf(fmaxf((closeT - 0.6f) / 0.5f, 0.0f), 1.0f) * (full - clutchCap);
+    }
+
     void configure(float jEngine, float peak, float idle, float red, float gear)
     {
         const bool regear = fabsf(peak - peakTq) > 0.01f * peakTq || fabsf(red - redW) > 1.0f || fabsf(gear - gearW) > 1.0f;
@@ -336,7 +401,7 @@ module Vehicle
     void seedTyres(bool warm)
     {
         for (int i = 0; i < VEH_WHEELS; ++i)
-            tyre[i].temp = warm ? vehCompoundValue(spec.tyre, 7) : ambient();
+            tyre[i].temp = (double)(warm ? vehCompoundValue(spec.tyre, 7) : ambient());
     }
 
     void apply()
@@ -583,7 +648,7 @@ module Vehicle
         const float tqMean = tqSum / 16.0f;
         tqSum = 0.0f;
         tqLast = tqMean;
-        tqSeen = fmaxf(tqSeen * (1.0f - d16 / 60.0f), tqMean);
+        tqSeen = fmaxf(tqSeen * (1.0f - d16 / 60.0f), tqCycle);
         mode = ctlMode;
         buttons = btn;
         pedal = fminf(fmaxf(throttle, 0.0f), 1.0f);
@@ -591,6 +656,43 @@ module Vehicle
         const float upC = 1.0f - fminf(fmaxf(clutch, 0.0f), 1.0f);
         const float xc = fminf(fmaxf((upC - 0.32f) / 0.43f, 0.0f), 1.0f);
         engage += (xc * xc * (3.0f - 2.0f * xc) - engage) * kPedal;
+        // the closing (dryCap): from an opening until shut and synchronised. Its seconds are those the clutch has been
+        // fully applied and still slipping (standing in gear with the robot open, or the pedal down, counts none); in
+        // neutral nothing is closing (the slip there is the crank's own speed), so the next gear's closes afresh. A shift,
+        // by the paddles or by the lever, puts the seconds to nought: a gear asked before the last closing was shut does
+        // not carry the guard's seconds into its own closing (VER-E's medium on 4f703d30: the rotary shifted every 0.8 to
+        // 1.4 s began its closings at up to 1.93 times the estimate). A quick chain of shifts on an engine past its
+        // estimate slips through it, as before v2; the gear it is held in locks once the guard has brought it up
+        const bool applied = !box.shifting && box.robot >= 0.999f && engage >= 0.999f;
+        if (box.shifting || (float)box.gear != closeGear)
+        {
+            closeT = 0.0f;
+            closeGear = (float)box.gear;
+        }
+        if (box.gear == 0 && !box.shifting)
+            closing = false;
+        else if (!applied)
+        {
+            if (!closing)
+                closeT = 0.0f;
+            closing = true;
+        }
+        if (closing)
+        {
+            if (applied)
+            {
+                closeT += d16;
+                if (fabsf(slipC) < 3.0f)
+                {
+                    closing = false;
+                    // (the ramp from where the guard had brought it: one shut on the estimate starts on the estimate;
+                    // the capacity does not fall at the lock)
+                    sinceSync = 0.25f * fminf(fmaxf((closeT - 0.6f) / 0.5f, 0.0f), 1.0f);
+                }
+            }
+        }
+        else
+            sinceSync += d16;
         const float b = fminf(fmaxf(brake, 0.0f), 1.0f);
         brakeIn += (b * sqrtf(b) - brakeIn) * kPedal;
         handIn += (fminf(fmaxf(handbrake, 0.0f), 1.0f) - handIn) * kPedal;
@@ -635,7 +737,7 @@ module Vehicle
         else
         {
             merged = false;
-            const float c = clutchCap * engage * box.robot;
+            const float c = dryCap() * engage * box.robot;
             gA = gIn;
             gB = gNew;
             capA = c * box.aFrom;
@@ -696,6 +798,9 @@ module Vehicle
             warmDone = true;
             seedTyres(true);
         }
+        // (a launch the helper holds to the tyres slips by design: closing, not slipping)
+        const float through = fluid || (box.gear == 0 && !box.shifting) ? 0.0f : engage * box.robot;
+        word.look(d16, through, through >= 0.998f && !box.shifting && !launching, slipC);
         telemetry(absOn, locked);
     }
 
@@ -764,7 +869,7 @@ module Vehicle
         const float guard = box.kind == VEH_MANUAL || box.kind == VEH_SEQUENTIAL || box.kind == VEH_DUALCLUTCH ? x * x * (3.0f - 2.0f * x) : 1.0f;
         const float rob = box.shifting ? box.robot : guard;     // (a paddle's shift still opens and closes its clutch)
         const float gFrom = fabsf(box.ratioOf(box.shifting ? box.from : box.gear));
-        const float most = spec.clutchTorque > 0.0f ? clutchCap : 1.35f * fmaxf(peakTq, tqSeen);
+        const float most = fullCap();     // (not the closing's: the helper holds the launch to the tyres itself)
         capA = gFrom > 0.0f ? fminf(most * engage * rob, wheel / gFrom) * box.aFrom : 0.0f;
         if (box.shifting && box.kind == VEH_DUALCLUTCH)
         {
@@ -809,7 +914,7 @@ module Vehicle
             tel.wheelLoad[i] = tyre[i].fz;
             tel.wheelForce[i] = tyre[i].force;
             tel.wheelTorque[i] = tDrive[i];
-            tel.wheelTemp[i] = tyre[i].temp;
+            tel.wheelTemp[i] = (float)tyre[i].temp;
             power += tDrive[i] * ww[i];
             if (share[i] > 0.0f && tyre[i].kappa > 1.5f * curve.kPeak)
                 flags |= VEH_FLAG_SPIN;
@@ -830,6 +935,8 @@ module Vehicle
             flags |= VEH_FLAG_BLIP;
         tel.flags = flags;
         tel.clutchSlip = slipC;
+        tel.clutchState = word.state;
+        tel.shiftWhy = box.why.why;
         tel.shaftTorque = tsh;
         tel.wheelPower = power;
         tel.pitch = mass * aLag * spec.cgHeight / fmaxf(spec.wheelbase, 0.5f);
@@ -892,6 +999,20 @@ module Vehicle
     {
         const float idt = 1.0f / dt;
         tqSum += tq;
+        // the torque meaned over one whole engine cycle, by angle: each firing's pulse and the moving masses' inertia
+        // torque come out of it, and what is left is what a clutch has to carry on the mean
+        {
+            const float da = fabsf(w) * dt;
+            cycTq += tq * da;
+            cycAng += da;
+            const float cr = cycRad > 0.0f ? cycRad : 12.566371f;
+            if (cycAng >= cr)
+            {
+                tqCycle = cycTq / cycAng;
+                cycTq = 0.0f;
+                cycAng = 0.0f;
+            }
+        }
         // the crank's inertia this sample: the engine's own where it varies round the turn (a custom engine's moving
         // masses, whose inertia torque is in tq), else configure's. Stepped with any other, the inertia torque makes
         // energy: with a heavy piston on a light flywheel, a run-away (finding X-007).
@@ -1051,13 +1172,15 @@ module Vehicle
         }
         // every speed moves
         const float w0 = w;
-        const float wo0 = wo;
+        const double wo0 = wo;
         const float wt0 = wt;
         float wn = w + te * iE * dt;
         // (the engine does not turn backwards: its compression holds it)
         if (wn < 0.0f)
             wn = 0.0f;
-        float won = wo + to * iO * dt;
+        // (a double, as wo: stepped through a float the double did no good, a lag of about a step, some 1 to 3 N m of
+        // bias; VER's sweep of sim/, card D's mend, 24 Dec; the bike's is a double already)
+        double won = wo + (double)(to * iO * dt);
         float wtn = wt;
         if (fluid && !merged)
             wtn = wt + tt * iT * dt;
@@ -1105,9 +1228,9 @@ module Vehicle
         }
         // the springs move with the new speeds
         if (fluid && merged)
-            wtn = gA * won;
-        const float wcn = share[0] * ww[0] + share[1] * ww[1] + share[2] * ww[2] + share[3] * ww[3];
-        twist += (won - wcn) * dt;
+            wtn = gA * (float)won;
+        const double wcn = (double)share[0] * ww[0] + (double)share[1] * ww[1] + (double)share[2] * ww[2] + (double)share[3] * ww[3];
+        twist += (float)((won - wcn) * (double)dt);
         const float gfn = groundFront();
         const float grn = groundRear();
         for (int i = 0; i < VEH_WHEELS; ++i)
@@ -1117,7 +1240,7 @@ module Vehicle
         if (audit)
         {
             const float wm = 0.5f * (w0 + wn);
-            const float wom = 0.5f * (wo0 + won);
+            const float wom = (float)(0.5 * (wo0 + won));
             const float wtm = 0.5f * (wt0 + wtn);
             eIn += (double)(tq * wm * dt);
             if (fluid)
@@ -1186,11 +1309,21 @@ module Vehicle
     {
         const float wBox = (float)(wo * (double)box.fd);
         rr.control(d16, lever, buttons, clutchPedal, pedal, wLast, wBox);
+        // (the pedal and the crawl are asked as reverse goes in; in, it stays in while the lever holds it there, as any gear
+        // of the box does: asked on every tick, the clutch let up dropped it to neutral, and so did 5 km/h: IE-1's
+        // finding, 31 Dec)
         if (lever == -1)
-            box.gear = fabsf(v) * 3.6f < 5.0f && (clutchPedal > 0.5f || fabsf(wLast) < 1.0f) ? -1 : 0;
+            box.gear = box.gear == -1 || ((float)v * 3.6f < 5.0f && (clutchPedal > 0.5f || fabsf(wLast) < 1.0f)) ? -1 : 0;
         else
             box.gear = rr.gear;
         box.refused = rr.grinding > 0.0f;
+        box.why.tick(d16);
+        if (box.gear != 0 || lever == 0)
+            box.why.reset();
+        else if (lever == -1 && (float)v * 3.6f >= 5.0f)
+            box.why.note(VEH_WHY_REVERSE);
+        else if (lever == -1 || box.refused)
+            box.why.note(VEH_WHY_DOGS);
         box.shifting = false;
         box.robot = 1.0f;
         box.aFrom = 1.0f;

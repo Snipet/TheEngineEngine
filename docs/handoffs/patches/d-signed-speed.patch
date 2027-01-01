@@ -1,0 +1,111 @@
+From 9f17d63f716ea1c53ffedcb944659077da2a7eaf Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 31 Dec 2026 20:12:18 +0000
+Subject: [PATCH] vehicle: which way the car rolls, for the frame:
+ tel.car.velocity
+
+tel.car.speed is a magnitude, so a truck rolling back on a climb looked to the gearbox's hands as if it rolled forward (VER-G's
+finding). tel.car.velocity is the same speed with its way: forwards over nought, back under it, 0 with nothing driven; on the
+vehicle model, the reference's car and the motorcycle. A field beside car.speed, which stays as it is: the gauges, the
+null's row and the tests that read it want its size. Read by nothing in the simulator.
+
+A case by day: a truck and a motorcycle roll back on a grade and forwards when it is turned, the reference's car is
+driven back, nothing driven reads nought.
+
+For card IE-1's hands and card FP. Card D, the lead's order of 31 Dec 16:00.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgTFpHiA9YGryQgFytL
+---
+ sim/engine.fm                     |  1 +
+ sim/spec/telemetry.fm             |  2 ++
+ tests/sim/vehicle/ReverseTest.cpp | 51 +++++++++++++++++++++++++++++++
+ 3 files changed, 54 insertions(+)
+
+diff --git a/sim/engine.fm b/sim/engine.fm
+index 7bd92bf5..6a1ae73d 100644
+--- a/sim/engine.fm
++++ b/sim/engine.fm
+@@ -2779,6 +2779,7 @@ module Engine
+         tel.ecu.advance = lay.cyc - cyl[0].sparkAt > 0.5f * lay.cyc ? -cyl[0].sparkAt : lay.cyc - cyl[0].sparkAt;
+         tel.sound.rate = hostRateSeen;
+         tel.car.speed = driven ? fabsf((float)car.v) : 0.0f;
++        tel.car.velocity = driven ? car.speedNow() : 0.0f;
+         tel.car.gear = driven ? car.gear : 0;
+         if (!driven)
+         {
+diff --git a/sim/spec/telemetry.fm b/sim/spec/telemetry.fm
+index e466f1df..f98a665b 100644
+--- a/sim/spec/telemetry.fm
++++ b/sim/spec/telemetry.fm
+@@ -305,6 +305,8 @@ module CarTel
+         [[ui::choices("Not refused", "The speeds do not match", "It would over-rev", "Reverse while moving")]]
+         [[ui::help("Held for a second, or until a gear is taken")]];
+     int starterHeld [[ui::label("Starter held off")]] [[ui::help("1 while the key asks for a start with a gear in and the clutch up: the clutch down, or neutral")]];
++    float velocity [[ui::label("Velocity")]] [[ui::quantity("speed")]]
++        [[ui::help("The car's speed forwards: under nought while it rolls or drives back (speed is its size)")]];
+ };
+ 
+ module SoundTel
+diff --git a/tests/sim/vehicle/ReverseTest.cpp b/tests/sim/vehicle/ReverseTest.cpp
+index 160a3f16..29548345 100644
+--- a/tests/sim/vehicle/ReverseTest.cpp
++++ b/tests/sim/vehicle/ReverseTest.cpp
+@@ -302,3 +302,54 @@ TEST_CASE("reverse: the reference's car, backed up to its redline and out of gea
+     d.reverse();
+     CHECK(d.gear() == -1);
+ }
++
++// tel.car.velocity: car.speed with its way, forwards over nought. A frame that asks for a gear wants to know that a truck is
++// rolling back on a climb (VER-G's finding, 31 Dec)
++TEST_CASE("the speed's way: rolling back is under nought, forwards over it, on every car", "[vehicle][clutch]")
++{
++    double least = 0.0, most = 0.0, apart = 0.0;
++    auto roll = [&](Bench& b, double seconds) {
++        least = most = apart = 0.0;
++        b.play(seconds, [&] {
++            const double v = b.tel("car.velocity");
++            least = std::fmin(least, v);
++            most = std::fmax(most, v);
++            apart = std::fmax(apart, std::fabs(std::fabs(v) - b.tel("car.speed")));
++        });
++        CHECK(apart < 1.0e-6);
++    };
++    // out of gear on a grade of one in ten, the brakes off: a truck and a motorcycle, back; then the grade the other way
++    for (const char* build : {"truck-15l-six-bobtail", "bike-supersport-600"})
++    {
++        INFO(build);
++        Bench b(build, {{"env.grade", 0.1}});
++        b.ctl().mode = tee::EnginePlayer::kModeDrive;
++        b.ctl().clutch = 1.0f;
++        b.start(0.2);
++        CHECK(b.tel("car.velocity") < -0.5);
++        roll(b, 0.2);
++        std::printf("the speed's way: %-22s out of gear, up a grade: down to %.2f m/s;", build, least);
++        CHECK(least < -0.5);
++        CHECK(most <= 0.0);
++        std::string error;
++        REQUIRE(b.player().setSpec("env.grade", -0.3, error));
++        roll(b, 1.5);
++        std::printf(" down one: up to %.2f\n", most);
++        CHECK(most > 0.5);
++    }
++    // the reference's car, which knows no grade: driven back
++    {
++        const Kind& k = kKinds[7];
++        Bench b(k.build, with(k));
++        Driver d(b, k);
++        d.reverse();
++        b.ctl().throttle = 0.5f;
++        roll(b, 0.7);
++        std::printf("the speed's way: %-22s driven back: down to %.2f m/s\n", k.name, least);
++        CHECK(least < -0.5);
++    }
++    // nothing driven: nought
++    Bench b("first");
++    b.start(0.1);
++    CHECK(b.tel("car.velocity") == 0.0);
++}
+-- 
+2.43.0
+

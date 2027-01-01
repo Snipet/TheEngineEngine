@@ -281,6 +281,10 @@ namespace tee::app
                 if (o.probeInput < 0.0)
                     o.probeInput = 60.0;
             }
+            else if (arg == "--probe-wheel")
+                o.probeWheel = true;
+            else if (arg == "--switch")
+                o.probeSwitch = true;
             else if (arg == "--probe-seconds")
             {
                 if (!real(o.probeInput, 0.0, 3600.0))
@@ -365,6 +369,17 @@ namespace tee::app
             why = "the build file '" + o.open + "': --seconds renders with no window, which opens no file (--preset FILE does)";
             return false;
         }
+        if (o.probeSwitch && !o.probeWheel)
+        {
+            why = "--switch sends a G29 its switch to its own mode only as part of --probe-wheel, and no --probe-wheel "
+                  "was given";
+            return false;
+        }
+        if (o.probeWheel && o.probeInput < 0.0)
+        {
+            why = "--probe-wheel is a part of --probe-input, and no --probe-input was given";
+            return false;
+        }
         if (o.refPanel)
             o.engine = "ref";       // the reference's panel shows the reference
         return true;
@@ -426,6 +441,11 @@ namespace tee::app
              "                         the CPU, the top octave lost); the settings file's when not given\n"
              "  --probe-input          (the window's program) list the game controllers SDL sees (a wheel's axes, buttons,\n"
              "                         force feedback), then print their changes for 60 s (--probe-seconds S); no window\n"
+             "  --probe-wheel          with --probe-input: a G29's raw input reports too, read through the HID API; sends\n"
+             "                         nothing\n"
+             "  --switch               with --probe-wheel: offer to send a G29 at PS3 (compatibility mode) the two reports\n"
+             "                         of its switch to its own mode, as macOS does at every plug-in: shows what and how it\n"
+             "                         is undone, and sends them only when you type the word it asks for on the terminal\n"
              "  --cold                 the engine starts cold (the oil and water at the air's), not warm\n"
              "  --reference            the window opens no build: the simulator's defaults, every model at Reference\n"
              "                         (without it: the remembered build, else content/builds/first.json)\n"

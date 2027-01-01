@@ -1,0 +1,31 @@
+From 0baf519e98e75a8281f3bc91749e720dd6b62ed5 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 31 Dec 2026 08:23:38 +0000
+Subject: [PATCH] tests: the ninth dial a stopped engine takes at once, the
+ turbo's size, in the dials' case
+
+It was in the cure (Engine::easing) and in no row (VER3's LOW). Red with that dial alone left out of the cure.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgRFLCqUWR2wQGFuR6o
+---
+ tests/sim/core/DialsAtRestTest.cpp | 3 ++-
+ 1 file changed, 2 insertions(+), 1 deletion(-)
+
+diff --git a/tests/sim/core/DialsAtRestTest.cpp b/tests/sim/core/DialsAtRestTest.cpp
+index 75de7599..bcf465d7 100644
+--- a/tests/sim/core/DialsAtRestTest.cpp
++++ b/tests/sim/core/DialsAtRestTest.cpp
+@@ -21,7 +21,8 @@ struct Dial
+ const Dial kDials[] = {{"exhaust.muffler", 0.0, "exh.smMuf"},      {"exhaust.headers", 0.85, "exh.smHdr"},
+                        {"exhaust.pipe", 0.95, "exh.smPipe"},       {"exhaust.crossover", 0.6, "exh.smXp"},
+                        {"engine.compression", 8.0, "smCR"},        {"engine.boreStroke", 1.3, "smBs"},
+-                       {"valve.cam", 0.9, "vt.smCam"},             {"boost.level", 0.2, "boost.smTb"}};
++                       {"valve.cam", 0.9, "vt.smCam"},             {"boost.level", 0.2, "boost.smTb"},
++                       {"boost.size", 0.9, "boost.smTs"}};
+ const char* const kMark = "exTrim";     // (made by configure() alone)
+ }
+ 
+-- 
+2.43.0
+

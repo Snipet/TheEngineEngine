@@ -1,0 +1,20 @@
+import json,random
+W=[e for e,m in json.load(open('whole.json')) if m=='Lab' and e!='cams/compression-brake']
+D={'inDurSeat':231,'exDurSeat':231,'inCentre':110,'exCentre':110,'inKind':0,'exKind':0}
+def base(e):
+    v=json.load(open(f'w25/content/builds/{e}.json'))['spec']['valve']; return {k:v.get(k,d) for k,d in D.items()}
+cl=lambda x,a,b:min(max(x,a),b)
+def throws(e):
+    b=base(e);c=lambda x:cl(x,60,160);d=lambda x:cl(x,140,360)
+    I,X,i,x=b['inCentre'],b['exCentre'],b['inDurSeat'],b['exDurSeat']
+    m=min(160-I,X-60,40); n=min(I-60,160-X,40)
+    return {'bothlate':dict(inCentre=I+m,exCentre=X-m),'bothearly':dict(inCentre=I-n,exCentre=X+n),'inC160':dict(inCentre=160),'exC160':dict(exCentre=160),
+     'inDur150':dict(inDurSeat=150),'exDur150':dict(exDurSeat=150),
+     'ivc+60':dict(inDurSeat=d(i+60),inCentre=c(I+(d(i+60)-i)/2)),'ivc-60':dict(inDurSeat=d(i-60),inCentre=c(I-(i-d(i-60))/2)),
+     'evo-60':dict(exDurSeat=d(x+60),exCentre=c(X+(d(x+60)-x)/2)),'evo+60':dict(exDurSeat=d(x-60),exCentre=c(X-(x-d(x-60))/2))}
+def s(t): return ','.join(f'valve.{k}:*:{v:g}' for k,v in t.items())
+def st(t): return ','.join(f'valve.{k}={v:g}' for k,v in t.items())
+if __name__=='__main__':
+    r=[f'{e};-;{s(t)};0;{m};6;;{n}' for e in W for n,t in throws(e).items() for m in(8,10.03)]
+    random.seed(12);random.shuffle(r);print(len(W),len(r));print(throws(W[5]))
+    for q in range(4): open(f'Y.{q}','w').write('\n'.join(r[q::4])+'\n')

@@ -27,12 +27,14 @@
  #include "app/AppFrame.h"
  #include "app/ViewWorkspace.h"      // UI-P1: --pilot (slotsWithPilots)
  #include "app/host/HostSources.h"     // U1's: the Scope and the dyno over card C's host
+ #include "app/host/PlayedCar.h"      // FP: the car the simulator plays, for CAR
                   // the interface package's (ui/): the frame, its document over a tee::Build
  #include "kit/bind/Units.h"
  #include "kit/bind/host/BuildDoc.h"
  #include "kit/bind/host/LoadWords.h"
  #include "views/drive/Dash.h"          // DRIVE's dash style, a line of the interface's settings text
  #include "tee/Build.h"
+#include "tee/FullRateProgram.h"
  #include "tee/assistant/Session.h"
  #if defined(TEE_HAS_CHAT_VIEW)
   #include "ChatView.h"                 // card A's key chat panel, mounted by the frame (U1's place)
@@ -58,6 +60,7 @@
 #include <fstream>
 #include <iterator>
 #include <string>
+#include <string_view>
 #include <vector>
 
 #ifndef TEE_VERSION
@@ -125,6 +128,17 @@ namespace tee::app
         // "stopped: the engine faulted 3 times in a row (<the last one's reason>): press start" (SimHost::stopReason)
         if (reason.empty())
             return {};
+        if (reason.rfind("stopped: the engine faulted", 0) != 0)
+        {
+            // "Engine::process failed a bounds check: <where>; a fresh instance failed too: <its own>\n"
+            const std::string todo = ": restart the application";
+            const std::string whole = reason.substr(0, reason.find_last_not_of(" \n") + 1);
+            std::vector<std::string> forms = { whole + todo };
+            if (const std::size_t first = whole.find(": "); first != std::string::npos)
+                forms.push_back(whole.substr(0, first) + todo);
+            forms.push_back("the engine stopped" + todo);
+            return forms;
+        }
         std::vector<std::string> forms = { reason };
         const std::size_t from = reason.find(" ("), to = reason.rfind("): ");
         if (from != std::string::npos && to != std::string::npos && from < to)
@@ -176,11 +190,12 @@ namespace tee::app
             struct Kept
             {
                 Kept(player::SimAdapter& sim, std::filesystem::path shipped, std::filesystem::path bakes,
-                     std::filesystem::path scenarios, input::Controls& controls)
-                    : doc(sim.build()), scope(sim.host()), dyno(sim), bake(sim, dyno, std::move(bakes), std::move(scenarios)), file(sim.build()),
+                     std::filesystem::path scenarios, input::Controls& controls, bool pictures, bool lowered)
+                    : doc(sim.build()), scope(sim.host()), dyno(sim),
+                      bake(sim, dyno, std::move(bakes), std::move(scenarios), lowered),
+                      car(pictures ? ui::ServiceCar::Answers::waited : ui::ServiceCar::Answers::late), file(sim.build()),
                       library(shipped, Presets::userDirectory()),
-                      garage(file, [&sim] { return sim.ready() ? sim.host().sim() : std::shared_ptr<Sim>(); }, std::move(shipped),
-                             Presets::userDirectory()),
+                      garage(file, [this, &sim] { return garageProgram(sim); }, std::move(shipped), Presets::userDirectory()),
                       assistant({file, library, [&sim]() -> SimHost* { return sim.ready() ? &sim.host() : nullptr; },
                                  [&sim] { return sim.ready() ? sim.host().sim() : std::shared_ptr<Sim>(); },
                                  {}, [this](const std::string& q, std::shared_ptr<const std::atomic<bool>> withdrawn) {
@@ -209,7 +224,25 @@ namespace tee::app
                 ui::Units units;
                 ui::SimScope scope;
                 LateDyno dyno;                    // U1's ServiceDyno, made when the engine's compile is in
+                // GARAGE's cards are a measure of each build too, so they are made on the playing program's full-rate
+                // program, the one the dyno and the bake ask for (C's tee::FullRateProgram: one compile at ECONOMY, none
+                // at FULL). Asked anew when another program plays, before the last is let go, so a QUALITY change finds
+                // the same program and GARAGE keeps its curves. GarageLibrary asks only once GARAGE has been shown.
+                std::shared_ptr<Sim> garagePlaying;
+                std::shared_ptr<tee::FullRateProgram> garageFull;
+                std::shared_ptr<Sim> garageProgram(player::SimAdapter& sim)
+                {
+                    if (!sim.ready())
+                        return nullptr;
+                    if (std::shared_ptr<Sim> now = sim.host().sim(); now != nullptr && (now != garagePlaying || !garageFull))
+                    {
+                        garageFull = tee::FullRateProgram::of(now);
+                        garagePlaying = std::move(now);
+                    }
+                    return garageFull && garageFull->ready() ? garageFull->program() : nullptr;
+                }
                 LateBake bake;                    // U1's ServiceBake (TUNE's spark map), likewise
+                ui::ServiceCar car;               // the car the simulator plays, for CAR's gearing chart
                 files::BuildFile file;
                 files::BuildLibrary library;
                 GarageLibrary garage;             // GARAGE's (U5's Library), over `file`: after it, so destroyed first
@@ -251,8 +284,11 @@ namespace tee::app
             // (the warm idle a reused cam map is checked with: content/validation/scenarios)
             const std::filesystem::path scenarios =
                 content.empty() ? content : content / "validation" / "scenarios";
+            // (a picture is of the build as it is: a run with no window, and a window asked for one, wait for the car it plays)
+            const bool pictures = !window || !o.shot.empty() || !o.screenshot.empty() || !o.detachedShot.empty() || !o.resizeSweep.empty();
             const auto kept = std::make_shared<Kept>(*engine.sim, content.empty() ? content : content / "builds", bakes,
-                                                     scenarios, controls);
+                                                     scenarios, controls, pictures,
+                                                     /* the bake below the audio where one plays */ !o.noAudio);
             // (the build as the engine was made, a --preset applied, is the clean one: untitled, so a save asks where)
             shown.document = &kept->file;
             shown.library = &kept->library;
@@ -273,7 +309,7 @@ namespace tee::app
             frameServices.loads = [kept] { return kept->file.build().loads(); };
             frameServices.loadSaid = [kept] { return ui::loadSentences(kept->file.build(), kept->doc, kept->units); };
             frameServices.engineSaid = [sim = engine.sim]() -> std::vector<std::string> {
-                return sim->ready() && sim->host().faultStopped() ? stopForms(sim->why()) : std::vector<std::string>();
+                return sim->ready() ? stopForms(sim->why()) : std::vector<std::string>();
             };
             shown.loadSaid = [kept, seen = std::uint64_t{ 0 }]() mutable {
                 const std::uint64_t loads = kept->file.build().loads();
@@ -285,6 +321,9 @@ namespace tee::app
                                     [k = kept.get()](const std::vector<LoadNote>& cut) { return ui::cutWords(cut, k->doc, k->units); } });
             frameServices.sparkMap = [kept] { return kept->bake.state(); };
             frameServices.bakeStatus = [kept] { return kept->bake.status(); };   // U1, 27 Nov: the bake across edits' words
+            frameServices.playedCar = [kept, sim = engine.sim]() -> const ui::PlayedCar& {
+                return kept->car.of(sim->ready() ? sim->host().sim() : std::shared_ptr<Sim>(), kept->file.build());
+            };
             frameServices.driveStyle = [kept] { return kept->driveStyle; };
             frameServices.setDriveStyle = [kept](int s) { kept->driveStyle = s; };
             frameServices.stillKnocking = [kept] { return kept->bake.stillKnocking(); };
@@ -305,7 +344,10 @@ namespace tee::app
                 const std::string bake = kept->bake.state();
                 return kept->dyno.busy() || bake.rfind("baking", 0) == 0 || bake.rfind("checking", 0) == 0;
             };
-            shown.frame = [kept, appBusy] {
+            shown.bakeWords = [kept] { return ui::bakeLine(kept->bake.status()); };
+            shown.bakeLowered = [kept] { return kept->bake.lowered(); };
+            shown.frame = [kept, appBusy, sim = engine.sim] {
+                kept->car.follow(sim->ready() ? sim->host().sim() : std::shared_ptr<Sim>());
                 kept->bake.tick();
                 kept->assistant.frame(appBusy());
             };
@@ -417,6 +459,24 @@ namespace tee::app
                 const std::lock_guard<std::mutex> lock(kept->askMutex);
                 kept->asker = frame.get();
             }
+            // the dyno's curve is wanted while the frame's ribbon shows it, or a workspace that reads it is shown: DYNO,
+            // GARAGE (its card of the current build is DYNO's curve), CAR (its top speed) and AIR (its predicted peak)
+            // (the lead's ruling (a), 24 Dec: the open ribbon is a need; folded, nothing is paid until one of those is
+            // opened; VER-S, 31 Dec: CAR and AIR read it too). Asked by the dyno as it ticks, on the UI thread.
+            // (a reader in a window of its own counts as shown: VER-S, 31 Dec: CAR's page detached, DRIVE in the main
+            // window, the ribbon folded, would keep the old program's curve after sim/ is compiled anew)
+            kept->dyno.wantWhen([k = kept.get(), window = shown.window] {
+                if (k->asker == nullptr)
+                    return true;
+                static constexpr std::string_view kReaders[] = { "dyno", "garage", "car", "air" };
+                const std::string_view shownId = k->asker->current().id();
+                if (!k->asker->ribbonFolded())
+                    return true;
+                for (const std::string_view r : kReaders)
+                    if (shownId == r || (window && window->detached && window->detached(std::string(r))))
+                        return true;
+                return false;
+            });
             shown.panelGoing = [kept] {
                 const std::lock_guard<std::mutex> lock(kept->askMutex);
                 kept->asker = nullptr;
@@ -454,7 +514,12 @@ namespace tee::app
             }
            #endif
             shown.dynoPredicted = [kept]() -> const ui::DynoTrace& { return kept->dyno.predicted(); };
+            shown.dynoBusy = [kept] { return kept->dyno.busy(); };
+            shown.dynoCurrent = [kept] { return kept->dyno.predictedCurrent(); };
+            shown.dynoProgram = [kept] { return kept->dyno.program(); };
+            shown.dynoRevision = [kept] { return kept->dyno.revision(); };
             shown.waitForDyno = [kept](double seconds, std::string& error) {
+                kept->dyno.askNow();   // a wait for the curve is a need, whatever is shown (tee-headless's --dyno-wait)
                 const bool got = waitForCurve(kept->dyno, seconds);
                 error = kept->dyno.error();
                 return got;
@@ -534,6 +599,14 @@ namespace tee::app
         std::printf("FunkGui %s\n", funkgui::version());
     }
 
+    Options offlinePanelOptions(const Options& o)
+    {
+        // no audio device here: the bake has nothing of ours to yield to, so it is not lowered (C, 30 Dec)
+        Options offline = o;
+        offline.noAudio = true;
+        return offline;
+    }
+
     int runOffline(const Options& o)
     {
         // ---- the script and the length ------------------------------------------------------------------------------
@@ -586,7 +659,7 @@ namespace tee::app
         input::Controls controls(player, player);
         controls.setStatus(engine.error.empty() ? engine.name + "   no audio device (rendering offline)"
                                                 : "error: the program did not start\n" + engine.error);
-        const Shown shown = makePanel(o, engine, controls);
+        const Shown shown = makePanel(offlinePanelOptions(o), engine, controls);
         if (!shown.problem.empty())
         {
             std::fprintf(stderr, "error: %s\n", shown.problem.c_str());

@@ -1,0 +1,16 @@
+### first-p0.21: dB(A) re full scale, each source alone (less the boom); "air over exh": the loudest of intake and the turbo's own over the exhaust
+| place | state | ALL | exh | intake | rush | whistle | bov | bang | gate | mech | voices | boom | sum | air over exh |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Tailpipe | idle |  -69.9 |  -69.9 |    -   |    -   |    -   |    -   |    -   |    -   |    -   |    -   |    -   |  -69.9 | - |
+| Tailpipe | part |  -47.3 |  -47.2 |    -   |    -   |    -   |    -   |    -   |    -   |    -   |    -   |    -   |  -47.2 | - |
+| Tailpipe | floor |  -33.8 |  -33.8 |    -   |    -   |    -   |    -   |    -   |    -   |    -   |    -   |    -   |  -33.8 | - |
+| Tailpipe | lift |  -38.8 |  -38.8 |    -   |    -   |    -   |    -   |    -   |    -   |    -   |    -   |    -   |  -38.8 | - |
+| Engine bay | idle |  -60.4 |  -79.4 |    -   |    -   |    -   |    -   |    -   |    -   |    -   |    -   |    -   |  -79.4 | - |
+| Engine bay | part |  -45.3 |  -48.6 |    -   |    -   |    -   |    -   |    -   |    -   |    -   |    -   |    -   |  -48.6 | - |
+| Engine bay | floor |  -33.2 |  -41.5 |    -   |    -   |    -   |    -   |    -   |    -   |    -   |    -   |    -   |  -41.5 | - |
+| Engine bay | lift |  -40.7 |  -43.3 |    -   |    -   |    -   |    -   |    -   |    -   |    -   |    -   |    -   |  -43.3 | - |
+| Driver | idle |  -74.2 |  -74.4 |    -   |   <bm  |   <bm  |    -   |    -   |    -   |    -   |    -   |  -89.3 |  -74.2 | - |
+| Driver | part |  -52.1 |  -53.1 |    -   |  -64.8 |  -61.3 |    -   |    -   |    -   |    -   |    -   |  -71.3 |  -52.2 | whistle -8.1 |
+| Driver | floor |  -42.1 |  -53.0 |    -   |  -47.6 |  -49.7 |    -   |    -   |    -   |    -   |    -   |  -65.3 |  -44.8 | rush +5.4 |
+| Driver | lift |  -40.0 |  -40.0 |    -   |  -66.6 |  -62.0 |    -   |    -   |    -   |    -   |    -   |  -80.1 |  -40.0 | whistle -22.0 |
+

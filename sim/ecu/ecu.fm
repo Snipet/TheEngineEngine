@@ -23,6 +23,24 @@
 #include "combustion/fuels.fm"
 #include "combustion/watch.fm"
 
+// The idle valve's gain on an engine of its own geometry (control0), a share of the valve per 1000 rpm
+const float STARTER_BACK = 0.5f;    // s: judgement, some two turns of a crank and its next firing
+const float OWN_IDLE_GAIN = 0.125f;
+// and its integral's near the idle, a second (over 100 rpm off, the reference's 0.5; at the idle too it hunted a one-rotor
+// slowly, by 100 rpm, over so weak a gain)
+const float OWN_IDLE_RATE = 0.2f;
+// The second hand, for a load the gentle one is slow for (an air conditioner, a cam changed at the idle; VER-F's rows): the
+// reference's gain again on what the speed is heading further under the idle than OWN_QUICK_FROM (thousands of rpm), as far
+// as the engine's firings let it be quick: whole where the longest wait between two is 27 ms or less at the idle asked (an
+// even six, an eight, a bike's four), a tenth at 51 ms and over (most twins), which more would set hunting again and less
+// let die (the bike V-twin 45 under its air conditioner)
+const float OWN_QUICK_GAIN = 0.375f;
+const float OWN_QUICK_FROM = 0.08f;
+// and the last one, every engine's: so much more on what it is heading further under than this share of the idle, a stall
+// coming; without it a big cam stepped to a small one at the idle killed the big twins
+const float OWN_CATCH_GAIN = 0.6f;
+const float OWN_CATCH_FROM = 0.3f;
+
 module Ecu
 {
     // The outside air's pressure (Pa), as Engine hands it from spec.env.pressure (item 15); 0, never handed (a rig that
@@ -30,6 +48,7 @@ module Ecu
     float pAmb;
     float outside() { return pAmb > 0.0f ? pAmb : 101325.0f; }
     float overBoostRef; // the boost machine's over-boost level, Pa over the air (Engine sets it; 0: none)
+    float ran;          // seconds since it was last taken as running (a key flicked while it runs down leaves sinceStart as it was)
     float sinceStart;   // seconds since it started (0 while it cranks): a diesel's start fuel tapers off
     float idleRpm;      // the idle and the redline this engine has: the layout's, moved by the dials
     float redRpm;
@@ -40,9 +59,11 @@ module Ecu
     float throttle;     // the throttle plate, 0 to 1
     float pedal;
     float bypass;       // the idle valve, 0 to 1
+    float intakeShuts;  // set by Engine each tick: the intake's closing, its phaser parked (EcuIn; 0: no phaser's valvetrain)
     float fillShare;    // set by Engine each tick: the plenum's volume over the displacement (0: no plenum, throttles a
                         // runner, or unknown), for model 1's idle spark (its look-ahead, the manifold's filling time)
     float idleInt;
+    float idleHeld;     // what it is given as the engine's dyno lets go (idleWaits; 0: nothing held)
     float govInt;
     float rpmRate;      // how fast the speed changes, rpm/s (smoothed)
     float rpmLast;
@@ -59,6 +80,7 @@ module Ecu
     float sinceLift;    // seconds since the throttle shut
     float holdLeft;     // seconds of idle left before the engine stops by itself
     float starterOn;
+    int ownClutch;      // 1: the gearbox works its own clutch (Car::ownClutch): the starter's switch does not ask the pedal
     int keyCount;
     float keyNote[16];
     float keyVel[16];
@@ -91,6 +113,9 @@ module Ecu
     int bakeSeen;
     float lastFuel;     // the fuel of the last firing, kg (the injectors' duty)
     int cylinders;
+    int ownCrank;       // 1: an engine on its own geometry, two-stroke or four (spec.engine.custom; Engine sets it): the starter's help
+    int ownGeometry;    // 1: a four-stroke on its own geometry (spec.engine.custom; Engine sets it): the idle loop's own gain
+    float fireGap;      // and the longest gap between two of its firings, crank degrees
     float blow[2];      // each bank's blowdown gas, K (Combustion writes it at each exhaust valve's opening)
     float vSlip;        // the vehicle's values (vehicle()), and whether it has given them
     float vSpeed;
@@ -166,15 +191,47 @@ module Ecu
         return (idleRpm + f * (redRpm - idleRpm)) * expf(0.0577622650f * b);
     }
 
-    // Every 16 samples, first: the knock retard given back, the idle and the redline this engine has (the layout's,
-    // idleBase and redBase, moved by the dials, and coldIdle: Heat's fast idle), the speed it goes by
+    // The idle and the redline this engine has: the layout's, idleBase and redBase, moved by the dials, and coldIdle, Heat's fast
+    // idle. sense() asks as it turns
+    void limits(float idleBase, float idleDial, float cam, float coldIdle, float redBase, float redlineDial)
+    {
+        // (a big cam's overlap dilutes the idle more the slower it turns: its tune idles it higher, as real ones are)
+        idleRpm = fmaxf(idleBase + idleDial + 350.0f * fmaxf(cam - 0.35f, 0.0f) / 0.65f + coldIdle, 350.0f);
+        redRpm = redlineFor(redBase + redlineDial);
+    }
+
+    // The same of a stopped engine, which does not sense: the dash showed the last limiter until the key turned (HEAT, IE-C).
+    // Under ecu.model 1 the idle its own idle control will ask, warm or cold, not the layout's (VER3)
+    void standing(float idleBase, float idleDial, float cam, float coldIdle, float redBase, float redlineDial, int fuelUse)
+    {
+        limits(idleBase, idleDial, cam, coldIdle, redBase, redlineDial);
+        if (model1())
+        {
+            idleRpm = one.idleFor(spec, idleBase + idleDial, redBase + redlineDial, cam, heatP->tCool, fuelUse == 0);
+            redRpm = redlineFor(redBase + redlineDial);
+        }
+    }
+
+    // Another engine comes in at rpm (Engine::comesIn): that speed, steady, and the valve an idle starts from
+    void idlesAnew(float rpm)
+    {
+        rpmAvg = rpm;
+        rpmLast = rpm;
+        rpmRate = 0.0f;
+        idleInt = 0.15f;
+        one.speed.avg = rpm;
+        one.speed.last = rpm;
+        one.speed.rate = 0.0f;
+        one.idle.integral = 0.15f;
+        one.idle.trimInt = 0.0f;
+    }
+
+    // Every 16 samples, first: the knock retard given back, the idle and the redline, the speed it goes by
     void sense(float d16, float rpm, float idleBase, float idleDial, float cam, float coldIdle, float redBase,
                float redlineDial)
     {
         kRet = fmaxf(kRet - 2.0f * d16, 0.0f);
-        // (a big cam's overlap dilutes the idle more the slower it turns: its tune idles it higher, as real ones are)
-        idleRpm = fmaxf(idleBase + idleDial + 350.0f * fmaxf(cam - 0.35f, 0.0f) / 0.65f + coldIdle, 350.0f);
-        redRpm = redlineFor(redBase + redlineDial);
+        limits(idleBase, idleDial, cam, coldIdle, redBase, redlineDial);
         rpmAvg += (rpm - rpmAvg) * (1.0f - expf(-d16 / 0.035f));
         rpmRate += ((rpmAvg - rpmLast) / d16 - rpmRate) * (1.0f - expf(-d16 / 0.05f));
         rpmLast = rpmAvg;
@@ -209,6 +266,14 @@ module Ecu
         return ped;
     }
 
+    // What holds the engine's speed beside the ECU (idle.fm)
+    int heldBy(int drive, int gear, float clutch)
+    {
+        if (drive != 0)
+            return gear == 0 || clutch > 0.75f ? IDLE_FREE : IDLE_GEAR;
+        return ctl->mode == MODE_DYNO_ENGINE && state == 2 ? IDLE_DYNO : IDLE_FREE;
+    }
+
     // Every 16 samples, after the vehicle (pedIn: the driver's pedal, or driven the vehicle's): the throttle by hand
     // (modwheel, pressure: MODE_BENCH's), the plate, the idle valve, the spark's trim, the dashpot, the limiter, the cuts
     // (shiftCut: the vehicle's upshift), the state (gear, clutch: driven, the starter's clutch switch). True when the
@@ -224,16 +289,53 @@ module Ecu
         // the idle valve holds the idle speed
         const float ie = (idleRpm - rpmAvg) * 0.001f;
         const float iep = (idleRpm - rpmAvg - 0.2f * rpmRate) * 0.001f;
-        if (rpmAvg < idleRpm + 500.0f)
+        // An engine on its own geometry (ownGeometry; petrol): a quarter of the reference's gain. With the reference's its
+        // loop answers after the speed has gone, for two causes: few cylinders wait long between firings, many fill a large
+        // plenum. The idle's scatter (sd, rpm) of 54 shipped builds, 0.5 and 0.125: twin 180 84, 5; twin 270 69, 5; boxer
+        // 63, 6; V-twin 90 59, 6; W16 51, 4; V16 50, 4; V10 38, 3 (card H2, 24 Dec, docs/handoffs/h2.md item 13). The
+        // reference's own layouts keep 0.5: they are held to it to the bit (tests/sim/NullTest.cpp).
+        // And there the integral goes by idleAir (idle.fm). (The reference's winds at a stand and stays wound over idle + 500:
+        // a restart may idle high there, as in the reference)
+        const bool own = ownGeometry != 0 && fuelUse == 0;
+        if (own)
+        {
+            // (0.15: the reference's before a first start)
+            // (as the Maps ECU's: what waited while the dyno held the speed is given as it lets go)
+            const int held = state == 0 ? IDLE_FREE : heldBy(drive, gear, clutch);
+            const float gain = fabsf(ie) > 0.1f ? 0.5f : OWN_IDLE_RATE;
+            if (held == IDLE_DYNO)
+                idleHeld = idleWaits(gain, idleHeld, idleInt, ie, d16);
+            else
+            {
+                idleInt = fmaxf(idleInt, idleHeld);
+                idleHeld = 0.0f;
+            }
+            if (state == 0)
+                idleInt = 0.15f;
+            else if (state != 3)
+                idleInt = idleAir(gain, idleInt, ie, rpmRate, pedal < 0.02f ? sinceLift : 0.0f, held, true, d16);
+        }
+        else if (rpmAvg < idleRpm + 500.0f)
             idleInt = fminf(fmaxf(idleInt + 0.5f * ie * d16, 0.0f), 1.0f);
-        bypass = fminf(fmaxf(idleInt + 0.5f * iep, 0.0f), 1.0f);
+        bypass = idleInt + (own ? OWN_IDLE_GAIN : 0.5f) * iep;
+        if (own)
+        {
+            const float waits = fireGap / (0.006f * idleRpm);       // ms, at the idle asked
+            const float quick = fminf(fmaxf(2.5f * (20.0f / fmaxf(waits, 1.0f) - 0.35f), 0.1f), 1.0f);
+            bypass += OWN_QUICK_GAIN * quick * fmaxf(iep - OWN_QUICK_FROM, 0.0f)
+                      + OWN_CATCH_GAIN * fmaxf(iep - OWN_CATCH_FROM * idleRpm * 0.001f, 0.0f);
+        }
+        bypass = fminf(fmaxf(bypass, 0.0f), 1.0f);
         // and the spark, which acts at once: more torque when the speed sags, less when it runs up
         trim = rpmAvg < idleRpm + 450.0f ? fminf(fmaxf(1.0f + 1.6f * (idleRpm - rpmAvg - 0.08f * rpmRate) * 0.001f, 0.55f), 1.35f) : 1.0f;
         // driven, it is an ECU's idle spark: with the throttle shut it takes the torque down as far as idling needs, without
         // the step back to full at idle + 450 (an engine whose cam and boost give more than its friction there, the
         // throttle shut, would run up into the overrun cut and out again, over and over); with the throttle open it only
         // helps below the idle, against a stall
-        if (drive != 0)
+        // On an engine of its own geometry so too on the bench, the pedal shut and no key held: between idle + 450 and the
+        // overrun cut's + 700 nothing held the big-bang V4, its valve shut: it hung at 1750 to 1950 rpm for 1300 after half
+        // its blips
+        if (drive != 0 || (own && pedal < 0.02f && keyCount == 0))
         {
             const float tr = 1.0f + 1.6f * (idleRpm - rpmAvg - 0.08f * rpmRate) * 0.001f;
             trim = pedal < 0.02f ? fminf(fmaxf(tr, 0.3f), 1.35f) : fminf(fmaxf(tr, 1.0f), 1.35f);
@@ -267,6 +369,7 @@ module Ecu
         const bool crankLow = warm >= 1.0f ? rpm < 120.0f : rpmAvg < 120.0f - 80.0f * (1.0f - warm);
         fuelCut = limiting || dfco || shiftCut || state == 0 || state == 3 || (state == 1 && crankLow);
         // the engine's state
+        ran = state == 2 ? fminf(ran + d16, 10.0f) : 0.0f;
         if (state == 1)
         {
             starterOn = 1.0f;
@@ -280,8 +383,13 @@ module Ecu
                 starterOn = 0.0f;
             }
         }
+        // (it lets go at 550 rpm, and a light twin passes that with nothing burnt: the first charge it compresses was drawn in before
+        // the key and has no fuel, and springing back it throws the crank to 740 rpm; the next compression then stops it. So for
+        // STARTER_BACK after, it helps again under that speed. Not in gear with the clutch up, where it
+        // would drive the car (VER-F). An engine of its own geometry on this ECU, a two-stroke too (a kart warm on the bench fired once,
+        // was let go of at 640 rpm and stood dead, "running": HEAT); the reference's layouts keep the reference's)
         else
-            starterOn = 0.0f;
+            starterOn = ownCrank != 0 && fuelUse == 0 && !model1() && state == 2 && ran < STARTER_BACK && rpm < 550.0f && heldBy(drive, gear, clutch) == IDLE_FREE && spec->starter ? 1.0f : 0.0f;
         sinceStart = state == 1 ? 0.0f : fminf(sinceStart + d16, 10.0f);
         if (state == 2 && keyCount == 0 && drive == 0)
         {
@@ -290,13 +398,14 @@ module Ecu
                 state = 3;
         }
         // driven: it stalls when the crank is dragged under its stall speed; the start key held a second switches it off;
-        // the clutch let up in gear stops the starter (its switch)
+        // the clutch let up in gear stops the starter (its switch; a box that works its own clutch has it open at a stand)
         if (drive != 0)
         {
-            if (state == 1 && gear != 0 && clutch <= 0.75f)
+            if (state == 1 && gear != 0 && clutch <= 0.75f && ownClutch == 0)
                 state = 0;
             const float stallRpm = fminf(fmaxf(0.3f * idleRpm, 250.0f), 450.0f);
-            stallT = state == 2 && rpm < stallRpm ? stallT + d16 : 0.0f;
+            // (not while the starter helps: half warm, driving, it took the engine for stalled 0.08 s into the help, N3)
+            stallT = state == 2 && starterOn == 0.0f && rpm < stallRpm ? stallT + d16 : 0.0f;
             offHold = state == 2 && keyCount > 0 && offArmed ? offHold + d16 : 0.0f;
             if (stallT > 0.08f || offHold >= 1.0f)
             {
@@ -359,10 +468,12 @@ module Ecu
         in->mayStart = true;
         in->holdSpeed = 0.0f;                              // the reference's driver (driver()) holds it: in pedal
         in->driven = drive != 0;
+        in->held = heldBy(drive, gear, clutch);
         in->gasoline = fuelUse == 0;
         in->idleBase = idleBaseIn;
         in->redBase = redBaseIn;
         in->cam = camIn;
+        in->intakeShuts = intakeShuts;
         in->timing = spec->timing;
         // (the bangs light from the blowdown's gas, which meets the unburned fuel, not from a pipe's mean: robust to the
         // exhaust's and the walls' models; gasT, the exhaust's own, is kept for a model that wants it)

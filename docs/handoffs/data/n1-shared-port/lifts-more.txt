@@ -1,0 +1,39 @@
+Lifted on the dyno at more speeds, -4 (four) and today's (base), one run a row; then first gear, 6 s of full pedal and 4 s of overrun, -4 on today's idle law: the least plenum (kPa) at the speed, each half second.
+base intake 3500 LIFT engines/ref-16-rotary-2                full 873 N m, plenum 96.1 kPa; lifted: -173 (2.6) -174 (0.9) -174 (0.0) -174 (0.0); at 11 s -175 (0.0)
+base intake 3500    books, g/s: through the throttle 0.63, in at the intake valves 1.44, out at the exhaust valves 1.44; bypass 0.000, plate 0.0000, 3501 rpm
+base both 3500 LIFT engines/ref-16-rotary-2                full 663 N m, plenum 97.2 kPa; lifted: -163 (1.1) -163 (0.0) -162 (0.0) -162 (0.0); at 11 s -156 (0.0)
+base both 3500    books, g/s: through the throttle 0.63, in at the intake valves 1.50, out at the exhaust valves 1.51; bypass 0.000, plate 0.0000, 3501 rpm
+base intake 6500 LIFT engines/ref-16-rotary-2                full 903 N m, plenum 86.5 kPa; lifted: -218 (0.0) -217 (0.0) -217 (0.0) -217 (0.0); at 11 s -215 (0.0)
+base intake 6500    books, g/s: through the throttle 0.63, in at the intake valves 5.29, out at the exhaust valves 5.20; bypass 0.000, plate 0.0000, 6500 rpm
+base both 6500 LIFT engines/ref-16-rotary-2                full 755 N m, plenum 90.2 kPa; lifted: -224 (0.0) -224 (0.0) -223 (0.0) -223 (0.0); at 11 s -218 (0.0)
+base both 6500    books, g/s: through the throttle 0.63, in at the intake valves 6.74, out at the exhaust valves 6.76; bypass 0.000, plate 0.0000, 6500 rpm
+base intake 8000 LIFT engines/ref-16-rotary-2                full 694 N m, plenum 84.1 kPa; lifted: -224 (0.0) -224 (0.0) -223 (0.0) -222 (0.0); at 11 s -219 (0.0)
+base intake 8000    books, g/s: through the throttle 0.63, in at the intake valves 87.95, out at the exhaust valves 87.89; bypass 0.000, plate 0.0000, 8002 rpm
+base both 8000 LIFT engines/ref-16-rotary-2                full 593 N m, plenum 89.0 kPa; lifted: -236 (0.0) -236 (0.0) -235 (0.0) -235 (0.0); at 11 s -231 (0.0)
+base both 8000    books, g/s: through the throttle 0.63, in at the intake valves 85.22, out at the exhaust valves 85.27; bypass 0.000, plate 0.0000, 8001 rpm
+four intake 3500 LIFT engines/ref-16-rotary-2                full 874 N m, plenum 95.7 kPa; lifted: -174 (7.4) -174 (7.3) -174 (7.2) -174 (7.1); at 11 s -176 (7.2)
+four intake 3500    books, g/s: through the throttle 0.63, in at the intake valves 0.62, out at the exhaust valves 0.69; bypass 0.000, plate 0.0000, 3501 rpm
+four both 3500 LIFT engines/ref-16-rotary-2                full 665 N m, plenum 97.1 kPa; lifted: -164 (7.1) -164 (7.2) -164 (7.2) -163 (7.3); at 11 s -158 (7.2)
+four both 3500    books, g/s: through the throttle 0.63, in at the intake valves 0.65, out at the exhaust valves 0.64; bypass 0.000, plate 0.0000, 3502 rpm
+four intake 6500 LIFT engines/ref-16-rotary-2                full 898 N m, plenum 86.5 kPa; lifted: -220 (7.4) -218 (7.1) -218 (7.2) -217 (7.2); at 11 s -216 (7.2)
+four intake 6500    books, g/s: through the throttle 0.63, in at the intake valves 0.67, out at the exhaust valves 0.48; bypass 0.000, plate 0.0000, 6503 rpm
+four both 6500 LIFT engines/ref-16-rotary-2                full 754 N m, plenum 90.1 kPa; lifted: -225 (7.3) -224 (7.3) -224 (7.2) -223 (7.2); at 11 s -218 (7.1)
+four both 6500    books, g/s: through the throttle 0.63, in at the intake valves 0.66, out at the exhaust valves 0.57; bypass 0.000, plate 0.0000, 6501 rpm
+four intake 8000 LIFT engines/ref-16-rotary-2                full 695 N m, plenum 84.1 kPa; lifted: -204 (7.5) -202 (7.3) -200 (7.4) -201 (7.4); at 11 s -198 (7.4)
+four intake 8000    books, g/s: through the throttle 0.63, in at the intake valves 0.64, out at the exhaust valves 0.72; bypass 0.000, plate 0.0000, 7998 rpm
+four both 8000 LIFT engines/ref-16-rotary-2                full 593 N m, plenum 88.9 kPa; lifted: -224 (7.6) -226 (7.6) -229 (7.6) -230 (7.6); at 11 s -231 (7.6)
+four both 8000    books, g/s: through the throttle 0.63, in at the intake valves 0.63, out at the exhaust valves 0.66; bypass 0.000, plate 0.0000, 8001 rpm
+four intake 7000 LIFT engines/rotary-3                       full -277 N m, plenum 70.9 kPa; lifted: -235 (8.0) -233 (7.8) -231 (7.8) -230 (7.9); at 11 s -228 (7.2)
+four intake 7000    books, g/s: through the throttle 0.63, in at the intake valves 0.72, out at the exhaust valves 0.72; bypass 0.000, plate 0.0000, 6999 rpm
+four intake 7000 LIFT engines/rotary-4                       full -358 N m, plenum 57.7 kPa; lifted: -278 (7.1) -273 (7.1) -270 (6.9) -268 (7.0); at 11 s -262 (6.7)
+four intake 7000    books, g/s: through the throttle 0.63, in at the intake valves 0.78, out at the exhaust valves 0.76; bypass 0.000, plate 0.0000, 6999 rpm
+four intake 8500 LIFT engines/rotary-3                       full -308 N m, plenum 72.8 kPa; lifted: -273 (7.5) -255 (7.7) -243 (7.6) -236 (7.4); at 11 s -231 (7.4)
+four intake 8500    books, g/s: through the throttle 0.63, in at the intake valves 0.65, out at the exhaust valves 0.66; bypass 0.000, plate 0.0000, 8500 rpm
+four intake 8500 LIFT engines/rotary-4                       full -366 N m, plenum 63.9 kPa; lifted: -308 (8.0) -284 (7.2) -274 (7.6) -271 (8.0); at 11 s -264 (7.6)
+four intake 8500    books, g/s: through the throttle 0.63, in at the intake valves 0.51, out at the exhaust valves 0.60; bypass 0.000, plate 0.0000, 8500 rpm
+GEAR engines/ref-16-rotary-2    walls 0 top 9128 rpm: 3.75@8312 5.95@7741 5.36@7168 4.39@6592 6.54@6005 6.40@5391 5.43@4798 6.18@4240 | least 3754 Pa, under 1 kPa 0 %; throttle 27.77 g, valves 26.07 g; solves 601578
+GEAR engines/ref-16-rotary-2    walls 1 top 9184 rpm: 0.02@8336 5.24@7755 3.83@7172 5.80@6546 6.11@5921 6.26@5311 5.95@4738 5.70@4209 | least 20 Pa, under 1 kPa 1 %; throttle 29.08 g, valves 29.43 g; solves 593370
+GEAR engines/rotary-3           walls 0 top 6643 rpm: 3.73@6012 4.51@5592 5.36@5167 4.32@4749 5.99@4324 5.52@3858 5.37@3376 5.46@2926 | least 3731 Pa, under 1 kPa 0 %; throttle 29.32 g, valves 25.76 g; solves 986169
+GEAR engines/rotary-3           walls 1 top 6690 rpm: 5.24@6043 4.84@5616 5.05@5184 5.72@4760 5.15@4285 5.44@3795 6.46@3331 4.84@2913 | least 4837 Pa, under 1 kPa 0 %; throttle 28.87 g, valves 26.10 g; solves 992580
+GEAR engines/rotary-4           walls 0 top 0 rpm: 101.33@0 101.33@0 101.33@0 101.33@0 101.33@0 101.33@0 101.33@0 101.33@0 | least 101326 Pa, under 1 kPa 0 %; throttle 0.00 g, valves 0.00 g; solves 0
+GEAR engines/rotary-4           walls 1 top 0 rpm: 101.33@0 101.33@0 101.33@0 101.33@0 101.33@0 101.33@0 101.33@0 101.33@0 | least 101330 Pa, under 1 kPa 0 %; throttle 0.00 g, valves 0.00 g; solves 0

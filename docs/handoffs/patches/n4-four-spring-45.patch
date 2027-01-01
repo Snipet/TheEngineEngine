@@ -1,0 +1,117 @@
+From 7d04ccc76b113877de27afc3cb3786576eefe2bd Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 31 Dec 2026 21:36:59 +0000
+Subject: [PATCH] content: the turbo four's wastegate spring at 45 kPa for 60,
+ its boost on its taper to the redline
+
+With the gate's stroke at 45 kPa the spring alone held 86 and 87 kPa at 6500 and 6700 rpm for the 75 and 73
+the ECU's table asks (VER-F). With 45 it holds 75 and 74. Lands with n4-gate-stroke, never without.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgP54mXF3QfFQFKQhdz
+---
+ content/builds/archetypes/generate.py           |  6 ++++--
+ .../builds/archetypes/turbo-four-20-gdi.json    |  2 +-
+ content/builds/first.json                       |  2 +-
+ .../builds/parts/engines/turbo-four-20-gdi.json |  2 +-
+ .../builds/parts/turbos/turbo-four-20-gdi.json  |  2 +-
+ tests/sim/calibration/boost/GateTest.cpp        | 17 +++++++++++++++++
+ 6 files changed, 25 insertions(+), 6 deletions(-)
+
+diff --git a/content/builds/archetypes/generate.py b/content/builds/archetypes/generate.py
+index 96a59242..c56b0a9f 100644
+--- a/content/builds/archetypes/generate.py
++++ b/content/builds/archetypes/generate.py
+@@ -411,8 +411,10 @@ arch(slug="turbo-four-20-gdi", runner=0.3, name="2.0 L turbo four, direct inject
+      # load (Baines and Dubitsky, Concepts NREC 2016, p. 5: the kind's, not this engine's own); the 22.3 mm gate N2's
+      # match (twin-scroll-feed.md);
+      # the A/R 0.47 CHOSEN of 0.40 to 0.50 by the pull and held at 1500 to 2000 rpm (n4.md sections 40, 45): no
+-     # maker's figure found
+-     boost=dict(kind="Turbo", target=1.2, spring=0.6, scrolls="Single scroll",
++     # maker's figure found. The spring 0.45 bar for 0.6 with the gate's stroke of 45 kPa: past 6200 rpm the duty is 0 and
++     # the spring alone holds the boost; at 0.6 it held 86 kPa at 6500 for the taper's 75 (VER-F and N4, 31 Dec 2026). The
++     # real one's gate is electric and has no such spring
++     boost=dict(kind="Turbo", target=1.2, spring=0.45, scrolls="Single scroll",
+                 own=dict(turbAR=0.47, turbEta=0.75, gateDiameter=0.0223)), direct=True, grade="Premium (91)",
+      # the IS20's wheels with table L (the lead, 04:11; N2's measurement against a written prediction, 6410dbf7): the
+      # compressor 42.5 / 54.0 mm, the turbine about 50 mm; the compressor's A/R left matched (none found); basis rebuilders and a
+diff --git a/content/builds/archetypes/turbo-four-20-gdi.json b/content/builds/archetypes/turbo-four-20-gdi.json
+index 94fac0fe..4e3698a1 100644
+--- a/content/builds/archetypes/turbo-four-20-gdi.json
++++ b/content/builds/archetypes/turbo-four-20-gdi.json
+@@ -89,7 +89,7 @@
+       "blowOff": 0.7,
+       "size": 1.0,
+       "target": 120000.0,
+-      "gateSpring": 60000.0,
++      "gateSpring": 45000.0,
+       "blowOffKind": "Recirculating",
+       "scrolls": "Single scroll",
+       "icEffect": 0.75,
+diff --git a/content/builds/first.json b/content/builds/first.json
+index 765d2e94..f35c3436 100644
+--- a/content/builds/first.json
++++ b/content/builds/first.json
+@@ -89,7 +89,7 @@
+       "blowOff": 0.7,
+       "size": 1.0,
+       "target": 120000.0,
+-      "gateSpring": 60000.0,
++      "gateSpring": 45000.0,
+       "blowOffKind": "Recirculating",
+       "scrolls": "Single scroll",
+       "icEffect": 0.75,
+diff --git a/content/builds/parts/engines/turbo-four-20-gdi.json b/content/builds/parts/engines/turbo-four-20-gdi.json
+index 1bfdec62..bcbc90b9 100644
+--- a/content/builds/parts/engines/turbo-four-20-gdi.json
++++ b/content/builds/parts/engines/turbo-four-20-gdi.json
+@@ -90,7 +90,7 @@
+       "blowOff": 0.7,
+       "size": 1.0,
+       "target": 120000.0,
+-      "gateSpring": 60000.0,
++      "gateSpring": 45000.0,
+       "blowOffKind": "Recirculating",
+       "scrolls": "Single scroll",
+       "icEffect": 0.75,
+diff --git a/content/builds/parts/turbos/turbo-four-20-gdi.json b/content/builds/parts/turbos/turbo-four-20-gdi.json
+index 4bad8fd9..5048811c 100644
+--- a/content/builds/parts/turbos/turbo-four-20-gdi.json
++++ b/content/builds/parts/turbos/turbo-four-20-gdi.json
+@@ -11,7 +11,7 @@
+       "blowOff": 0.7,
+       "size": 1.0,
+       "target": 120000.0,
+-      "gateSpring": 60000.0,
++      "gateSpring": 45000.0,
+       "blowOffKind": "Recirculating",
+       "scrolls": "Single scroll",
+       "icEffect": 0.75,
+diff --git a/tests/sim/calibration/boost/GateTest.cpp b/tests/sim/calibration/boost/GateTest.cpp
+index 32e8774f..db199b73 100644
+--- a/tests/sim/calibration/boost/GateTest.cpp
++++ b/tests/sim/calibration/boost/GateTest.cpp
+@@ -581,3 +581,20 @@ TEST_CASE("calibration boost: a small turbo's wastegate stands at its target nea
+         CHECK(w.boost > 0.95 * 120000.0);
+     }
+ }
++
++TEST_CASE("calibration boost: the turbo four's boost follows its taper to the redline, its gate's spring not over it",
++          "[calibration][boost][gate]")
++{
++    // Past 6200 rpm the duty is 0 and the spring alone holds the boost. With a spring of 60 kPa and the gate's 45 kPa of
++    // stroke it held 85, 86 and 87 kPa at 6300, 6500 and 6700 for the 79, 75 and 73 its table asks, 5 % of torque nobody asked for
++    // (VER-F, 31 Dec 2026); with 45 kPa 79, 75 and 74
++    Sims s;
++    for (const auto& [rpm, asked] : {std::pair{6300.0, 79.0e3}, std::pair{6500.0, 75.0e3}, std::pair{6700.0, 73.0e3}})
++    {
++        const Swing w = swingAt(s.sim, "content/builds/archetypes/turbo-four-20-gdi.json", rpm, {});
++        std::printf("turbo four at %.0f rpm: %.0f kPa for %.0f asked, swing %.1f, the gate %.2f to %.2f, %.0f N m\n", rpm,
++                    w.boost / 1000.0, asked / 1000.0, w.swing / 1000.0, w.gateLow, w.gateHigh, w.torque);
++        CAPTURE(rpm, asked, w.boost);
++        CHECK(std::fabs(w.boost - asked) < 3000.0);
++    }
++}
+-- 
+2.43.0
+

@@ -1,0 +1,251 @@
+From 0a7d66c3cb4283388ec2dbfaa6474417b09acdde Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 31 Dec 2026 11:53:45 +0000
+Subject: [PATCH] listen: one intake voice: where a boost machine's compressor
+ plays its inlet, the stand-in's mouth is not played
+
+On boost.model 1 with a compressor (a turbo's or a supercharger's) the machine plays the pulsing out of the compressor's
+inlet (boost/sound.fm); Places played the stand-in's mouth beside it, the throttle's flow through a box between the
+throttle and a snorkel, the same pulsing a second time from a box the machine's charge path does not have (its throttle
+stands after the compressor). The mouth now glides out over 10 ms there; the throttle's hiss stays in the bay. The gate
+is the machine with a compressor (boost.kind not Natural), not boost.mach.active, which a nitrous shot alone sets.
+Places only: model 0, the reference's boost and unblown engines are as they were, to the bit (the census, 305 builds:
+the 17 that play Places on a machine with a compressor move, nothing else; no engine's speed). Cases: the gate in the
+whole engine (a turbo four and the supercharged V8 on the machine; the same four on the reference's boost, an unblown
+V8 with nitrous on the machine, an unblown V8), each red under its break; the switch without a click in the rig.
+docs/handoffs/l-one-intake-voice.md
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgSygRoYnUE3ciPH5pw
+---
+ docs/models/listen.md             | 13 ++++++++++
+ sim/engine.fm                     |  3 ++-
+ sim/listen/listen.fm              | 17 +++++++++++--
+ tests/sim/listen/EngineTest.cpp   | 40 +++++++++++++++++++++++++++++++
+ tests/sim/listen/ListenerTest.cpp | 40 +++++++++++++++++++++++++++++++
+ tests/sim/listen/rig.fm           |  4 +++-
+ 6 files changed, 113 insertions(+), 4 deletions(-)
+
+diff --git a/docs/models/listen.md b/docs/models/listen.md
+index 1975052d..daa5c2e4 100644
+--- a/docs/models/listen.md
++++ b/docs/models/listen.md
+@@ -156,6 +156,19 @@ the boundary microphone, at its steady mid load, beside its reference; docs/plan
+ level (spec.sound.level, -24 to +12 dB) acting before the compressor as the reference's does. The auto level (below)
+ stays on the Auto setting, as it was.
+ 
++**One intake voice (31 Dec, `l-one-intake-voice`; N3's `n3-turbine-loss.md` section 9).** Places alone (model 1). On an
++engine whose boost machine (`boost.model` 1) has a compressor, a turbo's or a supercharger's, the `INTAKE` source's mouth
++(`ex.mouth`: the throttle's flow through a box between the throttle and a snorkel, `sound/extras.fm`) is not played: the
++machine plays the pulsing out of its compressor's inlet itself (`boost/sound.fm` `inlet`, in `turbo`, heard from the open
++bay), and its throttle stands after the compressor (`machine.fm`: the throttle draws from the volume after the cooler), so
++the stand-in's box is not on its way. The throttle's hiss (`in` less `mouth`) stays in the bay. The gate is the machine
++with a compressor (`boost.kind` not Natural), not the machine's `active`, which a nitrous shot alone sets; the mouth glides
++out over 10 ms (`kGlide`). The reference's boost, an unblown engine (nitrous on the machine or not) and model 0 are as they
++were, to the bit. **For a time a turbo's intake has no air box at all:** the real pulsing goes out past none (N1's, with
++the intake's half), and is heard from the bay, not the intake's mouth (with N1's box, later). Shipped builds on the machine
++that play the reference listener (model 0) keep the stand-in beside the machine's inlet:
++`docs/handoffs/l-one-intake-voice.md` names them.
++
+ Since 29 Nov (X-065, the owner's choice B; docs/plan/x065-limiter.md) two things change in model 1's last stage:
+ - **The Tailpipe camera stands 11 dB under the rest** (its staging x 0.28183815, gliding over 10 ms when the camera
+   changes; under true levels only). Before, at that camera, the limiter was the sound of every build louder than
+diff --git a/sim/engine.fm b/sim/engine.fm
+index 75a78cb1..ababa46d 100644
+--- a/sim/engine.fm
++++ b/sim/engine.fm
+@@ -2283,7 +2283,8 @@ module Engine
+                          customUse != 0 ? shake.fx : 0.0f, customUse != 0 ? shake.fy : 0.0f,
+                          customUse != 0 ? shake.mx : 0.0f, customUse != 0 ? shake.my : 0.0f, lay.fire, lay.cyc, lay.rotary,
+                          spec.car.kind == 2 && spec.car.model == 1 ? 1 : 0, spec.car.wheelbase, spec.car.tuck,
+-                         tel.car.liftAngle, tel.exhaust.bangHeat);
++                         tel.car.liftAngle, tel.exhaust.bangHeat,
++                         spec.boost.model != 0 && boost.mach.active != 0 && boost.mach.kind != 0 ? 1 : 0);
+             for (int i = 0; i < m; ++i)
+             {
+                 if (prime != 0)
+diff --git a/sim/listen/listen.fm b/sim/listen/listen.fm
+index c90db40a..53da2135 100644
+--- a/sim/listen/listen.fm
++++ b/sim/listen/listen.fm
+@@ -136,6 +136,8 @@ module Listen
+     float sCo;
+     float sRd;
+     float boomG;        // the cabin's boom, gliding in and out with the DRIVER camera
++    float mouthT;       // model 1's: the stand-in intake mouth's share, 1, or 0 where a compressor plays its own inlet
++    float mouthS;       // (l-one-intake-voice, 31 Dec), gliding there over 10 ms (kGlide); -1: not yet set
+     float boomAcc;
+     float wheelbaseNow; // spec.car.wheelbase, for the telemetry's outline      // its power at the ears since the meters last took it
+     float boomT;
+@@ -428,6 +430,8 @@ module Listen
+         prePeak = 0.0f;
+         peakOut = 0.0f;
+         camStage = -1.0f;
++        mouthT = 1.0f;
++        mouthS = -1.0f;
+         swF = 1.0f;
+         sounded = 0;
+         mExAcc = 0.0f;
+@@ -651,8 +655,14 @@ module Listen
+     void block(int v, float intakeK, float mechK, float distance, float room, float levelDb, int asp, float exTrim,
+                float gainNorm, int nPipes, float bike, float tailD, SoundSpec* ssIn, SoundTel* stIn, float carSpeed,
+                int driven, float vTotal, int nCyl, float fx, float fy, float mx, float my, float* fire, float cyc,
+-               int rotary, int moto, float wheelbase, float tuck, float liftDeg, float burnNow)
++               int rotary, int moto, float wheelbase, float tuck, float liftDeg, float burnNow, int inletOn)
+     {
++        // (l-one-intake-voice, 31 Dec: model 1's. On an engine whose boost machine has a compressor, the machine plays the
++        // pulsing out of that compressor's inlet (boost/sound.fm `inlet`, in `turbo`); the stand-in's mouth, the THROTTLE's
++        // flow through a box between the throttle and a snorkel (sound/extras.fm), is the same pulsing a second time, from
++        // a box the machine's charge path does not have: its throttle stands after the compressor. So the mouth is not
++        // played there; the throttle's hiss (`in` less `mouth`) stays, in the bay. Model 0 hears it as the reference does)
++        mouthT = inletOn != 0 ? 0.0f : 1.0f;
+         // a burn in the pipe (the exhaust's bangHeat): held while its sound is on its way to the listener (the
+         // tailpipes' longest tap, the ground's) and 40 ms more (the pipe's run to the tail, the bang's ring, and a
+         // block's lag: the exhaust may write its telemetry after this call, some 10 ms at 512 samples)
+@@ -1177,7 +1187,10 @@ module Listen
+         sc.in[LS_TAIL0] = sEx * xL;
+         sc.in[LS_TAIL1] = sEx * xR;
+         // the intake's mouth alone at the mouth; the throttle's hiss (the rest of `in`) in the bay
+-        sc.in[LS_INTAKE] = sIn * mouth;
++        if (mouthS < 0.0f)
++            mouthS = mouthT;
++        mouthS += (mouthT - mouthS) * kGlide;
++        sc.in[LS_INTAKE] = sIn * (mouthS * mouth);
+         // package M's voices (spec.voices.model 1) come summed in mech (`voices`); each is heard from its place
+         // instead: the front's belts and fan and the head's lifters in the bay, the gearbox, the axle, the tank's pump
+         // under the car, the wastegate's pipe with the turbo
+diff --git a/tests/sim/listen/EngineTest.cpp b/tests/sim/listen/EngineTest.cpp
+index 1861a082..7d15c6c2 100644
+--- a/tests/sim/listen/EngineTest.cpp
++++ b/tests/sim/listen/EngineTest.cpp
+@@ -6,6 +6,7 @@
+ #include <cmath>
+ #include <cstdlib>
+ #include <cstdio>
++#include <map>
+ #include <string>
+ #include <vector>
+ 
+@@ -989,3 +990,42 @@ TEST_CASE("an engine made at rest starts from an empty listener", "[listen][engi
+     CHECK(b.field("listen.laW") == 0.0);
+     CHECK(b.field("listen.plc.lp[0].s") == 0.0);
+ }
++
++TEST_CASE("one intake voice: where a boost machine's compressor plays its inlet, the stand-in's mouth is not played", "[listen][engine][sim]")
++{
++    // l-one-intake-voice (31 Dec; N3's turbine-loss section 9): with boost.model 1 the machine plays the pulsing out of its
++    // compressor's inlet (boost/sound.fm); the stand-in's mouth (the throttle's flow through a box before a snorkel,
++    // sound/extras.fm) was the same pulsing a second time. Read at the listener's own gate (listen.mouthT, its glide
++    // mouthS): 0 on a turbo and on a supercharger on the machine; 1 to the bit on the reference's boost and on an
++    // unblown engine with nitrous on the machine, whose machine is active (machine.fm: kind or a shot) with no compressor
++    struct Row
++    {
++        const char* build;
++        std::map<std::string, double> set;
++        double want;
++        const char* what;
++    };
++    const Row rows[] = {
++        {"archetypes/turbo-four-20-gdi", {}, 0.0, "a turbo four on the machine"},
++        {"archetypes/supercharged-v8-62", {}, 0.0, "a supercharged V8 on the machine"},
++        {"archetypes/turbo-four-20-gdi", {{"boost.model", 0.0}}, 1.0, "the same turbo four on the reference's boost"},
++        {"v8", {{"boost.model", 1.0}, {"boost.nitrousShot", 60000.0}}, 1.0, "an unblown V8, nitrous on the machine"},
++        {"v8", {}, 1.0, "an unblown V8"},
++    };
++    for (const auto& row : rows)
++    {
++        Bench b(row.build, row.set);
++        model1(b);
++        b.start(1.0);
++        b.play(0.5);
++        const double t = b.field("listen.mouthT");
++        const double s = b.field("listen.mouthS");
++        std::printf("%-46s the machine %s, the stand-in's mouth %.0f (now %.6f)\n", row.what,
++                    b.field("boost.mach.active") != 0.0 ? "active" : "idle", t, s);
++        CHECK(t == row.want);
++        if (row.want == 1.0)
++            CHECK(s == 1.0);     // to the bit: x 1.0f is exact
++        else
++            CHECK(s < 1.0e-6);
++    }
++}
+diff --git a/tests/sim/listen/ListenerTest.cpp b/tests/sim/listen/ListenerTest.cpp
+index 9f0cd3be..00966299 100644
+--- a/tests/sim/listen/ListenerTest.cpp
++++ b/tests/sim/listen/ListenerTest.cpp
+@@ -706,3 +706,43 @@ TEST_CASE("switching the listener: the new one fades in over 10 ms, no step at i
+         CHECK(onset < 0.5f * later);
+     }
+ }
++
++TEST_CASE("one intake voice: the stand-in's mouth goes out over 10 ms, without a click, and nothing else of the intake with it", "[listen]")
++{
++    // l-one-intake-voice (31 Dec): Listen::block's last argument, 1 where a boost machine's compressor plays its own inlet.
++    // The intake's source alone (the rig gives it as the mouth): a 300 Hz tone. Switched off, the mouth glides to nothing
++    // over 10 ms (kGlide): the largest step between two samples stays that of the tone itself, where a gain cut in one
++    // sample is a step of the tone's whole height (some 30 times it). Off, under -80 dB of itself
++    Rig rig;
++    rig.set("ss.model", 1);
++    rig.set("ln.sc.windOff", 1);
++    rig.set("ss.camera", 2);
++    rig.set("src", kIntake);
++    rig.set("sig", 1);
++    rig.set("freq", 300.0);
++    rig.set("amp", 0.01);
++    rig.reset();
++    rig.clear();
++    rig.play(1.0);
++    const std::size_t n0 = rig.left().size();
++    double stepOn = 0.0;
++    double on = 0.0;
++    for (std::size_t i = n0 - std::size_t(kRate / 2); i < n0; ++i)
++    {
++        stepOn = std::max(stepOn, double(std::fabs(rig.left()[i] - rig.left()[i - 1])));
++        on += double(rig.left()[i]) * rig.left()[i];
++    }
++    rig.set("inletOn", 1);
++    rig.play(1.0);
++    double stepSw = 0.0;
++    for (std::size_t i = n0; i < n0 + std::size_t(0.05 * kRate); ++i)
++        stepSw = std::max(stepSw, double(std::fabs(rig.left()[i] - rig.left()[i - 1])));
++    double off = 0.0;
++    for (std::size_t i = rig.left().size() - std::size_t(kRate / 2); i < rig.left().size(); ++i)
++        off += double(rig.left()[i]) * rig.left()[i];
++    const double dropDb = 10.0 * std::log10((off + 1e-300) / on);
++    std::printf("the stand-in's mouth switched off: the largest step %.3g against the tone's own %.3g; after it %.1f dB\n",
++                stepSw, stepOn, dropDb);
++    CHECK(stepSw <= 1.05 * stepOn);
++    CHECK(dropDb < -80.0);
++}
+diff --git a/tests/sim/listen/rig.fm b/tests/sim/listen/rig.fm
+index ada004cd..630729c2 100644
+--- a/tests/sim/listen/rig.fm
++++ b/tests/sim/listen/rig.fm
+@@ -32,6 +32,7 @@ module LRig
+     float cyc;
+     int moto;           // a motorcycle (package B2's), its tuck and its wheelie (degrees)
+     float tuck;
++    int inletOn;        // 1: a boost machine's compressor plays its own inlet (Listen::block's last; l-one-intake-voice)
+     float lift;
+     int nanSrc;         // a slot (as src) also fed a NaN and an infinity on alternate samples, -1 none
+     int extraPlace;     // src 13: the signal through Listen::extra at this place
+@@ -77,6 +78,7 @@ module LRig
+         nCyl = 8;
+         cyc = 720.0f;
+         nanSrc = -1;
++        inletOn = 0;
+         for (int c = 0; c < 8; ++c)
+             fire[c] = 90.0f * (float)c;
+         src = 0;
+@@ -128,7 +130,7 @@ module LRig
+             const float sh = src == 3 ? shake : 0.0f;
+             ln.block(view, intakeK, mechK, distance, room, levelDb, asp, exTrim, gainNorm, nPipes, bike, tailD, &ss, &st,
+                      carSpeed, driven, vTotal, nCyl, 0.0f, 0.0f, 0.0f, 0.0f, fire, cyc, 0, moto, 1.41f,
+-                     tuck, lift, 0.0f);
++                     tuck, lift, 0.0f, inletOn);
+             for (int i = 0; i < 16; ++i)
+             {
+                 const float x = signal();
+-- 
+2.43.0
+

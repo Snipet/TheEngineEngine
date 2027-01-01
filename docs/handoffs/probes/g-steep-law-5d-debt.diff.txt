@@ -1,0 +1,139 @@
+# G, 31 Dec 5d (NOT KEPT): the fallbacks' mass as a debt paid out by the reader, against 5b's duct.fm
+--- ../law/duct.fm.5b	2026-12-31 14:34:25.402004763 +0000
++++ ../law/duct.fm.5d	2026-12-31 14:35:59.075847872 +0000
+@@ -129,6 +129,9 @@
+     int cutOn;
+     double* fr;         // R at each sample (the curve's integral of p dA, from the line's clear)
+     float* fx;          // each sample: 0 kept, 1 cut out, 2 pending (written while the curve runs back)
++    float* fdb;         // the mass a fallback dropped, kept on the sample after it (paid out from its arrival)
++    double dAcc;        // what the reader has still to pay out (an eighth each sample)
++    double debtSum;     // SCRATCH: the debts made, |summed|
+     int kL;             // the last kept sample
+     int pS;             // the first pending one (-1: none)
+     double rPrev;       // the chain as written: the last sample's R, its wave, its delay
+@@ -147,6 +150,7 @@
+     double sIn;         // SCRATCH: the raw sums, for the variance over a window (the mean common to in and out)
+     double sOut;
+     double nOut;
++    double mAbs;        // SCRATCH: |wave - mean| written, summed
+     int dbgHold;
+     float kMin;
+     float rawF;         // (lanes) this sample's waves as read from the lines, before the tracker and the wall
+@@ -197,6 +201,7 @@
+         fd = calloc(cap, sizeof(float));
+         fr = calloc(cap, sizeof(double));
+         fx = calloc(cap, sizeof(float));
++        fdb = calloc(cap, sizeof(float));
+         for (int j = 0; j < cap; ++j)
+             fd[j] = 4.0f;
+         rF = cap - 4;
+@@ -292,6 +297,7 @@
+             free(fd);
+             free(fr);
+             free(fx);
++            free(fdb);
+         }
+         ready = 0;
+     }
+@@ -534,15 +540,19 @@
+         {
+             rF = nx;
+             ageF -= g;
++            dAcc += (double)fdb[rF];
++            fdb[rF] = 0.0f;
+             nx = cutNext(rF);
+             g = (nx - rF + cap) % cap;
+         }
++        const float pay = (float)(0.125 * dAcc);
++        dAcc -= (double)pay;
+         if (fx[nx] > 0.5f)
+         {
+             nHold += 1.0f;
+-            return fw[rF];
++            return fw[rF] + pay;
+         }
+-        return fw[rF] + (fw[nx] - fw[rF]) * (((float)ageF - fd[rF]) / ((float)g + fd[nx] - fd[rF]));
++        return fw[rF] + (fw[nx] - fw[rF]) * (((float)ageF - fd[rF]) / ((float)g + fd[nx] - fd[rF])) + pay;
+     }
+ 
+     // the next sample after j not cut out (kept or pending)
+@@ -727,7 +737,9 @@
+         {
+             fr[j] = 0.0;
+             fx[j] = 0.0f;
++            fdb[j] = 0.0f;
+         }
++        dAcc = 0.0;
+         kL = w == 0 ? cap - 1 : w - 1;
+         pS = -1;
+         rPrev = 0.0;
+@@ -761,6 +773,21 @@
+         nFb += 1.0f;
+     }
+ 
++    // a fallback's end: w kept at delay dNew, just after the last kept; the mass the dropped samples carried (the
++    // chain's R at w less the kept curve's) kept as w's debt, and the chain taken on from the kept curve
++    void cutKeepAfter(float dNew)
++    {
++        fd[w] = dNew;
++        const double rk = fr[kL] + 0.5 * (double)(fw[kL] + fw[w]) * (double)(dNew - relA(kL));
++        fdb[w] = (float)(fr[w] - rk);
++        debtSum += fabs(fr[w] - rk);
++        fr[w] = rk;
++        rPrev = rk;
++        dPrevF = dNew;
++        fx[w] = 0.0f;
++        kL = w;
++    }
++
+     // sample w written with wave p and delay df: its place on the curve, and the cut where the curve crosses itself
+     void cutWrite(float p, float df)
+     {
+@@ -773,6 +800,7 @@
+         fd[w] = df;
+         fw[w] = p;
+         fw[w + cap] = p;
++        fdb[w] = 0.0f;
+         const double r = rPrev + 0.5 * (double)(p + pPrevF) * (double)(1.0f + df - dPrevF);
+         fr[w] = r;
+         rPrev = r;
+@@ -799,9 +827,7 @@
+         {
+             nFbLong += 1.0f;
+             cutDrop();
+-            fd[w] = fmaxf(df, relA(kL) + 0.5f);
+-            fx[w] = 0.0f;
+-            kL = w;
++            cutKeepAfter(fmaxf(df, relA(kL) + 0.5f));
+             return;
+         }
+         if (df <= a0)
+@@ -860,8 +886,7 @@
+                 nFbEnd += 1.0f;
+                 dbgHold = dbgN > 16384 ? 1 : dbgHold;
+                 cutDrop();
+-                fx[w] = 0.0f;
+-                kL = w;
++                cutKeepAfter(df);
+             }
+             return;
+         }
+@@ -870,9 +895,7 @@
+             // (a cut at or behind the reader: the pending samples dropped, this one just after the last kept)
+             nFbNear += 1.0f;
+             cutDrop();
+-            fd[w] = fmaxf(df, relA(kL) + 0.5f);
+-            fx[w] = 0.0f;
+-            kL = w;
++            cutKeepAfter(fmaxf(df, relA(kL) + 0.5f));
+             return;
+         }
+         // the kept segment's end moved back to the crossing; the pending one before w moved on to it (just after)
+@@ -921,6 +944,7 @@
+             const float xr = steep * (nearIn - mInF) * 101325.0f / fmaxf(outside() + 2.0f * mInF, 50000.0f);
+             eIn += (double)nearIn * (double)nearIn;
+             sIn += (double)nearIn;
++            mAbs += fabs((double)(nearIn - mInF));
+             nHi += xr > 1.0f ? 1.0f : 0.0f;
+             nLo += xr < -0.6f ? 1.0f : 0.0f;
+             nW += 1.0f;

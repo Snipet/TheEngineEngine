@@ -1,0 +1,63 @@
+# g-converter-stated: a build states its own converter's loss (card G, 1 Jan; the lead's word at 06:17Z)
+
+**Status: THE PAGE AND THE PREDICTION, before any code.** This is a small file of its own, placed at the head of the exhaust's files in the turbo window. Its reader is VER-F.
+
+## 1. Why
+
+Every build's converter loss is one rule today (`slots.fm:1280` on the window's head): `rCat = 60 Pa s/m × (T/700)^0.7 / A`. Here A is the main pipe's area, standard kind 1. High-flow (kind 2) takes 0.4 of it, and none takes nothing.
+- So the brick's loss hangs on the pipe's bore. A wider pipe gets a freer converter, a narrower one a tighter one, whatever brick is fitted.
+- N3 (`n3-pipe-bores.md` section 7): the real four's two catalysts take some 36 to 50 kPa at full power, where the rule gives it 17.6 kPa.
+- Card (A)'s rule: a bore and its converter move together. So a build that states its bore must be able to state its brick.
+- N3's condition: the stated form "should NOT hang on the pipe's bore (a stated loss at a stated flow, or a resistance that is the brick's own)".
+
+## 2. The field
+
+`spec.exhaust.convDrop[MAX_SIDES]`, a pressure (Pa), range 0 to 100000, default 0. Each side has its own, labelled "Converter's drop". It is a single number, **the brick's pressure drop at a stated reference flow: 0.1 m³/s of gas at 700 K.**
+
+- **0: the rule as today.** Every build stays the same to the bit.
+- **A value: the brick's own resistance.** R = convDrop / 0.1 m³/s (Pa s/m³), the same linear resistance on the volume flow that the rule is, grown with the gas's viscosity as the rule grows it: `rCat = R × (T/700)^0.7`.
+  - It does not read the pipe's bore, so a bore moved under it leaves the brick's loss where it was.
+  - It applies to kinds 1 and 2 alike: stated, the 0.4 of high-flow is not applied, because the value is the brick's. Kind 0 (none) ignores it.
+  - The kind's absorption of the highs (`pack`, `convKeep`) stays the kind's. The field states the flow loss, not the acoustics.
+- **Why one number and not two:** the model's loss is linear in the volume flow. A maker's figure at another flow Q and temperature T converts to the field by Δp × (0.1 / Q) × (700 / T)^0.7. The help says so. With two fields (a drop and its flow) the same number could be written in many ways, and a reader could not see at a glance which brick is the tighter.
+- **For scale:** the rule on a 50 mm pipe is 30 560 Pa s/m³, some 3.1 kPa at the reference flow; on 62 mm, 2.0 kPa.
+- A stated value glides as the other sizes do. Moving between 0 and a value changes the rebuild signature, as a bore moving from 0 does (`Exhaust::sig`).
+
+## 3. The cases (tests only for its null and a stated value, as the lead set)
+
+1. **The null:** every shipped build, the field at 0, the same to the bit. It is hashed before and after: 2 s of each build's key start, with the audio hashed, by the census probe I ran on `g-pipe-mean`.
+2. **A stated value:** `first`, the field at 6 kPa on side 0.
+   - The converter's resistance is read from the builder (`net.bR` at the main pipe's head) and held to `60000 Pa s/m³ × (T/700)^0.7` to 1e-4, its T as the builder uses it.
+   - The same with the main bore at 45 and at 62 mm: the same resistance to the bit (the brick's own, not the bore's).
+   - Kind 2 with the same value: the same resistance (not 0.4 of it).
+   - Kind 0: none.
+   - RED on the window as it is: the field does not exist there.
+3. **The stated value at work:** `first` at full load at 0.85 of the redline, with the field at 0 and at 10 kPa. The mean pressure before the converter (`pConv`) rises with the value, and by its R × Q at the measured flow, within 15 %.
+
+## 4. Not in it
+
+- No build is given a value here. N4's whole exhaust for the four, and card (A)'s matched builds, state theirs in their own files.
+- No rule for high-flow bricks beyond the stated value.
+
+## 5. Made and read (09:40:41Z, 1 Jan; my tree over (B) b4435b58, commit 2fc8d5a3; not filed)
+
+- **The null:** every shipped build, 2 s of its key start hashed, the field at 0: **305 of 305 the same to the bit**
+  against (B)'s sim.
+- **A stated value** (case 1): 6 kPa stated, the resistance 60000.00 Pa s/m^3 at 700 K (to 1e-4), under the derived, a
+  45 and a 62 mm pipe, as kind 1 and kind 2; kind 0 none. The rule's on first reads 28252 at 700 K. GREEN.
+- **At work, my prediction MISSED.** first at 0.85 of the redline: the pressure before the brick 33.4 kPa with the rule,
+  49.7 with 10 kPa stated, 70.5 with 20. Its rise against R Q within 15 % does not hold by either honest read of the flow
+  through the brick: the main pipe's smoothed Mach x c x A gives 0.82 of R Q, and the compressor's mass (and its fuel)
+  as a volume at the brick's gas gives 0.53. The two reads of the flow disagree by some 40 %; I cannot say which is
+  right from outside the brick. So case 2 holds what it can (the pressure before the brick rises with the drop, in its
+  order, 2 kPa at least a step) and SAYS R Q beside it. A clean read of the flow through a junction is owed (a field
+  of the network's, the junction's own signed flow averaged): named, not done.
+- **The tier:** not yet run (the machine runs X's click rows).
+
+## 6. Its tier (10:42:09Z; my tree over (B), 2fc8d5a3)
+
+**1156 of 1158, 2 failed, 0 skipped.**
+- host.sim.bakes: known.
+- docs.parameters: NEW and MINE by cause. The generated parameter lists (docs/parameters.md and docs/manual/parameters.md)
+  want the new field's one line (tee-schema --markdown). Both files lie outside my paths: a lend is asked of the lead.
+  Nothing else in the tier moves.

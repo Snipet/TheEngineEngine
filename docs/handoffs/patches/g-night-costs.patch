@@ -1,0 +1,54 @@
+From b739cecbca434775866e82e7a23a6bc4ad677e8a Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 31 Dec 2026 00:15:32 +0000
+Subject: [PATCH] tests: exhaust: the night's two longest in entries of their
+ own, with a TIMEOUT and a COST
+
+K timed the night's entries at -j4 as the soak runs them (31 Dec): "a tail bore typed while idling
+is not heard over a whole cycle" 1547.6 s (some 2170 to 3100 s on the slowest runner class, past
+two thirds of its TIMEOUT of 3600), and "every part a rebuild switches is the one built from the
+start: flags and settled sound" 942.6 s (some 1320 to 1890). Neither had a COST, so each started
+by its number, not first. CMake lines alone: no case, source or bound touched.
+- Both leave catch_discover_tests' [nightly] spec by name and come back as entries of their own,
+  with their discovered names and labels, so a list or a filter that named them still does.
+- The whole cycle: TIMEOUT 5400. The switches: TIMEOUT 3600, as before.
+- COST 2000 and 1500, over the idle's long rows' 1000, so ctest starts them first among the
+  night's (the figure K's to set).
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgSkq1paVPmFHkoNNei
+---
+ tests/sim/exhaust/CMakeLists.txt | 17 ++++++++++++++++-
+ 1 file changed, 16 insertions(+), 1 deletion(-)
+
+diff --git a/tests/sim/exhaust/CMakeLists.txt b/tests/sim/exhaust/CMakeLists.txt
+index e1d5cdd9..5fcdb44e 100644
+--- a/tests/sim/exhaust/CMakeLists.txt
++++ b/tests/sim/exhaust/CMakeLists.txt
+@@ -17,7 +17,22 @@ target_compile_definitions(tee-tests-exhaust PRIVATE
+ # start) and exhaust.harness (the rest, each case on a fresh Rig instance of the one compiled harness, Rig.h). Proved
+ # once by running each group's cases in reverse order. The nightly forms are discovered one by one.
+ catch_discover_tests(tee-tests-exhaust DISCOVERY_MODE PRE_TEST ADD_TAGS_AS_LABELS TEST_PREFIX "exhaust."
+-  TEST_SPEC "[nightly]" PROPERTIES TIMEOUT 3600)
++  TEST_SPEC "[nightly]~\"a tail bore typed while idling is not heard over a whole cycle\"~\"every part a rebuild switches is the one built from the start: flags and settled sound\""
++  PROPERTIES TIMEOUT 3600)
++# The two longest of the night's, in entries of their own under their discovered names, so that each has its TIMEOUT and
++# a COST (ctest starts the dearest first: these must not make the job's tail). Timed by K at -j4 as the soak runs them,
++# 31 Dec: the tail bore's whole cycle 1547.6 s (some 2170 to 3100 s on the slowest runner class), the switches 942.6 s
++# (some 1320 to 1890). TIMEOUT: the whole cycle's over one and a half times the slowest class's; the switches' as before
++foreach(_tee_long "a tail bore typed while idling is not heard over a whole cycle|5400|2000|exhaust;engine;junction;nightly"
++                  "every part a rebuild switches is the one built from the start: flags and settled sound|3600|1500|exhaust;engine;rebuild;nightly")
++  string(REPLACE "|" ";" _tee_long "${_tee_long}")
++  list(GET _tee_long 0 _tee_name)
++  list(GET _tee_long 1 _tee_limit)
++  list(GET _tee_long 2 _tee_cost)
++  list(SUBLIST _tee_long 3 -1 _tee_labels)
++  add_test(NAME "exhaust.${_tee_name}" COMMAND tee-tests-exhaust "${_tee_name}" --durations yes)
++  set_tests_properties("exhaust.${_tee_name}" PROPERTIES TIMEOUT ${_tee_limit} COST ${_tee_cost} LABELS "${_tee_labels}")
++endforeach()
+ # (exhaust.engine in two entries, each one compile and its kept player, as boost.engine's 0510ef72: the one read 117 s on
+ # CI's reference runner at 04439bc4, over the 90 s an entry; part-1 the identity, the settle on request, the housing,
+ # the port's walls, the builds and the first block; part-2 the valves' flow, the bangs' books, the settle's landing, the
+-- 
+2.43.0
+

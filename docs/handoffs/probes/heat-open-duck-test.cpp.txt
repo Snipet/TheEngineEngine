@@ -1,0 +1,642 @@
+// tests/host/OpenDuckTest.cpp: a build opened over a running engine is ducked (SimHost::openingBuild; docs/handoffs/
+// heat-open-duck.md): the old engine's stop and the new one's start were a thump some eight times an idle's own. Every road a
+// whole build comes by (a file, a new document, undo and redo across either) goes through Build, which makes the call; a
+// field's edit does not; and nothing is changed, to the bit, where no engine runs.
+#include "Support.h"
+
+#include "tee/Build.h"
+#include "tee/SimHost.h"
+#include "tee/Warm.h"
+
+#include <catch2/catch_test_macros.hpp>
+
+#include <algorithm>
+#include <cmath>
+#include <cstdio>
+#include <cstring>
+#include <filesystem>
+#include <fstream>
+#include <functional>
+#include <regex>
+#include <string>
+#include <utility>
+#include <vector>
+
+using namespace tee;
+using namespace tee::test;
+
+namespace
+{
+    constexpr double kRate = 48000.0;
+    constexpr int kBlock = 480;
+    constexpr double kDown = 0.02, kSilent = 0.4, kAgain = 0.7, kRise = 0.3;     // SimHost.cpp's own
+
+    std::shared_ptr<Sim> engine()
+    {
+        std::string error;
+        const auto sim = compiled(std::filesystem::path(TEE_SOURCE_DIR) / "sim", {}, error);
+        INFO(error);
+        REQUIRE(sim != nullptr);
+        return sim;
+    }
+
+    struct Rig
+    {
+        SimHost host;
+        Build build;
+        SimControls c;
+        std::vector<float> left = std::vector<float>(kBlock), right = std::vector<float>(kBlock);
+
+        explicit Rig(const std::shared_ptr<Sim>& sim, bool warm = false) : build(sim->fields())
+        {
+            std::string error;
+            LoadOptions options = offline(kRate, kBlock);
+            if (warm)
+                options.initial = warmEngine();
+            REQUIRE(host.attach(sim, options, error));
+            build.attach(&host);
+        }
+        void open(const std::string& name) { part(name, BuildPart::Whole); }
+        void part(const std::string& name, BuildPart which)
+        {
+            std::vector<std::string> warnings;
+            std::string error;
+            REQUIRE(build.loadFile(std::filesystem::path(TEE_SOURCE_DIR) / "content/builds" / (name + ".json"), which,
+                                   warnings, error));
+        }
+        std::vector<float> play(double seconds)
+        {
+            std::vector<float> out;
+            for (int i = 0; i < int(seconds * kRate / kBlock); ++i)
+            {
+                host.setControls(c);
+                host.process(left.data(), right.data(), kBlock);
+                host.service();
+                out.insert(out.end(), left.begin(), left.end());
+            }
+            return out;
+        }
+        void start()
+        {
+            c.ignition = 1;
+            play(0.2);
+            c.ignition = 2;
+            play(1.3);
+            c.ignition = 1;
+            play(1.5);
+        }
+    };
+
+    // the loudest sample from `from` to `to`, s
+    double peak(const std::vector<float>& x, double from, double to)
+    {
+        double p = 0.0;
+        for (std::size_t i = std::size_t(from * kRate); i < std::min(x.size(), std::size_t(to * kRate)); ++i)
+            p = std::fmax(p, std::fabs(double(x[i])));
+        return p;
+    }
+    // the sharpest corner over one sample from `from` to `to`, s: a tick
+    double tick(const std::vector<float>& x, double from, double to)
+    {
+        double m = 0.0;
+        for (std::size_t i = std::size_t(from * kRate) + 2; i < std::min(x.size(), std::size_t(to * kRate)); ++i)
+            m = std::fmax(m, std::fabs(double(x[i]) - 2.0 * double(x[i - 1]) + double(x[i - 2])));
+        return m;
+    }
+    bool ducked(const std::vector<float>& x, double silent = kSilent) { return peak(x, kDown + 0.01, silent + 0.01) == 0.0; }
+}
+
+TEST_CASE("a build opened over a running engine is ducked, by every road a whole build comes, and by no edit", "[engine][simhost][open]")
+{
+    const auto sim = engine();
+    Rig rig(sim);
+    rig.open("first");
+    rig.start();
+    const std::vector<float> idle = rig.play(1.0);
+    CHECK(peak(idle, 0.0, 1.0) > 0.001);
+    double alone = tick(idle, 0.0, 1.0);
+
+    const auto road = [&](const char* what, const std::function<void()>& go, double silent) {
+        go();
+        const std::vector<float> x = rig.play(2.0);
+        INFO(what);
+        CHECK(ducked(x, silent > 0.0 ? silent : kSilent) == (silent > 0.0));
+        CHECK(peak(x, silent + kDown + 0.05, silent + kDown + kRise) > 0.0);     // and no longer
+        CHECK(peak(x, 1.2, 2.0) > 0.001);           // and it is heard again
+        if (silent > 0.0)
+            CHECK(tick(x, 0.0, 0.03) < 1.5 * alone);    // (the old one is down before the new one comes)
+        alone = tick(x, 1.0, 2.0);
+    };
+    road("a file opened", [&] { rig.open("archetypes/economy-four-15"); }, kSilent);
+    road("undone across it", [&] { REQUIRE(rig.build.undo()); }, kSilent);
+    road("redone across it", [&] { REQUIRE(rig.build.redo()); }, kSilent);
+    road("a new document", [&] { rig.build.reset(BuildPart::Whole); }, kSilent);
+    road("one field", [&] { rig.build.set("engine.compression", 9.0); }, 0.0);
+    road("that field undone", [&] { REQUIRE(rig.build.undo()); }, 0.0);
+    road("a tune that flips no model", [&] { rig.build.reset(BuildPart::Tune); }, 0.0);
+    road("a tune that flips its model", [&] { rig.part("archetypes/twin-cam-roadster-18", BuildPart::Tune); }, 0.0);
+    road("a car that flips its model", [&] { rig.part("archetypes/twin-cam-roadster-18", BuildPart::Car); }, 0.0);
+    road("a car that flips none", [&] { rig.part("archetypes/economy-four-15", BuildPart::Car); }, 0.0);
+    // every model switch, as sim/engine.fm has them, is either ducked, another engine, or kept: the same engine reckoned
+    // otherwise, which a person compares by ear (heat-open-duck.md, 11). One added there is red until someone says which it is
+    const std::vector<std::string> ducks{"engine.cycle"}, kept{"valve.model", "intake.model", "boost.model", "exhaust.model",
+                                                               "fuel.model", "ecu.model", "car.model", "voices.model",
+                                                               "sound.model", "engine.wallHeat"};
+    std::size_t switches = 0;
+    std::ifstream program(std::filesystem::path(TEE_SOURCE_DIR) / "sim/engine.fm");
+    const std::regex held("^ *holdModel\\([0-9]+, &spec\\.([a-zA-Z.]+),");
+    std::smatch m;
+    for (std::string line; std::getline(program, line);)
+        if (std::regex_search(line, m, held))
+        {
+            const std::string model = m[1];
+            const bool isDucked = std::find(ducks.begin(), ducks.end(), model) != ducks.end();
+            INFO(model);
+            CHECK(isDucked != (std::find(kept.begin(), kept.end(), model) != kept.end()));
+            road(model.c_str(), [&] { rig.build.set(model, rig.build.get(model) != 0.0 ? 0.0 : 1.0); }, isDucked ? kAgain : 0.0);
+            ++switches;
+        }
+    CHECK(switches == ducks.size() + kept.size());
+    road("the last one undone", [&] { REQUIRE(rig.build.undo()); }, kAgain);
+    road("and redone", [&] { REQUIRE(rig.build.redo()); }, kAgain);
+    road("an engine", [&] { rig.part("archetypes/twin-cam-roadster-18", BuildPart::Engine); }, kSilent);
+    road("the engine undone", [&] { REQUIRE(rig.build.undo()); }, kSilent);
+    road("the engine redone", [&] { REQUIRE(rig.build.redo()); }, kSilent);
+    road("the engine's defaults", [&] { rig.build.reset(BuildPart::Engine); }, kSilent);
+    road("attached again to the host that plays", [&] { rig.build.attach(&rig.host); }, kSilent);
+    road("the same values sent again", [&] { rig.build.rebind(rig.host.fields()); }, 0.0);
+    road("another quality", [&] {
+        std::string error;
+        REQUIRE(rig.host.setQuality(SimHost::Quality::Economy, error));
+    }, kAgain);
+    road("its fields sent again", [&] { rig.build.rebind(rig.host.fields()); }, 0.0);
+    road("by hand, for a caller that writes single fields", [&] { rig.host.openingBuild(); }, kSilent);
+}
+
+TEST_CASE("the duck: down without a step, silent, up without one; called again it stays down", "[engine][simhost][open]")
+{
+    const auto sim = engine();
+    Rig a(sim), b(sim);                                 // one engine twice, the second ducked and otherwise the same
+    for (Rig* r : {&a, &b})
+    {
+        r->open("first");
+        r->start();
+    }
+    b.host.openingBuild();
+    const std::vector<float> plain = a.play(1.5), x = b.play(1.5);
+    double last = 1.0, most = 0.0;
+    for (std::size_t i = 0; i < x.size(); ++i)
+        if (std::fabs(plain[i]) > 1.0e-4)
+        {
+            const double g = double(x[i]) / double(plain[i]);
+            most = std::fmax(most, std::fabs(g - last));
+            last = g;
+        }
+    std::printf("the duck's gain: the most between two samples heard %.4f\n", most);
+    CHECK(most < 0.08);                                 // (some samples between are too quiet to read it by)
+    CHECK(ducked(x));
+    CHECK(peak(x, kDown + kSilent + 0.03, kDown + kSilent + kRise) > 0.0);
+    CHECK(std::memcmp(x.data() + std::size_t((kDown + kSilent + kRise + 0.03) * kRate), plain.data() + std::size_t((kDown + kSilent + kRise + 0.03) * kRate),
+                      (x.size() - std::size_t((kDown + kSilent + kRise + 0.03) * kRate)) * sizeof(float)) == 0);     // the engine beneath went on, to the bit
+
+    b.host.openingBuild();
+    b.play(kSilent + 0.1);                              // (into the rise)
+    b.host.openingBuild();
+    CHECK(peak(b.play(kSilent + 0.1), kDown + 0.01, kSilent) == 0.0);     // (down in less than 20 ms, so back up a little sooner)
+}
+
+TEST_CASE("where no engine runs an opening is as it was, to the bit", "[engine][simhost][open]")
+{
+    const auto sim = engine();
+    // the call against no call, on an engine that stands and on one that cranks
+    std::vector<std::vector<float>> heard;
+    for (const bool called : {false, true})
+    {
+        Rig rig(sim);
+        rig.open("first");
+        std::vector<float> all = rig.play(0.2);
+        if (called)
+            rig.host.openingBuild();
+        rig.c.ignition = 1;
+        for (float v : rig.play(0.2))
+            all.push_back(v);
+        rig.c.ignition = 2;
+        for (float v : rig.play(0.1))
+            all.push_back(v);
+        double state = 0.0;
+        REQUIRE(rig.host.readState("ecu.state", state));
+        CHECK(state == 1.0);
+        if (called)
+            rig.host.openingBuild();
+        for (float v : rig.play(1.0))
+            all.push_back(v);
+        heard.push_back(all);
+    }
+    REQUIRE(heard[0].size() == heard[1].size());
+    CHECK(std::memcmp(heard[0].data(), heard[1].data(), heard[0].size() * sizeof(float)) == 0);
+    CHECK(peak(heard[0], 0.5, 1.5) > 0.001);
+}
+
+// Every field of the document moved on a running engine and put back: one that makes the engine again (nMade) is ducked, or is
+// one of the ten model switches, which stay as they are for a person who compares two by ear; and none is ducked for nothing
+namespace
+{
+    void walked(const std::string& name, const std::vector<std::string>& sections, int another)
+    {
+        const std::vector<std::string> kept{"spec.valve.model", "spec.intake.model", "spec.boost.model", "spec.exhaust.model",
+                                            "spec.fuel.model",  "spec.ecu.model",    "spec.car.model",   "spec.voices.model",
+                                            "spec.sound.model", "spec.engine.wallHeat"};
+        const auto sim = engine();
+        Rig rig(sim, true);
+        rig.open(name);
+        rig.start();
+        const auto read = [&](const char* path) {
+            double v = 0.0;
+            REQUIRE(rig.host.readState(path, v));
+            return v;
+        };
+        const auto heard = [&] {
+            TelemetryFrame t;
+            REQUIRE(rig.host.telemetry(t));
+            return t.host;
+        };
+        int fields = 0, makes = 0;
+        for (std::size_t i = 0; i < rig.host.fields().all().size(); ++i)
+        {
+            const FieldInfo& f = rig.host.fields().all()[i];
+            const std::vector<double> was = rig.build.values(static_cast<int>(i));
+            if (was.empty() || (!sections.empty()
+                                && std::none_of(sections.begin(), sections.end(), [&](const std::string& s) { return f.path.rfind("spec." + s + ".", 0) == 0; })))
+                continue;
+            // another value of its first element: the next whole one, or a tenth of its range on
+            const double lo = f.minimum.value_or(0.0), hi = f.maximum.value_or(1.0);
+            const double by = !f.choices.empty() || (std::floor(was[0]) == was[0] && std::floor(lo) == lo && hi - lo >= 1.0 && hi - lo <= 32.0) ? 1.0 : 0.1 * (hi - lo);
+            std::vector<double> to = was;
+            to[0] = was[0] + by <= hi ? was[0] + by : was[0] - by;
+            INFO(name << ", " << f.path << " from " << was[0] << " to " << to[0]);
+            const double before = read("nMade");
+            const std::uint32_t loud = heard().madeHeard;
+            REQUIRE(rig.build.setValues(static_cast<int>(i), to));
+            CHECK(rig.build.values(static_cast<int>(i)) != was);        // (it moved: or this asks nothing)
+            const std::vector<float> x = rig.play(0.25);
+            const bool isMade = read("nMade") != before, isDucked = peak(x, kDown + 0.01, 0.25) == 0.0;
+            const bool isKept = std::find(kept.begin(), kept.end(), f.path) != kept.end();
+            CHECK(isDucked == (isMade && !isKept));
+            CHECK((heard().madeHeard != loud) == (isMade && !isDucked));      // (what no list knew of is counted)
+            if (isMade && !isDucked)
+                CHECK(heard().madeHeardBy == f.offset);
+            ++fields;
+            makes += isMade && !isKept ? 1 : 0;
+            if (isDucked)
+                rig.play(0.8);
+            REQUIRE(rig.build.setValues(static_cast<int>(i), was));
+            rig.play(isDucked ? 1.05 : 0.25);
+            if (read("ecu.state") != 2.0 || read("crank.rpm") < 200.0)
+                rig.start();
+        }
+        std::printf("%s: %d fields walked, %d make another engine\n", name.c_str(), fields, makes);
+        CHECK(makes == another);
+    }
+}
+
+TEST_CASE("a field that makes another engine is ducked and no other: the engine's sections", "[engine][simhost][open]")
+{
+    walked("archetypes/v6-35-na", {"engine", "boost", "fuel"}, 11);
+}
+
+TEST_CASE("a field that makes another engine is ducked and no other: every field, five kinds of engine", "[engine][sim][simhost][open][nightly]")
+{
+    walked("archetypes/v6-35-na", {}, 11);
+    walked("default", {}, 5);
+    walked("engines/vtwin-90", {}, 11);
+    walked("archetypes/rotary-twin-13", {}, 20);
+    walked("engines/two-stroke-kart", {}, 22);
+}
+
+TEST_CASE("an angle dragged is heard and makes no engine; one picked, or dragged across the turn, is ducked", "[engine][simhost][open]")
+{
+    // (each build's angle, its element, degrees; whether the way there crosses the turn, where a cylinder of the bank that
+    // stands over its pin comes to fire on the other revolution)
+    struct Drag
+    {
+        const char *build, *path;
+        std::size_t index;
+        double by;
+        bool crosses;
+        bool revolution = false;        // each cylinder carried across the turn has its revolution moved in the same step
+    };
+    const auto sim = engine();
+    for (const Drag& d : {Drag{"archetypes/v6-35-na", "engine.bankAngle", 0, 12.0, false}, {"engines/v6-90-common", "engine.pin", 1, 20.0, false},
+                          {"engines/v6-90-common", "engine.pin", 2, -20.0, false}, {"archetypes/v12-65", "engine.bankAngle", 0, 12.0, false},
+                          {"engines/ref-12-v8-cross", "engine.bankAngle", 0, -8.0, true}, {"engines/ref-12-v8-cross", "engine.bankAngle", 0, -8.0, false, true},
+                          {"engines/ref-12-v8-cross", "engine.pin", 0, 8.0, false, true}, {"engines/vtwin-90", "engine.bankAngle", 0, -15.0, false, true},
+                          {"engines/vtwin-90", "engine.bankAngle", 0, 15.0, false}})
+    {
+        INFO(d.build << ", " << d.path << "[" << d.index << "] by " << d.by);
+        Rig rig(sim, true);
+        rig.open(d.build);
+        rig.start();
+        const auto made = [&] {
+            double v = 0.0;
+            REQUIRE(rig.host.readState("nMade", v));
+            return v;
+        };
+        const double from = rig.build.get(d.path, d.index), before = made();
+        const std::vector<float> idle = rig.play(1.0);
+        std::vector<float> x;
+        rig.build.beginGesture();
+        for (int i = 1; i <= 50; ++i)
+        {
+            const auto off = [&](std::size_t c) {       // (a cylinder's angle over its pin, 0 to 360)
+                const double a = rig.build.get("engine.bankAngle", static_cast<std::size_t>(rig.build.get("engine.bank", c))) - rig.build.get("engine.pin", c);
+                return a - 360.0 * std::floor(a / 360.0);
+            };
+            const std::size_t n = static_cast<std::size_t>(rig.build.get("engine.cylinders"));
+            std::vector<double> stood;
+            for (std::size_t c = 0; c < n; ++c)
+                stood.push_back(off(c));
+            REQUIRE(rig.build.set(d.path, from + d.by * i / 50.0, d.index));
+            if (d.revolution)
+            {
+                const int field = rig.build.fields().indexOf("spec.engine.fireRev");
+                std::vector<double> rev = rig.build.values(field);
+                for (std::size_t c = 0; c < n; ++c)
+                    if (std::fabs(off(c) - stood[c]) > 180.0)
+                        rev[c] = 1.0 - rev[c];
+                rig.build.setValues(field, rev);
+            }
+            for (float v : rig.play(0.02))
+                x.push_back(v);
+        }
+        rig.build.endGesture();
+        for (float v : rig.play(0.5))
+            x.push_back(v);
+        bool silent = false;                                // (a tenth of a second of nothing: the duck, not a twin's own pause)
+        for (int i = 0; i + 1 < 15; ++i)
+            silent = silent || peak(x, 0.1 * i, 0.1 * (i + 1)) == 0.0;
+        CHECK(silent == d.crosses);
+        CHECK((made() != before) == d.crosses);
+        rig.play(1.0);
+        // the whole drag undone is a jump
+        const double then = made();
+        REQUIRE(rig.build.undo());
+        CHECK(ducked(rig.play(0.5)) == (std::fabs(d.by) >= 10.0 || d.crosses));
+        CHECK((made() != then) == (std::fabs(d.by) >= 10.0 || d.crosses));
+        CHECK(rig.build.get(d.path, d.index) == from);
+    }
+}
+
+// What an opening may be heard as (the lead's ruling, 31 Dec), in times of the louder idle's own second, the sharpest corner over
+// one sample (a tick) and over 1 ms (a thump): the switch itself, from the old engine's fall to 100 ms after the silence, within
+// 1.25; and the 2 s from it, in which the new engine runs up, no louder than that engine's own start by the key, or, for one that
+// catches as softly as it idles, than 1.2 times its own idle's swing (the most one of its seconds stands over the one before) and no less than 1.5.
+// An engine that stops after its opening and stops by itself too, started by the key, is passed over and counted. Every engine
+// and archetype in the nightly; four by day
+namespace
+{
+    double corner(const std::vector<float>& x, double from, double to, std::size_t d)
+    {
+        double m = 0.0;
+        for (std::size_t i = std::size_t(from * kRate) + 2 * d; i < std::min(x.size(), std::size_t(to * kRate)); ++i)
+            m = std::fmax(m, std::fabs(double(x[i]) - 2.0 * double(x[i - d]) + double(x[i - 2 * d])));
+        return m;
+    }
+
+    void openings(const std::vector<std::string>& builds, int stopAlone = 0)
+    {
+        const auto sim = engine();
+        int over[2] = {}, onFloor = 0, passed = 0;
+        double nearest = 0.0;
+        std::string nearestName;
+        for (const std::string& name : builds)
+        {
+            INFO(name);
+            // its own start by the key, from the catch
+            Rig key(sim, true);
+            key.open(name);
+            key.c.ignition = 1;
+            key.play(0.2);
+            key.c.ignition = 2;
+            double state = 0.0;
+            for (int i = 0; i < 300 && state != 2.0; ++i)
+            {
+                key.play(0.01);
+                REQUIRE(key.host.readState("ecu.state", state));
+            }
+            CHECK(state == 2.0);
+            std::vector<float> start = key.play(0.1);
+            key.c.ignition = 1;
+            for (float v : key.play(12.0))
+                start.push_back(v);
+            // and opened over another that idles
+            Rig rig(sim, true);
+            rig.open("first");
+            rig.start();
+            rig.play(5.0);
+            const std::vector<float> before = rig.play(1.0);
+            rig.open(name);
+            const std::vector<float> x = rig.play(12.0);
+            // (it runs on: a stopped one is no quiet one)
+            const double least = 0.1 * corner(start, 3.0, 6.0, 48);
+            if (corner(x, 11.0, 12.0, 48) < least)
+            {
+                double alone = corner(start, 11.0, 12.0, 48);
+                for (int i = 0; i < 4 && alone >= least; ++i)
+                {
+                    key.play(9.0);
+                    alone = corner(key.play(1.0), 0.0, 1.0, 48);
+                }
+                std::printf("%-42s stops after its opening, and by itself%s\n", name.c_str(), alone < least ? " too: passed over" : " runs on");
+                CHECK(alone < least);
+                ++passed;
+                continue;
+            }
+            for (const std::size_t d : {std::size_t(1), std::size_t(48)})
+            {
+                const double idle = std::fmax(corner(before, 0.0, 1.0, d), corner(x, 5.0, 6.0, d));
+                const double at = kDown + kSilent;
+                const double turn = corner(x, 0.0, at + 0.1, d) / idle;
+                const double after = corner(x, 0.0, 2.0, d) / idle;
+                std::vector<double> seconds;
+                for (int i = 4; i < 12; ++i)
+                    seconds.push_back(corner(start, i, i + 1.0, d));
+                // (its idle's swing: the most one second stands over the one before it, as started and as opened: some
+                // two-strokes hunt in the one and not in the other)
+                double swing = 1.0;
+                for (std::size_t i = 1; i < seconds.size(); ++i)
+                    swing = std::fmax(swing, seconds[i] / seconds[i - 1]);
+                for (int i = 5; i < 11; ++i)
+                    swing = std::fmax(swing, corner(x, i + 1.0, i + 2.0, d) / corner(x, i, i + 1.0, d));
+                std::sort(seconds.begin(), seconds.end());
+                const double usual = seconds[seconds.size() / 2];
+                const double own = corner(start, 0.0, 2.0, d) / usual, floor = std::fmax(1.5, 1.2 * swing), bound = std::fmax(own, floor);
+                double step = 0.0;
+                for (int i = 6; i < 11; ++i)
+                    step = std::fmax(step, corner(x, i + 1.0, i + 2.0, d) / corner(x, i, i + 1.0, d));
+                over[d == 1 ? 0 : 1] += after > 1.25 * step ? 1 : 0;
+                std::printf("%-42s %-5s the switch %.2f, the 2 s %.2f of an idle; its own start %.2f, its idle's swing %.2f, its own step %.2f\n", name.c_str(),
+                            d == 1 ? "tick" : "thump", turn, after, own, swing, step);
+                CHECK(turn < 1.25);
+                CHECK(after < bound);
+                onFloor += after >= own ? 1 : 0;
+                if (after / bound > nearest)
+                {
+                    nearest = after / bound;
+                    nearestName = name;
+                }
+            }
+        }
+        std::printf("over their own step by a quarter in the 2 s: %d by a tick, %d by a thump, of %zu\n", over[0], over[1], builds.size());
+        std::printf("on the floor and not under their own start: %d; the nearest to its bound %s, at %.2f of it; stopping by themselves %d\n", onFloor,
+                    nearestName.c_str(), nearest, passed);
+        CHECK(passed == stopAlone);
+    }
+}
+
+TEST_CASE("an opening's switch is under an idle, and what follows is no louder than a start: four builds", "[engine][simhost][open]")
+{
+    openings({"default", "engines/v16-45", "engines/ref-00-single", "archetypes/v12-65"});
+}
+
+TEST_CASE("an opening's switch is under an idle, and what follows is no louder than a start: every engine and archetype",
+          "[engine][sim][simhost][open][nightly]")
+{
+    std::vector<std::string> names{"default"};
+    for (const char* folder : {"engines", "archetypes"})
+        for (const auto& file : std::filesystem::directory_iterator(std::filesystem::path(TEE_SOURCE_DIR) / "content/builds" / folder))
+            if (file.path().extension() == ".json")
+                names.push_back(std::string(folder) + "/" + file.path().stem().string());
+    std::sort(names.begin(), names.end());
+    openings(names, 1);     // (engines/rotary-4: the rotaries' idle, docs/handoffs/n1-runner-tally.md, 11)
+}
+
+// A layout picked over the engine that runs (IE-3's picks), by the same bounds. What is over them in the 2 s is excused only by a control:
+// the engine picked, alone, brought by its pedal to a like speed and let fall, pops as loud (1.5 dB) at a like speed. A superbike's crank
+// comes to an inline four's idle from 1300 rpm, on the overrun, whose fuel now and then lights in the pipe
+namespace
+{
+    struct Heard
+    {
+        double corner, rpm;
+    };
+    // the sharpest corner of `seconds` from now, and the crank's speed there
+    Heard sharpest(Rig& rig, double seconds, std::size_t d, std::vector<float>& all)
+    {
+        const std::size_t from = all.size();
+        std::vector<double> rpm;
+        for (int i = 0; i < int(seconds * 100.0 + 0.5); ++i)
+        {
+            for (float v : rig.play(0.01))
+                all.push_back(v);
+            double r = 0.0;
+            REQUIRE(rig.host.readState("crank.rpm", r));
+            rpm.push_back(r);
+        }
+        Heard h{0.0, 0.0};
+        for (std::size_t i = std::max(from, 2 * d); i < all.size(); ++i)
+            if (const double c = std::fabs(double(all[i]) - 2.0 * double(all[i - d]) + double(all[i - 2 * d])); c > h.corner)
+                h = {c, rpm[std::min(rpm.size() - 1, (i - from) / kBlock)]};
+        return h;
+    }
+
+    using Moves = std::vector<std::pair<const char*, std::vector<double>>>;
+    void pick(Build& build, const Moves& moves)
+    {
+        const auto& all = build.fields().all();
+        build.beginGesture();
+        for (const auto& [path, to] : moves)
+        {
+            const auto f = std::find_if(all.begin(), all.end(), [&](const FieldInfo& i) { return i.path == path; });
+            REQUIRE(f != all.end());
+            const int field = static_cast<int>(f - all.begin());
+            std::vector<double> v = build.values(field);
+            std::copy_n(to.begin(), std::min(to.size(), v.size()), v.begin());
+            REQUIRE(build.setValues(field, v));
+        }
+        build.endGesture();
+    }
+
+    void picked(const std::string& name, const char* what, const Moves& moves, int moments)
+    {
+        const auto sim = engine();
+        int excused = 0;
+        double most[2] = {}, switched = 0.0;
+        // its own start by the key
+        Rig key(sim, true);
+        key.open(name);
+        pick(key.build, moves);
+        key.start();
+        std::vector<float> start = key.play(6.0);
+        for (int m = 0; m < moments; ++m)
+            for (const std::size_t d : {std::size_t(1), std::size_t(48)})
+            {
+                INFO(name << " made " << what << ", moment " << m << (d == 1 ? ", a tick" : ", a thump"));
+                Rig rig(sim, true);
+                rig.open(name);
+                rig.start();
+                rig.play(5.0 + 0.02 * m);
+                std::vector<float> x = rig.play(1.0);
+                const double before = corner(x, 0.0, 1.0, d);
+                pick(rig.build, moves);
+                const double at = double(x.size()) / kRate;
+                const Heard after = sharpest(rig, 2.0, d, x);
+                rig.play(3.0);
+                const double idle = std::fmax(before, corner(rig.play(1.0), 0.0, 1.0, d));
+                double state = 0.0;
+                REQUIRE(rig.host.readState("ecu.state", state));
+                CHECK(state == 2.0);
+                const double turn = corner(x, at, at + kDown + kSilent + 0.1, d) / idle;
+                switched = std::fmax(switched, turn);
+                most[d == 1 ? 0 : 1] = std::fmax(most[d == 1 ? 0 : 1], after.corner / idle);
+                if (turn < 1.25 && after.corner < 1.5 * idle)
+                    continue;
+                // over: the control
+                Heard own{0.0, 0.0};
+                bool twin = false;
+                for (int fall = 0; fall < 24 && !twin; ++fall)
+                {
+                    double rpm = 0.0, was = 0.0;
+                    REQUIRE(key.host.readState("crank.rpm", was));
+                    key.c.throttle = 0.1f;
+                    for (int i = 0; i < 300 && rpm < 1.5 * std::fmax(after.rpm, was); ++i)
+                    {
+                        key.play(0.01);
+                        REQUIRE(key.host.readState("crank.rpm", rpm));
+                    }
+                    key.c.throttle = 0.0f;
+                    key.play(0.05);
+                    std::vector<float> y;
+                    own = sharpest(key, 1.5, d, y);
+                    twin = own.corner > after.corner / 1.19 && own.rpm > 0.75 * after.rpm && own.rpm < 1.35 * after.rpm;
+                    key.play(1.5 + 0.03 * fall);
+                }
+                std::printf("%s made %s, moment %d: %s of %.2f of an idle at %.0f rpm; alone, let fall: %.2f at %.0f rpm%s\n", name.c_str(), what, m,
+                            d == 1 ? "a tick" : "a thump", after.corner / idle, after.rpm, own.corner / idle, own.rpm, twin ? ": its own" : "");
+                CHECK(twin);
+                ++excused;
+            }
+        std::printf("%s made %s, %d moments: the switch at the most %.2f of an idle, the 2 s %.2f by a tick, %.2f by a thump; %d its own pop\n", name.c_str(), what,
+                    moments, switched, most[0], most[1], excused);
+    }
+}
+
+TEST_CASE("another layout picked over the engine that runs is under the bounds, but for the new engine's own pops", "[engine][sim][simhost][open][nightly]")
+{
+    picked("bike-superbike", "an inline four", {{"spec.engine.layout", {5}}, {"spec.engine.pin", {0, 180, 180, 0}}, {"spec.engine.fireRev", {0, 1, 0, 1}}}, 12);
+    picked("first", "a four-rotor", {{"spec.engine.custom", {1}}, {"spec.engine.rotors", {4}}, {"spec.engine.layout", {16}}}, 6);
+}
+
+TEST_CASE("an opening's switch is under an idle, and what follows is no louder than a start: every build there is", "[.openall]")
+{
+    std::vector<std::string> names;
+    const std::filesystem::path root = std::filesystem::path(TEE_SOURCE_DIR) / "content/builds";
+    for (const auto& file : std::filesystem::recursive_directory_iterator(root))
+    {
+        // (not a part, which leaves the engine that runs, nor a finding's build, kept for its fault)
+        const std::string name = std::filesystem::relative(file.path(), root).replace_extension().generic_string();
+        if (file.path().extension() == ".json" && name.find("data/") == std::string::npos && name.rfind("parts/", 0) != 0 && name.rfind("combo/", 0) != 0)
+            names.push_back(name);
+    }
+    std::sort(names.begin(), names.end());
+    openings(names, 1);
+}

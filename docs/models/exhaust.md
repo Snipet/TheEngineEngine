@@ -99,9 +99,39 @@ keep theirs at none.
   Straight-through (judgement): a perforated tube the pipe's bore through a packed shell, as long as the reference's
   can; packing (2 + 6 mu) dB above 900 Hz, (4 + 14 mu) above 4.5 kHz a pass, choking with grazing flow as the
   reference's does; K 0.05 in, the textbook contraction into the tail; the scattering 6 dB. Three-pass (judgement): two
-  chambers (`1 + 6 mu` times the pipe's area) and two tubes the pipe's bore, unpacked, each change of area textbook
-  plus K 0.5 each way for the gas's turn; the scattering `25 (1 - a/A)` dB. None: the pipe into the tail with its
-  textbook change of area.
+  chambers (`1 + 6 mu` times the pipe's area) and two tubes the pipe's bore, each change of area textbook plus K 0.5
+  each way for the gas's turn; the scattering `25 (1 - a/A)` dB.
+  - **Its chambers are packed** (the owner's choice, 30 Dec: keep `stock-quiet`'s familiar sound and make the label
+    true), by the chambered's own law at the muffler's dial: (1.5 +
+    5 mu) dB above 1.1 kHz and (3 + 14 mu) above 5 kHz a pass, times the chamber's length over 0.45 m, choking with
+    grazing flow. Its tubes are unpacked.
+  - **Source, at the depth read:** absorbent in a three-pass's chamber improves its attenuation at middle to high
+    frequencies and lowers it about the resonances. This is from Y. Fan and Z. Ji, "Three-pass perforated tube muffler
+    with perforated bulkheads", Advances in Mechanical Engineering 8 (2016), DOI 10.1177/1687814016676767, its
+    abstract only, the full text not opened. The SIZE is the model's own chambered law, not the paper's.
+  - **Loudness, measured.** At idle and the same size, from 0.2 up, the chambered is still the quietest. At idle, dB(A) over the
+    chambered (the census's load and drive, A-weighted third octaves from 50 Hz):
+
+    | build, mufSize | none | straight-through | three-pass (packed) |
+    |---|---|---|---|
+    | `first`, 0.4 | +17.6 | +14.5 | +10.2 |
+    | `first`, 0.85 | +26.8 | +23.2 | +14.3 |
+    | four-cam V8, 0.4 | +19.7 | +13.4 | +9.3 |
+    | four-cam V8, 0.85 | +30.6 | +22.5 | +12.6 |
+
+    The order is the same at all four points, and the help says the four kinds in that order, at idle, with no
+    "(quiet)" or "(loud)". Measured by VER-G (30 Dec), the order holds at idle from size 0.2 up on four builds; below
+    0.2 the three-pass and the straight-through trade places by up to 1 dB. The order is an idle's. At full pedal
+    (VER-G, measured) the packed three-pass is quieter than the chambered on `first`: by 1.6 and 1.2 dB(A) at 5000
+    and 6000 rpm at size 0.4, and by 3.8, 2.9 and 2.4 at 4000, 5000 and 6000 at 0.85. On the four-cam V8, the economy
+    four and the V6 it stays the louder by 2 to 7 dB(A), and there the straight-through is up to 2.3 dB louder than
+    none at high revs. A three-pass quiet by its geometry would need a source opened in full: not done, later work the owner
+    may want.
+  - **Before the 25th**, the three-pass was unpacked as written, but in the census's order of load it carried the
+    default chambered's packing on its chambers (a flag put right only at configure, g-rebuild-pack): it was quiet
+    only by accident.
+
+  None: the pipe into the tail with its textbook change of area.
 - **Bypass valve.** A pipe the main pipe's bore (or `bypassD`) round the muffler. It leaves before the can and rejoins
   after it, each through a tube the pipe's bore 0.25 m long (judgement: where a valved system splits and rejoins).
   Those tubes are not decoration: at 200 Hz the first chamber's volume is about a tenth of the pipe's impedance, so a

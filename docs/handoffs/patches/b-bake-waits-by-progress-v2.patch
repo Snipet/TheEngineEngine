@@ -1,0 +1,249 @@
+From ef163fd4560aac1ce6a5a53efcf93d3199067860 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Wed, 30 Dec 2026 15:31:51 +0000
+Subject: [PATCH] tests: shell.app: GARAGE's and the Undo's waits on a bake go
+ by its own progress
+
+The application's bakes run lowered (C's classes), so a busy machine may
+take its time: a case of the application's road waits by the bake's own
+progress, not a fixed span (C's rule and number, the lead's ruling of
+30 Dec). BakeProgress.h: settleByProgress, red only when what the frame
+waits on (AppFrame::waitingOn: the bake's phase and its points done and
+asked, or the dyno's prediction) has not moved for 300 s; ctest's TIMEOUT
+is the outer wall.
+
+GarageLoadTest's settle (600 s, 240 s and 900 s spans) and BakeUndoTest's
+(900 s) take it. Of C's list, AskChainTest, WindowStateTest and
+BuildFilesTest wait on no bake (their bakes' writes are told by hand,
+absorbBake; their waits are on questions and calls, at our priority):
+unchanged.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgPYzYByoQt6gue8ek5
+---
+ tests/shell/app/BakeProgress.h     | 67 ++++++++++++++++++++++++++++++
+ tests/shell/app/BakeUndoTest.cpp   | 31 +++-----------
+ tests/shell/app/GarageLoadTest.cpp | 40 +++++-------------
+ 3 files changed, 84 insertions(+), 54 deletions(-)
+ create mode 100644 tests/shell/app/BakeProgress.h
+
+diff --git a/tests/shell/app/BakeProgress.h b/tests/shell/app/BakeProgress.h
+new file mode 100644
+index 00000000..1718cf46
+--- /dev/null
++++ b/tests/shell/app/BakeProgress.h
+@@ -0,0 +1,67 @@
++// tests/shell/app/BakeProgress.h: a case of the application's road waits BY THE BAKE's OWN PROGRESS, not a fixed span
++// (C's rule, the lead's ruling of 30 Dec, c-economy-keys.md). The application's bakes run lowered (ThreadPriority.h), so
++// a busy machine (the tier itself) may take its time: a wait is red only when what the frame waits on has not moved
++// for kBakeStallSeconds. ctest's TIMEOUT is the outer wall.
++#pragma once
++
++#include <chrono>
++#include <cstdint>
++#include <cstdio>
++#include <functional>
++#include <string>
++#include <thread>
++
++namespace tee::test
++{
++    // C's number (EngineTest.cpp's kBakeStallSeconds), stated before any run against it: 300 s, the longest still span
++    // measured (an Economy compile and the first point together, 188.6 s, lowered beside 2 x nproc busy threads) and
++    // three fifths again
++    inline constexpr double kBakeStallSeconds = 300.0;
++
++    // Frames (`tick`) until nothing is waited on (`waitingOn`: AppFrame::waitingOn, the bake's phase and its points done
++    // and asked, or the dyno's prediction) and the build (`hash`) has not changed, both for `quiet` seconds together:
++    // true when settled; false when what is waited on has not moved for kBakeStallSeconds (a stall, not a slow machine),
++    // and the words it stopped on are printed (stderr, in ctest's log).
++    // Anything waited on restarts the stillness: a bake that has finished waits a tick to be taken in, with the build
++    // still through the whole bake (C's run, 10 Dec, settled in that tick 2 runs in 5 without it).
++    inline bool settleByProgress(const std::function<void()>& tick, const std::function<std::string()>& waitingOn,
++                                 const std::function<std::uint64_t()>& hash, double quiet = 3.0)
++    {
++        using C = std::chrono::steady_clock;
++        auto since = C::now();
++        auto moved = since;
++        std::uint64_t h = hash();
++        std::string waited = waitingOn();
++        for (;;)
++        {
++            tick();
++            std::this_thread::sleep_for(std::chrono::milliseconds(5));
++            const auto now = C::now();
++            if (const std::uint64_t now_h = hash(); now_h != h)
++            {
++                h = now_h;
++                since = now;
++                moved = now;
++            }
++            const std::string w = waitingOn();
++            if (w != waited)
++            {
++                waited = w;
++                moved = now;
++            }
++            if (!w.empty())
++            {
++                since = now;
++                if (std::chrono::duration<double>(now - moved).count() > kBakeStallSeconds)
++                {
++                    // the phase it stopped in, said (VER-S, 30 Dec): the case's REQUIRE says only that it did not settle
++                    std::fprintf(stderr, "settleByProgress: what the frame waits on has not moved for %.0f s: \"%s\"\n",
++                                 kBakeStallSeconds, w.c_str());
++                    return false;
++                }
++            }
++            else if (std::chrono::duration<double>(now - since).count() > quiet)
++                return true;
++        }
++    }
++}
+diff --git a/tests/shell/app/BakeUndoTest.cpp b/tests/shell/app/BakeUndoTest.cpp
+index f3565ed3..57ad1727 100644
+--- a/tests/shell/app/BakeUndoTest.cpp
++++ b/tests/shell/app/BakeUndoTest.cpp
+@@ -4,6 +4,7 @@
+ // (undoStep unmoved by an apply). Today each Undo takes back the bake's write instead, the bake writes it again a few
+ // seconds later as a fresh step and the redo is gone: the edit is never undone. Over the application's own frame
+ // (app::makePanel over the simulator), its engine and panel frames ticked, the bake on its own clock.
++#include "BakeProgress.h"
+ #include "Engine.h"
+ #include "Offline.h"
+ #include "Options.h"
+@@ -69,32 +70,12 @@ namespace
+             host->tick(1);
+         }
+ 
+-        // Frames until nothing waits (the frame's waitingOn: the bake among it) and the build has been still 3 s, at
+-        // most `most` seconds: true when settled.
+-        bool settle(double most = 900.0)
++        // Frames until nothing waits (the frame's waitingOn: the bake among it) and the build has been still 3 s: true
++        // when settled. By the bake's own progress, not a fixed span (BakeProgress.h)
++        bool settle()
+         {
+-            using C = std::chrono::steady_clock;
+-            const auto t0 = C::now();
+-            auto since = t0;
+-            std::uint64_t h = build().hash();
+-            while (std::chrono::duration<double>(C::now() - t0).count() < most)
+-            {
+-                tick();
+-                std::this_thread::sleep_for(std::chrono::milliseconds(5));
+-                if (build().hash() != h)
+-                {
+-                    h = build().hash();
+-                    since = C::now();
+-                }
+-                // (anything waited on restarts the stillness: a bake that has finished waits a tick to be taken in, and
+-                // reads "baked" there while the hash has been still through the whole bake; C's run, 10 Dec, settled
+-                // in that tick 2 runs in 5)
+-                if (!frame()->waitingOn().empty())
+-                    since = C::now();
+-                else if (std::chrono::duration<double>(C::now() - since).count() > 3.0)
+-                    return true;
+-            }
+-            return false;
++            return test::settleByProgress([this] { tick(); }, [this] { return frame()->waitingOn(); },
++                                          [this] { return build().hash(); });
+         }
+     };
+ 
+diff --git a/tests/shell/app/GarageLoadTest.cpp b/tests/shell/app/GarageLoadTest.cpp
+index c7a1b237..ea22bec0 100644
+--- a/tests/shell/app/GarageLoadTest.cpp
++++ b/tests/shell/app/GarageLoadTest.cpp
+@@ -3,6 +3,7 @@
+ // (app::makePanel over the simulator, as tee-headless makes it): the frame's question (AppFrame::ask, LOAD or KEEP, the
+ // one Claude's load_build asks); KEEP leaves the document exactly as it was, unsaved; LOAD loads the build asked of.
+ // A part (its engine, its car, its tune) stays one undo step with no question.
++#include "BakeProgress.h"
+ #include "CaseName.h"
+ #include "Engine.h"
+ #include "Offline.h"
+@@ -132,31 +133,12 @@ namespace
+             return {};
+         }
+ 
+-        // Frames until nothing is waited on and the build has not changed, both for `quiet` seconds together (`most` at
+-        // the most): true when settled.
+-        bool settle(double most = 600.0, double quiet = 3.0)
++        // Frames until nothing is waited on and the build has not changed, both for `quiet` seconds together: true when
++        // settled. By the bake's own progress, not a fixed span (BakeProgress.h)
++        bool settle(double quiet = 3.0)
+         {
+-            using C = std::chrono::steady_clock;
+-            const auto t0 = C::now();
+-            auto since = t0;
+-            std::uint64_t h = shown.document->build().hash();
+-            while (std::chrono::duration<double>(C::now() - t0).count() < most)
+-            {
+-                tick(1);
+-                std::this_thread::sleep_for(std::chrono::milliseconds(5));
+-                if (shown.document->build().hash() != h)
+-                {
+-                    h = shown.document->build().hash();
+-                    since = C::now();
+-                }
+-                // (anything waited on restarts the stillness, as BakeUndoTest's: a bake that has finished waits a tick to
+-                // be taken in, with the build still through the whole bake)
+-                if (!frame()->waitingOn().empty())
+-                    since = C::now();
+-                else if (std::chrono::duration<double>(C::now() - since).count() > quiet)
+-                    return true;
+-            }
+-            return false;
++            return test::settleByProgress([this] { tick(1); }, [this] { return frame()->waitingOn(); },
++                                          [this] { return shown.document->build().hash(); }, quiet);
+         }
+ 
+         // A whole build file whose knock-limit table is stale for this program (its key not this program's), as a
+@@ -445,7 +427,7 @@ TEST_CASE("a build opened while the first prediction is being made: settled once
+     REQUIRE(rig.shown.document->open(file, BuildPart::Whole, warnings, error));
+     rig.tick(1);
+     REQUIRE(rig.frame()->waitingOn() == "the dyno's prediction");
+-    REQUIRE(rig.settle(240.0, 0.5));
++    REQUIRE(rig.settle(0.5));
+ 
+     // an edit no frame has seen yet: the curve is not of it, and nothing is busy
+     Build& build = rig.shown.document->build();
+@@ -462,7 +444,7 @@ TEST_CASE("GARAGE: a build whose tables the bake re-baked reads clean; LOAD asks
+ {
+     Rig rig;
+     rig.openStale();
+-    REQUIRE(rig.settle(900.0));
++    REQUIRE(rig.settle());
+     Build& build = rig.shown.document->build();
+     CHECK(build.get("ecu.maps.knockLimitKey") != rig.stale);   // re-baked: the bake wrote its table
+     CHECK_FALSE(rig.shown.document->dirty());                  // and the owner did nothing: clean, no star
+@@ -511,7 +493,7 @@ TEST_CASE("GARAGE: the owner's unsaved edit and the bake's tables: dirty, asked;
+     Rig rig;
+     rig.openStale();
+     rig.makeUnsaved();                                          // before the bake writes
+-    REQUIRE(rig.settle(900.0));
++    REQUIRE(rig.settle());
+     Build& build = rig.shown.document->build();
+     const double baked = build.get("ecu.maps.knockLimitKey");
+     CHECK(baked != rig.stale);
+@@ -544,7 +526,7 @@ TEST_CASE("GARAGE: an edit taken back before the bake writes: clean after it", "
+     rig.makeUnsaved();
+     REQUIRE(rig.shown.document->build().undo());               // (2) back to clean by the owner's own undo
+     REQUIRE_FALSE(rig.shown.document->dirty());
+-    REQUIRE(rig.settle(900.0));
++    REQUIRE(rig.settle());
+     CHECK(rig.shown.document->build().get("ecu.maps.knockLimitKey") != rig.stale);
+     CHECK_FALSE(rig.shown.document->dirty());
+ }
+@@ -561,7 +543,7 @@ TEST_CASE("GARAGE: a field's source changed alone, then the bake's write: still
+     REQUIRE(build.setSource("engine.bore", { "the owner's measure", "published" }));
+     REQUIRE(build.hash() == hash);                              // a note: no value moved
+     REQUIRE(rig.shown.document->dirty());                      // unsaved by the source alone
+-    REQUIRE(rig.settle(900.0));
++    REQUIRE(rig.settle());
+     CHECK(build.get("ecu.maps.knockLimitKey") != rig.stale);   // the bake wrote
+     CHECK(rig.shown.document->dirty());                        // and the source is still the owner's unsaved change
+     // the source taken back: still unsaved. The bake wrote while the build was unsaved, so its tables are not the
+-- 
+2.43.0
+

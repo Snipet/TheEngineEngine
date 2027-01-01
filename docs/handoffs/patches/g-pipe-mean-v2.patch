@@ -1,0 +1,1059 @@
+From 826c8f297252f48a4a5b0317b85127fd6e6be398 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Fri, 1 Jan 2027 06:37:05 +0000
+Subject: [PATCH] exhaust: a pipe before a turbine stands at its own mean, the
+ valve's face by the gas's simple wave under it, the valves converged there
+
+N3's finding (n3-turbine-loss.md section 7): every pipe's impedance and density were taken at the
+outside's pressure, so before a turbine, where the gas stands at 2 to 4 bar, the wave a mass pulse
+makes was born at the outside's density's share of its due. v2 of g-pipe-mean (its page, section 12),
+over window (B) and g-wall-design-check.
+- The builder gives each pipe before a turbine the collectors' mean, and after it its side's; a primary
+  and a collector only where their chain ends at a side with a turbine, the H pipe at its sides' mean,
+  the main pipe behind a fitted flap at the pressure after it. Duct::set takes z and rho at it,
+  Duct::wall its viscosity (remade when the mean moves 2 %), Valve::gkOf the same mean. Each cylinder's
+  valve is handed its port's mean by G's lent line (engine.fm). An engine with no turbine leaves every
+  pipe at the outside's, to the bit: 255 of 305 shipped builds hash the same.
+- Valve::faceP under a pipe's own mean P: the isentropic simple wave, p = P (1 + 0.1296 (pl - P) / P)
+  ^ 7.714, meeting pl and its slope at P (N4, its section 60).
+- The exhaust valves converge wherever the builder's pipes carry a turbine (XBuild::turbined): D's
+  valveLaws() (d-lend-valve-laws.md, d-switch-blocks.md), asked at the end of readSpec(), of configure()
+  and of remodel(), so no call runs on the passes and no sound hangs on the host's block size.
+- The flap's loss carries the density from the pipe's own mean (VER-F's find: counted twice).
+- X-051's converged floor is counted at the solve's root, the face's 1000 Pa guard (X, 1 Jan).
+- Cases: PipeMeanTest.cpp (the pulse, the gain, the turbine's loss; a turbined cold start and a turbo
+  turned on while running, the same to the bit at every block size; the flap shut on a turbined
+  truck within 10 % of the key off; nightly the key's census and the port row); WallDesignTest.cpp (a
+  turbined build at full load, its walls at their pipes' mean). ValveTest's X-051 judges the shipped
+  builds too.
+- Default tier over (B): 1155 of 1158, 0 skipped: host.sim.bakes (known); calibration.boost.rest
+  (GateTest.cpp:81, N4's four); host.sim.cases (EngineTest.cpp:1128, first held at 1503 rpm +2.1 %,
+  N1's pin, restated once on the window's final sim: the lead, 07:59).
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgSkq1paVPmFHkoNNei
+---
+ sim/engine.fm                        |  36 ++-
+ sim/exhaust/duct.fm                  |  61 +++-
+ sim/exhaust/exhaust.fm               |   5 +
+ sim/exhaust/network.fm               |   6 +
+ sim/exhaust/slots.fm                 |  63 +++-
+ tests/sim/exhaust/PipeMeanTest.cpp   | 468 +++++++++++++++++++++++++++
+ tests/sim/exhaust/ValveTest.cpp      |  20 +-
+ tests/sim/exhaust/WallDesignTest.cpp |  60 +++-
+ tests/sim/exhaust/harness.fm         |  24 ++
+ 9 files changed, 707 insertions(+), 36 deletions(-)
+ create mode 100644 tests/sim/exhaust/PipeMeanTest.cpp
+
+diff --git a/sim/engine.fm b/sim/engine.fm
+index 94fa3920..25350cc9 100644
+--- a/sim/engine.fm
++++ b/sim/engine.fm
+@@ -891,6 +891,7 @@ module Engine
+                 lay.fire[c] = c == 0 ? 0.0f : 360.0f - two.offset[c];
+             mechanicsSetup();
+         }
++        valveLaws();
+     }
+ 
+     // ---- card N1: a custom engine's geometry in place (docs/handoffs/n1-geometry-in-place.md) ----
+@@ -2297,6 +2298,7 @@ module Engine
+         float iShare[MAX_PORTS];
+         float qE0[MAX_CYL];
+         float qI0[MAX_CYL];
++        for (int c = 0; c < lay.n; ++c) cyl[c].vE.pMean = exh.portMean[lay.port[c]];   // (G's lent line: g-pipe-mean)
+         if (np < lay.n)
+         {
+             for (int i = 0; i < np; ++i)
+@@ -2759,6 +2761,27 @@ module Engine
+     }
+ 
+     // The Spec into the Dials: each section whose rev moved, units converted back to the reference's dials'
++    // How each side's valves are solved, by its own model (G's lines for X-051, X-060 and g-pipe-mean, the integrator's file),
++    // and the exhaust's backflow (exhaust.fm, faceK) by the same one expression. The exhaust's converge where the builder's
++    // pipes are in use and a turbine stands in them (their pipes at their own mean: on the passes the valves chatter there), or
++    // where exhaust.model and valveSolve ask for it; a builder run under boost.model with no turbine in it keeps the passes and
++    // the clamp (X-051, 27 Nov). Asked with the Spec, each call, AND where the exhaust is made anew, at the end of
++    // configure() and of remodel(): asked with the Spec alone, a start's first call ran on the passes, and the sound hung on
++    // the host's block size (D's finding, d-lend-valve-laws.md and d-switch-blocks.md). (The intake's half waits for N1's
++    // spec.intake.valveSolve)
++    void valveLaws()
++    {
++        const bool solved = modelUse[3] != 0 && spec.exhaust.valveSolve != 0;
++        const bool builder = modelUse[3] != 0 || exh.implied != 0;
++        const int convE = solved || (builder && exh.b.turbined != 0) ? 1 : 0;
++        for (int i = 0; i < MAX_CYL; ++i)
++        {
++            cyl[i].vE.conv = convE;
++            cyl[i].vI.conv = 0;
++        }
++        exh.faceK = convE;
++    }
++
+     void readSpec()
+     {
+         Dials* s = &set;
+@@ -2854,17 +2877,7 @@ module Engine
+         // once above, with no configure to follow it; while running a held switch leaves them as they were)
+         physicalCylinder();
+         exh.implied = builderImplied();
+-        // (G's lines for X-051 and X-060, the integrator's file: each valve converges under its own side's model, and the
+-        // exhaust's backflow (exhaust.fm, faceK) reckons the converged valve's face by the same one expression. The exhaust
+-        // model's own: a build that runs the builder's pipes under boost.model alone (builderImplied) keeps the passes and
+-        // the clamp, as designed (X-051, 27 Nov). The intake's half waits for N1's spec.intake.valveSolve)
+-        const int convE = modelUse[3] != 0 && spec.exhaust.valveSolve != 0 ? 1 : 0;
+-        for (int i = 0; i < MAX_CYL; ++i)
+-        {
+-            cyl[i].vE.conv = convE;
+-            cyl[i].vI.conv = 0;
+-        }
+-        exh.faceK = convE;
++        valveLaws();
+     }
+ 
+     // Section k's model switch as the host wrote it: stopped, taken at once; running, a change held until the fade's
+@@ -2954,6 +2967,7 @@ module Engine
+             exh.clear();                                // (the other builder's pipes, from rest)
+         if ((f & (1 << 1 | 1 << 2 | 1 << 3)) != 0)
+             pipes();
++        valveLaws();
+     }
+ 
+     void applyModels()
+diff --git a/sim/exhaust/duct.fm b/sim/exhaust/duct.fm
+index 244b7a39..1d1bcb7c 100644
+--- a/sim/exhaust/duct.fm
++++ b/sim/exhaust/duct.fm
+@@ -138,12 +138,14 @@ module Duct
+     // which its impedance, density and viscosity are taken (set); 0, never handed, reads as the reference's
+     float pAmb;
+     float outside() { return pAmb > 0.0f ? pAmb : 101325.0f; }
+-    float rho;          // the gas's density, kg/m^3 (at the outside pressure)
++    float rho;          // the gas's density, kg/m^3 (at the pipe's mean pressure: pMean, else the outside's)
++    float pMean;        // the pipe's mean pressure, Pa absolute, as its builder gives it (0: the outside's)
+     float cWall;        // the wall's design: the sound speed, length, bore and rate it was made for (all four its
+     float lWall;        // loss depends on: the integrator's diff of the two init routes, 25 Nov: first.json written
+     float dWall;        // over the V8 kept the V8's runners' wall, the same length and sound speed at another bore)
+     float rWall;
+-    float pWall;        // and the outside's pressure its viscosity was taken at (item 15 stage 2: a written pressure re-makes it)
++    float pWall;        // and the pressure its viscosity was taken at: the outside's (item 15 stage 2: a written pressure re-makes
++                        // it), or the pipe's own mean (re-made when it moves 2 %: g-pipe-mean v2)
+     int wallWhole;      // 1: the whole key, where a part runs a model of its own; 0 (as made): the reference's key, the
+                         // sound speed and length alone (sim/ref/pipes.fm's, its fault of load order kept), so that a
+                         // part's model 0 is the reference on every route. Its owner sets it; reset leaves it
+@@ -326,15 +328,16 @@ module Duct
+     // alpha = sqrt(pi nu f) (1 + (gamma - 1) / sqrt(Pr)) / (a c) nepers a metre, as shelves
+     void wall(float rate)
+     {
+-        pWall = outside();
++        pWall = pMean > 0.0f ? pMean : outside();
+         cWall = c;
+         lWall = len;
+         dWall = diam;
+         rWall = rate;
+         const float t = c * c / (1.35f * 287.0f);
+-        // the gas's viscosity (Sutherland's law) over its density at the outside pressure
++        // the gas's viscosity (Sutherland's law) over its density at the pipe's mean pressure (the outside's, or its own
++        // where its builder gives one: g-pipe-mean v2)
+         const float mu = 1.716e-5f * expf(1.5f * logf(t / 273.0f)) * (384.0f / (t + 111.0f));
+-        const float nu = mu / (outside() / (287.0f * t));
++        const float nu = mu / (pWall / (287.0f * t));
+         const float kap = 8.6858896f * len * sqrtf(3.14159265f * nu) * 1.394f / (0.5f * diam * c);
+         wallOn = kap * 100.0f > 0.5f ? 1 : 0;
+         for (int i = 0; i < 3; ++i)
+@@ -360,7 +363,8 @@ module Duct
+         len = lenIn;
+         c = cIn;
+         y = a * c;
+-        z = 1.4f * outside() / (c * a);            // rho c = gamma p / c, at the pipe's mean pressure (the outside's)
++        const float pm = pMean > 0.0f ? pMean : outside();
++        z = 1.4f * pm / (c * a);                   // rho c = gamma p / c, at the pipe's mean pressure
+         if (aJ > 0.0f && (a != aJ || zJN > 0))
+         {
+             zJTo = z;
+@@ -373,10 +377,11 @@ module Duct
+             zJN = 0;
+         }
+         aJ = a;
+-        rho = 1.35f * outside() / (c * c);
++        rho = 1.35f * pm / (c * c);
+         rateD = rate;
+         setDelay(len * rate / c);
+-        if (fabsf(c - cWall) > 1.5f || fabsf(len - lWall) > 0.001f || outside() != pWall
++        if (fabsf(c - cWall) > 1.5f || fabsf(len - lWall) > 0.001f
++            || (pMean > 0.0f ? fabsf(pMean - pWall) > 0.02f * pWall : outside() != pWall)
+             || (wallWhole != 0 && (fabsf(diam - dWall) > 1.0e-5f || rate != rWall)))
+             wall(rate);
+         if (rate != rateK)
+@@ -707,6 +712,7 @@ module Valve
+     // builds this part alone), reads as the reference's 101325
+     float pAmb;
+     float outside() { return pAmb > 0.0f ? pAmb : 101325.0f; }
++    float pMean;        // the pipe's mean pressure, Pa absolute, its z was taken at (Engine hands it each sample; 0: the outside's)
+     int conv;           // 1: solved to convergence (flowConv); 0: the three passes (flowPasses). Set by the cylinder
+     float wq;           // the last solve's root (m^3/s; out of the volume positive) and its secant's slope: the next
+     float ws;           // solve's start, when the valve flowed the same way (wOn 1)
+@@ -715,6 +721,11 @@ module Valve
+     float lOut;         // reversing twice running by more than a quarter of its size and 0.15 m^3/s (the chatter's
+     float lD;           // signature); a solve whose pipe pressure at rest reached its floor (the passes' 8000 Pa clamp; the converged solve's 1000 Pa guard under its tail) (the
+     float nFloor;       // linear wave beyond its range: a root there is the clamp's, not the gas's); a converged solve
++    float nKnee;        // (converged: the roots under the face's knee, the pipe's mean or half the outside's: the gas's own
++                        // simple wave under N4's law, counted and said, never a fault by itself: X, 1 Jan)
++    float pRootMin;     // (the exhaust's, converged: the face's pressure at the root, with the flow in it, while open: its
++    float pRootSum;     // lowest, sum and count since a case zeroed them; the port row, said against real engines' troughs:
++    float pRootN;       // X, 1 Jan. Read by the cases alone)
+     float nOut;         // that ran out of evaluations (to be 0)
+     float r;            // the ratio across it (downstream over upstream) at the last solve
+     float g;            // how much harder the pipe's gas pushes back than its linear model for this flow's speed: a
+@@ -732,16 +743,25 @@ module Valve
+     float faceP(float pl)
+     {
+         const float po = outside();
++        // (a pipe at its own mean P, g-pipe-mean: under P the simple wave's own relation, p = P (1 + (gamma - 1)/2 u/c)^(2
++        // gamma/(gamma - 1)) with u/c = (pl - P) / (gamma P), gamma 1.35, meeting pl and its slope at P; N4, 1 Jan)
++        if (pMean > 0.0f)
++        {
++            if (pl >= pMean)
++                return pl;
++            return fmaxf(pMean * expf(7.7143f * logf(fmaxf(1.0f + 0.1296f * (pl - pMean) / pMean, 0.05f))), 1000.0f);
++        }
+         if (pl >= 0.5f * po)
+             return pl;
+         return fmaxf(0.5f * po * expf(2.0f * (pl / po - 0.5f)), 1000.0f);
+     }
+ 
+-    // The pipe's finite-wave gain per m^3/s: (gamma + 1)/4 over rho c^2, times z (both solves share it): with z at the
+-    // outside's pressure (Duct::set, item 15 stage 2), gk does not depend on it
++    // The pipe's finite-wave gain per m^3/s: (gamma + 1)/4 over rho c^2, times z (both solves share it): rho c^2 is gamma
++    // p at the pipe's mean, the same mean its z was taken at (Duct::set), so gk does not depend on it
+     float gkOf(float z)
+     {
+-        const float gk = 0.59f * z / (1.4f * outside());             // (gamma + 1)/4 over rho c^2, times z: per m^3/s
++        const float pm = pMean > 0.0f ? pMean : outside();
++        const float gk = 0.59f * z / (1.4f * pm);                    // (gamma + 1)/4 over rho c^2, times z: per m^3/s
+         return gk;
+     }
+ 
+@@ -1010,11 +1030,28 @@ module Valve
+     // switch to conv starts cold); the instruments counted either way (they read the result, never change it)
+     float flow(float pc, float tc, float b, float z, float area, float tp, int ex)
+     {
+-        if (area > 1.0e-9f && (conv != 0 ? faceP(outside() + 2.0f * b) <= 1000.0f : outside() + 2.0f * b < 8000.0f))
++        // (the floor counted where the solve returns, its root: at the converged face's 1000 Pa guard (a fault at any count:
++        // X, 1 Jan); the passes' as before, their pipe at rest under their 8000 Pa clamp. Until 1 Jan the converged count
++        // read the pipe at rest, the solve's start, which under N4's law never reaches the guard: it tested nothing)
++        if (area > 1.0e-9f && conv == 0 && outside() + 2.0f * b < 8000.0f)
+             nFloor += 1.0f;
+         float q = 0.0f;
+         if (conv != 0 && area > 1.0e-9f)
++        {
+             q = flowConv(pc, tc, b, z, area, tp, ex);
++            const float pr = outside() + 2.0f * b + z * g * q;
++            if (faceP(pr) <= 1000.0f)
++                nFloor += 1.0f;
++            if (pr < (pMean > 0.0f ? pMean : 0.5f * outside()))
++                nKnee += 1.0f;
++            if (ex != 0)
++            {
++                const float pf = faceP(pr);
++                pRootMin = pRootN > 0.5f ? fminf(pRootMin, pf) : pf;
++                pRootSum += pf;
++                pRootN += 1.0f;
++            }
++        }
+         else
+         {
+             wOn = 0;
+diff --git a/sim/exhaust/exhaust.fm b/sim/exhaust/exhaust.fm
+index 09d787e7..8d64eb57 100644
+--- a/sim/exhaust/exhaust.fm
++++ b/sim/exhaust/exhaust.fm
+@@ -60,6 +60,7 @@ module Exhaust
+     Layout* lay;
+     Heat* heat;
+     Duct prim[MAX_PORTS];      // the headers (a rotary's: one a rotor)
++    float portMean[MAX_PORTS]; // each port's pipe's mean pressure its z is at, for the cylinders' valves (0: the outside's)
+     Duct sec[2];        // from each bank's collector
+     Duct pipe[2];       // the main pipe (two, when dual)
+     Duct ch1[2];        // the muffler: a chamber, a tube, a chamber
+@@ -1043,9 +1044,12 @@ module Exhaust
+             {
+                 prim[i].near = b.net.portWave(i);
+                 prim[i].z = b.net.portZ(i);
++                portMean[i] = b.net.portMean(i);
+             }
+             return;
+         }
++        for (int i = 0; i < MAX_PORTS; ++i)
++            portMean[i] = 0.0f;   // (model 0's pipes are the reference's: at the outside's)
+         const int np = lay->ports;
+         const int nb = lay->topo == 0 ? 1 : 2;
+         int n = 0;
+@@ -1139,6 +1143,7 @@ module Exhaust
+         float qc[MAX_PORTS];
+         for (int i = 0; i < np; ++i)
+         {
++            b.vLaw.pMean = portMean[i];   // (the port's pipe's mean, as its cylinder's valve has it: g-pipe-mean)
+             if (qeLet[i] < 0.0f)
+                 backBlk += qeLet[i] * (faceK != 0 ? b.vLaw.faceP(outside() + 2.0f * prim[i].near + prim[i].z * qe[i]) : fmaxf(outside() + 2.0f * prim[i].near + prim[i].z * qe[i], 8000.0f)) / rtBack / rate;
+             qSur[i] += (qe[i] - qeLet[i] * r - qSur[i]) * kSur;
+diff --git a/sim/exhaust/network.fm b/sim/exhaust/network.fm
+index b9b52d4e..437aebed 100644
+--- a/sim/exhaust/network.fm
++++ b/sim/exhaust/network.fm
+@@ -471,6 +471,12 @@ module XNet
+         return d[portD[i]].z;
+     }
+ 
++    // The mean pressure (Pa absolute) the port's pipe takes its z at: 0, the outside's
++    float portMean(int i)
++    {
++        return d[portD[i]].pMean;
++    }
++
+     // The wave arriving at a branch's end
+     float arriving(int k)
+     {
+diff --git a/sim/exhaust/slots.fm b/sim/exhaust/slots.fm
+index b7fe0f8d..5270d665 100644
+--- a/sim/exhaust/slots.fm
++++ b/sim/exhaust/slots.fm
+@@ -185,6 +185,8 @@ module XBuild
+     float kFast;
+     float kLift;
+     Valve vLaw;                 // the valve's compressible flow law (duct.fm: psi's correction, tOf)
++    int turbined;               // 1: a turbine stands in the exhaust, its pipes at their own mean (shape(), at every build):
++                                // the key on which Engine converges the exhaust's valves (g-pipe-mean)
+     float mach[XH_SECT];        // each section's mean Mach number (its pipes', smoothed as theirs are)
+     // the Scope: the pressure (Pa over the air outside) at XB_SCOPE points along the gas's path from one port to its
+     // tail, spaced by length, refreshed every 128 samples while scopeOn; scopeX the distance of each from the port (m)
+@@ -1084,6 +1086,65 @@ module XBuild
+     void shape()
+     {
+         sections();
++        // (each pipe at its own mean pressure where a turbine stands in the exhaust: before it the collectors' mean,
++        // after it its side's; the tail and the tips at the outside's; an engine with no turbine leaves every pipe at the
++        // outside's, to the bit)
++        {
++            int turbo = 0;
++            for (int h = 0; h < 8; ++h)
++                turbo = jHouse[h] >= 0 ? 1 : turbo;
++            turbined = turbo;
++            const float pPre = turbo != 0 ? outside() + fmaxf(pTurb, 0.0f) : 0.0f;
++            // (a collector, and the primaries into it, at the collectors' mean only where its chain of collectors ends
++            // at a side whose turbine it feeds; an open stack, or a side with no turbine, at the outside's: g-pipe-mean v2)
++            int colTurb[XS_COLL];
++            for (int c = 0; c < XS_COLL; ++c)
++            {
++                int k = c;
++                for (int n = 0; n < XS_COLL && colOn[k] != 0 && colTo[k] >= 2 && colTo[k] - 2 < XS_COLL; ++n)
++                    k = colTo[k] - 2;
++                colTurb[c] = turbo != 0 && colOn[c] != 0 && colOn[k] != 0 && colTo[k] >= 0 && colTo[k] < 2
++                    && turbSide[colTo[k]] != 0 ? 1 : 0;
++            }
++            for (int i = 0; i < XS_PORTS; ++i)
++            {
++                const int c = i < nPorts ? portTo[i] : -1;
++                const float pp = c >= 0 && c < XS_COLL && colTurb[c] != 0 ? pPre : 0.0f;
++                net.d[XD_PRIM + i].pMean = pp;
++                net.d[XD_STEP + i].pMean = pp;
++            }
++            for (int c = 0; c < XS_COLL; ++c)
++            {
++                net.d[XD_COLL + c].pMean = colTurb[c] != 0 ? pPre : 0.0f;
++                net.d[XD_VOL + c].pMean = colTurb[c] != 0 ? pPre : 0.0f;
++            }
++            for (int s = 0; s < XS_SIDES; ++s)
++            {
++                const int on = turbo != 0 && turbSide[s] != 0 ? 1 : 0;
++                const float pPost = on != 0 ? outside() + fmaxf(pConv[s], 0.0f) : 0.0f;
++                const float pM = on != 0 ? outside() + fmaxf(pMuf[s], 0.0f) : 0.0f;
++                for (int o = XO_MAIN; o <= XO_LINK; ++o)
++                    net.d[slot(s, o)].pMean = pPost;
++                // (a fitted flap stands at the main pipe's head: the pipe is behind it, at the pressure after it)
++                if (on != 0 && sp->flapKind != 0)
++                    net.d[slot(s, XO_MAIN)].pMean = outside() + fmaxf(pFa[s], 0.0f);
++                for (int o = XO_MUF; o <= XO_BYP; ++o)
++                    net.d[slot(s, o)].pMean = pM;
++                net.d[slot(s, XO_MIN)].pMean = pM;
++            }
++            // (the H pipe: with a turbine it stands after the main pipes, between the two sides' post pipes, at their mean)
++            {
++                float sum = 0.0f;
++                int n = 0;
++                for (int s = 0; s < XS_SIDES; ++s)
++                    if (turbo != 0 && turbSide[s] != 0)
++                    {
++                        sum += outside() + fmaxf(pConv[s], 0.0f);
++                        n += 1;
++                    }
++                net.d[XD_CROSS].pMean = n > 0 ? sum / (float)n : 0.0f;
++            }
++        }
+         const float hk = expf(0.9808293f * (eng.smHdr - 0.5f));     // headers: 0.61 to 1.63 times
+         const float pk = expf(1.3862944f * (eng.smPipe - 0.5f));    // pipe: half to twice
+         const float dHead = 0.46f * eng.bore;
+@@ -1266,7 +1327,7 @@ module XBuild
+                     const float pB = outside() + fmaxf(pFl[s], 0.0f);
+                     const float r = fminf(fmaxf((outside() + pFa[s]) / pB, 0.0f), 1.0f);
+                     const float t = vLaw.tOf(r, 1);
+-                    kap = lossKap(kO, mp->rho * pB / outside(), f * aPipe) * (2.0f / (t * t));
++                    kap = lossKap(kO, mp->rho * pB / (mp->pMean > 0.0f ? mp->pMean : outside()), f * aPipe) * (2.0f / (t * t));
+                 }
+                 if (jDown[s] >= 0)
+                     net.bR[kb] += kap * fmaxf(mp->mach * mp->c * aPipe, 1.0e-4f);
+diff --git a/tests/sim/exhaust/PipeMeanTest.cpp b/tests/sim/exhaust/PipeMeanTest.cpp
+new file mode 100644
+index 00000000..a97492fc
+--- /dev/null
++++ b/tests/sim/exhaust/PipeMeanTest.cpp
+@@ -0,0 +1,468 @@
++// tests/sim/exhaust/PipeMeanTest.cpp: a pipe that stands at another mean pressure than the outside's takes its own
++// (g-pipe-mean, the turbo window: N3's finding, n3-turbine-loss.md section 7). Duct::set took every pipe's impedance
++// and density at the outside's pressure; before a turbine the gas stands at 228 to 283 kPa, so the wave a mass pulse
++// makes was born at the outside's density's share of its due, and the valve's finite-wave gain (Valve::gkOf) was
++// written against the same outside. Now a pipe its builder gives a mean takes z and rho at it, and the valve the same.
++#include "Rig.h"
++#include "../diesel/Diesel.h"
++
++#include <catch2/catch_test_macros.hpp>
++
++#include <algorithm>
++#include <cmath>
++#include <cstdio>
++#include <filesystem>
++#include <fstream>
++#include <sstream>
++#include <string>
++#include <utility>
++#include <vector>
++
++#include "sim/Twin.h"
++#include "tee/Measures.h"
++
++using namespace tee;
++
++namespace
++{
++    struct Pulse
++    {
++        float wave, g, q, z, rho;
++    };
++
++    Pulse pulseAt(test::exhaust::Rig& rig, float pm, int gainAtMean)
++    {
++        std::string error;
++        auto* fn = test::exhaust::program().function<float(void*, float, float, float, float, float, int)>("XTest::pulseWave", error);
++        auto* fz = test::exhaust::program().function<float(void*)>("XTest::probeZ", error);
++        auto* fr = test::exhaust::program().function<float(void*)>("XTest::probeRho", error);
++        INFO(error);
++        REQUIRE(fn != nullptr);
++        Pulse p{};
++        // (a blowdown: the cylinder at 6 bar and 1300 K over a 10 mm^2 effective area, into a pipe of gas at 900 K)
++        const float pc = 600000.0f, tc = 1300.0f, area = 1.0e-5f, tp = 900.0f;
++        p.wave = fn(rig.instance(), pm, pc, tc, area, tp, gainAtMean);
++        p.g = float(rig.get("vtG"));
++        p.q = float(rig.get("vtR"));
++        p.z = fz(rig.instance());
++        p.rho = fr(rig.instance());
++        return p;
++    }
++}
++
++// The wave a known mass pulse makes, in a pipe at the outside's pressure and at 250 kPa: c m / A times the valve's own
++// finite-wave gain, at either pressure. The mass is the volume the valve let through at the pipe's own density
++// (rho = p / (R T)), so the wave does not depend on the pipe's pressure but through the flow the pressure lets through.
++// Taken at the outside's density in the 250 kPa pipe (the line as it was), the wave is 101325 / 250000 of its due
++TEST_CASE("a pipe at 250 kPa makes the wave a mass pulse makes, c m over A, as a pipe at the outside's does", "[exhaust][pipe-mean]")
++{
++    test::exhaust::Rig rig(5);
++    const float c = std::sqrt(1.4f * 287.0f * 900.0f);
++    const float a = 0.785398f * 0.04f * 0.04f;
++    for (const float pm : {0.0f, 101325.0f, 250000.0f})
++    {
++        const Pulse p = pulseAt(rig, pm, 1);
++        const float pAbs = pm > 0.0f ? pm : 101325.0f;
++        const float m = p.q * pAbs / (287.0f * 900.0f);           // kg/s: the volume at the pipe's own density
++        const float due = c * m / a * p.g;
++        std::printf("pipe at %.0f Pa: the wave %.1f Pa, c m / A g %.1f Pa (q %.4g m^3/s, g %.4f, z %.4g, rho %.4g)\n", pAbs,
++                    p.wave, due, p.q, p.g, p.z, p.rho);
++        INFO("pipe at " << pAbs << " Pa");
++        CHECK(std::fabs(p.wave / due - 1.0f) < 0.01f);
++        CHECK(std::fabs(p.rho / (1.35f * pAbs / (c * c)) - 1.0f) < 1.0e-5f);
++    }
++}
++
++// The valve's finite-wave gain at the pipe's mean, as its z is: (gamma + 1) / (4 gamma) times the linear wave over the
++// pipe's mean pressure (Valve::gkOf). The gain taken at the outside's pressure with the pipe's z at 250 kPa (the two
++// changed apart) is 2.5 times too steep: red
++TEST_CASE("the valve's finite-wave gain is taken at the pipe's mean as its impedance is", "[exhaust][pipe-mean]")
++{
++    test::exhaust::Rig rig(5);
++    for (const float pm : {101325.0f, 250000.0f})
++    {
++        const Pulse together = pulseAt(rig, pm, 1);
++        const Pulse apart = pulseAt(rig, pm, 0);
++        const float lin = together.z * together.q;                 // the linear wave, z q
++        const float want = 1.0f + 0.59f / 1.4f * lin / pm;
++        std::printf("pipe at %.0f Pa: the gain %.5f, wanted %.5f; with the gain at the outside's %.5f\n", pm, together.g, want,
++                    apart.g);
++        INFO("pipe at " << pm << " Pa");
++        CHECK(std::fabs(together.g - std::fmin(want, 1.6f)) < 0.002f);
++        if (pm > 200000.0f)
++            CHECK((apart.g - 1.0f) / (together.g - 1.0f) > 2.0f);   // (the case sees the two changed apart: 2.47 times)
++    }
++}
++
++// The turbine's loss at the firing tone on the turbo four (first.json), warm, floored on the engine dyno at 3000 and
++// 6000 rpm: the collector's wave arriving at the housing against the wave the housing sends into the downpipe, each as
++// power (p^2 / z, its own pipe's z), within 8 Hz of the firing tone. The sources give a turbine 6 to 13 dB there
++// (n3-turbine-loss.md, sections 2 and 6); with every pipe at the outside's density the wave born before the turbine was
++// too weak and the loss read 16.9 and 13.6 (1d41b0ad, this case's own measure; N3's 16.5 and 13.6 by another)
++TEST_CASE("the turbo four's turbine takes 6 to 13 dB of the firing tone", "[exhaust][engine][pipe-mean][part-2]")
++{
++    auto player = test::enginePlayer(48000.0);
++    EnginePlayer& p = *player;
++    std::vector<float> l(512), r(512);
++    const auto run = [&](double seconds) {
++        for (int k = 0; k < static_cast<int>(seconds * 48000.0 / 512.0); ++k)
++            p.process(l.data(), r.data(), 512);
++    };
++    for (const double rpm : {3000.0, 6000.0})
++    {
++        p.reset();
++        applyBuild(p, test::engineBuild(p, "first"));
++        std::string error;
++        for (const auto& [f, v] : {std::pair<const char*, double>{"heat.tCool", 363.0}, {"heat.tOil", 373.0}, {"heat.tSurf", 450.0}})
++            REQUIRE(p.instance().write(p.schema(), f, v, error));
++        EnginePlayer::Controls& c = p.controls();
++        c.mode = EnginePlayer::kModeBench;
++        c.ignition = EnginePlayer::kIgnitionStart;
++        run(1.0);
++        c.ignition = EnginePlayer::kIgnitionOn;
++        run(1.5);
++        c.mode = 2;
++        c.throttle = 1.0f;
++        c.dynoSpeed = static_cast<float>(rpm / 9.5492966);
++        run(8.0);
++        // (the collector into the housing, d[32] at its far end; the downpipe, side 0's main pipe d[48], at its head)
++        Schema::Handle hA, hZa, hL, hZl;
++        REQUIRE(p.schema().find("exh.b.net.d[32].far", hA, error));
++        REQUIRE(p.schema().find("exh.b.net.d[32].z", hZa, error));
++        REQUIRE(p.schema().find("exh.b.net.nearIn[48]", hL, error));
++        REQUIRE(p.schema().find("exh.b.net.d[48].z", hZl, error));
++        std::vector<float> a, out;
++        for (int i = 0; i < 48000; ++i)
++        {
++            p.process(l.data(), r.data(), 1);
++            a.push_back(static_cast<float>(p.instance().read(hA) / std::sqrt(p.instance().read(hZa))));
++            out.push_back(static_cast<float>(p.instance().read(hL) / std::sqrt(p.instance().read(hZl))));
++        }
++        const double tone = rpm / 60.0 * 2.0;
++        const auto inBand = [&](const std::vector<float>& x) {
++            const auto sp = measure::spectrum(x, 48000.0);
++            double e = 0.0;
++            for (std::size_t k = 1; k < sp.db.size(); ++k)
++                if (const double f = static_cast<double>(k) * sp.binHz; f >= tone - 8.0 && f <= tone + 8.0)
++                    e += std::pow(10.0, sp.db[k] / 10.0);
++            return e;
++        };
++        const double loss = 10.0 * std::log10(inBand(a) / inBand(out));
++        std::printf("the turbo four at %.0f rpm: the turbine takes %.2f dB of the %.0f Hz tone\n", rpm, loss, tone);
++        INFO(rpm << " rpm");
++        CHECK(loss > 6.0);
++        CHECK(loss < 13.0);
++    }
++}
++
++namespace
++{
++    // Every shipped build as the census finds them (content/builds, a tee-build file), sorted
++    std::vector<std::string> shippedBuildsPM()
++    {
++        std::vector<std::string> names;
++        const std::filesystem::path root = std::filesystem::path(TEE_SOURCE_DIR) / "content" / "builds";
++        for (const auto& e : std::filesystem::recursive_directory_iterator(root))
++        {
++            if (!e.is_regular_file() || e.path().extension() != ".json")
++                continue;
++            std::ifstream in(e.path());
++            std::stringstream ss;
++            ss << in.rdbuf();
++            if (ss.str().find("\"format\": \"tee-build\"") == std::string::npos)
++                continue;
++            std::string rel = std::filesystem::relative(e.path(), root).generic_string();
++            names.push_back(rel.substr(0, rel.size() - 5));
++        }
++        std::sort(names.begin(), names.end());
++        return names;
++    }
++
++    double field(EnginePlayer& p, const std::string& path)
++    {
++        double v = 0.0;
++        std::string error;
++        if (!p.instance().read(p.schema(), path, v, error))
++            return -1.0e30;
++        return v;
++    }
++}
++
++// THE KEY (g-pipe-mean, the lead's ruling (a), 1 Jan): where a turbine stands in the builder's exhaust, the pipes before
++// it stand at the collectors' mean and every exhaust valve converges, whatever exhaust.valveSolve says (the passes
++// chatter under the mean: 1 to 184 on 14 of the 27 drives of X-051's case); where none stands, every pipe and every
++// valve is as it was: no pipe's mean (0), no valve's (0), and each valve converged as exhaust.model and valveSolve say
++// and nothing else. Every line of the file reads those fields: where they are as before, the arithmetic is the old one
++// (and the census of 1 Jan found those builds the same to the bit: docs/handoffs/g-pipe-mean.md). Every shipped build,
++// 0.2 s after its build is applied
++TEST_CASE("a turbine in the builder's exhaust puts its pipes at their own mean and converges the valves; none, and all is as it was",
++          "[exhaust][engine][pipe-mean][nightly]")
++{
++    auto player = test::enginePlayer(48000.0);
++    EnginePlayer& p = *player;
++    std::vector<float> l(480), r(480);
++    int on = 0, off = 0, bad = 0;
++    std::string offBoosted;
++    for (const std::string& name : shippedBuildsPM())
++    {
++        p.reset(48000.0);
++        applyBuild(p, test::engineBuild(p, name.c_str()));
++        for (int k = 0; k < 20; ++k)
++            p.process(l.data(), r.data(), 480);
++        const bool key = field(p, "exh.b.turbined") > 0.5;
++        const double model = field(p, "exh.model");
++        const double solve = field(p, "spec.exhaust.valveSolve");
++        int nMean = 0, nValveMean = 0, nConv = 0, nCyl = 0;
++        for (int i = 0; i < 84; ++i)
++            nMean += field(p, "exh.b.net.d[" + std::to_string(i) + "].pMean") > 0.0 ? 1 : 0;
++        for (int c = 0; c < 16; ++c)
++        {
++            const double conv = field(p, "cyl[" + std::to_string(c) + "].vE.conv");
++            if (conv < -1.0e29)
++                break;
++            ++nCyl;
++            nConv += conv > 0.5 ? 1 : 0;
++            nValveMean += field(p, "cyl[" + std::to_string(c) + "].vE.pMean") > 0.0 ? 1 : 0;
++        }
++        bool ok;
++        if (key)
++        {
++            ++on;
++            ok = nMean > 0 && nConv == nCyl;
++        }
++        else
++        {
++            ++off;
++            const int want = model > 0.5 && solve > 0.5 ? nCyl : 0;
++            ok = nMean == 0 && nValveMean == 0 && nConv == want;
++            if (field(p, "spec.boost.model") > 0.5 && field(p, "spec.boost.kind") > 0.5)
++                offBoosted += " " + name;
++        }
++        if (!ok)
++        {
++            std::printf("  %s: key %d, pipes at a mean %d, valves at a mean %d of %d, converged %d (exhaust.model %.0f, valveSolve %.0f)\n",
++                        name.c_str(), key ? 1 : 0, nMean, nValveMean, nCyl, nConv, model, solve);
++            ++bad;
++        }
++    }
++    std::printf("the key on %d shipped builds, off %d; not as it should be %d. Boosted by the machine with no turbine in the builder's exhaust:%s\n",
++                on, off, bad, offBoosted.empty() ? " none" : offBoosted.c_str());
++    CHECK(on > 0);
++    CHECK(bad == 0);
++}
++
++// THE PORT ROW (X, 1 Jan, its page section 3a; N3's troughs by kind of engine, n3-port-troughs.md): the worst cylinder's
++// lowest face pressure over its own cycle's mean, at the converged root with the flow in it, the valve open, floored at
++// 0.85 of the redline (4 s settled, 1 s counted). HELD only where a real engine's trough is measured: three cylinders
++// into one turbine entry (N3: 0.67 to 0.82 measured, no better than 0.1), red under 0.55: the twin-turbo six. SAID for
++// every other kind, against N3's model alone: one entry fed by even pulses (a four, a five, a flat-plane bank) 0.6; a
++// cross-plane bank 0.4. The guard (a root at 1000 Pa) is held on all. N3's outlet line (a trough well under its own
++// turbine's outlet) is said by the probe, not here (the outlet's pressure is the boost machine's, unread: 1 Jan, every
++// trough 0.13 to 0.31 of its mean over it at full load, 0.23 to 0.30 on boost at the lug)
++TEST_CASE("the exhaust port's lowest at full load, at the valve's root, against a real engine's troughs by kind", "[exhaust][engine][pipe-mean][nightly]")
++{
++    auto player = test::enginePlayer(48000.0);
++    EnginePlayer& p = *player;
++    std::vector<float> l(480), r(480);
++    const auto run = [&](double seconds) {
++        for (int k = 0; k < static_cast<int>(seconds * 100.0); ++k)
++            p.process(l.data(), r.data(), 480);
++    };
++    struct Kind
++    {
++        const char* name;
++        const char* layout;
++        double line;
++        bool held;
++    };
++    for (const Kind& kd : {Kind{"archetypes/turbo-four-20-gdi", "even pulses into one entry", 0.6, false},
++                           Kind{"archetypes/straight-six-twin-turbo-30", "three into one entry (measured)", 0.55, true},
++                           Kind{"archetypes/inline-five-turbo-rally", "even pulses into one entry", 0.6, false},
++                           Kind{"archetypes/flat-plane-v8-39-twin-turbo", "a flat-plane bank into one entry", 0.6, false},
++                           Kind{"archetypes/twin-turbo-hot-vee-v8-40", "a cross-plane bank into one entry", 0.4, false}})
++    {
++        const char* name = kd.name;
++        p.reset(48000.0);
++        applyBuild(p, test::engineBuild(p, name));
++        std::string error;
++        for (const auto& [f, v] : {std::pair<const char*, double>{"heat.tCool", 363.0}, {"heat.tOil", 373.0}, {"heat.tSurf", 450.0}})
++            REQUIRE(p.instance().write(p.schema(), f, v, error));
++        EnginePlayer::Controls& c = p.controls();
++        c.mode = EnginePlayer::kModeBench;
++        c.ignition = EnginePlayer::kIgnitionStart;
++        run(1.0);
++        c.ignition = EnginePlayer::kIgnitionOn;
++        run(1.0);
++        c.mode = 2;
++        c.throttle = 1.0f;
++        c.dynoSpeed = static_cast<float>(0.85 * field(p, "tel.engine.redline"));
++        run(4.0);
++        int n = 0;
++        for (; n < 16 && field(p, "cyl[" + std::to_string(n) + "].vE.pRootN") > -1.0e29; ++n)
++            for (const char* f : {"pRootMin", "pRootSum", "pRootN", "nFloor", "nKnee"})
++                REQUIRE(p.instance().write(p.schema(), "cyl[" + std::to_string(n) + "].vE." + f, 0.0, error));
++        run(1.0);
++        double worst = 1.0e9, guard = 0.0, knee = 0.0, open = 0.0;
++        for (int k = 0; k < n; ++k)
++        {
++            const std::string v = "cyl[" + std::to_string(k) + "].vE.";
++            const double m = field(p, v + "pRootN");
++            if (m < 1.0)
++                continue;
++            worst = std::min(worst, field(p, v + "pRootMin") / (field(p, v + "pRootSum") / m));
++            guard += field(p, v + "nFloor");
++            knee += field(p, v + "nKnee");
++            open += m;
++        }
++        std::printf("the port row: %s (%s) at %.0f rpm: the worst cylinder's lowest over its mean %.3f against %.2f (%s): %s; roots under the knee %.2f %% of %.0f open; at the guard %.0f\n",
++                    name, kd.layout, field(p, "tel.engine.speed") * 9.5492966, worst, kd.line, kd.held ? "held" : "said", worst < kd.line ? "UNDER" : "over",
++                    100.0 * knee / std::max(open, 1.0), open, guard);
++        INFO(name);
++        CHECK(open > 0.0);
++        CHECK(guard == 0.0);
++        if (kd.held)
++            CHECK(worst >= kd.line);
++    }
++}
++
++// D's condition on the lend (d-lend-valve-laws.md, 1 Jan): the key reads what configure() makes, so it is asked again
++// at configure()'s end (Engine::valveLaws); asked with the Spec alone, a start's first call ran on the passes for as
++// long as the host's block, and the sound hung on the block size (the rally five 0.70 apart on a peak of 0.55 from
++// 16 ms on, D's measure on the draft). A turbined build's cold start, played in calls of 64, 512 and 4096 samples, every
++// control moved where every size has a boundary: the same to the bit
++TEST_CASE("a turbined build's cold start is the same to the bit in calls of 64, 512 and 4096 samples", "[exhaust][engine][pipe-mean][part-1]")
++{
++    auto player = test::enginePlayer(48000.0);
++    EnginePlayer& p = *player;
++    const auto play = [&](const char* name, int block) {
++        p.reset(48000.0);
++        applyBuild(p, test::engineBuild(p, name));
++        std::vector<float> out, l(4096), r(4096);
++        EnginePlayer::Controls& c = p.controls();
++        c.mode = EnginePlayer::kModeDrive;
++        for (int at = 0; at < 4096 * 24; at += block)
++        {
++            c.ignition = at < 4096 * 8 ? EnginePlayer::kIgnitionStart : EnginePlayer::kIgnitionOn;
++            c.throttle = at >= 4096 * 16 ? 0.5f : 0.0f;
++            p.process(l.data(), r.data(), block);
++            out.insert(out.end(), l.begin(), l.begin() + block);
++        }
++        return out;
++    };
++    for (const char* name : {"archetypes/inline-five-turbo-rally", "archetypes/twin-turbo-hot-vee-v8-40", "first"})
++    {
++        const auto a = play(name, 64);
++        REQUIRE(field(p, "exh.b.turbined") > 0.5);
++        for (const int block : {512, 4096})
++        {
++            const auto b = play(name, block);
++            REQUIRE(a.size() == b.size());
++            std::size_t first = a.size();
++            double most = 0.0, peak = 0.0;
++            for (std::size_t i = 0; i < a.size(); ++i)
++            {
++                const double d = std::fabs(static_cast<double>(a[i]) - static_cast<double>(b[i]));
++                if (d > 0.0 && first == a.size())
++                    first = i;
++                most = std::max(most, d);
++                peak = std::max(peak, std::fabs(static_cast<double>(a[i])));
++            }
++            std::printf("%s, calls of 64 against %d: most apart %.3g on a peak of %.3g%s\n", name, block, most, peak,
++                        first == a.size() ? "" : (", first at " + std::to_string(static_cast<double>(first) / 48000.0) + " s").c_str());
++            INFO(name << ", calls of " << block);
++            CHECK(first == a.size());
++        }
++    }
++}
++
++// D's third call (d-switch-blocks.md, 1 Jan): a switch made while the engine runs goes by remodel(), which reads the
++// Spec and then makes the pipes, not by configure(); with the key asked in readSpec() and configure() alone, a turbo
++// turned on in a running diesel played one call on the passes (4 pairs of D's 528 differed: boost.model on, on the 15 L
++// truck and the diesel V8). The key asked again as remodel()'s last line: idling, boost.model and exhaust.model turned
++// on at 2.048 s (where every block size has a boundary), 2 s more, in calls of 64 and 4096: the same to the bit
++TEST_CASE("a turbo turned on in a running engine is the same to the bit in calls of 64 and 4096 samples", "[exhaust][engine][pipe-mean][part-1]")
++{
++    auto player = test::enginePlayer(48000.0);
++    EnginePlayer& p = *player;
++    const auto play = [&](const char* name, int block) {
++        p.reset(48000.0);
++        applyBuild(p, test::engineBuild(p, name));
++        std::string error;
++        REQUIRE(p.setSpec("boost.model", 0.0, error));
++        REQUIRE(p.setSpec("exhaust.model", 0.0, error));
++        std::vector<float> out, l(4096), r(4096);
++        EnginePlayer::Controls& c = p.controls();
++        c.mode = EnginePlayer::kModeDrive;
++        for (int at = 0; at < 4096 * 48; at += block)
++        {
++            c.ignition = at < 4096 * 12 ? EnginePlayer::kIgnitionStart : EnginePlayer::kIgnitionOn;
++            if (at == 4096 * 24)
++            {
++                REQUIRE(p.setSpec("boost.model", 1.0, error));
++                REQUIRE(p.setSpec("exhaust.model", 1.0, error));
++            }
++            p.process(l.data(), r.data(), block);
++            out.insert(out.end(), l.begin(), l.begin() + block);
++        }
++        return out;
++    };
++    for (const char* name : {"truck-15l-six", "diesel-v8-truck"})
++    {
++        const auto a = play(name, 64);
++        const auto b = play(name, 4096);
++        REQUIRE(a.size() == b.size());
++        std::size_t first = a.size();
++        double most = 0.0;
++        for (std::size_t i = 0; i < a.size(); ++i)
++        {
++            const double d = std::fabs(static_cast<double>(a[i]) - static_cast<double>(b[i]));
++            if (d > 0.0 && first == a.size())
++                first = i;
++            most = std::max(most, d);
++        }
++        std::printf("%s, turbo turned on at 2.048 s, calls of 64 against 4096: most apart %.3g%s\n", name, most,
++                    first == a.size() ? "" : (", first at " + std::to_string(static_cast<double>(first) / 48000.0) + " s").c_str());
++        INFO(name);
++        CHECK(first == a.size());
++    }
++}
++
++// VER-F's find on the draft (1 Jan): the flap's loss carried the main pipe's density from the outside's pressure to the
++// flap's, and under g-pipe-mean that density already stands at the pipe's mean: the pressure counted twice (the pickup at
++// 1000 rpm, the flap shut, a turbine modelled: 352 kPa before the flap for 123, 294 N m of braking for 170). Now carried
++// from the pipe's own mean, and the main pipe, behind the flap, at the pressure after it. Held against the same build
++// with the key off (the window's sim before g-pipe-mean, faccf7a1, measured 1 Jan: the figures below; the draft read 350 and 268 kPa,
++// -295 and -777 N m), within 10 %: the brake's
++// cases did not see it (the 15 L truck's turbine is not in the builder's exhaust, and the relief holds it at speed)
++TEST_CASE("a flap shut before a turbined build's main pipe holds the pressure and the braking it held with the pipes at the outside's",
++          "[exhaust][engine][pipe-mean][part-2]")
++{
++    struct Row
++    {
++        const char* name;
++        double rpm, pKeyOff, tqKeyOff;   // (kPa over the air before the flap; N m, the mean over the last second)
++    };
++    const Row rows[] = {
++        {"archetypes/pickup-diesel-67-inline-six", 1000.0, 120.0, -175.0},
++        {"archetypes/tractor-15-inline-six", 1000.0, 123.6, -694.0},
++    };
++    for (const Row& row : rows)
++    {
++        d2::Engine e(row.name);
++        e.spec("exhaust.model", 1);
++        e.spec("exhaust.flapKind", 1);
++        e.spec("ecu.exhaustBrake", 1);
++        e.spec("ecu.exBrakeSwitch", 1);
++        e.start();
++        e.dyno(row.rpm, 0.0f);
++        REQUIRE(e.run(4.0));
++        REQUIRE(e.get("exh.b.turbined") > 0.5);
++        const double tq = e.mean("engine.torque", 1.0);
++        const double pf = e.tel("exhaust.pFlap") / 1000.0;
++        std::printf("%s at %.0f rpm, the flap shut: %.1f kPa before it (%.1f with the key off), %.0f N m (%.0f)\n", row.name, row.rpm,
++                    pf, row.pKeyOff, tq, row.tqKeyOff);
++        INFO(row.name);
++        CHECK(std::fabs(pf / row.pKeyOff - 1.0) < 0.10);
++        CHECK(std::fabs(tq / row.tqKeyOff - 1.0) < 0.10);
++    }
++}
+diff --git a/tests/sim/exhaust/ValveTest.cpp b/tests/sim/exhaust/ValveTest.cpp
+index bdae823c..ea34a49b 100644
+--- a/tests/sim/exhaust/ValveTest.cpp
++++ b/tests/sim/exhaust/ValveTest.cpp
+@@ -448,10 +448,12 @@ TEST_CASE("the exhaust hold's cycles are its exhaust events: the rotary twin at
+ // The shipped boosted builds with both valves converged (every model on, and exhaust.valveSolve 1 stated: since 23 Dec the
+ // default is the passes, g-valvesolve-default-0): no chatter, no unfinished solve and no floor on the combo cold start,
+ // its pull, and a lug (the fault's absence under the converged solve, guarded; G's probe of 26 Nov found 0 everywhere
+-// but 4 events on the kei 660's pull, on the passes). What ships today, the passes, is run beside it and PRINTED with
+-// its counts, not judged: on the third window's simulator (5a71fa80) the kei's pull reads chatter 2 and the straight
+-// six's pull floored 20 (IE-X, the lead). No bound has been stated for the passes from nudged copies; this case's head
+-// says so until one is, and the passes join as a check when the pair (the converged solve as the default) returns
++// but 4 events on the kei 660's pull, on the passes). THE FLOOR IS COUNTED AT THE SOLVE'S ROOT, the converged face's
++// 1000 Pa guard (X, 1 Jan): until then it read the pipe at rest, the solve's start, which under N4's law (Valve::faceP
++// under a pipe's own mean) never reaches the guard and tested nothing. And each build AS IT SHIPS (valveSolve unstated,
++// the passes) is judged the same since g-pipe-mean: every one of these has a turbine in the builder's exhaust, its
++// pipes at their own mean, and there the valves converge whatever valveSolve says (the lead's ruling (a), 1 Jan; the
++// passes chattered under the mean, 1 to 184 on 14 of these 27 drives)
+ TEST_CASE("the shipped boosted builds read no valve chatter on a start, a pull and a lug (X-051)", "[exhaust][valve][nightly]")
+ {
+     const std::filesystem::path dir = std::filesystem::path(TEE_SOURCE_DIR) / "content" / "builds" / "archetypes";
+@@ -467,13 +469,17 @@ TEST_CASE("the shipped boosted builds read no valve chatter on a start, a pull a
+             const Counts c = counts(f, t, t.seconds, {{"spec.exhaust.valveSolve", 1.0}});
+             std::printf("X-051 %s, %s, converged: chatter %.0f, unfinished %.0f, floored %.0f\n", name, drive, c.chatter,
+                         c.ranOut, c.floored);
+-            const Counts q = counts(f, t, t.seconds, {});   // (what ships, the passes: printed, not judged)
+-            std::printf("X-051 %s, %s, the passes (as shipped, not judged): chatter %.0f, unfinished %.0f, floored %.0f\n",
++            const Counts q = counts(f, t, t.seconds, {});   // (as it ships: valveSolve unstated, converged by the key)
++            std::printf("X-051 %s, %s, as shipped (the key converges it): chatter %.0f, unfinished %.0f, floored %.0f\n",
+                         name, drive, q.chatter, q.ranOut, q.floored);
+             INFO(name << " " << drive << ", converged");
+             CHECK(c.chatter == 0.0);
+             CHECK(c.ranOut == 0.0);
+-            CHECK(c.floored == 0.0);   // (X-060: the converged solve's tail reaches no floor)
++            CHECK(c.floored == 0.0);   // (a root at the converged face's guard: a fault at any count)
++            INFO(name << " " << drive << ", as shipped");
++            CHECK(q.chatter == 0.0);
++            CHECK(q.ranOut == 0.0);
++            CHECK(q.floored == 0.0);
+         }
+     }
+ }
+diff --git a/tests/sim/exhaust/WallDesignTest.cpp b/tests/sim/exhaust/WallDesignTest.cpp
+index f6d22515..0bbcbfca 100644
+--- a/tests/sim/exhaust/WallDesignTest.cpp
++++ b/tests/sim/exhaust/WallDesignTest.cpp
+@@ -4,15 +4,16 @@
+ // speed 3, 10 or 30 % under its gas's read green on every line there; S1's WallRemakeTest holds that a remake does not
+ // step the wave, not that the wall suits its gas). Here, after a rebuild and built from the start, every used pipe:
+ // (a) its gas within the remake's reach of the gas its wall was designed for (Duct::wall remakes at 1.5 m/s of drift,
+-// checked each 16 samples: 1.5 m/s more allowed between two checks); (b) its length, bore, rate and the outside's
+-// pressure as designed (VER-S's read: a remake that kept its first bore, 87 of 296 pipes, was green without the bore);
+-// (c) its three shelves equal, to 1e-5, to those Duct::wall itself gives that design, on a fresh pipe in the harness (the
+-// sim's own code, not a copy of its formula)
++// checked each 16 samples: 1.5 m/s more allowed between two checks); (b) its length, bore, rate and pressure (the
++// outside's, or its own mean: g-pipe-mean v2) as designed (VER-S's read: a remake that kept its first bore, 87 of 296
++// pipes, was green without the bore); (c) its three shelves equal, to 1e-5, to those Duct::wall itself gives that
++// design, on a fresh pipe in the harness (the sim's own code, not a copy of its formula)
+ #include "Rig.h"
+ #include "sim/Twin.h"
+ 
+ #include <catch2/catch_test_macros.hpp>
+ 
++#include <algorithm>
+ #include <cmath>
+ #include <cstdio>
+ #include <string>
+@@ -55,6 +56,9 @@ namespace
+             const double c = field(p, d + "c"), cW = field(p, d + "cWall"), len = field(p, d + "len"), lW = field(p, d + "lWall");
+             const double dW = field(p, d + "dWall"), rW = field(p, d + "rWall"), pW = field(p, d + "pWall"), pA = field(p, d + "pAmb");
+             const double po = pA > 0.0 ? pA : 101325.0;
++            // (a pipe its builder puts at its own mean (g-pipe-mean v2) has its wall made at that mean, remade when it
++            // moves 2 %: 2 % more allowed for its drift between two checks, as the gas's is)
++            const double pm = field(p, d + "pMean");
+             bool bad = false;
+             if (std::fabs(c - cW) > 3.0)
+             {
+@@ -62,7 +66,8 @@ namespace
+                 bad = true;
+             }
+             const double diam = field(p, d + "diam"), rate = field(p, d + "rateD");
+-            if (std::fabs(len - lW) > 0.002 || std::fabs(diam - dW) > 1.0e-5 || rate != rW || pW != po)
++            if (std::fabs(len - lW) > 0.002 || std::fabs(diam - dW) > 1.0e-5 || rate != rW
++                || (pm > 0.0 ? std::fabs(pW - pm) > 0.04 * pW : pW != po))
+             {
+                 ++out.shape;
+                 bad = true;
+@@ -181,3 +186,48 @@ TEST_CASE("every kind of rebuild leaves every wall made for its own gas", "[exha
+     std::printf("of %zu rebuilds typed and built, not every wall made for its own gas: %d\n", rows().size(), bad);
+     CHECK(bad == 0);
+ }
++
++// A turbined build's pipes stand at their own mean (g-pipe-mean v2): their walls made at it, not at the outside's (the
++// draft's were at the outside's, its viscosity over the outside's density: VER-F's read, 1 Jan). The turbo four at full
++// load at 6000 rpm, its collectors some bars over the outside, settled 6 s: every used pipe's wall at its own mean
++TEST_CASE("a turbined build at full load has its walls made at its pipes' own mean", "[exhaust][engine][wall][pipe-mean][part-1]")
++{
++    auto player = test::enginePlayer(48000.0);
++    EnginePlayer& p = *player;
++    test::exhaust::Rig rig(5);
++    p.reset(48000.0);
++    applyBuild(p, test::engineBuild(p, "first"));
++    EnginePlayer::Controls& c = p.controls();
++    c.mode = EnginePlayer::kModeBench;
++    std::vector<float> l(480), r(480);
++    for (int k = 0; k < 900; ++k)
++    {
++        c.ignition = k < 100 ? EnginePlayer::kIgnitionStart : EnginePlayer::kIgnitionOn;
++        if (k == 250)
++        {
++            c.mode = 2;
++            c.throttle = 1.0f;
++            c.dynoSpeed = static_cast<float>(6000.0 / 9.5492966);
++        }
++        p.process(l.data(), r.data(), 480);
++    }
++    int atMean = 0;
++    double most = 0.0;
++    for (int i = 0; i < 84; ++i)
++    {
++        const double pm = field(p, "exh.b.net.d[" + std::to_string(i) + "].pMean");
++        if (field(p, "exh.b.net.dUse[" + std::to_string(i) + "]") > 0.5 && pm > 0.0)
++        {
++            ++atMean;
++            most = std::max(most, pm);
++        }
++    }
++    const Checked k = check(p, rig);
++    std::printf("first at 6000 rpm, full load: %d pipes, %d at their own mean (the most %.0f kPa); shape %d, shelves %d%s%s\n", k.pipes,
++                atMean, most / 1000.0, k.shape, k.shelves, k.first.empty() ? "" : "; first: ", k.first.c_str());
++    REQUIRE(atMean > 0);
++    CHECK(most > 150000.0);
++    CHECK(k.gas == 0);
++    CHECK(k.shape == 0);
++    CHECK(k.shelves == 0);
++}
+diff --git a/tests/sim/exhaust/harness.fm b/tests/sim/exhaust/harness.fm
+index 97155a84..9377375f 100644
+--- a/tests/sim/exhaust/harness.fm
++++ b/tests/sim/exhaust/harness.fm
+@@ -92,6 +92,7 @@ module XTest
+     float wallShelf(float c, float len, float diam, float rateW, float pAmb, int which, int i)
+     {
+         probe.pAmb = pAmb;
++        probe.pMean = 0.0f;   // (the wall made at the pressure handed: g-pipe-mean v2)
+         probe.c = c;
+         probe.len = len;
+         probe.diam = diam;
+@@ -389,6 +390,29 @@ module XTest
+         probe.clear();
+     }
+ 
++    // The wave a blowdown makes at the end of a pipe standing at its mean pressure pm (Pa absolute; 0: the outside's),
++    // its gas at tp: the probe sized, at rest (the arriving wave its mean: outside + 2 b = pm), the lone valve solved
++    // into it once from the volume (pc, tc) through area; vtG left as its finite-wave gain, vtR as its flow (m^3/s).
++    // Gives the wave the pipe is sent, z g q (Pa); c is gamma 1.4's, as Duct::set's z takes it
++    float pulseWave(float pm, float pc, float tc, float area, float tp, int gainAtMean)
++    {
++        const float c = sqrtf(1.4f * 287.0f * tp);
++        probe.pMean = pm;
++        probe.set(0.5f, 0.04f, 0.785398f * 0.04f * 0.04f, c, rate);
++        vt.pMean = gainAtMean != 0 ? pm : 0.0f;
++        vt.conv = 0;
++        vt.wOn = 0;
++        const float b = pm > 0.0f ? 0.5f * (pm - vt.outside()) : 0.0f;
++        const float q = vt.flow(pc, tc, b, probe.z, area, tp, 1);
++        vtG = vt.g;
++        vtR = q;
++        return probe.z * vt.g * q;
++    }
++
++    // The probe's own z and rho as set (for the cases: Pa s / m^3, kg/m^3)
++    float probeZ() { return probe.z; }
++    float probeRho() { return probe.rho; }
++
+     // Its one pass's impulse response: a unit impulse in at the near end, out[t] the wave arriving at the far end
+     void probeRun(float* out, int n)
+     {
+-- 
+2.43.0
+

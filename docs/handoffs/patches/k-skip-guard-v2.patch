@@ -1,0 +1,211 @@
+From 13c775fbd7ea0648e0840bcc5f8d0a40240f4064 Mon Sep 17 00:00:00 2001
+From: TEE K <noreply@anthropic.com>
+Date: Thu, 31 Dec 2026 08:47:58 +0000
+Subject: [PATCH] combo: the switches by name by day, the night's skips by
+ name; a skip nobody wrote down is red
+
+ctest counts a Skipped entry among the passed. The combos' night numbers
+its entries by switch (PAIRS_CASE to 14, FLIP_CASES to 13) and skips a
+number the program has not got: 14 entries tonight, for switches 11 to
+14. A switch that left the program would turn its four entries Skipped
+and the night would still read green (the lead's ruling, 31 Dec).
+
+- By day: "the switches the program has" holds the eleven by name and is
+  red when one leaves or arrives without the list changed in the same
+  patch. A count alone would pass a swap.
+- By night: scripts/soak-summary.py lists the Skipped entries by name in
+  the job's summary. With --skips scripts/soak-skips.txt it exits 3 when
+  they are not exactly the names written there, and the soak's Test step
+  turns that into red. Any other failure of the script stays a warning.
+
+Red on its breaks, on the round's tree 14492904:
+- voices.model taken out of the program in a scratch tree (its range made
+  -1 to 0, so the switch list drops it): the day case is red, naming it,
+  10 == 11; and "switch 10 alone" exits 4, Skipped;
+- a fifteenth skip (switch 10's pairs marked Skipped in a copy of the
+  night's ctest log): the script exits 3, naming the entry.
+Green on the soak logs of 30 Dec (2ad8e81a) and 31 Dec (1d41b0ad): 14 of
+14 written.
+
+v2 (VER3's low 1, the lead's ruling): with --skips, a list that is
+missing, unreadable or names no entry is exit 3, the job red, never a
+warning: a guard a renamed file switches off without a word is the fault
+it was written against. And a red ctest keeps its own exit when the skips
+are wrong as well (rc set to 1 only when ctest's was 0).
+
+The Test step's own run: text, taken out of the YAML and run under
+bash --noprofile --norc -eo pipefail as Actions runs it, ctest stubbed to
+print a log and exit a code:
+- 30 Dec's green log, ctest 0: exit 0;
+- a fifteenth skip, ctest 0: exit 1, the step's ::error::;
+- the script made to fail otherwise (python3 exits 2): the warning, exit 0;
+- ctest red (31 Dec's log, 8), the script 0: exit 8;
+- the list renamed away: exit 1, the ::error:: naming the list;
+- a fifteenth skip with ctest red 8: exit 8, the ::error::;
+- the script failing otherwise with ctest red 8: the warning, exit 8.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgPuDhrgAnggttDA8nH
+---
+ .github/workflows/build.yml   | 10 ++++++-
+ scripts/soak-skips.txt        | 22 ++++++++++++++
+ scripts/soak-summary.py       | 56 +++++++++++++++++++++++++++++++++--
+ tests/sim/combo/ComboTest.cpp | 19 ++++++++++++
+ 4 files changed, 104 insertions(+), 3 deletions(-)
+ create mode 100644 scripts/soak-skips.txt
+
+diff --git a/.github/workflows/build.yml b/.github/workflows/build.yml
+index 961df23b5..d00915819 100644
+--- a/.github/workflows/build.yml
++++ b/.github/workflows/build.yml
+@@ -893,7 +893,15 @@ jobs:
+             head=$(git rev-parse HEAD)
+             echo "### The soak tier at ${head::7} ($(git log -1 --format='%cI %s' | cut -c1-100))" >> "$GITHUB_STEP_SUMMARY"
+             echo "soak tier at $head"
+-            "$py" scripts/soak-summary.py "$log" >> "$GITHUB_STEP_SUMMARY" || echo "::warning::soak-summary.py did not run"
++            # and the Skipped entries by name against scripts/soak-skips.txt: exit 3 when they differ makes the job red
++            # (ctest counts a Skipped entry among the passed: the lead, 31 Dec); any other failure is a warning
++            src=0; "$py" scripts/soak-summary.py "$log" --skips scripts/soak-skips.txt >> "$GITHUB_STEP_SUMMARY" || src=$?
++            if [ $src -eq 3 ]; then
++              echo "::error::the soak's skips are not the ones written down in scripts/soak-skips.txt (the job's summary names them)"
++              [ "$rc" -ne 0 ] || rc=1
++            elif [ $src -ne 0 ]; then
++              echo "::warning::soak-summary.py did not run"
++            fi
+           fi
+           exit $rc
+ 
+diff --git a/scripts/soak-skips.txt b/scripts/soak-skips.txt
+new file mode 100644
+index 000000000..7cc9af395
+--- /dev/null
++++ b/scripts/soak-skips.txt
+@@ -0,0 +1,22 @@
++# The night's Skipped entries, by name: the only ones the soak may skip (scripts/soak-summary.py --skips).
++# Written by K, 31 Dec 2026, on the lead's ruling: a skip is always one somebody wrote down.
++# Each line is a ctest entry's name exactly. A line starting with # is a note.
++#
++# combo: places kept for switches the program has not got yet. The program has 11 switches, 0 to 10
++# (tests/sim/combo/ComboTest.cpp's "the switches the program has" holds them by name). Its PAIRS_CASE and
++# SwitchTest.cpp's FLIP_CASES go to 14 and 13, and skip a number the program has not got. A switch that
++# arrives takes its four lines out of here; one that leaves puts its four in, in the same patch.
++combo.switch 11 alone
++combo.switch 11 flipped on and off while the V8 pulls in gear
++combo.switch 11 flipped on and off while the turbo six pulls in gear
++combo.switch 11 with each switch after it
++combo.switch 12 alone
++combo.switch 12 flipped on and off while the V8 pulls in gear
++combo.switch 12 flipped on and off while the turbo six pulls in gear
++combo.switch 12 with each switch after it
++combo.switch 13 alone
++combo.switch 13 flipped on and off while the V8 pulls in gear
++combo.switch 13 flipped on and off while the turbo six pulls in gear
++combo.switch 13 with each switch after it
++combo.switch 14 alone
++combo.switch 14 with each switch after it
+diff --git a/scripts/soak-summary.py b/scripts/soak-summary.py
+index c492d398b..1da472eb6 100755
+--- a/scripts/soak-summary.py
++++ b/scripts/soak-summary.py
+@@ -8,10 +8,23 @@ here). Kinds, in this order: crash or bounds (a bounds check, a crash); fault or
+ rest, a restart, FLAG_FAULT, diverged); stall (start, idle, revs, moves, stop); telemetry range (tel-range,
+ tel-finite); cost over 3 R (cost); other (silent, dc, click, peak, ...). Reproduce: a fuzz seed `random N` with
+ `tee-fuzz --seed N`, `corners N` with `tee-fuzz --seed N --corners`; a combination with
+-`tee-fuzz --play <build> <scenario> <switches>` (tee-fuzz is in the build's bin/)."""
++`tee-fuzz --play <build> <scenario> <switches>` (tee-fuzz is in the build's bin/).
++
++  scripts/soak-summary.py <ctest log> [--skips <file>]
++
++With --skips (CI's soak gives scripts/soak-skips.txt): the entries ctest reports Skipped are listed by name, and
++when they are not exactly the file's names, the script says which, as ::error:: lines, and exits 3 after printing
++the summary. A list that is missing, cannot be read or names no entry is exit 3 as well. A skip is then always one somebody wrote down: ctest counts a Skipped entry among the passed, so one
++nobody lists is how a test that stopped running would hide (the lead, 31 Dec)."""
+ import re, sys, collections
+ 
+-lines = open(sys.argv[1], errors="replace").read().splitlines()
++args = sys.argv[1:]
++skips_file = None
++if "--skips" in args:
++    k = args.index("--skips")
++    skips_file = args[k + 1]
++    del args[k:k + 2]
++lines = open(args[0], errors="replace").read().splitlines()
+ start = re.compile(r"^\s{2}(.+?) / ([\w.-]+) / ([\w.-]+): ([\w:.-]+): (.*)$")
+ fails = []
+ i = 0
+@@ -75,3 +88,42 @@ for k, items in by.items():
+     if len(items) > 40:
+         print(f"| ... {len(items) - 40} more | | | |")
+     print()
++
++# the Skipped entries by name, against the names written down (--skips)
++skip_line = re.compile(r"^\s*\d+/\s*\d+ Test +#\d+: (.+?) \.{2,}\s*\*\*\*Skipped\b")
++skipped = []
++for line in lines:
++    m = skip_line.match(re.sub(r"^\d{4}-\d\d-\d\dT[0-9:.]+Z ", "", line))
++    if m and m.group(1) not in skipped:
++        skipped.append(m.group(1))
++print(f"### The soak tier's Skipped entries ({len(skipped)})\n")
++print("\n".join(f"- `{n}`" for n in skipped) if skipped else "none")
++print()
++if skips_file is not None:
++    # a list that is missing, unreadable or holds no name is red, never a warning: a guard that a renamed or
++    # emptied file switches off without a word is the fault it was written against (VER3's low 1; the lead, 31 Dec)
++    try:
++        written = [l.rstrip("\n") for l in open(skips_file, encoding="utf-8") if l.strip() and not l.startswith("#")]
++    except (OSError, UnicodeDecodeError) as e:
++        print(f"**The skips' list {skips_file} could not be read: {e}**\n")
++        print(f"::error::the skips' list {skips_file} could not be read ({e}): the soak's skips are unguarded", file=sys.stderr)
++        sys.exit(3)
++    if not written:
++        print(f"**The skips' list {skips_file} names no entry.**\n")
++        print(f"::error::the skips' list {skips_file} names no entry: the soak's skips are unguarded", file=sys.stderr)
++        sys.exit(3)
++    unwritten = [n for n in skipped if n not in written]
++    ran = [n for n in written if n not in skipped]
++    if unwritten or ran:
++        print(f"**The skips are not the ones written down in {skips_file}:**\n")
++        for n in unwritten:
++            print(f"- skipped, and not written down: `{n}`")
++        for n in ran:
++            print(f"- written down, and not skipped: `{n}`")
++        print()
++        for n in unwritten:
++            print(f"::error::the soak skipped {n}, which {skips_file} does not list", file=sys.stderr)
++        for n in ran:
++            print(f"::error::{skips_file} lists {n}, which the soak did not skip", file=sys.stderr)
++        sys.exit(3)
++    print(f"Each is written down in {skips_file} ({len(written)}).")
+diff --git a/tests/sim/combo/ComboTest.cpp b/tests/sim/combo/ComboTest.cpp
+index 0f9a0d525..cb09ddf20 100644
+--- a/tests/sim/combo/ComboTest.cpp
++++ b/tests/sim/combo/ComboTest.cpp
+@@ -138,6 +138,25 @@ TEST_CASE("the switches the program has", "[fast][fast-1][combo]")
+     std::printf("combo: %zu switches:%s\n", s.size(), list.c_str());
+     // car.model (I) and engine.custom (D) were in at 14:15; the others' switches were added as hooks by D
+     CHECK(s.size() >= 2);
++    // The switches by name, written down (K, 31 Dec, the lead's ruling): the night's entries are numbered by the
++    // switch they play (PAIRS_CASE and SwitchTest.cpp's FLIP_CASES), and one whose number the program has not got
++    // skips. A switch that left the program would turn its four entries Skipped and the night would read green; a
++    // count alone would pass a swap. So a switch that leaves or arrives is red here until this list is changed in
++    // the same patch, and scripts/soak-skips.txt with it (the skips the night expects).
++    const std::vector<std::string> written = {"boost.model",   "car.model",     "ecu.model",       "engine.custom",
++                                              "engine.wallHeat", "exhaust.model", "fuel.model",      "intake.model",
++                                              "sound.model",   "valve.model",   "voices.model"};
++    std::vector<std::string> have;
++    for (const Switch& x : s)
++        have.push_back(x.path);
++    std::sort(have.begin(), have.end());
++    for (const std::string& w : written)
++        if (!std::binary_search(have.begin(), have.end(), w))
++            FAIL_CHECK("the switch " << w << " is written down but the program has it not");
++    for (const std::string& h : have)
++        if (!std::binary_search(written.begin(), written.end(), h))
++            FAIL_CHECK("the program has the switch " << h << ", which is not written down here");
++    CHECK(have.size() == written.size());
+ }
+ 
+ #define ARCHETYPE_CASES(name, tier)                                                                                    \
+-- 
+2.43.0
+

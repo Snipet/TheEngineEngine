@@ -1,0 +1,52 @@
+   5.7 0 every exhaust preset reads back as its file says
+   9.2 0 the dual X with stubs and valves soaks
+   7.6 0 lengths and bores dragged glide, kinds rebuild
+   1.4 0 a slug outside petrol's flammable range does not burn
+   1.3 0 the valve's converged solve under a stated 70 kPa takes the outside's pipe pressure (item 15, X-051)
+   9.3 0 with the exhaust model off the valve's switch is not heard, to the bit (X-051)
+   7.5 0 the bangs' books: the account's fuel is the exhaust's heat; a spark cut bangs, a fuel cut does not
+   1.3 0 the harness compiles
+   3.2 0 mufflers in their order; the bypass valve opens without a click
+   6.3 0 random exhaust topologies changed while the engine runs
+   1.7 0 no converter is freer and brighter; zoomies radiate from every cylinder
+   1.9 0 a turbine housing's junction is passive; the downpipe is smoother
+   8.0 0 every exhaust build plays
+   9.0 0 the valve's solve converges only under its model, and ends the turbo six's chatter (X-051)
+  10.9 0 the exhaust port's walls cool the gas
+   1.7 0 the exhaust flap holds bars behind it, its relief caps them
+   1.8 0 what a sample costs
+  22.9 0 a tail bore typed while idling is not heard as a tick, five moments
+   1.9 0 an X and an H tie the sides together
+   6.7 0 model 1 at its defaults is the reference's exhaust
+  19.3 0 model 1 at its defaults is model 0 in the engine, every layout
+   7.1 0 the flat-plane V8's top point: the converged solve reaches no floor (X-060)
+   2.7 0 every packed pipe's pass is at or under unity, the sweep
+   9.1 0 a size typed on a three-pass muffler at idle is not heard as a tick
+   6.6 0 the exhaust hold's cycles are its exhaust events: the rotary twin at its power point
+   1.9 0 resonators cut their notes
+   1.3 0 the valve's converged solve keeps a root it hits exactly (X-051)
+  13.3 0 the exhaust's heat settles on request
+   9.9 0 the pipes are given what the exhaust valves let out
+   7.7 0 a twin-turbo six into one pipe spins both turbos
+   9.1 0 the exhaust's heat settles where the long run lands
+   1.5 0 a burn in the pipe releases its heat whole, and nothing without one
+   1.4 0 the walls: near their rest they still move, at the control's step as at a tenth of a second
+  11.8 0 the turbine's housing: card F's machine on the builder's collectors
+   1.5 0 a deeply packed pipe at rest is passive
+   4.3 0 at rest, nothing flows
+   5.8 0 the exhaust's telemetry is physical from the first block
+   7.8 0 a muffler typed to a three-pass is the one built from the start: its packing
+   1.4 0 a slug that left its cylinder alight burns in the pipe past the fit's burned share; one lit there does not (N1's (iii))
+   1.4 0 the valve's face under the linear wave: its own down to half the outside, a C1 tail under it, never a floor (X-060)
+   9.2 0 a tail bore typed while idling is not heard as a tick
+   6.4 0 every random topology is passive
+  11.1 0 an engine bore dragged on the older exhaust stays under six times the engine's own corner at its open end
+   1.4 0 the valve's converged solve starts from a top that brackets its root: Psi never over psi* (X-051)
+   9.2 0 a ramp re-aimed mid-way the same way on carries its rate
+  11.8 0 after a typed bore the pipes arrive at the law's length, the least's, the rate's or the cap's
+   2.3 0 180-degree headers take the burble out; unequal headers put it in
+   6.6 0 every element kind conserves the flow
+  10.1 0 an engine bore typed on the older exhaust, its tail moved 8 times faster than the ramp, is not heard as a tick
+   1.5 0 the scope shows the path's pressures
+   7.0 0 a rebuild while a size glides leaves nothing of the moves behind
+   7.4 0 random topologies changed while running stay finite and bounded

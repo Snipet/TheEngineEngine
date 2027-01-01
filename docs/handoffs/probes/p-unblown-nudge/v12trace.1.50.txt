@@ -1,0 +1,7 @@
+predict: 1 worker threads, 2 speeds (2 coarse), tolerance 0.01, 3 to 14 cycles, warm
+  run 1: first curve (2 points) at 0.692 s
+  run 1: refined curve (2 points) at 0.692 s; 2.09 s of engine time
+brake: program, inside at 96000 Hz
+     rpm  torque Nm   power kW  cycles  settled
+    4257      538.4      240.0      17      yes 697.6 662.2 533.5 522.7 522.6 533.0 536.7 536.3 536.8 536.2 536.7 542.2 537.2 537.0 538.1 539.3 536.5
+    4258      535.0      238.6      17      yes 696.7 663.2 535.9 525.2 523.6 529.1 536.2 533.7 537.6 536.0 539.4 535.8 533.2 532.2 533.8 538.1 537.1

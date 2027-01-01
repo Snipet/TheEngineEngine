@@ -1,0 +1,201 @@
+Filters: [steep-high]
+Randomness seeded to: 3456999248
+P 101325 pi +0.1: mass out/in 1.0068 (linear 1.0000); energy out/in 1.0072, the equal-area's 1.0000 (shock 0), out over it 1.0072; peak out 0.100 of P, the equal-area's 0.100; ref mass/in 1.0000; floor 0 of 2379
+P 101325 pi +0.3: mass out/in 0.8952 (linear 1.0000); energy out/in 0.8305, the equal-area's 0.9989 (shock 1), out over it 0.8314; peak out 0.300 of P, the equal-area's 0.300; ref mass/in 1.0000; floor 113 of 2379
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+tee-tests-exhaust is a Catch2 v3.16.1 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+a true-height pulse through a long pipe at a high mean keeps its mass, and its
+energy as a shock keeps it
+-------------------------------------------------------------------------------
+../tests/sim/exhaust/SteepHighTest.cpp:167
+...............................................................................
+
+../tests/sim/exhaust/SteepHighTest.cpp:179: FAILED:
+  CHECK( std::fabs(r.massOut / r.massIn - 1.0) < 0.01 )
+with expansion:
+  0.10481089602782978 < 0.01
+with message:
+  P 101325 pi 0.3
+
+../tests/sim/exhaust/SteepHighTest.cpp:180: FAILED:
+  CHECK( std::fabs(r.energyOut / r.ref.energy - 1.0) < 0.03 )
+with expansion:
+  0.16855136743363375 < 0.03
+with message:
+  P 101325 pi 0.3
+
+P 101325 pi +0.8: mass out/in 0.7275 (linear 1.0000); energy out/in 0.6100, the equal-area's 0.9508 (shock 1), out over it 0.6415; peak out 0.800 of P, the equal-area's 0.800; ref mass/in 1.0000; floor 152 of 2379
+../tests/sim/exhaust/SteepHighTest.cpp:179: FAILED:
+  CHECK( std::fabs(r.massOut / r.massIn - 1.0) < 0.01 )
+with expansion:
+  0.2725489738190493 < 0.01
+with message:
+  P 101325 pi 0.8
+
+../tests/sim/exhaust/SteepHighTest.cpp:180: FAILED:
+  CHECK( std::fabs(r.energyOut / r.ref.energy - 1.0) < 0.03 )
+with expansion:
+  0.35848415250203192 < 0.03
+with message:
+  P 101325 pi 0.8
+
+P 101325 pi +1.5: mass out/in 0.6554 (linear 1.0000); energy out/in 0.5493, the equal-area's 0.9083 (shock 1), out over it 0.6047; peak out 1.500 of P, the equal-area's 1.500; ref mass/in 1.0000; floor 166 of 2379
+../tests/sim/exhaust/SteepHighTest.cpp:179: FAILED:
+  CHECK( std::fabs(r.massOut / r.massIn - 1.0) < 0.01 )
+with expansion:
+  0.34464926788128114 < 0.01
+with message:
+  P 101325 pi 1.5
+
+../tests/sim/exhaust/SteepHighTest.cpp:180: FAILED:
+  CHECK( std::fabs(r.energyOut / r.ref.energy - 1.0) < 0.03 )
+with expansion:
+  0.39527202996713362 < 0.03
+with message:
+  P 101325 pi 1.5
+
+P 101325 pi -0.5: mass out/in 2.5634 (linear 1.0000); energy out/in 2.5088, the equal-area's 0.7166 (shock 1), out over it 3.5010; peak out -0.500 of P, the equal-area's -0.383; ref mass/in 1.0000; floor 693 of 2379
+../tests/sim/exhaust/SteepHighTest.cpp:179: FAILED:
+  CHECK( std::fabs(r.massOut / r.massIn - 1.0) < 0.01 )
+with expansion:
+  1.56342790244962471 < 0.01
+with message:
+  P 101325 pi -0.5
+
+../tests/sim/exhaust/SteepHighTest.cpp:180: FAILED:
+  CHECK( std::fabs(r.energyOut / r.ref.energy - 1.0) < 0.03 )
+with expansion:
+  2.50095361263707261 < 0.03
+with message:
+  P 101325 pi -0.5
+
+P 250000 pi +0.1: mass out/in 1.0068 (linear 1.0000); energy out/in 1.0072, the equal-area's 1.0000 (shock 0), out over it 1.0072; peak out 0.100 of P, the equal-area's 0.100; ref mass/in 1.0000; floor 0 of 2379
+P 250000 pi +0.3: mass out/in 0.8952 (linear 1.0000); energy out/in 0.8305, the equal-area's 0.9989 (shock 1), out over it 0.8314; peak out 0.300 of P, the equal-area's 0.300; ref mass/in 1.0000; floor 113 of 2379
+../tests/sim/exhaust/SteepHighTest.cpp:179: FAILED:
+  CHECK( std::fabs(r.massOut / r.massIn - 1.0) < 0.01 )
+with expansion:
+  0.10481116987711681 < 0.01
+with message:
+  P 250000 pi 0.3
+
+../tests/sim/exhaust/SteepHighTest.cpp:180: FAILED:
+  CHECK( std::fabs(r.energyOut / r.ref.energy - 1.0) < 0.03 )
+with expansion:
+  0.16855162789468214 < 0.03
+with message:
+  P 250000 pi 0.3
+
+P 250000 pi +0.8: mass out/in 0.7275 (linear 1.0000); energy out/in 0.6100, the equal-area's 0.9508 (shock 1), out over it 0.6415; peak out 0.800 of P, the equal-area's 0.800; ref mass/in 1.0000; floor 152 of 2379
+../tests/sim/exhaust/SteepHighTest.cpp:179: FAILED:
+  CHECK( std::fabs(r.massOut / r.massIn - 1.0) < 0.01 )
+with expansion:
+  0.27254882492970678 < 0.01
+with message:
+  P 250000 pi 0.8
+
+../tests/sim/exhaust/SteepHighTest.cpp:180: FAILED:
+  CHECK( std::fabs(r.energyOut / r.ref.energy - 1.0) < 0.03 )
+with expansion:
+  0.35848405114296344 < 0.03
+with message:
+  P 250000 pi 0.8
+
+P 250000 pi +1.5: mass out/in 0.6554 (linear 1.0000); energy out/in 0.5493, the equal-area's 0.9083 (shock 1), out over it 0.6047; peak out 1.500 of P, the equal-area's 1.500; ref mass/in 1.0000; floor 166 of 2379
+../tests/sim/exhaust/SteepHighTest.cpp:179: FAILED:
+  CHECK( std::fabs(r.massOut / r.massIn - 1.0) < 0.01 )
+with expansion:
+  0.344649316735813 < 0.01
+with message:
+  P 250000 pi 1.5
+
+../tests/sim/exhaust/SteepHighTest.cpp:180: FAILED:
+  CHECK( std::fabs(r.energyOut / r.ref.energy - 1.0) < 0.03 )
+with expansion:
+  0.39527208482388065 < 0.03
+with message:
+  P 250000 pi 1.5
+
+P 250000 pi -0.5: mass out/in 2.5634 (linear 1.0000); energy out/in 2.5088, the equal-area's 0.7166 (shock 1), out over it 3.5010; peak out -0.500 of P, the equal-area's -0.383; ref mass/in 1.0000; floor 693 of 2379
+../tests/sim/exhaust/SteepHighTest.cpp:179: FAILED:
+  CHECK( std::fabs(r.massOut / r.massIn - 1.0) < 0.01 )
+with expansion:
+  1.56342788682107692 < 0.01
+with message:
+  P 250000 pi -0.5
+
+../tests/sim/exhaust/SteepHighTest.cpp:180: FAILED:
+  CHECK( std::fabs(r.energyOut / r.ref.energy - 1.0) < 0.03 )
+with expansion:
+  2.50095364914136598 < 0.03
+with message:
+  P 250000 pi -0.5
+
+P 400000 pi +0.1: mass out/in 1.0068 (linear 1.0000); energy out/in 1.0072, the equal-area's 1.0000 (shock 0), out over it 1.0072; peak out 0.100 of P, the equal-area's 0.100; ref mass/in 1.0000; floor 0 of 2379
+P 400000 pi +0.3: mass out/in 0.8952 (linear 1.0000); energy out/in 0.8305, the equal-area's 0.9989 (shock 1), out over it 0.8314; peak out 0.300 of P, the equal-area's 0.300; ref mass/in 1.0000; floor 113 of 2379
+../tests/sim/exhaust/SteepHighTest.cpp:179: FAILED:
+  CHECK( std::fabs(r.massOut / r.massIn - 1.0) < 0.01 )
+with expansion:
+  0.10481113179378354 < 0.01
+with message:
+  P 400000 pi 0.3
+
+../tests/sim/exhaust/SteepHighTest.cpp:180: FAILED:
+  CHECK( std::fabs(r.energyOut / r.ref.energy - 1.0) < 0.03 )
+with expansion:
+  0.16855164596412309 < 0.03
+with message:
+  P 400000 pi 0.3
+
+P 400000 pi +0.8: mass out/in 0.7275 (linear 1.0000); energy out/in 0.6100, the equal-area's 0.9508 (shock 1), out over it 0.6415; peak out 0.800 of P, the equal-area's 0.800; ref mass/in 1.0000; floor 152 of 2379
+../tests/sim/exhaust/SteepHighTest.cpp:179: FAILED:
+  CHECK( std::fabs(r.massOut / r.massIn - 1.0) < 0.01 )
+with expansion:
+  0.27254857672134292 < 0.01
+with message:
+  P 400000 pi 0.8
+
+../tests/sim/exhaust/SteepHighTest.cpp:180: FAILED:
+  CHECK( std::fabs(r.energyOut / r.ref.energy - 1.0) < 0.03 )
+with expansion:
+  0.3584838628938849 < 0.03
+with message:
+  P 400000 pi 0.8
+
+P 400000 pi +1.5: mass out/in 0.6554 (linear 1.0000); energy out/in 0.5493, the equal-area's 0.9083 (shock 1), out over it 0.6047; peak out 1.500 of P, the equal-area's 1.500; ref mass/in 1.0000; floor 166 of 2379
+../tests/sim/exhaust/SteepHighTest.cpp:179: FAILED:
+  CHECK( std::fabs(r.massOut / r.massIn - 1.0) < 0.01 )
+with expansion:
+  0.34464931674454702 < 0.01
+with message:
+  P 400000 pi 1.5
+
+../tests/sim/exhaust/SteepHighTest.cpp:180: FAILED:
+  CHECK( std::fabs(r.energyOut / r.ref.energy - 1.0) < 0.03 )
+with expansion:
+  0.39527207226535443 < 0.03
+with message:
+  P 400000 pi 1.5
+
+P 400000 pi -0.5: mass out/in 2.5634 (linear 1.0000); energy out/in 2.5088, the equal-area's 0.7166 (shock 1), out over it 3.5010; peak out -0.500 of P, the equal-area's -0.383; ref mass/in 1.0000; floor 693 of 2379
+../tests/sim/exhaust/SteepHighTest.cpp:179: FAILED:
+  CHECK( std::fabs(r.massOut / r.massIn - 1.0) < 0.01 )
+with expansion:
+  1.56342796306124443 < 0.01
+with message:
+  P 400000 pi -0.5
+
+../tests/sim/exhaust/SteepHighTest.cpp:180: FAILED:
+  CHECK( std::fabs(r.energyOut / r.ref.energy - 1.0) < 0.03 )
+with expansion:
+  2.50095382637736607 < 0.03
+with message:
+  P 400000 pi -0.5
+
+===============================================================================
+test cases:  1 |  0 passed |  1 failed
+assertions: 95 | 71 passed | 24 failed
+

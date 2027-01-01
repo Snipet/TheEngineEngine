@@ -104,6 +104,16 @@ namespace tee::test::exhaust
         }
 
         void* instance() { return inst_->data(); }
+        // Where a field or a module held by value stands in the instance, bytes
+        std::size_t offset(const std::string& path) const
+        {
+            std::string error;
+            tee::Schema::Handle h;
+            const bool ok = schema_->find(path, h, error);
+            INFO(path << ": " << error);
+            REQUIRE(ok);
+            return h.offset;
+        }
         void noise(double k) { noise_(inst_->data(), static_cast<float>(k)); }
 
         void rebuild()

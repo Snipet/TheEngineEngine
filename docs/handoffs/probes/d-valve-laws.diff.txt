@@ -1,0 +1,56 @@
+--- a/sim/engine.fm
++++ b/sim/engine.fm
+@@ -801,6 +801,7 @@
+                 lay.fire[c] = c == 0 ? 0.0f : 360.0f - two.offset[c];
+             mechanicsSetup();
+         }
++        valveLaws();
+     }
+ 
+     // ---- card N1: a custom engine's geometry in place (docs/handoffs/n1-geometry-in-place.md) ----
+@@ -2441,6 +2442,26 @@
+     }
+ 
+     // The Spec into the Dials: each section whose rev moved, units converted back to the reference's dials'
++    // How each side's valves are solved, by its own model (G's lines for X-051, X-060 and g-pipe-mean, the integrator's file),
++    // and the exhaust's backflow (exhaust.fm, faceK) by the same one expression. The exhaust's converge where the builder's
++    // pipes are in use and a turbine stands in them (their pipes at their own mean: on the passes the valves chatter there), or
++    // where exhaust.model and valveSolve ask for it; a builder run under boost.model with no turbine in it keeps the passes and
++    // the clamp (X-051, 27 Nov). Asked with the Spec, each call, AND at the end of configure(), which makes the exhaust anew:
++    // asked with the Spec alone, a start's first call ran on the passes, and the sound hung on the host's block size. (The
++    // intake's half waits for N1's spec.intake.valveSolve)
++    void valveLaws()
++    {
++        const bool solved = modelUse[3] != 0 && spec.exhaust.valveSolve != 0;
++        const bool builder = modelUse[3] != 0 || exh.implied != 0;
++        const int convE = solved || (builder && exh.b.turbined != 0) ? 1 : 0;
++        for (int i = 0; i < MAX_CYL; ++i)
++        {
++            cyl[i].vE.conv = convE;
++            cyl[i].vI.conv = 0;
++        }
++        exh.faceK = convE;
++    }
++
+     void readSpec()
+     {
+         Dials* s = &set;
+@@ -2528,17 +2549,7 @@
+         // once above, with no configure to follow it; while running a held switch leaves them as they were)
+         physicalCylinder();
+         exh.implied = builderImplied();
+-        // (G's lines for X-051 and X-060, the integrator's file: each valve converges under its own side's model, and the
+-        // exhaust's backflow (exhaust.fm, faceK) reckons the converged valve's face by the same one expression. The exhaust
+-        // model's own: a build that runs the builder's pipes under boost.model alone (builderImplied) keeps the passes and
+-        // the clamp, as designed (X-051, 27 Nov). The intake's half waits for N1's spec.intake.valveSolve)
+-        const int convE = (modelUse[3] != 0 && spec.exhaust.valveSolve != 0) || ((modelUse[3] != 0 || exh.implied != 0) && exh.b.turbined != 0) ? 1 : 0;   // (G's lent line, g-pipe-mean: where the builder's pipes stand at their own mean before a turbine, the valves converge: the passes chatter there; X, 1 Jan)
+-        for (int i = 0; i < MAX_CYL; ++i)
+-        {
+-            cyl[i].vE.conv = convE;
+-            cyl[i].vI.conv = 0;
+-        }
+-        exh.faceK = convE;
++        valveLaws();
+     }
+ 
+     // Section k's model switch as the host wrote it: stopped, taken at once; running, a change held until the fade's

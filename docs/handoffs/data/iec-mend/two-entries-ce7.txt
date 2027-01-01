@@ -1,0 +1,148 @@
+163: Test command: stack/build-release/bin/tee-host-tests "[economy-measure]"
+163: Working Directory: stack
+163: Test timeout computed to be: 900
+163: Filters: [economy-measure]
+163: Randomness seeded to: 2764571246
+163: 
+163: ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+163: tee-host-tests is a Catch2 v3.16.1 host application.
+163: Run with -? for options
+163: 
+163: -------------------------------------------------------------------------------
+163: an Economy player beside a compile let go and a bake taking it, measured by
+163: turns
+163: -------------------------------------------------------------------------------
+163: stack/tests/host/EngineTest.cpp:3836
+163: ...............................................................................
+163: 
+163: stack/tests/host/EngineTest.cpp:3846: warning:
+163:   alone: 5625 blocks, 0 late, its windows' 99.9th 2.31908 1.24918 1.43849 2.
+163:   6865 1.66418 2.19294 (middle 1.92856 ms); beside: 3636 blocks, 0 late, its
+163:   windows' 99.9th 2.01835 1.92206 1.83302 2.94361 (middle 1.9702 ms); beside
+163:   less alone 0.0416415 ms (of 10.67); 102.787 s; the compile 24.0123 to 29.8264
+163:   s
+163: 
+163: ::warning::the Economy player beside the bake (Linux, 4 usable cores, 3 bake workers): alone: 5625 blocks, 0 late, its windows' 99.9th 2.31908 1.24918 1.43849 2.6865 1.66418 2.19294 (middle 1.92856 ms); beside: 3636 blocks, 0 late, its windows' 99.9th 2.01835 1.92206 1.83302 2.94361 (middle 1.9702 ms); beside less alone 0.0416415 ms (of 10.67); 102.787 s; the compile 24.0123 to 29.8264 s
+163: ===============================================================================
+163: All tests passed (7438 assertions in 1 test case)
+163: 
+1/2 Test #163: host.sim.economy.measure .........   Passed  120.89 sec
+162: Test command: stack/build-release/bin/tee-host-tests "[sim][nightly]~[economy-measure]"
+162: Working Directory: stack
+162: Test timeout computed to be: 3600
+162: Filters: [sim] [nightly] ~[economy-measure]
+162: Randomness seeded to: 2895990156
+162: 
+162: ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+162: tee-host-tests is a Catch2 v3.16.1 host application.
+162: Run with -? for options
+162: 
+162: -------------------------------------------------------------------------------
+162: a quit within a compile: the process ends once the compile does
+162: -------------------------------------------------------------------------------
+162: stack/tests/host/EngineTest.cpp:4032
+162: ...............................................................................
+162: 
+162: stack/tests/host/EngineTest.cpp:4057: warning:
+162:   the process lingered 6.41746 s past its case, its compile's end
+162: 
+162: tractor-15-inline-six.json at 1100 rpm: predicted 2713.0 N m, not settled (boost hunting), held 2713.9: within
+162: tractor-15-inline-six.json at 1300 rpm: predicted 2786.3 N m, not settled (boost hunting), held 2806.6: within
+162: X-060 the V8's 8700 rpm point: over the settle floor in 0 of 153 nudges (153 settled)
+162: -------------------------------------------------------------------------------
+162: the bake's threads read back below ours; a saturated machine's player and frame
+162: figures (reports)
+162: -------------------------------------------------------------------------------
+162: stack/tests/host/EngineTest.cpp:4070
+162: ...............................................................................
+162: 
+162: stack/tests/host/EngineTest.cpp:4252: warning:
+162:   4 cores; the player alone: 938 blocks, 0 late, worst 2.76222 ms, 99.9th 2.
+162:   76222 ms; beside 8 busy threads at our priority: 938 blocks, 0 late, worst 6.
+162:   08511 ms, 99.9th 6.08511 ms; beside them lowered: 938 blocks, 0 late, worst
+162:   2.24374 ms, 99.9th 2.24374 ms; beside busy threads, a bake and a compile:
+162:   2822 blocks, 0 late, worst 8.69604 ms, 99.9th 5.06682 ms. The frame (1800
+162:   frames at 60 Hz): on the bake's lock (takeAndApply, state, status) worst 0.
+162:   023356 ms, 99.9th 0.014827 ms; on the full-rate program's (of, ready) worst
+162:   0.019609 ms, 99.9th 0.019349 ms
+162: 
+162: -------------------------------------------------------------------------------
+162: the curve at 48 kHz inside is the 96 kHz curve within 3 % of the peak torque (a
+162: diesel 5 % on its plateau), on each shipped build
+162: -------------------------------------------------------------------------------
+162: stack/tests/host/PredictTest.cpp:486
+162: ...............................................................................
+162: 
+162: stack/tests/host/PredictTest.cpp:478: warning:
+162:   default: 48 kHz against 96 kHz, worst 0.735682 % of the peak; engine time 15.
+162:   9136 s against 14.9564 s, wall 0.62252 s against 1.58734 s
+162: 
+162: stack/tests/host/PredictTest.cpp:478: warning:
+162:   v8: 48 kHz against 96 kHz, worst 0.512646 % of the peak; engine time 14.5861
+162:   s against 14.1934 s, wall 0.746806 s against 1.12039 s
+162: 
+162: stack/tests/host/PredictTest.cpp:478: warning:
+162:   v10: 48 kHz against 96 kHz, worst 0.319172 % of the peak; engine time 13.558
+162:   s against 12.6987 s, wall 0.646852 s against 1.22277 s
+162: 
+162: stack/tests/host/PredictTest.cpp:478: warning:
+162:   large-diesel: 48 kHz against 96 kHz, worst 0.388597 % of the peak; engine
+162:   time 64.4937 s against 56.0113 s, wall 2.07076 s against 3.51999 s
+162: 
+162: -------------------------------------------------------------------------------
+162: the intake cam baked by a sweep of the fast dyno: the best advance by speed
+162: over three cells and three speeds
+162: -------------------------------------------------------------------------------
+162: stack/tests/host/EngineTest.cpp:546
+162: ...............................................................................
+162: 
+162: stack/tests/host/EngineTest.cpp:447: warning:
+162:   v12-65's intake cam baked in 11.1639 s over 3 speeds: 25 deg at 2000 rpm, 50
+162:   at 6000
+162: 
+162: two-stage-cam-20.json at 5879 rpm: predicted 190.1 N m, held 90 s without a settle 190.1 (+0.02 %)
+162: turbo-four-20-gdi.json at 6000 rpm: predicted 287.8 N m, held 90 s without a settle 288.2 (-0.12 %)
+162: -------------------------------------------------------------------------------
+162: a lowered bake finishes beside busy programs in other sessions
+162: -------------------------------------------------------------------------------
+162: stack/tests/host/EngineTest.cpp:4263
+162: ...............................................................................
+162: 
+162: stack/tests/host/EngineTest.cpp:4343: warning:
+162:   a lowered bake beside 8 busy processes in other sessions: its table in 6.
+162:   75596 s
+162: 
+162: [e] 1786 rpm: alone 30 deg 125.7 N m, on its table 30 deg 124.6 N m (-0.84 %)
+162: [e]   alone, deg:N m/spark given up: 0:110.6/0.0 5:116.7/0.0 10:120.1/1.3 15:123.1/1.2 20:124.8/2.4 25:125.6/3.0 30:125.7/3.4 35:124.7/4.9 40:123.4/4.9
+162: [e]   table, deg:N m/spark given up: 0:111.8/7.2 5:115.8/7.2 10:119.3/7.2 15:122.1/7.2 20:123.2/7.2 25:124.3/7.2 30:124.6/7.2 35:123.4/7.2 40:122.2/7.2
+162: [e] 2571 rpm: alone 30 deg 133.2 N m, on its table 30 deg 133.6 N m (+0.26 %)
+162: [e]   alone, deg:N m/spark given up: 0:119.1/0.0 5:123.2/0.0 10:127.2/0.0 15:129.6/0.0 20:131.3/0.0 25:132.8/0.0 30:133.2/0.0 35:133.4/0.0 40:134.4/0.0
+162: [e]   table, deg:N m/spark given up: 0:119.8/1.1 5:123.4/1.1 10:127.2/1.1 15:129.8/1.1 20:131.1/1.1 25:131.7/1.1 30:133.6/1.1 35:133.5/1.1 40:134.1/1.1
+162: -------------------------------------------------------------------------------
+162: a bake asked at Economy measures at the full rate: the full-rate service's
+162: tables to the bit
+162: -------------------------------------------------------------------------------
+162: stack/tests/host/EngineTest.cpp:3415
+162: ...............................................................................
+162: 
+162: stack/tests/host/EngineTest.cpp:3557: warning:
+162:   preparing to bake (the full-rate compile) about 5.90578 s
+162: 
+162: first.json stepped at 1796 rpm: 385.4 N m after 26.2 s held
+162: first.json stepped at 1796 rpm: 387.6 N m after 26.2 s held
+162: first.json stepped at 1796 rpm: 386.2 N m after 27.4 s held
+162: first.json stepped at 1796 rpm: 386.2 N m after 26.1 s held
+162: first.json stepped at 1796 rpm: 386.7 N m after 26.9 s held
+162: first.json held at 1796 rpm: median of five copies 386.2 N m (385.4 to 387.6)
+162: the verified reuse: a listener-only change checked in 8.4 s
+162: calibration bake: the spark map edited (the stage's points 1)
+162: calibration bake: the cam's sweep, its last curve edited (the stage's points 3)
+162: calibration bake: the cam's stage rows edited (the stage's points 7)
+162: calibration bake: the cam's half steps edited (the stage's points 9)
+162: calibration bake: the cam's half steps or acceptance edited (the stage's points 11)
+162: calibration bake: the cam's acceptance edited (the stage's points 13)
+162: calibration bake: the spark map again edited (the stage's points 1)
+162: ===============================================================================
+162: All tests passed (81150 assertions in 27 test cases)
+162: 
+2/2 Test #162: host.sim.nightly .................   Passed  1016.05 sec

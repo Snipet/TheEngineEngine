@@ -1,0 +1,394 @@
+From 4ece38362b448860b3237694f31aad8e246da65e Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 31 Dec 2026 11:49:32 +0000
+Subject: [PATCH] ui: the rev bar shows a slipping clutch: the revs it loses,
+ hatched, with the words
+
+From where the gearbox would hold the engine to where it is, while the simulator says the clutch is applied and slips
+(tel.car.clutchState 3); on the overrun from the engine to the road. Nothing is there while the clutch holds: a pull-away,
+a shift's closing and a converter are not slips. The words' longest form that has room; in the smallest window's truck bar
+they take the scale's unit's place.
+
+Needs d-clutch-state-tel under it.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgSJQmderVEccUviyW4
+---
+ tests/ui/build/ClutchSlipTests.cpp | 95 ++++++++++++++++++++++++++++++
+ tests/ui/views/TextOverTests.cpp   | 91 ++++++++++++++++++++++++++++
+ ui/app/AppFrame.cpp                |  9 ++-
+ ui/app/Cockpit.cpp                 | 42 +++++++++++--
+ ui/app/Cockpit.h                   | 10 +++-
+ 5 files changed, 240 insertions(+), 7 deletions(-)
+ create mode 100644 tests/ui/build/ClutchSlipTests.cpp
+
+diff --git a/tests/ui/build/ClutchSlipTests.cpp b/tests/ui/build/ClutchSlipTests.cpp
+new file mode 100644
+index 0000000..9d279f0
+--- /dev/null
++++ b/tests/ui/build/ClutchSlipTests.cpp
+@@ -0,0 +1,95 @@
++// tests/ui/build/ClutchSlipTests.cpp: the clutch's slip on the rev bar over the real engine (docs/handoffs/fp-clutch-light.md;
++// the owner's, 31 Dec): what the frame shows of a pull from rest through the gears.
++#include "build/EngineRig.h"
++
++#include <cmath>
++
++namespace
++{
++    using namespace tee::test::build;
++
++    // The build pulled flat out from rest, up a gear at 95 % of the redline (a box with a lever: in drive), for `seconds`: how long the bar shows the
++    // slip, s, and the most it shows, rpm; the most the simulator says of any slip, rpm; what the bar shows held against the road's speed and the gear by `seen`.
++    struct Shown { double seconds = 0.0, most = 0.0, any = 0.0; int gears = 0; double kmh = 0.0; };
++    template <class Seen>
++    Shown pull(Rig& rig, const char* name, double seconds, Seen&& seen)
++    {
++        Shown out;
++        std::vector<std::string> notes;
++        std::string error;
++        CHECK_MSG(rig.build->loadFile(std::filesystem::path(TEE_UI_BUILDS_DIR) / (std::string(name) + ".json"), tee::BuildPart::Whole, notes, error), error);
++        PlayedEngine e(rig);
++        CHECK(e.player != nullptr && e.follow(*rig.build, name));
++        tee::ui::AppFrame frame(*rig.doc, rig.units, e.telemetry, rig.servicesOf(*rig.build), nullptr, nullptr, tee::ui::defaultSlots(), 1100, 700);
++        funkgui::HeadlessHost host(frame, 0, 1.0f);
++        frame.show(frame.find("drive"));
++        const auto tel = [&](const char* p) { double v = 0.0; CHECK_MSG(e.player->read(std::string("tel.") + p, v, error), error); return v; };
++        auto& c = e.player->controls();
++        c.mode = tee::EnginePlayer::kModeDrive;
++        c.ignition = tee::EnginePlayer::kIgnitionStart;
++        for (int i = 0; i < 3000 && std::lround(tel("engine.state")) != 2; ++i)
++            e.run(1);
++        c.ignition = tee::EnginePlayer::kIgnitionOn;
++        e.run(188);
++        const bool lever = rig.build->get("car.model") > 0.5 && rig.build->get("car.gearbox") >= 3.0;
++        if (lever)
++            c.lever = 1;
++        else
++            ++c.shiftUp;
++        e.run(94);
++        c.throttle = 1.0f;
++        const double red = tel("engine.redline"), step = 4 * 256.0 / 48000.0;
++        for (int i = 0, since = 0; i * step < seconds; ++i, ++since)
++        {
++            e.run(4);
++            host.tick(1);
++            if (!lever && since * step > 0.6 && tel("engine.speed") > 0.95 * red)
++                ++c.shiftUp, since = 0;
++            out.gears = std::max(out.gears, static_cast<int>(std::lround(tel("car.gear"))));
++            out.any = std::max(out.any, std::fabs(tel("car.clutchSlip")) * 9.549296585513721);
++            const tee::ui::RpmBar& bar = frame.rpmBar();
++            if (std::isfinite(bar.heldRpm()))
++            {
++                out.seconds += step;
++                out.most = std::max(out.most, tel("engine.speed") * 9.549296585513721 - bar.heldRpm());
++                seen(bar.heldRpm(), tel("car.speed"), static_cast<int>(std::lround(tel("car.gear"))));
++            }
++        }
++        out.kmh = tel("car.speed") * 3.6;
++        return out;
++    }
++
++    // Fails under: AppFrame's setSlip gone; asked of any state but 3; the slip in rad/s, or of the other sign; asked of a
++    // converter's slip; the simulator calling a shift's closing a slip.
++    BUILD_TEST(clutchSlips, "build.car.slip")
++    {
++        // The four-rotor on the reference's car slips for most of its pull: the gearbox's end of the hatching is the road's
++        // speed in that gear.
++        std::vector<std::string> notes;
++        std::string error;
++        tee::Build rotary(rig.sim->fields());
++        CHECK_MSG(rotary.loadFile(std::filesystem::path(TEE_UI_BUILDS_DIR) / "engines/rotary-4.json", tee::BuildPart::Whole, notes, error), error);
++        const tee::ui::PlayedCar car = rig.car.of(rig.sim, rotary);
++        CHECK(!car.overall.empty());
++        double off = 0.0;
++        int last = 0, held = 0;
++        const Shown four = pull(rig, "engines/rotary-4", 8.0, [&](double rpm, double v, int g) {
++            held = g == last ? held + 1 : 0;   // (not over a shift: the gear in the block is the one asked for)
++            last = g;
++            if (held > 12 && v > 8.0 && g >= 1 && g <= static_cast<int>(car.overall.size()))
++                off = std::max(off, std::fabs(rpm / (v / car.radius * car.overall[static_cast<std::size_t>(g - 1)] * 9.549296585513721) - 1.0));
++        });
++        std::printf("  engines/rotary-4: %.2f s of 8.00 slipping, %.0f rpm at most, the road's end %.1f %% off, %d gears\n", four.seconds, four.most, 100.0 * off, four.gears);
++        CHECK_MSG(four.seconds > 3.0 && four.most > 1000.0 && off > 0.0 && off < 0.2, "the slip shown");
++        // Clutches that hold, on both cars, through the pull-away and the shifts near the redline, which take the hot hatch's
++        // and the roadster's up to 1.6 s to close (VER-E's find: the simulator's first word for it had them slipping there);
++        // and a converter, which slips by design: never.
++        for (const char* const name : { "default", "archetypes/hot-hatch-16-16v", "archetypes/twin-cam-roadster-18", "archetypes/big-block-74-pushrod-v8" })
++        {
++            const Shown s = pull(rig, name, 10.0, [](double, double, int) {});
++            std::printf("  %s: %.2f s, %d gears, %.0f km/h, %.0f rpm of slip not shown\n", name, s.seconds, s.gears, s.kmh, s.any);
++            CHECK_MSG(s.seconds == 0.0 && s.gears >= 2 && s.kmh > 80.0 && s.any > 500.0, name);
++        }
++        return 0;
++    }
++}
+diff --git a/tests/ui/views/TextOverTests.cpp b/tests/ui/views/TextOverTests.cpp
+index 35146fc..2482e47 100644
+--- a/tests/ui/views/TextOverTests.cpp
++++ b/tests/ui/views/TextOverTests.cpp
+@@ -105,6 +105,97 @@ namespace
+         return 0;
+     }
+ 
++    // The clutch's slip on the tachometer (the owner's, 31 Dec): the revs it loses hatched and in words, beside the unit, the
++    // lights and LIMITER or SHIFT, on every bar and in every window; not there unless the simulator says "slipping".
++    // Fails under: RpmBar::draw always writing the number, or never; the words left out where there is little room; LIMITER's
++    // place judged by the unit alone; no hatching; the bar not drawn again when the slip alone moves; the state not asked, or asked for more than 0; the overrun's slip left out, or drawn from 0.
++    VIEW_TEST(testClutchOver, "over.clutch")
++    {
++        constexpr double kRpm = 3.14159265358979323846 / 30.0;
++        FrameOver f("drive");
++        std::set<std::string> forms;
++        std::set<std::uint32_t> amber;
++        for (const bool truck : { true, false })
++        {
++            f.demo.doc.set(f.demo.doc.find("car.kind"), truck ? 1.0 : 0.0);
++            f.demo.engine.set("ecu.brakeCylinders", 0.0);
++            for (const double red : { 1800.0, 6800.0, 14000.0 })
++                for (const int over : { 0, 1, 2 })   // nothing beside it; LIMITER; SHIFT
++                {
++                    const double speed = over == 2 ? red : 0.5 * red;
++                    f.demo.engine.set("engine.redline", red * kRpm);
++                    f.demo.engine.set("engine.speed", speed * kRpm);
++                    f.demo.engine.set("engine.flags", over == 1 ? 1.0 : 0.0);
++                    f.demo.engine.set("car.clutchState", 3.0);
++                    f.demo.engine.set("car.clutchSlip", 0.3 * red * kRpm);
++                    f.sizes([&](const std::string& size) {
++                        const std::string why = tee::test::inkOverInk(TEE_DRAW(*f.host), f.frame->rpmBar().bounds());
++                        const std::string at = size + (truck ? ", truck" : ", car") + ", redline " + std::to_string(static_cast<int>(red)) + ", " + std::to_string(over) + ": ";
++                        CHECK_MSG(why.empty(), at + why);
++                        const auto words = f.words(f.frame->cockpitRect());
++                        std::string said;
++                        for (const std::string& w : { "CLUTCH SLIPS " + std::to_string(std::lround(0.3 * red)) + " RPM", std::string("CLUTCH SLIPS"), std::string("CLUTCH") })
++                            if (const tee::test::InkWord* const word = FrameOver::named(words, w); word != nullptr)
++                            {
++                                said = w, forms.insert(w.starts_with("CLUTCH SLIPS ") ? "whole" : w), amber.insert(word->colour);
++                                CHECK_MSG(word->x1 < f.frame->rpmBar().bounds().right() - 102.0f - 77.0f, at + "the words run into the lights");
++                            }
++                        CHECK_MSG(!said.empty(), at + "the slip has no word");
++                        // (a truck's in the smallest windows: the words are in the unit's place, never both gone)
++                        if (FrameOver::named(words, red < 4000.0 ? "X100 RPM" : "X1000 RPM") == nullptr)
++                        {
++                            CHECK_MSG(truck && f.frame->rpmBar().bounds().w < 300.0f,
++                                      at + "the scale has no unit, on a bar " + std::to_string(f.frame->rpmBar().bounds().w) + " wide");
++                            forms.insert(said + ", in the unit's place");
++                        }
++                        if (over != 0)
++                            CHECK_MSG(FrameOver::named(words, over == 1 ? "LIMITER" : "SHIFT") != nullptr, at + "LIMITER or SHIFT gone");
++                    });
++                }
++        }
++        CHECK_MSG(forms.contains("whole"), "the number is said nowhere");
++        for (const std::string& w : forms)
++            std::printf("  said: %s\n", w.c_str());
++        // Where the hatching is: from the gearbox's speed to the engine's, and on the overrun from the engine's to the road's.
++        const tee::ui::RpmBar& bar = f.frame->rpmBar();
++        const auto slips = [&](double state, double slip) {
++            const std::uint64_t key = bar.drawKey();
++            const bool was = std::isfinite(bar.heldRpm());
++            f.demo.engine.set("car.clutchState", state);
++            f.demo.engine.set("car.clutchSlip", slip * kRpm);
++            f.host->tick(3);
++            CHECK_MSG((bar.drawKey() != key) == (was || std::isfinite(bar.heldRpm())), "the slip moved and the bar is not drawn again, or for nothing");
++            // the hatching's strokes, in the words' amber, and where they begin and end on the scale
++            const funkgui::PrimList& drawn = TEE_DRAW(*f.host);
++            const funkgui::Rect b = bar.bounds();
++            float from = 1e9f, to = -1e9f;
++            for (const funkgui::Prim& p : drawn.prims)
++                if (tee::test::primKind(p) == static_cast<int>(funkgui::PrimKind::segment) && p.d0[2] > 1.5f && amber.contains(p.c0) && b.contains({ p.x0, p.y0 }))
++                    from = std::min(from, p.x0), to = std::max(to, p.x1);
++            if (const double held = bar.heldRpm(); std::isfinite(held))
++            {
++                const auto xOf = [&](double rpm) { return b.x + (b.w - 102.0f) * static_cast<float>(rpm / bar.scaleTop()); };
++                const float x0 = xOf(std::min(held, 6000.0)), x1 = xOf(std::max(held, 6000.0));
++                CHECK_MSG(std::fabs(from - x0) < 8.0f && std::fabs(to - x1) < 8.0f, "hatched from " + std::to_string(from) + " to " + std::to_string(to)
++                                                                                         + ", not " + std::to_string(x0) + " to " + std::to_string(x1));
++            }
++            else
++                CHECK_MSG(to < from, "hatched, and the clutch holds");
++            const bool said = std::ranges::any_of(f.words(f.frame->cockpitRect()), [](const tee::test::InkWord& w) { return w.text.find("CLUTCH") != std::string::npos; });
++            CHECK_MSG(said == std::isfinite(bar.heldRpm()), "the words and the hatching are not of one mind");
++            return bar.heldRpm();
++        };
++        f.demo.engine.set("engine.redline", 6800.0 * kRpm);
++        f.demo.engine.set("engine.speed", 6000.0 * kRpm);
++        f.host->tick(60);   // (the needle eases to it)
++        CHECK(std::fabs(slips(3.0, 4000.0) - 2000.0) < 0.5);
++        CHECK(std::fabs(slips(3.0, -900.0) - 6900.0) < 0.5);
++        // Open (a converter's slip among it), closing, shut: nothing, however much it slips.
++        for (const double state : { 0.0, 1.0, 2.0 })
++            CHECK_MSG(std::isnan(slips(state, 4000.0)), std::to_string(state));
++        return 0;
++    }
++
+     // T3: the two axles' torques of an all-wheel drive; every other layout too. And no box over another's words: the centre
+     // differential's lay over the rear one's in every window from about 1340 wide.
+     // Fails under: CarWorkspace.cpp's one wording for the titles, the longest or the shortest; no titles; its centre box
+diff --git a/ui/app/AppFrame.cpp b/ui/app/AppFrame.cpp
+index a15c0dc..62d976e 100644
+--- a/ui/app/AppFrame.cpp
++++ b/ui/app/AppFrame.cpp
+@@ -627,6 +627,12 @@ namespace tee::ui
+         rpm_ = &make<RpmBar>([this] { return ctx_->live.get(telemetry::kSpeed) * kToRpm; },
+                              [this] { return ctx_->live.get(telemetry::kRedline) * kToRpm; },
+                              [this] { return (static_cast<long>(ctx_->live.get(telemetry::kFlags)) & 1) != 0; });
++        rpm_->setSlip([this] {
++            // The simulator's word for it (tel.car.clutchState): 3 is a clutch applied in full that has slipped for 0.3 s
++            // and is not coming to hold. A pull-away and a shift's closing are 1, a converter is always 0: its clutchSlip is
++            // the converter's.
++            return ctx_->live.get("car.clutchState") == 3.0 ? ctx_->live.get("car.clutchSlip") * kToRpm : std::nan("");
++        });
+         const auto add = [this](const char* label, std::function<std::string()> n, std::function<std::string()> u,
+                                 funkgui::TextStyle st = look::kNumberM) -> Readout& {
+             Readout& r = make<Readout>(label, std::move(n), std::move(u), st);
+@@ -666,7 +672,8 @@ namespace tee::ui
+         start_->setHelp("Hold to turn the starter; let go once the engine runs.");
+         modes_[0]->setHelp("Where the engine runs: BENCH, free with no load; DYNO, held against a dynamometer; DRIVE, in "
+                            "the car. Click to change.");
+-        rpm_->setHelp("Engine speed in rpm. The hatched zone is past the redline; the shift lights count down to it.");
++        rpm_->setHelp("Engine speed in rpm. The hatched zone is past the redline; the shift lights count down to it. "
++                      "An amber hatched stretch is what a slipping clutch loses.");
+         brake_->setHelp("A heavy diesel's brakes: lit while each acts; the segments are the engine brake's stage.");
+         static const char* const kReadoutHelp[] = {
+             "The gear engaged (N neutral, R reverse).",
+diff --git a/ui/app/Cockpit.cpp b/ui/app/Cockpit.cpp
+index cecea61..e79b814 100644
+--- a/ui/app/Cockpit.cpp
++++ b/ui/app/Cockpit.cpp
+@@ -56,6 +56,7 @@ namespace tee::ui
+         target_ = rpm_ ? rpm_() : std::nan("");
+         red_ = finiteOr(redline_ ? redline_() : std::nan(""), 7000.0);
+         limiting_ = limiter_ && limiter_();
++        lost_ = slip_ ? slip_() : std::nan("");
+         // A little inertia, as a needle's (Look: motion eased, never stepped).
+         shown_ = funkgui::ease::toward(shown_, static_cast<float>(finiteOr(target_, 0.0)), dt, 0.05f, 0.5f);
+     }
+@@ -64,7 +65,8 @@ namespace tee::ui
+ 
+     uint64_t RpmBar::drawKey() const
+     {
+-        return DrawKey{}.mix(static_cast<float>(finiteOr(rpm_ ? rpm_() : 0.0, -1.0))).mix(limiter_ && limiter_() ? 1 : 0).h;
++        return DrawKey{}.mix(static_cast<float>(finiteOr(rpm_ ? rpm_() : 0.0, -1.0))).mix(limiter_ && limiter_() ? 1 : 0)
++            .mix(static_cast<float>(finiteOr(slip_ ? slip_() : std::nan(""), 0.0))).h;
+     }
+ 
+     void RpmBar::draw(funkgui::Canvas& c, const funkgui::Theme& th, bool) const
+@@ -85,6 +87,18 @@ namespace tee::ui
+         const float fx = xOf(shown_);
+         if (fx > bar.x + 0.5f)
+             c.rrect(bar.x, bar.y + 3.0f, fx - bar.x, bar.h - 6.0f, 2.0f, shown_ >= red_ ? p.hotter : p.value);
++        const bool slips = std::isfinite(heldRpm());
++        if (slips)
++        {
++            // The revs the clutch loses, hatched: from where the gearbox would hold the engine to where it is. (On the
++            // overrun the road's end is the higher one, and the hatching goes on past the needle.)
++            const float hx = xOf(heldRpm()), x0 = std::min(hx, fx), x1 = std::max(hx, fx);
++            c.rrect(x0, bar.y + 1.0f, x1 - x0, bar.h - 2.0f, 2.0f, p.panel);
++            c.rrect(x0, bar.y + 1.0f, x1 - x0, bar.h - 2.0f, 2.0f, p.over(p.warning, 0.28f), 1.25f, p.warning);
++            for (float x = x0 + 4.0f; x < x1 - 3.0f; x += 7.0f)
++                c.segment(x, bar.bottom() - 3.0f, std::min(x + 5.0f, x1 - 1.0f), bar.y + 3.0f, 1.25f, p.warning);
++            c.segment(hx, bar.y - 3.0f, hx, bar.bottom() + 3.0f, look::kNeedle, p.warning);
++        }
+         c.segment(fx, bar.y - 3.0f, fx, bar.bottom() + 3.0f, look::kNeedle, shown_ >= red_ ? p.hotter : p.selected);
+         // Numerals every step (thousands, or hundreds under a 4000 rpm redline), ticks every half step.
+         for (int k = 0; k * sc.step * 0.5 <= top + 1e-9; ++k)
+@@ -100,7 +114,6 @@ namespace tee::ui
+                 c.text(n.c_str(), x, bar.bottom() + 7.0f, look::kUnit, ink, funkgui::Align::centre);
+             }
+         }
+-        c.text(sc.unit, bar.x, b.y, look::kCaps, p.label);
+         // The shift lights, right-aligned over the bar's end: green, green, amber, amber, red.
+         const int lit = lightsLit();
+         const funkgui::Col inks[5] = { p.ok, p.ok, p.warning, p.warning, p.hotter };
+@@ -112,12 +125,30 @@ namespace tee::ui
+             else
+                 c.disc(cx, cy, 5.0f, look::kClear, 1.25f, p.dim);
+         }
+-        // LIMITER, or SHIFT, beside them; where the scale's unit leaves no room (a truck's bar in a small window), under the
++        // The scale's unit, and while the clutch slips its words after it, in the longest form that stops short of the lights
++        // (judged at five digits, so that they do not change with the number). A truck's bar in the smallest window has room
++        // for one of the two: the words take the unit's place while the slip lasts, the digits still saying RPM.
++        const auto wide = [&](const char* text) { return c.textWidth(text, look::kCaps); };
++        const float lightsX = bar.right() - 8.0f - 4.0f * 16.0f - 12.0f, afterUnit = bar.x + wide(sc.unit) + 14.0f;
++        const bool unitGoes = slips && afterUnit + wide("CLUTCH") > lightsX;
++        float leftEnd = bar.x + wide(sc.unit);
++        if (!unitGoes)
++            c.text(sc.unit, bar.x, b.y, look::kCaps, p.label);
++        if (slips)
++        {
++            const float x = unitGoes ? bar.x : afterUnit;
++            const std::string said = x + wide("CLUTCH SLIPS 00000 RPM") <= lightsX ? "CLUTCH SLIPS " + look::num(std::fabs(lost_), "%.0f") + " RPM"
++                                   : x + wide("CLUTCH SLIPS") <= lightsX           ? std::string("CLUTCH SLIPS")
++                                                                                   : std::string("CLUTCH");
++            c.text(said.c_str(), x, b.y, look::kCaps, p.warning);
++            leftEnd = x + wide(said.c_str()) + 6.0f;
++        }
++        // LIMITER, or SHIFT, beside them; where the words on the left leave no room (a truck's bar in a small window), under the
+         // digits in RPM's place: the scale still says rpm.
+         const float wordX = bar.right() - 8.0f - 4.0f * 16.0f - 14.0f;
+         const char* const word = limiting_ ? "LIMITER" : lit == 5 ? "SHIFT" : nullptr;
+         const bool beside = word != nullptr
+-                         && wordX - c.textWidth(word, look::kCaps) >= bar.x + c.textWidth(sc.unit, look::kCaps) + 8.0f;
++                         && wordX - c.textWidth(word, look::kCaps) >= leftEnd + 8.0f;
+         if (beside)
+             c.text(word, wordX, b.y, look::kCaps, limiting_ ? p.warning : p.hotter, funkgui::Align::right);
+         // The digits.
+@@ -131,7 +162,8 @@ namespace tee::ui
+ 
+     void RpmBar::accessibility(std::vector<funkgui::A11yItem>& out) const
+     {
+-        funkgui::A11yItem it = a11yOf(id_, funkgui::A11yRole::progressBar, bounds_, title_, look::num(target_) + " rpm");
++        const std::string slip = std::isfinite(heldRpm()) ? ", the clutch slips " + look::num(std::fabs(lost_), "%.0f") + " rpm" : std::string();
++        funkgui::A11yItem it = a11yOf(id_, funkgui::A11yRole::progressBar, bounds_, title_, look::num(target_) + " rpm" + slip);
+         it.v = finiteOr(target_, 0.0);
+         it.hi = scaleTop();
+         out.push_back(std::move(it));
+diff --git a/ui/app/Cockpit.h b/ui/app/Cockpit.h
+index a9add0c..85cd237 100644
+--- a/ui/app/Cockpit.h
++++ b/ui/app/Cockpit.h
+@@ -9,6 +9,7 @@
+ #include "kit/widgets/Widget.h"
+ 
+ #include <functional>
++#include <limits>
+ #include <string>
+ 
+ namespace tee::ui
+@@ -16,14 +17,20 @@ namespace tee::ui
+     // The engine's speed as a wide bar: numerals every 1000 rpm, the redline zone (red, and its own hatching), five
+     // shift lights over the right end (two green, two amber, one red, lit in turn as the redline nears; "SHIFT" at the
+     // last), the limiter's word while it holds, the speed in digits at the right. Values in rpm; NaN draws a dash.
++    // While the clutch slips (setSlip), the revs it loses are hatched on the bar, from where the gearbox would hold the
++    // engine to where it is, and CLUTCH SLIPS stands over them; nothing of it is there while the clutch holds.
+     class RpmBar final : public Widget
+     {
+     public:
+         RpmBar(uint32_t id, std::function<double()> rpm, std::function<double()> redline, std::function<bool()> limiter);
+ 
++        // How much faster the engine turns than the gearbox would hold it, rpm (negative on the overrun); NaN: no slip.
++        void setSlip(std::function<double()> slip) { slip_ = std::move(slip); }
++
+         double scaleTop() const noexcept;          // the bar's right end, rpm
+         int lightsLit() const noexcept;            // 0..5
+         float shownRpm() const noexcept { return shown_; }   // where the fill is, rpm
++        double heldRpm() const noexcept { return target_ - lost_; }   // where the gearbox would hold it; NaN: no slip
+ 
+         void draw(funkgui::Canvas& c, const funkgui::Theme& th, bool focusRing) const override;
+         bool focusable() const override { return false; }
+@@ -37,9 +44,10 @@ namespace tee::ui
+         const char* kind() const override { return "rpm"; }
+ 
+     private:
+-        std::function<double()> rpm_, redline_;
++        std::function<double()> rpm_, redline_, slip_;
+         std::function<bool()> limiter_;
+         double target_ = 0.0, red_ = 7000.0;
++        double lost_ = std::numeric_limits<double>::quiet_NaN();
+         bool limiting_ = false;
+         float shown_ = 0.0f;
+     };
+-- 
+2.43.0
+

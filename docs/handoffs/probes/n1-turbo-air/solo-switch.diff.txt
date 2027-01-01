@@ -1,0 +1,95 @@
+diff --git a/sim/boost/machine.fm b/sim/boost/machine.fm
+index 0b4d0b8b..d4e074bb 100644
+--- a/sim/boost/machine.fm
++++ b/sim/boost/machine.fm
+@@ -281,6 +281,7 @@ module BoostMachine
+     float outVent;
+     float outCase;
+     float outBang;
++    float outWhistle;   // N1 SCRATCH
+ 
+     void setup(float rateIn, float vdIn, float redIn)
+     {
+@@ -404,6 +405,7 @@ module BoostMachine
+         outVent = 0.0f;
+         outCase = 0.0f;
+         outBang = 0.0f;
++        outWhistle = 0.0f;
+         telBoost = 0.0f;
+         telIcOut = tOut;
+         telO2 = 0.232f;
+@@ -918,6 +920,7 @@ module BoostMachine
+             outVent = 0.0f;
+             outCase = 0.0f;
+             outBang = 0.0f;
++        outWhistle = 0.0f;
+             crankTorque = 0.0f;
+             return;
+         }
+@@ -1244,6 +1247,7 @@ module BoostMachine
+         const float bovRe = bovKind == 2 ? bv * bv : 0.0f;
+         snd.tick(mInlet / rho, rushLevel / sqrtf((float)(turbos > 0 ? turbos : 1)), bovAir, bovRe, purge, alKick);
+         outInlet = snd.inlet + whistle / sqrtf((float)(turbos > 0 ? turbos : 1));
++        outWhistle = whistle / sqrtf((float)(turbos > 0 ? turbos : 1));
+         outVent = snd.vent;
+         outBang = snd.bang;
+         outCase = 0.0f;
+diff --git a/sim/engine.fm b/sim/engine.fm
+index ffc39286..8a6e4853 100644
+--- a/sim/engine.fm
++++ b/sim/engine.fm
+@@ -2262,13 +2262,35 @@ module Engine
+                     listen.extra(LS_PLACE_RIGHT, 10.0f * air.lastPurge);      // (judgement: a purge is as loud as an idling truck nearby)
+                     listen.extra(LS_PLACE_REAR_AXLE, 6.0f * air.lastBrakes);
+                 }
+-                listen.mix(i, cycleUse != 0 ? two.outL * TS_LEVEL : exh.outL, cycleUse != 0 ? two.outR * TS_LEVEL : exh.outR, ex.intake, crank.tqNow, ex.mech, ex.block, boost.turbo, ex.starter, ex.comb, exh.shell[0],
+-                           lay.topo == 0 ? exh.shell[0] : exh.shell[1], set.drive, rd, cutG,
+-                           spec.voices.model != 0 ? ex.vo.gearbox : 0.0f, spec.voices.model != 0 ? ex.vo.axle : 0.0f,
+-                           spec.voices.model != 0 ? ex.vo.front : 0.0f, spec.voices.model != 0 ? ex.vo.head : 0.0f,
+-                           spec.voices.model != 0 ? ex.vo.tank : 0.0f, spec.voices.model != 0 ? ex.vo.gateOut : 0.0f,
+-                           spec.voices.model != 0 ? ex.vo.all : 0.0f, ex.mouth, spec.voices.model != 0 ? ex.vo.chain : 0.0f,
+-                           spec.voices.model != 0 ? ex.vo.clutch : 0.0f);
++                {
++                    // N1 SCRATCH, never filed: spec.sound.solo plays one source alone
++                    const int so = spec.sound.solo;
++                    const float gE = so == 0 || so == 1 ? 1.0f : 0.0f;
++                    const float gI = so == 0 || so == 2 ? 1.0f : 0.0f;
++                    const float gM = so == 0 || so == 3 ? 1.0f : 0.0f;
++                    const float gV = so == 0 || so == 8 ? 1.0f : 0.0f;
++                    const float gG = so == 0 || so == 9 ? 1.0f : 0.0f;
++                    const float gR = so == 0 || so == 10 ? 1.0f : 0.0f;
++                    float tb = 0.0f;
++                    if (so == 0)
++                        tb = boost.turbo;
++                    else if (spec.boost.model == 1)
++                    {
++                        const float wh = boost.mach.outWhistle;
++                        tb = so == 4 ? boost.mach.outInlet - wh : (so == 5 ? wh : (so == 6 ? boost.mach.outVent : (so == 7 ? boost.mach.outBang + boost.mach.outCase : 0.0f)));
++                    }
++                    else if (so == 4)
++                        tb = boost.turbo;
++                    const float vm = spec.voices.model != 0 ? 1.0f : 0.0f;
++                    const float vGate = vm * ex.vo.gateOut;
++                    const float vAll = vm * ex.vo.all;
++                    listen.mix(i, gE * (cycleUse != 0 ? two.outL * TS_LEVEL : exh.outL), gE * (cycleUse != 0 ? two.outR * TS_LEVEL : exh.outR), gI * ex.intake, crank.tqNow,
++                               gM * ex.mech, gM * ex.block, tb, gM * ex.starter, gM * ex.comb, gE * exh.shell[0],
++                               gE * (lay.topo == 0 ? exh.shell[0] : exh.shell[1]), set.drive, gR * rd, cutG,
++                               gV * vm * ex.vo.gearbox, gV * vm * ex.vo.axle, gV * vm * ex.vo.front, gV * vm * ex.vo.head,
++                               gV * vm * ex.vo.tank, gG * vGate, gV * (vAll - vGate) + gG * vGate, gI * ex.mouth,
++                               gV * vm * ex.vo.chain, gV * vm * ex.vo.clutch);
++                }
+             }
+             listen.finish(left, right, at, m);
+             at += m;
+diff --git a/sim/spec/sound.fm b/sim/spec/sound.fm
+index 320d1de1..7bff5cd3 100644
+--- a/sim/spec/sound.fm
++++ b/sim/spec/sound.fm
+@@ -61,4 +61,7 @@ module SoundSpec
+     int autoLevel [[fminus::range(0, 1)]] [[fminus::default(0)]] [[ui::label("Auto level")]]
+         [[ui::choices("True levels", "Auto")]]
+         [[ui::help("Auto: like a camera's exposure, the level follows what is heard over seconds, so a far camera, the cabin or a quiet engine are as loud as a near one; the balance within a moment stays true. True levels (the default): every camera and engine at its own level, one fixed staging for all")]];
++    // N1 SCRATCH, never filed: play one source alone (0 all; 1 exhaust; 2 intake; 3 mechanics; 4 turbo rush; 5 turbo whistle;
++    // 6 blow-off vent; 7 turbo bang and case; 8 voices but the gate; 9 the gate; 10 the road and the extras)
++    int solo [[fminus::range(0, 12)]] [[fminus::default(0)]] [[ui::hidden]];
+ };

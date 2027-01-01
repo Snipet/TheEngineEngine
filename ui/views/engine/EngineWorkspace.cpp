@@ -257,12 +257,12 @@ namespace tee::ui
             frameDoc_.lookAgain();
             const std::string& s = ctx_.selection.path();
             // the sidebar (EngineSidebar.h; docs/handoffs/u2-engine-sidebar.md): only what the engine reads, the size as
-            // a result, the two kinds of engine as two buttons; the build's oddities in amber under it
+            // a result, its layout as rows of buttons; the build's oddities in amber under it
             const Model& md = model();
             std::vector<std::string> amber;
             if (md.refused)
                 amber.push_back(std::string(md.rotaryKept ? "THIS TWO-STROKE WAS REFUSED: THE ROTARY RUNS AS ITSELF, A FOUR-STROKE-EQUIVALENT ROTARY"
-                                                          : "THIS CUSTOM LAYOUT WAS REFUSED: THE ENGINE IS RUNNING THE LAYOUT DIAL'S INSTEAD")
+                                                          : "THIS CUSTOM LAYOUT WAS REFUSED: THE " + upper(md.layout.name) + " RUNS INSTEAD")
                                 + (md.why.empty() ? std::string() : " (" + md.why + ")"));
             std::vector<std::string> geometry;
             for (const Warning& w : geometryWarnings(ctx_.doc, md.layout, md.cyl, md.derived))
@@ -305,6 +305,8 @@ namespace tee::ui
             refusal_ = done ? std::string() : (why.empty() ? std::string("NOT DONE") : why);
             return done;
         }
+
+        void inspectorMoved(int field, double was) override { carryRevolutions(ctx_.doc, field, was); }
 
         // The selected cylinder (0-based), -1: none.
         int selectedCylinder() const
@@ -783,7 +785,7 @@ namespace tee::ui
             if (m.refused)
             {
                 // the simulator refused the custom layout: the block shows the dial's, which is what runs
-                put(c, m.rotaryKept ? "TWO-STROKE REFUSED: THE ROTARY RUNS" : "CUSTOM LAYOUT REFUSED: THE DIAL'S RUNS", in.x, in.y + 14.0f,
+                put(c, m.rotaryKept ? std::string("TWO-STROKE REFUSED: THE ROTARY RUNS") : "CUSTOM LAYOUT REFUSED: THE " + upper(m.layout.name) + " RUNS", in.x, in.y + 14.0f,
                     lk::kCaps, p.warning);
                 if (!m.why.empty())
                     put(c, m.why, in.x, in.y + 27.0f, lk::kCaps, p.warning);

@@ -6,7 +6,7 @@
 - `patches/heat-slow-states.patch` 45c99905a909…: the nitrous bottle, the intercooler's core, the tyre's tread. P: keys only, by measure. D: its hunks taken.
 - **`patches/heat-exhaust-walls.patch`, sha256 549c39138b9fda2a95f0f6b5ffa10ea0b7cd853b0130305db45882ed23da566e**: both exhausts' walls, over `s1-guard-bounds` 04e6dd49, `heat-slow-states` and `d-car-speed` 6210875e. Two commits; `sim/` f1cbd1f5, `tests/` 089e3d98.
 
-**VER: GO, both commits** (30 Dec 10:38; its own tier the same; the economy four's walls after 1500 s within 0.01 K of its own double-wall copy). G's read of the exhaust hunks remains.
+**VER: GO, both commits** (30 Dec 10:38; its own tier the same; the economy four's walls after 1500 s within 0.01 K of its own double-wall copy). **G: GO at 12:21, withdrawn at 12:24 on its own stack's cases: see below; traced, not the walls; G's word on that is awaited.** P's values bake runs with it since 12:21, 16th of the tables' twenty. Reader from now: VER2.
 
 **Its checks, on that very tree (a50a266c):**
 - Build: no warning. Lint: ok, 733 sources.
@@ -22,7 +22,9 @@
   - **What the case is for:** that the Scope's pressure trace is cylinder 1's own, whole and in Pa: compression with a burn on it, its top near the top of compression (the next check). It catches a trace too low by a seventh or more, or one without its burn (some 0.7 MPa, by arithmetic).
   - **A break still red:** the trace written a fifth low in `scopeTap` (`engine.fm:1854, :1930`): mean 928 kPa, red. **And the burn put out, by measure (30 Dec 10:40, VER's open point):** cylinder 1's heat set to 0 (`cy->qTot`, all five places in `combustion.fm`), the engine running on the rest: ten cycles' mean **720 kPa, red**; the cycles 700 to 734, at the top of compression. So the bound stands 0.28 MPa over compression alone and 0.15 under the burning mean. (My first two tries broke `charge1()`'s firing, which the default build does not use: nothing moved by a bit, and the case passed for that reason.) **What it does not catch:** a trace a tenth low passes. The old form was no sharper: it read one cycle against the same figure.
 
-**To ride with a refile of `heat-exhaust-walls.patch`, if one comes for another reason, not for this alone** (the lead, 30 Dec 10:05; D's words, VER's LOW), above `applyUnifiedDiff()` in `tests/support/Ref.h`:
+**For HEAT's NEXT patch, words only, never while a bake runs (a comment under `sim/` moves the keys):**
+- G's nit: `heat2.fm` says "up to 33 K short", `refexhaust.fm` and `ref-exhaust-walls.patch` "up to 28 K". Both are true, of different exhausts. One wording for all: "after 25 minutes of idle from cold, 10 to 33 K short on three builds of the new exhaust, 7 to 28 K on two of the older".
+- D's line (the lead, 30 Dec 10:05; D's words, VER's LOW), above `applyUnifiedDiff()` in `tests/support/Ref.h`:
 
 ```
     // (the applier reads sim/ref's top level only, and skips a hunk line that is wholly empty: a context line whose
@@ -42,6 +44,43 @@ VER's page: `ver-float-steps.md`. A `float` stepped by less than half its own st
 |---|---|---|
 | 1 | the nitrous bottle, the intercooler's core, the tyre's tread | **FILED:** `patches/heat-slow-states.patch`, sha256 45c99905a909838e05543c0b7e9b62b1894dbbbb452d55d92c5f7d55a46309c3 |
 | 2 | the exhaust pipes' walls, both exhausts | **FILED:** `patches/heat-exhaust-walls.patch`, over D's `d-car-speed.patch` and its list |
+
+## G's three reds on the walls over its own stack (30 Dec, 12:46 to 13:01 UTC): not the walls
+
+G withdrew its GO at 12:24: its `[rebuild]` cases, 3 of 957 assertions red with the walls, green without. Traced on its stack (`g-junction-step`, `g-rebuild-glide`, `g-rebuild-pack`, `g-three-pass-packed` 6676e6ae, over `s1-guard-bounds`, `heat-slow-states`, `d-car-speed`), with and without the walls' patch; G's figures come out exactly.
+
+**What a load does to the walls, by the code:** on a stopped engine they are put at rest for the new build (`slots.fm`, `heat.rest`). A part changed while it runs keeps them (`exhaust.fm` `apply()`, "the heat kept"), in float as in double; a part that was not there starts with its WALL at the last rest's temperature, and with its GAS at its neighbour's (`heat2.fm`: a section off carries the gas through).
+
+| red | what it is | with the walls | G's base |
+|---|---|---|---|
+| (a) `v6-35-na` after the default: a flag 0 for 1 | a pipe on its switch's threshold as it warms: 0.5008 or 0.4997 for 0.5. Walls 288.1500 K at the start on both routes | flips | flips too: 2 of 7 runs, walls + 0.03 K |
+| (b) hot vee, crossover typed 1 or 0 to 2: rms 0.733, 0.825 | its idle fails 10 % against ITSELF: 45 % of pairs built the same, 2.5 s on | typed over built, 12 runs: 1.01, 1.00 | 1.05, 1.01; 47 % of pairs |
+| (c) `first`, muffler typed off: sharpest 1.344 | one draw of the noise | 60 seeds: 0.98 (1.5 sigma), none outside | 1.01, none outside |
+
+### The dip into an X itself (G's card, after the window): not a cold start, 15:24 UTC
+
+On G's base, the four-cam at idle typed into an X: 0.907 and 0.911 of the built for half a second, as G has it. Walls within 0.02 K in every section. The engine's own state differs, and fades on the dip's scale (12 seeds, typed over built): smoothed exhaust flow 0.967 at the switch, 0.985 at 0.5 s, 0.992 at 1 s, 0.998 at 2 s; port gas 1.020, 1.013, 1.009, 1.003; speed equal. A lead, not shown: 1.5 % of flow is not 9 % of sound.
+
+### Do the walls deepen the crossover's transient? No (15:10 to 15:27 UTC)
+
+G, by seeds, hot vee held at 1500 rpm, crossover 1 to 2, half a second on: rms of the built 0.924 without the walls, 0.898 with (12 seeds, some 3 standard errors, one row of eight looked at). Its reading, not shown: walls warmed by the H carry into the X.
+
+| 1500 rpm, typed over built, 0.5 to 1 s after the switch | G's base | with the walls | paired difference |
+|---|---|---|---|
+| **G's own harness** (`holdSpeed` from the key's end), 36 fresh seeds (predicted: within 0.012) | **0.913** | **0.911** | **-0.002 (standard error 0.007)** |
+| the same, eleven of G's seeds | 0.906 | 0.899 | -0.007 (0.012) |
+| on the dyno: closed pedal, 36 fresh seeds (predicted: within 0.010) | 0.987 | 0.981 | -0.006 (standard error 0.007) |
+| closed pedal, G's twelve seeds | 0.988 | 0.986 | -0.002 (0.009) |
+| pedal 0.4, 12 seeds | 0.977 | 0.972 | -0.005 (0.007) |
+| full pedal, 12 seeds | 0.977 | 0.982 | +0.005 (0.004) |
+
+- **The carrier is not there:** at the switch the typed and the built walls stand 0.08 K apart at the most (pedal 0.4), 0.005 K with the pedal closed.
+- **The dip is G's, and real on both trees** (0.91): it shows where the engine holds its own speed by its pedal, and is a third as deep on the dyno.
+- CORRECTED: I had written that G's base moved by itself from 0.900 to 0.924. Those were two ways of seeding (close seeds after the first block, then the recipe's), not a drift.
+
+(The recipe for independent runs: `heat-seeds.md`.)
+
+**A trap, and I was in it: runs nudged by a float's step are not independent.** They share the engine's one random stream, so the same loud firing decides them all. For (c) 80 nudged runs read 1.14 at "12 sigma"; with 60 seeds (`noise.rs` written at block 5, the same in both runs of a pair) it was 0.98. **So the counts of chance on this page made with nudges are worth less than they say:** the census's control (seven outside the spread for five expected; a lean of two sigma) and the Scope's twelve runs. What they showed stands without the counts: the tip alone spreads as far as the patch moves it, and turns that case red by itself.
 
 ## The mend: a `double`, each time
 
@@ -201,3 +240,20 @@ By these laws a warm 5.7 V8 in 15 C air restarts, after ten minutes, at some 338
 **Ours, by the law of `heat.fm`:** a 2.0 litre 17 minutes, 42 with `heat-coolant`; a 5.7 V8 21 and 52. **So a stopped engine would cool some two to two and a half times too fast even with `heat-coolant`, and five to six times without** (the V8 against a four's figure: no V8 was found). The loss with the thermostat shut (10 W/K by the litre to the 0.7) is too large for a car standing. If the card is built, the standing loss wants a figure of its own, some 0.4 to 0.5 of that; the running one is another matter, with air moving over the block.
 
 **What a person would hear:** the cold idle ends at 55 C. At 100 minutes, a warm engine in 15 C air is at some 80 C after twenty minutes and 59 after an hour: **no cold idle after either.** By today's law it would be at 46 and 20 (the 5.7 V8), with `heat-coolant` at 69 and 40. So the line to the owner should not promise a cold idle after a twenty minute pause: a real engine has none.
+
+## The Default and the V8 from cold: the walls' patch moves them, by design (30 Dec 23:52 UTC; the lead's question, N3's row)
+
+**By design, and written above:** "The census: 297 of 306 move", both exhausts, `default.json` and `v8.json` among them. **At every temperature, not in the cold alone.** The null test holds because its reference takes the same change (`tests/sim/ref-exhaust-walls.patch`, a stated one on D's list): it proves the engine equal to the original WITH its walls in double, not to `sim/ref` as it lies.
+
+**The three split,** 253 K, bench, 60 s from cold, 3 s stopped, 60 s, each over `main` alone: `d-car-speed` and `heat-slow-states`: **every value the same.** `heat-exhaust-walls`: from the first wall step the engine runs, 0.25 to 0.33 s.
+
+**What differs is the exhaust pipe's wall** (the headers' read here): 0.1 to 0.2 K on the Default, 0.2 to 0.8 on the V8, a float's stuck steps now taken. From it the gas's temperature, the pipes' tuning, and each burn a hair. **The rest is chance, and here is its size.** `main` against itself, six other moments of the same engine:
+
+| | most apart after the restart, rpm | the first minute | settled idle, off `main`'s |
+|---|---|---|---|
+| Default: the walls' patch | 689, at 0.5 s (the catch) | 42 | 0.4 |
+| Default: six moments of `main` | 240 to 816 | 38 to 92 | 0.0 to 0.3 |
+| V8: the walls' patch | 146, at 6.3 s | 8 | 0.2 |
+| V8: six moments of `main` | 91 to 220 | 6 to 15 | 0.1 to 0.4 |
+
+(Speed read every 64 samples, so larger than N3's 0.2 s means.) A restart catches and falls from its flare on single firings: one burn's difference moves the moment, and two steep curves a moment apart are hundreds of rpm apart. In a car the load holds the speed.

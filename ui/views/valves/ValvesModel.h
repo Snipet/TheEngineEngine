@@ -185,6 +185,20 @@ namespace tee::ui::valves
     // A free valve has no second lobe: with two stages it is the same valve on both (sim/valvetrain/lab.fm, apply()).
     Train trainOf(const FieldDoc& doc);
 
+    // Whether the second exhaust event keeps the engine from starting (V's measure over seven engines and all the shipped builds:
+    // docs/handoffs/v-cams-start.md, section 7): open at the firing top it gives the compression away and nothing starts; near the top,
+    // or late in the intake stroke, where the cylinder draws exhaust in, many do not. Its lift does not matter, nor does a phaser, which
+    // does not move it. Only under the Lab model, on a piston four-stroke (two-strokes and rotaries: not measured, nothing said).
+    enum class AuxFault { none, cannotStart, mayNotStart, breathesExhaust };
+    AuxFault auxFault(const FieldDoc& doc);
+    // What it says, whole and in fewer words ("" and "" for none). For any page that has to say why an engine does not start:
+    // auxFaultWords(auxFault(doc)), with nothing of VALVES drawn.
+    struct AuxFaultWords
+    {
+        const char *whole, *brief;
+    };
+    AuxFaultWords auxFaultWords(AuxFault f);
+
     // The fields the simulator reads nothing from in this build because a valve is free: its lobe's four and its stage B
     // cam's four, and the two stages' own when both valves are.
     std::vector<VF> unreadByFree(const FieldDoc& doc);

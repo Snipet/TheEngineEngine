@@ -1,0 +1,70 @@
+#include "TextInk.h"
+#include "build/BuildKit.h"
+#include "app/Detached.h"
+#include "views/tune/Tune.h"
+#include <algorithm>
+#include <cmath>
+#include <cstdio>
+#include <map>
+#include <set>
+#include <string>
+#include <vector>
+namespace
+{
+    using tee::test::build::Rig;
+    const char* const kSaid[] = { "NOTABLEYET:theECUreadsitsformulauntilBAKEmakesthetable.", "NOTBAKED:best-torquespark,theknockcontroldoesthework.Adynosweepbakesthistableforthebuild(itsstateisoverthemap).", "FORMULAINUSE:theECUmakesthismapitself;thetableiskept,notread.Bakecopiestheformulain." };
+    struct Tally { int seen = 0, cut = 0, alone = 0, above = 0, off = 0, most = 0, rows = 0; std::set<std::string> where; };
+    void look(const funkgui::PrimList& list, const std::string& at, float W, float H, Tally& t)
+    {
+        const auto ink = tee::test::inkWords(list);
+        for (std::size_t i = 0; i < ink.size(); ++i)
+        {
+            const std::string& f = ink[i].text; int k = f.rfind("NOTABLEYET:", 0) == 0 ? 0 : f.rfind("NOTBAKED:", 0) == 0 ? 1 : f.rfind("FORMULAINUSE:", 0) == 0 ? 2 : -1; if (k < 0) continue;
+            std::string all = f; std::size_t e = i; int n = 1; while (e + 1 < ink.size() && std::fabs(ink[e + 1].baseline - ink[e].baseline - 15.0f) < 1.0f && std::fabs(ink[e + 1].x0 - ink[i].x0) < 4.0f) { ++e; ++n; all += ink[e].text; }
+            ++t.seen; t.most = std::max(t.most, n);
+            if (all != kSaid[k]) { ++t.cut; if (t.where.size() < 400) t.where.insert("CUT " + at + " kind " + std::to_string(k) + " in " + std::to_string(n) + ": .." + all.substr(all.size() > 22 ? all.size() - 22 : 0)); }
+            const std::string& last = ink[e].text; if (n > 1 && (last == "map)." || last == "in." || last == "table." || last == "used.")) { ++t.alone; t.where.insert("ALONE " + at + " " + last); }
+            std::size_t b = ink[i].ink.front().at; const auto box = [&](const funkgui::Prim& p) { return tee::test::primKind(p) == static_cast<int>(funkgui::PrimKind::rrect) && p.c0 >> 24 >= 245 && p.x0 <= ink[i].x0 && p.y0 <= ink[i].y0 && p.x1 >= ink[i].x1 && p.y1 >= ink[i].y1; };
+            while (b > 0 && !box(list.prims[b - 1])) --b;
+            if (b == 0) { t.where.insert("NOBOX " + at); continue; }
+            const auto& p = list.prims[b - 1]; for (std::size_t j = i; j <= e; ++j) if (ink[j].x1 > p.x1 || ink[j].y1 > p.y1) { ++t.off; t.where.insert("PAST THE BOX " + at); }
+            if (p.x1 > W + 1 || p.y1 > H + 1 || p.y0 < 0) { ++t.above; t.where.insert("OFF THE WINDOW " + at); }
+            t.rows += static_cast<int>(p.y1 - p.y0);
+        }
+    }
+    std::uint64_t hash(const funkgui::PrimList& l) { std::uint64_t h = 1469598103934665603ull; for (const auto& p : l.prims) { const float v[] = { p.x0, p.y0, p.x1, p.y1 }; for (float x : v) h = (h ^ static_cast<std::uint64_t>(std::lround(x * 64.0f) + 1000000)) * 1099511628211ull; h = (h ^ p.c0) * 1099511628211ull; for (float x : p.d2) h = (h ^ static_cast<std::uint64_t>(std::lround(x * 64.0f) + 1000000)) * 1099511628211ull; } return h; }
+    void load(Rig& rig, const char* f) { std::vector<std::string> w; std::string e; CHECK_MSG(rig.build->loadFile(std::filesystem::path(TEE_UI_BUILDS_DIR) / f, tee::BuildPart::Whole, w, e), e); }
+    BUILD_TEST(vgNotice, "build.vg.notice")
+    {
+        for (const char* file : { "boost/turbo-four.json", "first.json" }) for (const double model : { 1.0, 0.0 })
+        {
+            rig.reset(); load(rig, file); rig.doc->set(rig.doc->find("ecu.model"), model); rig.frame->show(rig.frame->find("tune")); Tally a, d;
+            for (int map = 0; map < 8; ++map)
+            {
+                tee::ui::tuneChoose(rig.frame->workspace(rig.frame->find("tune")), map);
+                for (const int h : { 700, 800, 1080, 1440 }) for (int w = 1100; w <= 2560; w += 20) { rig.host->resize(w, h); rig.host->tick(4); look(TEE_DRAW(*rig.host), "frame " + std::to_string(w) + "x" + std::to_string(h) + " map " + std::to_string(map), float(w), float(h), a); }
+            }
+            auto win = rig.frame->makeDetached("tune");
+            if (win != nullptr)
+            {
+                funkgui::HeadlessHost host(*win, 0, 2.0f);
+                for (int map = 0; map < 8; ++map)
+                {
+                    tee::ui::tuneChoose(static_cast<tee::ui::DetachedWorkspace&>(*win).workspace(), map);
+                    for (const int h : { 440, 560, 800 }) for (int w = 640; w <= 1400; w += 20) { host.resize(w, h); host.tick(4); look(TEE_DRAW(host), "own " + std::to_string(w) + "x" + std::to_string(h) + " map " + std::to_string(map), float(w), float(h), d); }
+                }
+            }
+            for (const auto& [n, t] : { std::pair<const char*, const Tally&>{ "frame", a }, { "own window", d } }) { std::printf("N %s model %.0f %s: notices %d, most lines %d, not whole %d, a word alone %d, past its box %d, off the window %d\n", file, model, n, t.seen, t.most, t.cut, t.alone, t.off, t.above); int q = 0; for (const auto& s : t.where) if (q++ < 14) std::printf("   %s\n", s.c_str()); }
+        }
+        return 0;
+    }
+    BUILD_TEST(vgPages, "build.vg.pages")
+    {
+        for (const char* file : { "boost/turbo-four.json", "archetypes/four-cam-v8-50.json", "engines/ref-01-twin-360.json" })
+        {
+            rig.reset(); load(rig, file);
+            for (const char* page : { "car", "dyno", "tune" }) { rig.frame->show(rig.frame->find(page)); for (const int h : { 700, 900, 1200 }) for (int w = 1100; w <= 2000; w += 60) { rig.host->resize(w, h); rig.host->tick(6); std::printf("H %s %s %dx%d %016llx\n", file, page, w, h, static_cast<unsigned long long>(hash(TEE_DRAW(*rig.host)))); } }
+        }
+        return 0;
+    }
+}

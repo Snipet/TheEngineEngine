@@ -1,0 +1,47 @@
+From f07401b5d1b4af35cc346bb94474fe21f2891129 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Wed, 30 Dec 2026 12:59:56 +0000
+Subject: [PATCH] ci: the window's tests are twenty-one: faulted, faulted.sim
+ and faultstop
+
+The application's round added shell.window.faulted, faulted.sim and
+faultstop (FP's fault-stop patches), and the Linux job's count of the
+window's tests still wanted 18: on the round's head 2ad8e81a all 21 ran
+and passed, and the verdict step went red on "21 ran, not 18". The
+count is 21 and the list names the three. build.yml only; the nightly
+nine are unchanged (the round added no nightly window test).
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgPuDhrgAnggttDA8nH
+---
+ .github/workflows/build.yml | 6 +++---
+ 1 file changed, 3 insertions(+), 3 deletions(-)
+
+diff --git a/.github/workflows/build.yml b/.github/workflows/build.yml
+index d8324442a..1dca98652 100644
+--- a/.github/workflows/build.yml
++++ b/.github/workflows/build.yml
+@@ -802,9 +802,9 @@ jobs:
+         if: ${{ matrix.tier == 'fast' && runner.os == 'Linux' && !cancelled() && steps.app.outcome == 'success' }}
+         continue-on-error: true
+         # (the tests exist only where the configure found Xvfb: --no-tests=error and the count make a run with fewer
+-        # than the eighteen red, never green with nothing run: gpu, info, wake, first, post, resize, resize.edge,
++        # than the twenty-one red, never green with nothing run: gpu, info, wake, first, post, resize, resize.edge,
+         # resize.notrun, screenshot.unwritten, drop.dirty, fullscreen, edit, await.minimised, open, detached,
+-        # detached.scaled, probe.none, probe.virtual)
++        # detached.scaled, faulted, faulted.sim, faultstop, probe.none, probe.virtual)
+         run: |
+           log="$RUNNER_TEMP/ctest-window.log"
+           set +e
+@@ -813,7 +813,7 @@ jobs:
+           rc=${PIPESTATUS[0]}
+           set -e
+           ran=$(grep -cE '^ *[0-9]+/ *[0-9]+ Test +#' "$log" || true)
+-          [ "$ran" -eq 18 ] || { echo "::error::the window's tests: $ran ran, not 18 (gpu, info, wake, first, post, resize, resize.edge, resize.notrun, screenshot.unwritten, drop.dirty, fullscreen, edit, await.minimised, open, detached, detached.scaled, probe.none, probe.virtual)"; exit 1; }
++          [ "$ran" -eq 21 ] || { echo "::error::the window's tests: $ran ran, not 21 (gpu, info, wake, first, post, resize, resize.edge, resize.notrun, screenshot.unwritten, drop.dirty, fullscreen, edit, await.minimised, open, detached, detached.scaled, faulted, faulted.sim, faultstop, probe.none, probe.virtual)"; exit 1; }
+           exit $rc
+ 
+       # the compiler cache's statistics zeroed before and printed after, whatever the build's outcome: the run's hit
+-- 
+2.43.0
+

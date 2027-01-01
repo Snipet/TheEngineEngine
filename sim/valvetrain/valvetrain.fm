@@ -2,7 +2,8 @@
 //
 // Each cylinder's valve events and how much each valve lets through, by one of two models (spec.valve.model):
 //
-// 0, the reference's (the default, the null test's): the one CAM dial (smoothed over 80 ms), from a mild cam (224
+// 0, the reference's (the default, the null test's): the one CAM dial (smoothed over 80 ms, and up no faster than
+// kCamRate: lobes.fm), from a mild cam (224
 // degrees each, 112 apart) to a wild one (300, 106: a long overlap), two valves each whose curtain at full lift with its
 // discharge coefficient is some 9 % of the piston's area for the exhaust, 12 % for the intake; a rotary's peripheral
 // exhaust port and side intake ports. The lift's shape over an event is one table for all (kCamArea,
@@ -35,6 +36,7 @@
 #include "core/mathx.fm"
 #include "spec/valve.fm"
 #include "spec/telemetry.fm"
+#include "valvetrain/lobes.fm"
 #include "valvetrain/lab.fm"
 
 module Valvetrain
@@ -62,6 +64,16 @@ module Valvetrain
         haveSpec = 1;
         if (model == 1 && s->model == 1)
             lab.apply(s, 0);
+    }
+
+    // The engine is configured (under the fade): lobes still on their way (lobes.fm) stand where the Spec asks at once
+    void settle()
+    {
+        if (model == 1 && lab.lobesMoving != 0 && haveSpec != 0)
+        {
+            lab.haveLobes = 0;
+            lab.apply(spec, 1);
+        }
     }
 
     // The cams: how long the valves open and how much they overlap, and the valves' areas
@@ -130,7 +142,7 @@ module Valvetrain
         }
         // the lab: taken here, where the engine makes its events (configure, under the fade)
         const int want = haveSpec != 0 && rotaryIn == 0 && spec->model == 1 ? 1 : 0;
-        if (want == 1 && (model == 0 || bore != lab.bore || n != lab.nCyl))
+        if (want == 1 && (model == 0 || bore != lab.bore || n != lab.nCyl || lab.resized == 2))
         {
             lab.setup(bore, n, cyc);
             if (model == 0)
@@ -140,6 +152,32 @@ module Valvetrain
         model = want;
         if (model == 1)
             place();
+    }
+
+    // The size is where it is going: what resize() left is owed to the next events()
+    void landed()
+    {
+        if (lab.resized != 0)
+            lab.resized = 2;
+    }
+
+    // The bore on its way in the running engine: the valves' areas alone, the events as they are. 0: not to be had so (a
+    // rotary, or another model than the one running), events() is to be called
+    int resize(Cylinder* cylIn, int n, int rotaryIn, float bore)
+    {
+        const int want = haveSpec != 0 && rotaryIn == 0 && spec->model == 1 ? 1 : 0;
+        if (rotaryIn != 0 || want != model || n != nCyl)
+            return 0;
+        boreNow = bore;
+        const float ap = 0.785398f * bore * bore;
+        for (int k = 0; k < n; ++k)
+        {
+            cylIn[k].aE = 0.091f * ap;
+            cylIn[k].aI = 0.118f * ap;
+        }
+        if (model == 1)
+            lab.resize(bore);
+        return 1;
     }
 
     // The lab's events into the cylinders: the main events of the tables each reads (they detect their events by
@@ -160,11 +198,12 @@ module Valvetrain
         }
     }
 
-    // Every 16 samples: the lab's phasers, stages, lift, deactivation and float. theta: the crank's angle (degrees),
+    // Every 16 samples: the lab's phasers, stages, lift, deactivation and float. omegaSlow: the crank's speed without its
+    // firings' ripple, which the phasers' schedules go by. theta: the crank's angle (degrees),
     // fire: each cylinder's offset; load 0 to 1; the oil's pressure (Pa over the air) and temperature (K); the ECU's
     // targets (-1: none)
     // (the ECU's lift command: one of 0 or less is none until card H's Ecu gives one: its stub's 0)
-    void control16(float d16, float omega, float redline, float load, float theta, float* fire, float inT, float exT,
+    void control16(float d16, float omega, float omegaSlow, float redline, float load, float theta, float* fire, float inT, float exT,
                    float liftCmd)
     {
         const float liftT = liftCmd > 0.0f ? liftCmd : -1.0f;
@@ -195,7 +234,7 @@ module Valvetrain
             dpN = 0;
         }
         lab.dpOverlap = dpOverlap;
-        lab.control(d16, omega, redline, load, pOil, tOil, &ang[0], inT, exT, liftT);
+        lab.control(d16, omega, omegaSlow, redline, load, pOil, tOil, &ang[0], inT, exT, liftT);
         clatter = lab.clatter;
         place();
     }

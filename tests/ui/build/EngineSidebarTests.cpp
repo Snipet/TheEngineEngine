@@ -7,9 +7,8 @@
 //                                  (Not a stand-in: the lead allowed 4 pi torque / BMEP until D2 adds
 //                                  tel.engine.displacement; the instance's own vTotal is the model's figure itself, so
 //                                  the case needs neither. The telemetry is still wanted for the application.)
-//   ui.build.engine.tocustom       every one of the 17 layouts made MY OWN ENGINE: the same cylinders, firing order and
+//   ui.build.engine.tocustom       every one of the 17 layouts set as the build's own: the same cylinders, firing order and
 //                                  intervals, displacement and redline (the model's), one undo step   (C3)
-//   ui.build.engine.topreset       back to the list: the displacement kept, the custom fields kept, one undo step  (C4)
 //   ui.build.engine.untouched      every shipped build opened on ENGINE, the block, a cylinder and the section selected
 //                                  (its own pages and the sidebar's functions; one build in thirty through the frame's
 //                                  inspector too): no field moves                             (C5)
@@ -203,43 +202,7 @@ namespace
             CHECK(rig.build->undo());
             CHECK_MSG(firstDiff(doc, all, values(doc)).empty(), before.name + ": undo left " + firstDiff(doc, all, values(doc)));
         }
-        std::printf("  the 17 layouts made MY OWN ENGINE: the same cylinders, firing, displacement and redline in the model\n");
-        return 0;
-    }
-
-    // ---- C4 ------------------------------------------------------------------------------------------------------------
-    BUILD_TEST(engineToPresetTest, "build.engine.topreset")
-    {
-        for (const char* file : { "first.json", "engines/two-stroke-road-twin.json", "engines/rotary-3.json", "archetypes/v12-65.json" })
-        {
-            if (!load(rig, file))   // (a whole build loaded over the last: every field the file's or its default)
-                continue;
-            tee::ui::FieldDoc& doc = *rig.doc;
-            const en::EngineSize zb = en::sizeOf(doc);
-            const std::vector<double> all = values(doc);
-            const std::string words = en::toPresetWords(doc);
-            CHECK_MSG(words.find("kept in the build") != std::string::npos, words);
-            std::string why;
-            CHECK_MSG(en::toPreset(doc, &why), why);
-            const en::EngineSize za = en::sizeOf(doc);
-            CHECK(!za.custom);
-            // the size kept (a rotary of other than two rotors: the list's two chambers of the same chamber)
-            if (zb.kind == en::SizeKind::rotary && za.kind == en::SizeKind::rotary)
-                CHECK_MSG(near(za.swept, zb.swept, 1e-9), std::string(file) + ": the chamber moved");
-            else
-                CHECK_MSG(near(za.total, zb.total, 1e-6), std::string(file) + ": " + std::to_string(zb.total) + " to " + std::to_string(za.total));
-            // every custom field kept as it was (only custom, displacement and boreStroke written)
-            for (int i = 0; i < doc.count(); ++i)
-            {
-                const std::string& p = doc.info(i).path;
-                if (p == "engine.custom" || p == "engine.displacement" || p == "engine.boreStroke")
-                    continue;
-                CHECK_MSG(doc.get(i) == all[static_cast<std::size_t>(i)] || (std::isnan(doc.get(i)) && std::isnan(all[static_cast<std::size_t>(i)])),
-                          std::string(file) + ": " + p + " written");
-            }
-            CHECK(rig.build->undo());
-            CHECK_MSG(firstDiff(doc, all, values(doc)).empty(), std::string(file) + ": undo left " + firstDiff(doc, all, values(doc)));
-        }
+        std::printf("  the 17 layouts set as the build's own: the same cylinders, firing, displacement and redline in the model\n");
         return 0;
     }
 
@@ -282,7 +245,6 @@ namespace
                 (void)ws.drawKey();
                 (void)en::liveFields(*rig.doc);
                 (void)en::toCustomWords(*rig.doc);
-                (void)en::toPresetWords(*rig.doc);
                 if (whole)
                 {
                     rig.host->tick(2);
@@ -358,7 +320,7 @@ namespace
 
 namespace
 {
-    // MY OWN ENGINE over an own engine the build already holds (the lead's ruling, 29 Nov): the line under the button
+    // SET THIS CRANK HERE over an own engine the build already holds (the lead's ruling, 29 Nov): the line under the button
     // says, in figures, that it will be replaced; the press replaces it; one undo brings every field back. A build that
     // held a two-stroke says so; a build whose custom fields are the Spec's defaults says nothing of an earlier engine.
     BUILD_TEST(engineReplacedTest, "build.engine.replaced")
@@ -392,13 +354,13 @@ namespace
         CHECK_MSG(en::toCustomWords(doc).find("earlier") == std::string::npos, en::toCustomWords(doc));
         // the same engine already (pressed, back to the list, the dial unchanged): nothing to replace
         CHECK(en::toCustom(doc));
-        CHECK(en::toPreset(doc));
+        set("engine.custom", 0.0);
         CHECK_MSG(en::toCustomWords(doc).find("earlier") == std::string::npos, en::toCustomWords(doc));
         return 0;
     }
 
-    // C7, the press through the frame (U1's AppFrame::inspectorAction): MY OWN ENGINE on a listed layout is one step of
-    // undo, the page lit on it after the frame's tick, every field back after one undo; the lit button again is refused:
+    // C7, the press through the frame (U1's AppFrame::inspectorAction): SET THIS CRANK HERE on a listed layout is one step of
+    // undo, the crank then the page's own after the frame's tick, every field back after one undo; pressed again it is refused:
     // nothing written, no step, the reason on the page. Every engine field is on the page or declared not read.
     // Fails under: inspectorAction not overridden (the press does nothing: the first CHECK); sidebarAction writing on the
     // lit button (a step); the page's absent lines left out (engine.bore on no page in a listed layout).
@@ -420,13 +382,13 @@ namespace
         }
         const std::vector<double> before = values(doc);
         const std::uint64_t step0 = rig.build->undoStep();
-        CHECK_MSG(f.inspectorAction("toCustom"), "MY OWN ENGINE did nothing");
+        CHECK_MSG(f.inspectorAction("toCustom"), "SET THIS CRANK HERE did nothing");
         const std::uint64_t step1 = rig.build->undoStep();
         CHECK(doc.get(doc.find("engine.custom")) == 1.0 && step1 != step0);
         rig.host->tick(5);
         const std::string page = f.workspace(f.shown()).inspectorPage();
-        CHECK_MSG(page.find("action \"toCustom\" \"MY OWN ENGINE\" lit=1") != std::string::npos, page.substr(0, 400));
-        // the lit one again: refused, nothing written, said on the page
+        CHECK_MSG(page.find("action \"toCustom\"") == std::string::npos && page.find("engine.pin") != std::string::npos, page.substr(0, 400));
+        // again: refused, nothing written, said on the page
         CHECK(!f.inspectorAction("toCustom") && rig.build->undoStep() == step1);
         rig.host->tick(5);
         CHECK_MSG(f.workspace(f.shown()).inspectorPage().find("It is your own engine already") != std::string::npos,
@@ -447,7 +409,7 @@ namespace
             const bool declared = std::find(notRead.begin(), notRead.end(), i) != notRead.end();
             CHECK_MSG(there != declared, info.path + (there ? " is on a page and declared not read" : " is on no page and read"));
         }
-        std::printf("  turbo-four: MY OWN ENGINE pressed in the frame, one step, undone; %zu engine fields not read\n", notRead.size());
+        std::printf("  turbo-four: SET THIS CRANK HERE pressed in the frame, one step, undone; %zu engine fields not read\n", notRead.size());
         return 0;
     }
 
@@ -516,34 +478,6 @@ namespace
             rig.host->tick(1);
         CHECK_MSG(frames == 0, "the stage showed the new bore " + std::to_string(frames) + " frames after the commit");
         std::printf("  first.json, bore typed 90 mm in its row: on the stage %d frames after the commit, nothing before it\n", frames);
-        return 0;
-    }
-
-    // The list's size in the words is the Layout field's own (the lead, 29 Nov: "17" was a figure nothing held): the
-    // real Spec's fields with its list cut to five say five; a layout field with no list says no figure.
-    // Fails under: the figure written in the words ("One of the 17 listed layouts.").
-    BUILD_TEST(engineListedTest, "build.engine.listed")
-    {
-        std::vector<tee::ui::FieldInfo> fields;
-        for (int i = 0; i < rig.doc->count(); ++i)
-            fields.push_back(rig.doc->info(i));
-        const int lf = rig.doc->find("engine.layout");
-        CHECK(lf >= 0 && !fields[static_cast<std::size_t>(lf)].choices.empty());
-        if (lf < 0)
-            return 0;
-        const std::size_t real = fields[static_cast<std::size_t>(lf)].choices.size();
-        const auto words = [&](std::size_t keep) {
-            std::vector<tee::ui::FieldInfo> f = fields;
-            f[static_cast<std::size_t>(lf)].choices.resize(keep);
-            tee::ui::MemoryDoc doc(f);
-            doc.set(doc.find("engine.custom"), 0.0);
-            return en::sidebarPage(doc, rig.units, en::SidebarPart::all);
-        };
-        const std::string all = words(real), five = words(5), none = words(0);
-        CHECK_MSG(all.find("One of the " + std::to_string(real) + " listed layouts.") != std::string::npos, all.substr(0, 600));
-        CHECK_MSG(five.find("One of the 5 listed layouts.") != std::string::npos, five.substr(0, 600));
-        CHECK_MSG(none.find("One of the listed layouts.") != std::string::npos, none.substr(0, 600));
-        std::printf("  the Spec's Layout list: %zu; the words follow it (5 of them: five; none: no figure)\n", real);
         return 0;
     }
 

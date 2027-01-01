@@ -1,0 +1,25 @@
+import subprocess,os,pickle,numpy as np
+from concurrent.futures import ThreadPoolExecutor
+S='/tmp/claude-0/s/473427993414/scratchpad/';A='archetypes/'
+B=[('roadster bore',A+'twin-cam-roadster-18','engine.bore','1.1145'),('roadster stroke',A+'twin-cam-roadster-18','engine.stroke','1.11'),('first bore','first','engine.bore','1.1145'),('turbo four bore',A+'turbo-four-20-gdi','engine.bore','1.11')]
+
+SD=[None]+[1+1000003*k for k in (1,2,3,4)]
+def r(j):
+    i,s,k,q=j;p=S+'cs_%d_%s_%d_%d.raw'%j;n,b,f,x=B[i];e=dict(os.environ,VG_SIM='/home/user/'+s,VG_KIND=str(k),VG_B=b,VG_FIELD=f,VG_X=x,VG_OUT=p)
+    if q: e['VG_SEED']=str(SD[q])
+    o=subprocess.run(['build-dev/bin/vg-c','[.vgc]'],cwd='/home/user/wt',env=e,capture_output=True,text=True);assert o.returncode==0,o.stdout[-300:]
+    x=np.fromfile(p,np.float32).reshape(-1,2,512).transpose(1,0,2).reshape(2,-1).astype(float);os.remove(p);n=x.shape[1]
+    d=np.abs(x[:,2:]-2*x[:,1:-1]+x[:,:-2]).max(0);g=np.minimum(1,np.minimum(np.arange(n),np.arange(n)[::-1])/4800.);F=np.fft.rfft(x*g,axis=1);fr=np.fft.rfftfreq(n,1/48000);F[:,(fr<4000)|(fr>16000)]=0;h=(np.fft.irfft(F,n,axis=1)**2).sum(0);c=np.concatenate([[0],np.cumsum(h)]);h=(c[96:]-c[:-96])/96
+    W=[(94+w*286)*512 for w in range(20)];return j,(np.array([d[a:a+281*512-2].max() for a in W]),np.array([h[a:a+281*512-96].max() for a in W]),o.stdout.split('RS ')[1].split()[0])
+J=[(i,'cT',k,q) for q in range(5) for i in range(4) for k in (0,1,3)]+[(i,'c80',1,q) for q in range(5) for i in (2,3)]
+with ThreadPoolExecutor(4) as ex: R=dict(ex.map(r,J))
+print('noise.rs at the end of the untouched first, by seed:',[R[(2,'cT',0,q)][2] for q in range(5)])
+for s,I in (('cT',range(4)),('c80',(2,3))):
+    for i in I:
+        A=[];
+        for q in range(5):
+            v=10*np.log10(R[(i,s,1,q)][1]/np.maximum(R[(i,'cT',0,q)][1],R[(i,'cT',3,q)][1]));A+=list(v);print(B[i][0],'tip' if s=='cT' else '80 ms','seed',q,'least %+.1f med %+.1f most %+.1f over 3: %d, over 2.5: %d | corner over control most %.2f'%(v.min(),np.median(v),v.max(),(v>3).sum(),(v>2.5).sum(),(R[(i,s,1,q)][0]/R[(i,'cT',0,q)][0]).max()))
+        A=np.array(A);print('   all 100: least %+.1f med %+.1f most %+.1f over 3: %d'%(A.min(),np.median(A),A.max(),(A>3).sum()))
+for i in range(4):
+    v=[10*np.log10(R[(i,'cT',0,a)][1]/R[(i,'cT',0,b)][1]) for a in range(5) for b in range(5) if a<b];v=np.concatenate(v);c=np.concatenate([R[(i,'cT',0,a)][0]/R[(i,'cT',0,b)][0] for a in range(5) for b in range(5) if a!=b]);print(B[i][0],'untouched against untouched of another seed: high band least %+.1f most %+.1f; corner most %.2f'%(v.min(),v.max(),c.max()))
+print('CSDONE')

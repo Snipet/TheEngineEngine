@@ -1,0 +1,96 @@
+=== sw-base-ref-16-rotary-2-walls+intake
+LIFT engines/ref-16-rotary-2                full 347 N m, plenum 100.5 kPa; lifted: -39 (17.0) -40 (17.0) -39 (17.1) -40 (17.1); at 11 s -40 (17.1)
+   books, g/s: through the throttle 11.40, in at the intake valves 11.43, out at the exhaust valves 11.26; bypass 0.225, plate 0.0000, 1110 rpm
+=== sw-base-ref-16-rotary-2-walls
+LIFT engines/ref-16-rotary-2                full 354 N m, plenum 101.3 kPa; lifted: 336 (99.2) 328 (99.0) 320 (98.7) 335 (99.6); at 11 s 329 (98.7)
+   books, g/s: through the throttle 1.34, in at the intake valves 64.30, out at the exhaust valves 64.39; bypass 0.157, plate 0.0000, 1139 rpm
+=== sw-base-rotary-3-walls+intake
+LIFT engines/rotary-3                       full 494 N m, plenum 99.8 kPa; lifted: -123 (12.7) -123 (12.8) -123 (12.7) -123 (12.7); at 11 s -123 (12.6)
+   books, g/s: through the throttle 8.61, in at the intake valves 8.62, out at the exhaust valves 8.70; bypass 0.167, plate 0.0000, 1102 rpm
+=== sw-base-rotary-3-walls
+LIFT engines/rotary-3                       full 505 N m, plenum 100.8 kPa; lifted: -136 (8.5) -139 (8.2) -139 (8.2) -139 (8.2); at 11 s -138 (8.2)
+   books, g/s: through the throttle 8.07, in at the intake valves 6.37, out at the exhaust valves 6.02; bypass 0.149, plate 0.0000, 1100 rpm
+=== sw-base-rotary-4-walls+intake
+LIFT engines/rotary-4                       full 669 N m, plenum 99.3 kPa; lifted: -172 (7.8) -172 (7.8) -173 (7.7) -173 (7.7); at 11 s -173 (7.7)
+   books, g/s: through the throttle 8.92, in at the intake valves 8.92, out at the exhaust valves 8.92; bypass 0.174, plate 0.0000, 1100 rpm
+=== sw-base-rotary-4-walls
+LIFT engines/rotary-4                       full 715 N m, plenum 100.8 kPa; lifted: -191 (6.3) -181 (6.4) -181 (6.4) -181 (6.4); at 11 s -181 (6.4)
+   books, g/s: through the throttle 7.57, in at the intake valves 7.12, out at the exhaust valves 7.16; bypass 0.139, plate 0.0000, 1100 rpm
+=== sw-base-v8-walls+intake
+LIFT v8                                     full 391 N m, plenum 100.9 kPa; lifted: 141 (88.5) 137 (88.3) 133 (88.2) 129 (88.0); at 11 s 46 (83.1)
+   books, g/s: through the throttle 13.57, in at the intake valves 13.66, out at the exhaust valves 13.68; bypass 0.248, plate 0.0000, 1107 rpm
+=== sw-base-v8-walls
+LIFT v8                                     full 452 N m, plenum 101.3 kPa; lifted: 182 (88.9) 178 (88.8) 174 (88.6) 169 (88.4); at 11 s 83 (84.0)
+   books, g/s: through the throttle 13.36, in at the intake valves 16.82, out at the exhaust valves 16.86; bypass 0.224, plate 0.0000, 1092 rpm
+=== sw-joint-ref-16-rotary-2-walls+intake
+LIFT engines/ref-16-rotary-2                full 395 N m, plenum 100.4 kPa; lifted: -32 (40.5) -31 (40.4) -32 (40.5) -32 (40.6); at 11 s -31 (40.7)
+   books, g/s: through the throttle 9.99, in at the intake valves 10.29, out at the exhaust valves 10.10; bypass 0.195, plate 0.0000, 1112 rpm
+=== sw-joint-ref-16-rotary-2-walls
+LIFT engines/ref-16-rotary-2                full 407 N m, plenum 101.0 kPa; lifted: 341 (93.0) 343 (94.6) 346 (95.1) 345 (95.1); at 11 s 345 (95.1)
+   books, g/s: through the throttle 2.93, in at the intake valves 68.54, out at the exhaust valves 68.32; bypass 0.161, plate 0.0000, 991 rpm
+=== sw-joint-rotary-3-walls+intake
+LIFT engines/rotary-3                       full 505 N m, plenum 99.9 kPa; lifted: -113 (21.6) -113 (21.4) -113 (21.3) -112 (21.4); at 11 s -113 (21.2)
+   books, g/s: through the throttle 9.81, in at the intake valves 9.98, out at the exhaust valves 9.73; bypass 0.193, plate 0.0000, 1097 rpm
+=== sw-joint-rotary-3-walls
+LIFT engines/rotary-3                       full 516 N m, plenum 100.7 kPa; lifted: 310 (83.0) 306 (82.7) 308 (83.7) 307 (83.8); at 11 s 306 (83.8)
+   books, g/s: through the throttle 2.88, in at the intake valves 105.74, out at the exhaust valves 105.84; bypass 0.055, plate 0.0000, 1092 rpm
+=== sw-joint-rotary-4-walls+intake
+LIFT engines/rotary-4                       full 695 N m, plenum 99.0 kPa; lifted: -154 (23.1) -137 (22.4) -141 (22.5) -142 (22.8); at 11 s -142 (22.3)
+   books, g/s: through the throttle 11.97, in at the intake valves 12.45, out at the exhaust valves 12.73; bypass 0.238, plate 0.0000, 1096 rpm
+=== sw-joint-rotary-4-walls
+LIFT engines/rotary-4                       full 759 N m, plenum 100.6 kPa; lifted: 187 (61.6) 180 (60.9) 179 (60.5) 181 (61.0); at 11 s 180 (60.7)
+   books, g/s: through the throttle 4.97, in at the intake valves 87.03, out at the exhaust valves 87.00; bypass 0.086, plate 0.0000, 1099 rpm
+=== sw-joint-v8-walls+intake
+LIFT v8                                     full 391 N m, plenum 100.9 kPa; lifted: 141 (88.5) 137 (88.3) 133 (88.2) 129 (88.0); at 11 s 46 (83.1)
+   books, g/s: through the throttle 13.57, in at the intake valves 13.66, out at the exhaust valves 13.68; bypass 0.248, plate 0.0000, 1107 rpm
+=== sw-joint-v8-walls
+LIFT v8                                     full 452 N m, plenum 101.3 kPa; lifted: 182 (88.9) 178 (88.8) 174 (88.6) 169 (88.4); at 11 s 83 (84.0)
+   books, g/s: through the throttle 13.36, in at the intake valves 16.82, out at the exhaust valves 16.86; bypass 0.224, plate 0.0000, 1092 rpm
+=== rpm-twin-13-2000-base
+LIFT archetypes/rotary-twin-13              full 218 N m, plenum 125.6 kPa; lifted: -28 (8.9) -28 (7.8) -28 (7.4) -28 (7.2); at 11 s -28 (7.2)
+   books, g/s: through the throttle 0.31, in at the intake valves 0.31, out at the exhaust valves 0.14; bypass 0.000, plate 0.0000, 2002 rpm
+=== rpm-twin-13-2000-joint
+LIFT archetypes/rotary-twin-13              full 220 N m, plenum 125.9 kPa; lifted: -29 (8.8) -29 (8.5) -29 (8.5) -29 (8.6); at 11 s -29 (8.5)
+   books, g/s: through the throttle 0.31, in at the intake valves 0.29, out at the exhaust valves 0.13; bypass 0.000, plate 0.0000, 2002 rpm
+=== rpm-twin-13-3500-base
+LIFT archetypes/rotary-twin-13              full 309 N m, plenum 169.4 kPa; lifted: -30 (7.6) -30 (6.0) -30 (4.7) -30 (4.0); at 11 s -30 (2.5)
+   books, g/s: through the throttle 0.31, in at the intake valves 0.30, out at the exhaust valves 0.19; bypass 0.000, plate 0.0000, 3500 rpm
+=== rpm-twin-13-3500-joint
+LIFT archetypes/rotary-twin-13              full 311 N m, plenum 169.5 kPa; lifted: -32 (9.4) -32 (9.3) -32 (9.2) -32 (9.2); at 11 s -32 (9.0)
+   books, g/s: through the throttle 0.31, in at the intake valves 0.33, out at the exhaust valves 0.19; bypass 0.000, plate 0.0000, 3500 rpm
+=== rpm-twin-13-5500-base
+LIFT archetypes/rotary-twin-13              full 279 N m, plenum 142.3 kPa; lifted: -34 (0.3) -34 (0.1) -34 (0.1) -34 (0.1); at 11 s -35 (0.1)
+   books, g/s: through the throttle 0.31, in at the intake valves 1.25, out at the exhaust valves 1.14; bypass 0.000, plate 0.0000, 5501 rpm
+=== rpm-twin-13-5500-joint
+LIFT archetypes/rotary-twin-13              full 278 N m, plenum 142.3 kPa; lifted: -34 (13.3) -34 (13.1) -34 (13.2) -34 (13.1); at 11 s -35 (12.7)
+   books, g/s: through the throttle 0.31, in at the intake valves 0.30, out at the exhaust valves 0.21; bypass 0.000, plate 0.0000, 5500 rpm
+=== rpm-twin-13-7500-base
+LIFT archetypes/rotary-twin-13              full 249 N m, plenum 138.7 kPa; lifted: -34 (0.1) -34 (0.1) -34 (0.1) -34 (0.1); at 11 s -33 (0.1)
+   books, g/s: through the throttle 0.31, in at the intake valves 3.78, out at the exhaust valves 3.75; bypass 0.000, plate 0.0000, 7500 rpm
+=== rpm-twin-13-7500-joint
+LIFT archetypes/rotary-twin-13              full 250 N m, plenum 139.5 kPa; lifted: -36 (8.1) -36 (7.2) -36 (6.8) -36 (6.6); at 11 s -36 (7.5)
+   books, g/s: through the throttle 0.31, in at the intake valves 0.30, out at the exhaust valves 0.27; bypass 0.000, plate 0.0000, 7500 rpm
+=== rpm-twin-na-2000-base
+LIFT archetypes/rotary-twin-na-side-port    full 191 N m, plenum 99.4 kPa; lifted: -30 (7.9) -30 (6.8) -30 (5.7) -30 (4.1); at 11 s -30 (0.2)
+   books, g/s: through the throttle 0.31, in at the intake valves 0.29, out at the exhaust valves 0.26; bypass 0.000, plate 0.0000, 2000 rpm
+=== rpm-twin-na-2000-joint
+LIFT archetypes/rotary-twin-na-side-port    full 190 N m, plenum 99.4 kPa; lifted: -31 (8.8) -31 (8.6) -31 (8.4) -31 (8.5); at 11 s -31 (8.4)
+   books, g/s: through the throttle 0.31, in at the intake valves 0.29, out at the exhaust valves 0.21; bypass 0.000, plate 0.0000, 2001 rpm
+=== rpm-twin-na-3500-base
+LIFT archetypes/rotary-twin-na-side-port    full 215 N m, plenum 97.6 kPa; lifted: -32 (0.4) -32 (0.1) -32 (0.1) -32 (0.1); at 11 s -33 (0.1)
+   books, g/s: through the throttle 0.31, in at the intake valves 1.52, out at the exhaust valves 1.34; bypass 0.000, plate 0.0000, 3499 rpm
+=== rpm-twin-na-3500-joint
+LIFT archetypes/rotary-twin-na-side-port    full 215 N m, plenum 97.6 kPa; lifted: -35 (8.3) -35 (8.2) -35 (8.1) -35 (8.1); at 11 s -36 (8.2)
+   books, g/s: through the throttle 0.31, in at the intake valves 0.27, out at the exhaust valves 0.09; bypass 0.000, plate 0.0000, 3499 rpm
+=== rpm-twin-na-5500-base
+LIFT archetypes/rotary-twin-na-side-port    full 221 N m, plenum 95.1 kPa; lifted: -38 (0.1) -38 (0.1) -38 (0.1) -38 (0.1); at 11 s -38 (0.1)
+   books, g/s: through the throttle 0.31, in at the intake valves 2.74, out at the exhaust valves 2.64; bypass 0.000, plate 0.0000, 5500 rpm
+=== rpm-twin-na-5500-joint
+LIFT archetypes/rotary-twin-na-side-port    full 221 N m, plenum 95.1 kPa; lifted: -40 (10.7) -40 (10.7) -40 (10.7) -40 (10.6); at 11 s -40 (10.8)
+   books, g/s: through the throttle 0.31, in at the intake valves 0.32, out at the exhaust valves 0.26; bypass 0.000, plate 0.0000, 5500 rpm
+=== rpm-twin-na-7500-base
+LIFT archetypes/rotary-twin-na-side-port    full 224 N m, plenum 92.0 kPa; lifted: -44 (0.1) -44 (0.1) -44 (0.1) -45 (0.1); at 11 s -45 (0.1)
+   books, g/s: through the throttle 0.31, in at the intake valves 4.65, out at the exhaust valves 4.56; bypass 0.000, plate 0.0000, 7500 rpm
+=== rpm-twin-na-7500-joint
+LIFT archetypes/rotary-twin-na-side-port    full 224 N m, plenum 91.7 kPa; lifted: -45 (15.5) -45 (15.4) -45 (15.2) -45 (15.2); at 11 s -45 (15.1)
+   books, g/s: through the throttle 0.31, in at the intake valves 0.33, out at the exhaust valves 0.27; bypass 0.000, plate 0.0000, 7500 rpm

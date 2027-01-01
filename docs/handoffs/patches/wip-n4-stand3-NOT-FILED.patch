@@ -1,0 +1,1374 @@
+From d5ce360d3859daa6eac2d97e0dbf5ea87c43b11f Mon Sep 17 00:00:00 2001
+From: n4 <noreply@anthropic.com>
+Date: Wed, 30 Dec 2026 19:26:43 +0000
+Subject: [PATCH] n4: the later probes, queues, summaries and predictions (a
+ stand, not for landing)
+
+---
+ docs/handoffs/n4-stand3/held10.cpp |  79 +++++
+ docs/handoffs/n4-stand3/held11.cpp |  79 +++++
+ docs/handoffs/n4-stand3/held12.cpp |  79 +++++
+ docs/handoffs/n4-stand3/held13.cpp |  82 +++++
+ docs/handoffs/n4-stand3/held14.cpp |  82 +++++
+ docs/handoffs/n4-stand3/held15.cpp |  79 +++++
+ docs/handoffs/n4-stand3/held16.cpp |  79 +++++
+ docs/handoffs/n4-stand3/l27        | 532 +++++++++++++++++++++++++++++
+ docs/handoffs/n4-stand3/l28        |  26 ++
+ docs/handoffs/n4-stand3/pred17.txt |  34 ++
+ docs/handoffs/n4-stand3/q10.sh     |   8 +
+ docs/handoffs/n4-stand3/q11.sh     |   8 +
+ docs/handoffs/n4-stand3/q12.sh     |   6 +
+ docs/handoffs/n4-stand3/q13.sh     |   4 +
+ docs/handoffs/n4-stand3/sum6.py    |  27 ++
+ docs/handoffs/n4-stand3/tab.py     |  30 ++
+ 16 files changed, 1234 insertions(+)
+ create mode 100644 docs/handoffs/n4-stand3/held10.cpp
+ create mode 100644 docs/handoffs/n4-stand3/held11.cpp
+ create mode 100644 docs/handoffs/n4-stand3/held12.cpp
+ create mode 100644 docs/handoffs/n4-stand3/held13.cpp
+ create mode 100644 docs/handoffs/n4-stand3/held14.cpp
+ create mode 100644 docs/handoffs/n4-stand3/held15.cpp
+ create mode 100644 docs/handoffs/n4-stand3/held16.cpp
+ create mode 100644 docs/handoffs/n4-stand3/l27
+ create mode 100644 docs/handoffs/n4-stand3/l28
+ create mode 100644 docs/handoffs/n4-stand3/pred17.txt
+ create mode 100755 docs/handoffs/n4-stand3/q10.sh
+ create mode 100755 docs/handoffs/n4-stand3/q11.sh
+ create mode 100755 docs/handoffs/n4-stand3/q12.sh
+ create mode 100755 docs/handoffs/n4-stand3/q13.sh
+ create mode 100644 docs/handoffs/n4-stand3/sum6.py
+ create mode 100644 docs/handoffs/n4-stand3/tab.py
+
+diff --git a/docs/handoffs/n4-stand3/held10.cpp b/docs/handoffs/n4-stand3/held10.cpp
+new file mode 100644
+index 0000000..461097f
+--- /dev/null
++++ b/docs/handoffs/n4-stand3/held10.cpp
+@@ -0,0 +1,79 @@
++// N4's held probe (local, never filed): one build on the engine dyno, full or part pedal, warm; each speed in turn held and
++// read in windows. held BUILD SIMDIR rpm[,rpm..] hold_s window_s pedal nudge(shaft rad/s) [path=value ...]
++#include "tee/Build.h"
++#include "tee/Fields.h"
++#include "tee/Sim.h"
++#include "tee/SimHost.h"
++#include "tee/Telemetry.h"
++#include "tee/Warm.h"
++#include <cstdio>
++#include <cstdlib>
++#include <sstream>
++#include <string>
++#include <vector>
++#include <cmath>
++#include <algorithm>
++int main(int argc, char** argv)
++{
++    if (argc < 8) return 2;
++    std::string err;
++    tee::Sim::Options opt;
++    if (std::getenv("INNER48")) opt.defines["TEE_ENGINE_RATE_48000"] = "1";
++    auto sim = tee::Sim::compile(argv[2], opt, err);
++    if (!sim) { std::fprintf(stderr, "%s\n", err.c_str()); return 1; }
++    const tee::Fields& f = sim->fields();
++    tee::SimHost host;
++    tee::LoadOptions load;
++    load.sim = sim->options();
++    const double SR = std::getenv("RATE") ? std::atof(std::getenv("RATE")) : 48000.0; load.sampleRate = SR; load.maxBlock = 512; load.worker = false;
++    if (!std::getenv("FREE")) load.hold = tee::warmEngine(); load.initial = tee::warmEngine(); if (const char* q0 = std::getenv("LATE")) load.initial.push_back({"lateSeed", 1.0 + 1000003.0 * std::atof(q0)}); if (const char* q1 = std::getenv("RS")) load.initial.push_back({"noise.rs", std::atof(q1)}); if (const char* q2 = std::getenv("EXRS")) load.initial.push_back({"ex.noise.rs", std::atof(q2)}); if (const char* sd = std::getenv("SEED")) { const double q = 1.0 + 1000003.0 * std::atoi(sd); load.initial.push_back({"noise.rs", q}); load.initial.push_back({"ex.noise.rs", q}); std::printf("seed %s: %.0f\n", sd, q); }
++    if (!host.attach(sim, load, err)) { std::fprintf(stderr, "%s\n", err.c_str()); return 1; }
++    tee::Build b(f);
++    std::vector<std::string> w;
++    if (!b.loadFile(argv[1], tee::BuildPart::Whole, w, err)) { std::fprintf(stderr, "%s\n", err.c_str()); return 1; }
++    for (int i = 8; i < argc; ++i)
++    {
++        std::string s = argv[i]; auto e = s.find('=');
++        if (!b.set(s.substr(0, e), std::atof(s.c_str() + e + 1))) { std::fprintf(stderr, "cannot set %s\n", argv[i]); return 1; }
++    }
++    b.attach(&host); std::printf("inner define %s\n", std::getenv("INNER48") ? "48000" : "none");
++    std::vector<double> rpms; { std::stringstream in(argv[3]); std::string s; while (std::getline(in, s, ',')) rpms.push_back(std::atof(s.c_str())); }
++    const double hold = std::atof(argv[4]), win = std::atof(argv[5]), pedal = std::atof(argv[6]), nudge = std::atof(argv[7]);
++    auto T = [&](const char* n) { auto* p = f.find(std::string("tel.") + n); if (!p) { std::fprintf(stderr, "no %s\n", n); std::exit(1); } return p; };
++    auto *tq = T("engine.torque"), *bo = T("boost.pressure"), *fl = T("boost.flow"), *sh = T("boost.shaftSpeed"), *fg = T("boost.flags"), *ga = T("boost.gate");
++    std::vector<float> l(512), r(512);
++    tee::SimControls c; c.mode = 2; c.ignition = 1; c.throttle = 0; c.dynoSpeed = float(rpms[0] * 0.10471976);
++    auto play = [&](double s, auto&& each) { static const int BL = std::getenv("BLOCK") ? std::atoi(std::getenv("BLOCK")) : 64; long n = long(s * SR / BL + .5); for (long k = 0; k < n; ++k) { host.setControls(c); host.process(l.data(), r.data(), BL); host.service(); each(); } };
++    auto no = [] {}; const char* tr = std::getenv("TRACE"); const double t0 = tr ? std::atof(tr) : 1e9; double clock = 0; long tick = 0; auto *vn = T("boost.vanes"), *ti = T("boost.turbineIn"), *ra = T("boost.ratio"), *mf = T("engine.speed"); double tb = 0, tf = 0, tmn = 9, tmx = -9; int tn = 0;
++    play(0.25, no); c.ignition = 2; play(1.75, no); c.ignition = 1; play(1.0 + nudge, no); c.throttle = float(pedal);
++    const char* above = std::getenv("ABOVE");
++    if (above) { c.dynoSpeed = float(std::atof(above) * 0.10471976); play(15.0, no); std::printf("from above, %s rpm for 15 s\n", above); }
++    if (std::getenv("TIP"))
++    {
++        // floored from a shut pedal at a held speed, after 10 s shut: the peak, and when it is last outside 5 % of where it settles
++        c.throttle = 0; play(10.0, no); if (std::getenv("PRESS")) { b.set("exhaust.heatSettle", 1); b.set("boost.heatSettle", 1); play(1.0, no); }
++        c.throttle = float(pedal); std::vector<double> y; tee::TelemetryFrame q;
++        play(hold, [&] { if (host.telemetry(q)) y.push_back(q.get(*bo) / 1000); });
++        const double r = double(y.size()) / hold; double m = 0, lo = 1e9, hi = -1e9; size_t n0 = y.size() / 2; for (size_t i = n0; i < y.size(); ++i) { m += y[i]; lo = std::min(lo, y[i]); hi = std::max(hi, y[i]); } m /= double(y.size() - n0);
++        size_t p = 0, last = 0, up = 0; for (size_t i = 0; i < y.size(); ++i) { if (y[i] > y[p]) p = i; if (std::fabs(y[i] - m) > 0.05 * m) last = i; if (!up && y[i] >= 0.9 * m) up = i; }
++        std::printf("TIP %.0f rpm settled %.1f (%.1f..%.1f) peak %.1f at %.2f s; 90 %% at %.2f s; within 5 %% from %.2f s\n", rpms[0], m, lo, hi, y[p], double(p) / r, double(up) / r, double(last) / r); return 0;
++    }
++    for (double rpm : rpms)
++    {
++        c.dynoSpeed = float(rpm * 0.10471976);
++        const char* ps = std::getenv("PRESS"); int pn = ps ? std::atoi(ps) : 0; static int pr = 0; double pt = 0; // PRESS=n: pressed at 3, 5 and then each 20 s, n in all
++        auto press = [&] { ++pr; b.set("exhaust.heatSettle", pr); b.set("boost.heatSettle", pr); if (std::getenv("INTAKE")) b.set("intake.heatSettle", pr); };
++        for (int i = 0; i < std::min(pn, 2); ++i) { play(i ? 2.0 : 3.0, no); press(); }
++        for (double t = 0; t < hold - 1e-6; t += win)
++        {
++            if (t > 0 && pn > 2) { press(); --pn; std::printf("pressed\n"); }
++            double st = 0, sb = 0, sf = 0, ss = 0, sg = 0, v = 0, lo = 1e9, hi = -1e9, bl = 1e9, bh = -1e9; long n = 0, k = 0, rev = 0; bool neg = false;
++            tee::TelemetryFrame q;
++            play(win, [&] { if (!host.telemetry(q)) return; ++n; clock += 1.0 / 750; double z0 = q.get(*fl, 0); tb += q.get(*bo) / 1000; tf += z0; tmn = std::min(tmn, z0); tmx = std::max(tmx, z0); ++tn; if (clock > t0 && ++tick % 25 == 0) { std::printf("T %.3f kPa %.1f flow %.4f (%.4f..%.4f) ratio %.3f vanes %.3f shaft %.0f p3 %.0f Nm %.0f\n", clock, tb / tn, tf / tn, tmn, tmx, q.get(*ra, 0), q.get(*vn, 0), q.get(*sh, 0), q.get(*ti, 0) / 1000, q.get(*tq)); } if (tn >= 25) { tb = tf = 0; tmn = 9; tmx = -9; tn = 0; } double x = q.get(*tq), y = q.get(*bo) / 1000, z = q.get(*fl, 0);
++                st += x; sb += y; sf += z; ss += q.get(*sh, 0); v += q.get(*ga, 0); lo = std::min(lo, z); hi = std::max(hi, z); bl = std::min(bl, y); bh = std::max(bh, y);
++                if (int(q.get(*fg)) & 1) ++k; if (z < 0) { ++rev; neg = true; } });
++            std::printf("%5.0f t%4.0f-%-4.0f N m %6.1f kPa %6.1f (%5.1f..%5.1f) flow %.4f (%.4f..%.4f) shaft %6.0f gate %.2f flag %.2f rev %.2f\n", rpm, t, t + win, st / n, sb / n, bl, bh, sf / n, lo, hi, ss / n, v / n, double(k) / n, double(rev) / n);
++            std::fflush(stdout);
++        }
++    }
++}
+diff --git a/docs/handoffs/n4-stand3/held11.cpp b/docs/handoffs/n4-stand3/held11.cpp
+new file mode 100644
+index 0000000..e5072fa
+--- /dev/null
++++ b/docs/handoffs/n4-stand3/held11.cpp
+@@ -0,0 +1,79 @@
++// N4's held probe (local, never filed): one build on the engine dyno, full or part pedal, warm; each speed in turn held and
++// read in windows. held BUILD SIMDIR rpm[,rpm..] hold_s window_s pedal nudge(shaft rad/s) [path=value ...]
++#include "tee/Build.h"
++#include "tee/Fields.h"
++#include "tee/Sim.h"
++#include "tee/SimHost.h"
++#include "tee/Telemetry.h"
++#include "tee/Warm.h"
++#include <cstdio>
++#include <cstdlib>
++#include <sstream>
++#include <string>
++#include <vector>
++#include <cmath>
++#include <algorithm>
++int main(int argc, char** argv)
++{
++    if (argc < 8) return 2;
++    std::string err;
++    tee::Sim::Options opt;
++    if (std::getenv("INNER48")) opt.defines["TEE_ENGINE_RATE_48000"] = "1";
++    auto sim = tee::Sim::compile(argv[2], opt, err);
++    if (!sim) { std::fprintf(stderr, "%s\n", err.c_str()); return 1; }
++    const tee::Fields& f = sim->fields();
++    tee::SimHost host;
++    tee::LoadOptions load;
++    load.sim = sim->options();
++    const double SR = std::getenv("RATE") ? std::atof(std::getenv("RATE")) : 48000.0; load.sampleRate = SR; load.maxBlock = 512; load.worker = false;
++    if (!std::getenv("FREE")) load.hold = tee::warmEngine(); load.initial = tee::warmEngine(); if (const char* q0 = std::getenv("LATE")) load.initial.push_back({"lateSeed", 1.0 + 1000003.0 * std::atof(q0)}); if (const char* q1 = std::getenv("RS")) load.initial.push_back({"noise.rs", std::atof(q1)}); if (const char* q2 = std::getenv("EXRS")) load.initial.push_back({"ex.noise.rs", std::atof(q2)}); if (const char* sd = std::getenv("SEED")) { const double q = 1.0 + 1000003.0 * std::atoi(sd); load.initial.push_back({"noise.rs", q}); load.initial.push_back({"ex.noise.rs", q}); std::printf("seed %s: %.0f\n", sd, q); }
++    if (!host.attach(sim, load, err)) { std::fprintf(stderr, "%s\n", err.c_str()); return 1; }
++    tee::Build b(f);
++    std::vector<std::string> w;
++    if (!b.loadFile(argv[1], tee::BuildPart::Whole, w, err)) { std::fprintf(stderr, "%s\n", err.c_str()); return 1; }
++    for (int i = 8; i < argc; ++i)
++    {
++        std::string s = argv[i]; auto e = s.find('=');
++        if (!b.set(s.substr(0, e), std::atof(s.c_str() + e + 1))) { std::fprintf(stderr, "cannot set %s\n", argv[i]); return 1; }
++    }
++    b.attach(&host); std::printf("inner define %s\n", std::getenv("INNER48") ? "48000" : "none");
++    std::vector<double> rpms; { std::stringstream in(argv[3]); std::string s; while (std::getline(in, s, ',')) rpms.push_back(std::atof(s.c_str())); }
++    const double hold = std::atof(argv[4]), win = std::atof(argv[5]), pedal = std::atof(argv[6]), nudge = std::atof(argv[7]);
++    auto T = [&](const char* n) { auto* p = f.find(std::string("tel.") + n); if (!p) { std::fprintf(stderr, "no %s\n", n); std::exit(1); } return p; };
++    auto *tq = T("engine.torque"), *bo = T("boost.pressure"), *fl = T("boost.flow"), *sh = T("boost.shaftSpeed"), *fg = T("boost.flags"), *ga = T("boost.gate");
++    std::vector<float> l(512), r(512);
++    tee::SimControls c; c.mode = 2; c.ignition = 1; c.throttle = 0; c.dynoSpeed = float(rpms[0] * 0.10471976);
++    auto play = [&](double s, auto&& each) { static const int BL = std::getenv("BLOCK") ? std::atoi(std::getenv("BLOCK")) : 64; long n = long(s * SR / BL + .5); for (long k = 0; k < n; ++k) { host.setControls(c); host.process(l.data(), r.data(), BL); host.service(); each(); } };
++    auto no = [] {}; const char* tr = std::getenv("TRACE"); const double t0 = tr ? std::atof(tr) : 1e9; double clock = 0; long tick = 0; auto *vn = T("boost.vanes"), *ti = T("boost.turbineIn"), *ra = T("boost.ratio"), *mf = T("engine.speed"); double tb = 0, tf = 0, tmn = 9, tmx = -9; int tn = 0;
++    play(0.25, no); c.ignition = 2; play(1.75, no); c.ignition = 1; play(1.0 + nudge, no); c.throttle = float(pedal);
++    const char* above = std::getenv("ABOVE");
++    if (above) { c.dynoSpeed = float(std::atof(above) * 0.10471976); play(15.0, no); std::printf("from above, %s rpm for 15 s\n", above); }
++    if (std::getenv("TIP"))
++    {
++        // floored from a shut pedal at a held speed, after 10 s shut: the peak, and when it is last outside 5 % of where it settles
++        c.throttle = 0; play(10.0, no); if (std::getenv("PRESS")) { b.set("exhaust.heatSettle", 1); b.set("boost.heatSettle", 1); play(1.0, no); }
++        c.throttle = float(pedal); std::vector<double> y; tee::TelemetryFrame q;
++        play(hold, [&] { if (host.telemetry(q)) y.push_back(q.get(*bo) / 1000); });
++        const double r = double(y.size()) / hold; double m = 0, lo = 1e9, hi = -1e9; size_t n0 = y.size() / 2; for (size_t i = n0; i < y.size(); ++i) { m += y[i]; lo = std::min(lo, y[i]); hi = std::max(hi, y[i]); } m /= double(y.size() - n0);
++        size_t p = 0, last = 0, up = 0, cr = 0; for (size_t i = 0; i < y.size(); ++i) if (y[i] >= m) { cr = i; break; } for (size_t i = 0; i < y.size(); ++i) { if (y[i] > y[p]) p = i; if (std::fabs(y[i] - m) > 0.05 * m) last = i; if (!up && y[i] >= 0.9 * m) up = i; }
++        std::printf("TIP %.0f rpm settled %.1f (%.1f..%.1f) peak %.1f at %.2f s; 90 %% at %.2f s; first at the settled %.2f s; within 5 %% from %.2f s (%.2f s after)\n", rpms[0], m, lo, hi, y[p], double(p) / r, double(up) / r, double(cr) / r, double(last) / r, double(last) / r - double(cr) / r); return 0;
++    }
++    for (double rpm : rpms)
++    {
++        c.dynoSpeed = float(rpm * 0.10471976);
++        const char* ps = std::getenv("PRESS"); int pn = ps ? std::atoi(ps) : 0; static int pr = 0; double pt = 0; // PRESS=n: pressed at 3, 5 and then each 20 s, n in all
++        auto press = [&] { ++pr; b.set("exhaust.heatSettle", pr); b.set("boost.heatSettle", pr); if (std::getenv("INTAKE")) b.set("intake.heatSettle", pr); };
++        for (int i = 0; i < std::min(pn, 2); ++i) { play(i ? 2.0 : 3.0, no); press(); }
++        for (double t = 0; t < hold - 1e-6; t += win)
++        {
++            if (t > 0 && pn > 2) { press(); --pn; std::printf("pressed\n"); }
++            double st = 0, sb = 0, sf = 0, ss = 0, sg = 0, v = 0, lo = 1e9, hi = -1e9, bl = 1e9, bh = -1e9; long n = 0, k = 0, rev = 0; bool neg = false;
++            tee::TelemetryFrame q;
++            play(win, [&] { if (!host.telemetry(q)) return; ++n; clock += 1.0 / 750; double z0 = q.get(*fl, 0); tb += q.get(*bo) / 1000; tf += z0; tmn = std::min(tmn, z0); tmx = std::max(tmx, z0); ++tn; if (clock > t0 && ++tick % 25 == 0) { std::printf("T %.3f kPa %.1f flow %.4f (%.4f..%.4f) ratio %.3f vanes %.3f shaft %.0f p3 %.0f Nm %.0f\n", clock, tb / tn, tf / tn, tmn, tmx, q.get(*ra, 0), q.get(*vn, 0), q.get(*sh, 0), q.get(*ti, 0) / 1000, q.get(*tq)); } if (tn >= 25) { tb = tf = 0; tmn = 9; tmx = -9; tn = 0; } double x = q.get(*tq), y = q.get(*bo) / 1000, z = q.get(*fl, 0);
++                st += x; sb += y; sf += z; ss += q.get(*sh, 0); v += q.get(*ga, 0); lo = std::min(lo, z); hi = std::max(hi, z); bl = std::min(bl, y); bh = std::max(bh, y);
++                if (int(q.get(*fg)) & 1) ++k; if (z < 0) { ++rev; neg = true; } });
++            std::printf("%5.0f t%4.0f-%-4.0f N m %6.1f kPa %6.1f (%5.1f..%5.1f) flow %.4f (%.4f..%.4f) shaft %6.0f gate %.2f flag %.2f rev %.2f\n", rpm, t, t + win, st / n, sb / n, bl, bh, sf / n, lo, hi, ss / n, v / n, double(k) / n, double(rev) / n);
++            std::fflush(stdout);
++        }
++    }
++}
+diff --git a/docs/handoffs/n4-stand3/held12.cpp b/docs/handoffs/n4-stand3/held12.cpp
+new file mode 100644
+index 0000000..bdf6694
+--- /dev/null
++++ b/docs/handoffs/n4-stand3/held12.cpp
+@@ -0,0 +1,79 @@
++// N4's held probe (local, never filed): one build on the engine dyno, full or part pedal, warm; each speed in turn held and
++// read in windows. held BUILD SIMDIR rpm[,rpm..] hold_s window_s pedal nudge(shaft rad/s) [path=value ...]
++#include "tee/Build.h"
++#include "tee/Fields.h"
++#include "tee/Sim.h"
++#include "tee/SimHost.h"
++#include "tee/Telemetry.h"
++#include "tee/Warm.h"
++#include <cstdio>
++#include <cstdlib>
++#include <sstream>
++#include <string>
++#include <vector>
++#include <cmath>
++#include <algorithm>
++int main(int argc, char** argv)
++{
++    if (argc < 8) return 2;
++    std::string err;
++    tee::Sim::Options opt;
++    if (std::getenv("INNER48")) opt.defines["TEE_ENGINE_RATE_48000"] = "1";
++    auto sim = tee::Sim::compile(argv[2], opt, err);
++    if (!sim) { std::fprintf(stderr, "%s\n", err.c_str()); return 1; }
++    const tee::Fields& f = sim->fields();
++    tee::SimHost host;
++    tee::LoadOptions load;
++    load.sim = sim->options();
++    const double SR = std::getenv("RATE") ? std::atof(std::getenv("RATE")) : 48000.0; load.sampleRate = SR; load.maxBlock = 512; load.worker = false;
++    if (!std::getenv("FREE")) load.hold = tee::warmEngine(); load.initial = tee::warmEngine(); if (const char* q0 = std::getenv("LATE")) load.initial.push_back({"lateSeed", 1.0 + 1000003.0 * std::atof(q0)}); if (const char* q1 = std::getenv("RS")) load.initial.push_back({"noise.rs", std::atof(q1)}); if (const char* q2 = std::getenv("EXRS")) load.initial.push_back({"ex.noise.rs", std::atof(q2)}); if (const char* sd = std::getenv("SEED")) { const double q = 1.0 + 1000003.0 * std::atoi(sd); load.initial.push_back({"noise.rs", q}); load.initial.push_back({"ex.noise.rs", q}); std::printf("seed %s: %.0f\n", sd, q); }
++    if (!host.attach(sim, load, err)) { std::fprintf(stderr, "%s\n", err.c_str()); return 1; }
++    tee::Build b(f);
++    std::vector<std::string> w;
++    if (!b.loadFile(argv[1], tee::BuildPart::Whole, w, err)) { std::fprintf(stderr, "%s\n", err.c_str()); return 1; }
++    for (int i = 8; i < argc; ++i)
++    {
++        std::string s = argv[i]; auto e = s.find('=');
++        if (!b.set(s.substr(0, e), std::atof(s.c_str() + e + 1))) { std::fprintf(stderr, "cannot set %s\n", argv[i]); return 1; }
++    }
++    b.attach(&host); std::printf("inner define %s\n", std::getenv("INNER48") ? "48000" : "none");
++    std::vector<double> rpms; { std::stringstream in(argv[3]); std::string s; while (std::getline(in, s, ',')) rpms.push_back(std::atof(s.c_str())); }
++    const double hold = std::atof(argv[4]), win = std::atof(argv[5]), pedal = std::atof(argv[6]), nudge = std::atof(argv[7]);
++    auto T = [&](const char* n) { auto* p = f.find(std::string("tel.") + n); if (!p) { std::fprintf(stderr, "no %s\n", n); std::exit(1); } return p; };
++    auto *tq = T("engine.torque"), *bo = T("boost.pressure"), *fl = T("boost.flow"), *sh = T("boost.shaftSpeed"), *fg = T("boost.flags"), *ga = T("boost.gate");
++    std::vector<float> l(512), r(512);
++    tee::SimControls c; c.mode = 2; c.ignition = 1; c.throttle = 0; c.dynoSpeed = float(rpms[0] * 0.10471976);
++    auto play = [&](double s, auto&& each) { static const int BL = std::getenv("BLOCK") ? std::atoi(std::getenv("BLOCK")) : 64; long n = long(s * SR / BL + .5); for (long k = 0; k < n; ++k) { host.setControls(c); host.process(l.data(), r.data(), BL); host.service(); each(); } };
++    auto no = [] {}; const char* tr = std::getenv("TRACE"); const double t0 = tr ? std::atof(tr) : 1e9; double clock = 0; long tick = 0; auto *vn = T("boost.vanes"), *ti = T("boost.turbineIn"), *ra = T("boost.ratio"), *mf = T("engine.speed"); double tb = 0, tf = 0, tmn = 9, tmx = -9; int tn = 0;
++    play(0.25, no); c.ignition = 2; play(1.75, no); c.ignition = 1; play(1.0 + nudge, no); c.throttle = float(pedal);
++    const char* above = std::getenv("ABOVE");
++    if (above) { c.dynoSpeed = float(std::atof(above) * 0.10471976); play(15.0, no); std::printf("from above, %s rpm for 15 s\n", above); }
++    if (std::getenv("TIP"))
++    {
++        // floored from a shut pedal at a held speed, after 10 s shut: the peak, and when it is last outside 5 % of where it settles
++        c.throttle = 0; play(10.0, no); if (std::getenv("PRESS")) { b.set("exhaust.heatSettle", 1); b.set("boost.heatSettle", 1); play(1.0, no); }
++        c.throttle = float(pedal); std::vector<double> y; tee::TelemetryFrame q;
++        play(hold, [&] { if (host.telemetry(q)) { y.push_back(q.get(*bo) / 1000); static const bool pr = std::getenv("SHOW"); if (pr && y.size() % 75 == 0 && y.size() < 75 * 90) std::printf("  %.1f s kPa %.1f vanes %.3f gate %.3f shaft %.0f p3 %.0f\n", y.size() / 750.0, y.back(), q.get(*vn), q.get(*ga), q.get(*sh), q.get(*ti) / 1000); } });
++        const double r = double(y.size()) / hold; double m = 0, lo = 1e9, hi = -1e9; size_t n0 = y.size() / 2; for (size_t i = n0; i < y.size(); ++i) { m += y[i]; lo = std::min(lo, y[i]); hi = std::max(hi, y[i]); } m /= double(y.size() - n0);
++        size_t p = 0, last = 0, up = 0, cr = 0; for (size_t i = 0; i < y.size(); ++i) if (y[i] >= m) { cr = i; break; } for (size_t i = 0; i < y.size(); ++i) { if (y[i] > y[p]) p = i; if (std::fabs(y[i] - m) > 0.05 * m) last = i; if (!up && y[i] >= 0.9 * m) up = i; }
++        std::printf("TIP %.0f rpm settled %.1f (%.1f..%.1f) peak %.1f at %.2f s; 90 %% at %.2f s; first at the settled %.2f s; within 5 %% from %.2f s (%.2f s after)\n", rpms[0], m, lo, hi, y[p], double(p) / r, double(up) / r, double(cr) / r, double(last) / r, double(last) / r - double(cr) / r); return 0;
++    }
++    for (double rpm : rpms)
++    {
++        c.dynoSpeed = float(rpm * 0.10471976);
++        const char* ps = std::getenv("PRESS"); int pn = ps ? std::atoi(ps) : 0; static int pr = 0; double pt = 0; // PRESS=n: pressed at 3, 5 and then each 20 s, n in all
++        auto press = [&] { ++pr; b.set("exhaust.heatSettle", pr); b.set("boost.heatSettle", pr); if (std::getenv("INTAKE")) b.set("intake.heatSettle", pr); };
++        for (int i = 0; i < std::min(pn, 2); ++i) { play(i ? 2.0 : 3.0, no); press(); }
++        for (double t = 0; t < hold - 1e-6; t += win)
++        {
++            if (t > 0 && pn > 2) { press(); --pn; std::printf("pressed\n"); }
++            double st = 0, sb = 0, sf = 0, ss = 0, sg = 0, v = 0, lo = 1e9, hi = -1e9, bl = 1e9, bh = -1e9; long n = 0, k = 0, rev = 0; bool neg = false;
++            tee::TelemetryFrame q;
++            play(win, [&] { if (!host.telemetry(q)) return; ++n; clock += 1.0 / 750; double z0 = q.get(*fl, 0); tb += q.get(*bo) / 1000; tf += z0; tmn = std::min(tmn, z0); tmx = std::max(tmx, z0); ++tn; if (clock > t0 && ++tick % 25 == 0) { std::printf("T %.3f kPa %.1f flow %.4f (%.4f..%.4f) ratio %.3f vanes %.3f shaft %.0f p3 %.0f Nm %.0f\n", clock, tb / tn, tf / tn, tmn, tmx, q.get(*ra, 0), q.get(*vn, 0), q.get(*sh, 0), q.get(*ti, 0) / 1000, q.get(*tq)); } if (tn >= 25) { tb = tf = 0; tmn = 9; tmx = -9; tn = 0; } double x = q.get(*tq), y = q.get(*bo) / 1000, z = q.get(*fl, 0);
++                st += x; sb += y; sf += z; ss += q.get(*sh, 0); v += q.get(*ga, 0); lo = std::min(lo, z); hi = std::max(hi, z); bl = std::min(bl, y); bh = std::max(bh, y);
++                if (int(q.get(*fg)) & 1) ++k; if (z < 0) { ++rev; neg = true; } });
++            std::printf("%5.0f t%4.0f-%-4.0f N m %6.1f kPa %6.1f (%5.1f..%5.1f) flow %.4f (%.4f..%.4f) shaft %6.0f gate %.2f flag %.2f rev %.2f\n", rpm, t, t + win, st / n, sb / n, bl, bh, sf / n, lo, hi, ss / n, v / n, double(k) / n, double(rev) / n);
++            std::fflush(stdout);
++        }
++    }
++}
+diff --git a/docs/handoffs/n4-stand3/held13.cpp b/docs/handoffs/n4-stand3/held13.cpp
+new file mode 100644
+index 0000000..b70ece2
+--- /dev/null
++++ b/docs/handoffs/n4-stand3/held13.cpp
+@@ -0,0 +1,82 @@
++// N4's held probe (local, never filed): one build on the engine dyno, full or part pedal, warm; each speed in turn held and
++// read in windows. held BUILD SIMDIR rpm[,rpm..] hold_s window_s pedal nudge(shaft rad/s) [path=value ...]
++#include "tee/Build.h"
++#include "tee/Fields.h"
++#include "tee/Sim.h"
++#include "tee/SimHost.h"
++#include "tee/Telemetry.h"
++#include "tee/Warm.h"
++#include <cstdio>
++#include <cstdlib>
++#include <sstream>
++#include <string>
++#include <vector>
++#include <cmath>
++#include <algorithm>
++int main(int argc, char** argv)
++{
++    if (argc < 8) return 2;
++    std::string err;
++    tee::Sim::Options opt;
++    if (std::getenv("INNER48")) opt.defines["TEE_ENGINE_RATE_48000"] = "1";
++    auto sim = tee::Sim::compile(argv[2], opt, err);
++    if (!sim) { std::fprintf(stderr, "%s\n", err.c_str()); return 1; }
++    const tee::Fields& f = sim->fields();
++    tee::SimHost host;
++    tee::LoadOptions load;
++    load.sim = sim->options();
++    const double SR = std::getenv("RATE") ? std::atof(std::getenv("RATE")) : 48000.0; load.sampleRate = SR; load.maxBlock = 512; load.worker = false;
++    if (!std::getenv("FREE")) load.hold = tee::warmEngine(); load.initial = tee::warmEngine(); if (const char* q0 = std::getenv("LATE")) load.initial.push_back({"lateSeed", 1.0 + 1000003.0 * std::atof(q0)}); if (const char* q1 = std::getenv("RS")) load.initial.push_back({"noise.rs", std::atof(q1)}); if (const char* q2 = std::getenv("EXRS")) load.initial.push_back({"ex.noise.rs", std::atof(q2)}); if (const char* sd = std::getenv("SEED")) { const double q = 1.0 + 1000003.0 * std::atoi(sd); load.initial.push_back({"noise.rs", q}); load.initial.push_back({"ex.noise.rs", q}); std::printf("seed %s: %.0f\n", sd, q); }
++    if (!host.attach(sim, load, err)) { std::fprintf(stderr, "%s\n", err.c_str()); return 1; }
++    tee::Build b(f);
++    std::vector<std::string> w;
++    if (!b.loadFile(argv[1], tee::BuildPart::Whole, w, err)) { std::fprintf(stderr, "%s\n", err.c_str()); return 1; }
++    for (int i = 8; i < argc; ++i)
++    {
++        std::string s = argv[i]; auto e = s.find('=');
++        if (!b.set(s.substr(0, e), std::atof(s.c_str() + e + 1))) { std::fprintf(stderr, "cannot set %s\n", argv[i]); return 1; }
++    }
++    b.attach(&host); std::printf("inner define %s\n", std::getenv("INNER48") ? "48000" : "none");
++    std::vector<double> rpms; { std::stringstream in(argv[3]); std::string s; while (std::getline(in, s, ',')) rpms.push_back(std::atof(s.c_str())); }
++    const double hold = std::atof(argv[4]), win = std::atof(argv[5]), pedal = std::atof(argv[6]), nudge = std::atof(argv[7]);
++    auto T = [&](const char* n) { auto* p = f.find(std::string("tel.") + n); if (!p) { std::fprintf(stderr, "no %s\n", n); std::exit(1); } return p; };
++    auto *tq = T("engine.torque"), *bo = T("boost.pressure"), *fl = T("boost.flow"), *sh = T("boost.shaftSpeed"), *fg = T("boost.flags"), *ga = T("boost.gate");
++    std::vector<float> l(512), r(512);
++    tee::SimControls c; c.mode = 2; c.ignition = 1; c.throttle = 0; c.dynoSpeed = float(rpms[0] * 0.10471976);
++    auto play = [&](double s, auto&& each) { static const int BL = std::getenv("BLOCK") ? std::atoi(std::getenv("BLOCK")) : 64; long n = long(s * SR / BL + .5); for (long k = 0; k < n; ++k) { host.setControls(c); host.process(l.data(), r.data(), BL); host.service(); each(); } };
++    auto no = [] {}; const char* tr = std::getenv("TRACE"); const double t0 = tr ? std::atof(tr) : 1e9; double clock = 0; long tick = 0; auto *vn = T("boost.vanes"), *ti = T("boost.turbineIn"), *ra = T("boost.ratio"), *mf = T("engine.speed"); double tb = 0, tf = 0, tmn = 9, tmx = -9; int tn = 0;
++    play(0.25, no); c.ignition = 2; play(1.75, no); c.ignition = 1; play(1.0 + nudge, no); c.throttle = float(pedal);
++    const char* above = std::getenv("ABOVE");
++    if (above) { c.dynoSpeed = float(std::atof(above) * 0.10471976); play(15.0, no); std::printf("from above, %s rpm for 15 s\n", above); }
++    if (std::getenv("TIP"))
++    {
++        // floored from a shut pedal at a held speed, after 10 s shut: the peak, and when it is last outside 5 % of where it settles
++        c.throttle = 0; play(10.0, no); if (std::getenv("PRESS")) { b.set("exhaust.heatSettle", 1); b.set("boost.heatSettle", 1); play(1.0, no); }
++        c.throttle = float(pedal); std::vector<double> y; tee::TelemetryFrame q;
++        play(hold, [&] { if (host.telemetry(q)) { y.push_back(q.get(*bo) / 1000); static std::vector<std::pair<std::string, const tee::FieldInfo*>> F; static std::vector<double> A; static int c0 = 0;
++            if (const char* fs = std::getenv("FIELDS")) { if (F.empty()) { std::stringstream in(fs); std::string x; while (std::getline(in, x, ',')) { F.push_back({x, T(x.c_str())}); A.push_back(0); } }
++                for (size_t i = 0; i < F.size(); ++i) A[i] += q.get(*F[i].second, 0); ++c0;
++                if (c0 == 225) { std::printf("%5.1f", y.size() / 750.0); for (size_t i = 0; i < F.size(); ++i) { std::printf(" %s %.4g", F[i].first.c_str() + F[i].first.find('.') + 1, A[i] / c0); A[i] = 0; } std::printf("\n"); c0 = 0; } } } });
++        const double r = double(y.size()) / hold; double m = 0, lo = 1e9, hi = -1e9; size_t n0 = y.size() / 2; for (size_t i = n0; i < y.size(); ++i) { m += y[i]; lo = std::min(lo, y[i]); hi = std::max(hi, y[i]); } m /= double(y.size() - n0);
++        size_t p = 0, last = 0, up = 0, cr = 0; for (size_t i = 0; i < y.size(); ++i) if (y[i] >= m) { cr = i; break; } for (size_t i = 0; i < y.size(); ++i) { if (y[i] > y[p]) p = i; if (std::fabs(y[i] - m) > 0.05 * m) last = i; if (!up && y[i] >= 0.9 * m) up = i; }
++        std::printf("TIP %.0f rpm settled %.1f (%.1f..%.1f) peak %.1f at %.2f s; 90 %% at %.2f s; first at the settled %.2f s; within 5 %% from %.2f s (%.2f s after)\n", rpms[0], m, lo, hi, y[p], double(p) / r, double(up) / r, double(cr) / r, double(last) / r, double(last) / r - double(cr) / r); return 0;
++    }
++    for (double rpm : rpms)
++    {
++        c.dynoSpeed = float(rpm * 0.10471976);
++        const char* ps = std::getenv("PRESS"); int pn = ps ? std::atoi(ps) : 0; static int pr = 0; double pt = 0; // PRESS=n: pressed at 3, 5 and then each 20 s, n in all
++        auto press = [&] { ++pr; b.set("exhaust.heatSettle", pr); b.set("boost.heatSettle", pr); if (std::getenv("INTAKE")) b.set("intake.heatSettle", pr); };
++        for (int i = 0; i < std::min(pn, 2); ++i) { play(i ? 2.0 : 3.0, no); press(); }
++        for (double t = 0; t < hold - 1e-6; t += win)
++        {
++            if (t > 0 && pn > 2) { press(); --pn; std::printf("pressed\n"); }
++            double st = 0, sb = 0, sf = 0, ss = 0, sg = 0, v = 0, lo = 1e9, hi = -1e9, bl = 1e9, bh = -1e9; long n = 0, k = 0, rev = 0; bool neg = false;
++            tee::TelemetryFrame q;
++            play(win, [&] { if (!host.telemetry(q)) return; ++n; clock += 1.0 / 750; double z0 = q.get(*fl, 0); tb += q.get(*bo) / 1000; tf += z0; tmn = std::min(tmn, z0); tmx = std::max(tmx, z0); ++tn; if (clock > t0 && ++tick % 25 == 0) { std::printf("T %.3f kPa %.1f flow %.4f (%.4f..%.4f) ratio %.3f vanes %.3f shaft %.0f p3 %.0f Nm %.0f\n", clock, tb / tn, tf / tn, tmn, tmx, q.get(*ra, 0), q.get(*vn, 0), q.get(*sh, 0), q.get(*ti, 0) / 1000, q.get(*tq)); } if (tn >= 25) { tb = tf = 0; tmn = 9; tmx = -9; tn = 0; } double x = q.get(*tq), y = q.get(*bo) / 1000, z = q.get(*fl, 0);
++                st += x; sb += y; sf += z; ss += q.get(*sh, 0); v += q.get(*ga, 0); lo = std::min(lo, z); hi = std::max(hi, z); bl = std::min(bl, y); bh = std::max(bh, y);
++                if (int(q.get(*fg)) & 1) ++k; if (z < 0) { ++rev; neg = true; } });
++            std::printf("%5.0f t%4.0f-%-4.0f N m %6.1f kPa %6.1f (%5.1f..%5.1f) flow %.4f (%.4f..%.4f) shaft %6.0f gate %.2f flag %.2f rev %.2f\n", rpm, t, t + win, st / n, sb / n, bl, bh, sf / n, lo, hi, ss / n, v / n, double(k) / n, double(rev) / n);
++            std::fflush(stdout);
++        }
++    }
++}
+diff --git a/docs/handoffs/n4-stand3/held14.cpp b/docs/handoffs/n4-stand3/held14.cpp
+new file mode 100644
+index 0000000..93d6b7b
+--- /dev/null
++++ b/docs/handoffs/n4-stand3/held14.cpp
+@@ -0,0 +1,82 @@
++// N4's held probe (local, never filed): one build on the engine dyno, full or part pedal, warm; each speed in turn held and
++// read in windows. held BUILD SIMDIR rpm[,rpm..] hold_s window_s pedal nudge(shaft rad/s) [path=value ...]
++#include "tee/Build.h"
++#include "tee/Fields.h"
++#include "tee/Sim.h"
++#include "tee/SimHost.h"
++#include "tee/Telemetry.h"
++#include "tee/Warm.h"
++#include <cstdio>
++#include <cstdlib>
++#include <sstream>
++#include <string>
++#include <vector>
++#include <cmath>
++#include <algorithm>
++int main(int argc, char** argv)
++{
++    if (argc < 8) return 2;
++    std::string err;
++    tee::Sim::Options opt;
++    if (std::getenv("INNER48")) opt.defines["TEE_ENGINE_RATE_48000"] = "1";
++    auto sim = tee::Sim::compile(argv[2], opt, err);
++    if (!sim) { std::fprintf(stderr, "%s\n", err.c_str()); return 1; }
++    const tee::Fields& f = sim->fields();
++    tee::SimHost host;
++    tee::LoadOptions load;
++    load.sim = sim->options();
++    const double SR = std::getenv("RATE") ? std::atof(std::getenv("RATE")) : 48000.0; load.sampleRate = SR; load.maxBlock = 512; load.worker = false;
++    if (!std::getenv("FREE")) load.hold = tee::warmEngine(); load.initial = tee::warmEngine(); if (const char* q0 = std::getenv("LATE")) load.initial.push_back({"lateSeed", 1.0 + 1000003.0 * std::atof(q0)}); if (const char* q1 = std::getenv("RS")) load.initial.push_back({"noise.rs", std::atof(q1)}); if (const char* q2 = std::getenv("EXRS")) load.initial.push_back({"ex.noise.rs", std::atof(q2)}); if (const char* sd = std::getenv("SEED")) { const double q = 1.0 + 1000003.0 * std::atoi(sd); load.initial.push_back({"noise.rs", q}); load.initial.push_back({"ex.noise.rs", q}); std::printf("seed %s: %.0f\n", sd, q); }
++    if (!host.attach(sim, load, err)) { std::fprintf(stderr, "%s\n", err.c_str()); return 1; }
++    tee::Build b(f);
++    std::vector<std::string> w;
++    if (!b.loadFile(argv[1], tee::BuildPart::Whole, w, err)) { std::fprintf(stderr, "%s\n", err.c_str()); return 1; }
++    for (int i = 8; i < argc; ++i)
++    {
++        std::string s = argv[i]; auto e = s.find('=');
++        if (!b.set(s.substr(0, e), std::atof(s.c_str() + e + 1))) { std::fprintf(stderr, "cannot set %s\n", argv[i]); return 1; }
++    }
++    b.attach(&host); std::printf("inner define %s\n", std::getenv("INNER48") ? "48000" : "none");
++    std::vector<double> rpms; { std::stringstream in(argv[3]); std::string s; while (std::getline(in, s, ',')) rpms.push_back(std::atof(s.c_str())); }
++    const double hold = std::atof(argv[4]), win = std::atof(argv[5]), pedal = std::atof(argv[6]), nudge = std::atof(argv[7]);
++    auto T = [&](const char* n) { auto* p = f.find(std::string("tel.") + n); if (!p) { std::fprintf(stderr, "no %s\n", n); std::exit(1); } return p; };
++    auto *tq = T("engine.torque"), *bo = T("boost.pressure"), *fl = T("boost.flow"), *sh = T("boost.shaftSpeed"), *fg = T("boost.flags"), *ga = T("boost.gate");
++    std::vector<float> l(512), r(512);
++    tee::SimControls c; c.mode = 2; c.ignition = 1; c.throttle = 0; c.dynoSpeed = float(rpms[0] * 0.10471976);
++    auto play = [&](double s, auto&& each) { static const int BL = std::getenv("BLOCK") ? std::atoi(std::getenv("BLOCK")) : 64; long n = long(s * SR / BL + .5); for (long k = 0; k < n; ++k) { host.setControls(c); host.process(l.data(), r.data(), BL); host.service(); each(); } };
++    auto no = [] {}; const char* tr = std::getenv("TRACE"); const double t0 = tr ? std::atof(tr) : 1e9; double clock = 0; long tick = 0; auto *vn = T("boost.vanes"), *ti = T("boost.turbineIn"), *ra = T("boost.ratio"), *mf = T("engine.speed"); double tb = 0, tf = 0, tmn = 9, tmx = -9; int tn = 0;
++    play(0.25, no); c.ignition = 2; play(1.75, no); c.ignition = 1; play(1.0 + nudge, no); c.throttle = float(pedal);
++    const char* above = std::getenv("ABOVE");
++    if (above) { c.dynoSpeed = float(std::atof(above) * 0.10471976); play(15.0, no); std::printf("from above, %s rpm for 15 s\n", above); }
++    if (std::getenv("TIP"))
++    {
++        // floored from a shut pedal at a held speed, after 10 s shut: the peak, and when it is last outside 5 % of where it settles
++        c.throttle = 0; play(10.0, no); if (std::getenv("PRESS")) { b.set("exhaust.heatSettle", 1); b.set("boost.heatSettle", 1); play(1.0, no); }
++        c.throttle = float(pedal); std::vector<double> y; tee::TelemetryFrame q;
++        play(hold, [&] { if (host.telemetry(q)) { y.push_back(q.get(*bo) / 1000); static std::vector<std::pair<std::string, const tee::FieldInfo*>> F; static std::vector<double> A; static int c0 = 0;
++            if (const char* fs = std::getenv("FIELDS")) { if (F.empty()) { std::stringstream in(fs); std::string x; while (std::getline(in, x, ',')) { F.push_back({x, T(x.substr(0, x.find('[')).c_str())}); A.push_back(0); } }
++                for (size_t i = 0; i < F.size(); ++i) A[i] += q.get(*F[i].second, F[i].first.size() > 3 && F[i].first[F[i].first.size() - 3] == '[' ? F[i].first[F[i].first.size() - 2] - '0' : 0); ++c0;
++                if (c0 == 225) { std::printf("%5.1f", y.size() / 750.0); for (size_t i = 0; i < F.size(); ++i) { std::printf(" %s %.4g", F[i].first.c_str() + F[i].first.find('.') + 1, A[i] / c0); A[i] = 0; } std::printf("\n"); c0 = 0; } } } });
++        const double r = double(y.size()) / hold; double m = 0, lo = 1e9, hi = -1e9; size_t n0 = y.size() / 2; for (size_t i = n0; i < y.size(); ++i) { m += y[i]; lo = std::min(lo, y[i]); hi = std::max(hi, y[i]); } m /= double(y.size() - n0);
++        size_t p = 0, last = 0, up = 0, cr = 0; for (size_t i = 0; i < y.size(); ++i) if (y[i] >= m) { cr = i; break; } for (size_t i = 0; i < y.size(); ++i) { if (y[i] > y[p]) p = i; if (std::fabs(y[i] - m) > 0.05 * m) last = i; if (!up && y[i] >= 0.9 * m) up = i; }
++        std::printf("TIP %.0f rpm settled %.1f (%.1f..%.1f) peak %.1f at %.2f s; 90 %% at %.2f s; first at the settled %.2f s; within 5 %% from %.2f s (%.2f s after)\n", rpms[0], m, lo, hi, y[p], double(p) / r, double(up) / r, double(cr) / r, double(last) / r, double(last) / r - double(cr) / r); return 0;
++    }
++    for (double rpm : rpms)
++    {
++        c.dynoSpeed = float(rpm * 0.10471976);
++        const char* ps = std::getenv("PRESS"); int pn = ps ? std::atoi(ps) : 0; static int pr = 0; double pt = 0; // PRESS=n: pressed at 3, 5 and then each 20 s, n in all
++        auto press = [&] { ++pr; b.set("exhaust.heatSettle", pr); b.set("boost.heatSettle", pr); if (std::getenv("INTAKE")) b.set("intake.heatSettle", pr); };
++        for (int i = 0; i < std::min(pn, 2); ++i) { play(i ? 2.0 : 3.0, no); press(); }
++        for (double t = 0; t < hold - 1e-6; t += win)
++        {
++            if (t > 0 && pn > 2) { press(); --pn; std::printf("pressed\n"); }
++            double st = 0, sb = 0, sf = 0, ss = 0, sg = 0, v = 0, lo = 1e9, hi = -1e9, bl = 1e9, bh = -1e9; long n = 0, k = 0, rev = 0; bool neg = false;
++            tee::TelemetryFrame q;
++            play(win, [&] { if (!host.telemetry(q)) return; ++n; clock += 1.0 / 750; double z0 = q.get(*fl, 0); tb += q.get(*bo) / 1000; tf += z0; tmn = std::min(tmn, z0); tmx = std::max(tmx, z0); ++tn; if (clock > t0 && ++tick % 25 == 0) { std::printf("T %.3f kPa %.1f flow %.4f (%.4f..%.4f) ratio %.3f vanes %.3f shaft %.0f p3 %.0f Nm %.0f\n", clock, tb / tn, tf / tn, tmn, tmx, q.get(*ra, 0), q.get(*vn, 0), q.get(*sh, 0), q.get(*ti, 0) / 1000, q.get(*tq)); } if (tn >= 25) { tb = tf = 0; tmn = 9; tmx = -9; tn = 0; } double x = q.get(*tq), y = q.get(*bo) / 1000, z = q.get(*fl, 0);
++                st += x; sb += y; sf += z; ss += q.get(*sh, 0); v += q.get(*ga, 0); lo = std::min(lo, z); hi = std::max(hi, z); bl = std::min(bl, y); bh = std::max(bh, y);
++                if (int(q.get(*fg)) & 1) ++k; if (z < 0) { ++rev; neg = true; } });
++            std::printf("%5.0f t%4.0f-%-4.0f N m %6.1f kPa %6.1f (%5.1f..%5.1f) flow %.4f (%.4f..%.4f) shaft %6.0f gate %.2f flag %.2f rev %.2f\n", rpm, t, t + win, st / n, sb / n, bl, bh, sf / n, lo, hi, ss / n, v / n, double(k) / n, double(rev) / n);
++            std::fflush(stdout);
++        }
++    }
++}
+diff --git a/docs/handoffs/n4-stand3/held15.cpp b/docs/handoffs/n4-stand3/held15.cpp
+new file mode 100644
+index 0000000..3093a7c
+--- /dev/null
++++ b/docs/handoffs/n4-stand3/held15.cpp
+@@ -0,0 +1,79 @@
++// N4's held probe (local, never filed): one build on the engine dyno, full or part pedal, warm; each speed in turn held and
++// read in windows. held BUILD SIMDIR rpm[,rpm..] hold_s window_s pedal nudge(shaft rad/s) [path=value ...]
++#include "tee/Build.h"
++#include "tee/Fields.h"
++#include "tee/Sim.h"
++#include "tee/SimHost.h"
++#include "tee/Telemetry.h"
++#include "tee/Warm.h"
++#include <cstdio>
++#include <cstdlib>
++#include <sstream>
++#include <string>
++#include <vector>
++#include <cmath>
++#include <algorithm>
++int main(int argc, char** argv)
++{
++    if (argc < 8) return 2;
++    std::string err;
++    tee::Sim::Options opt;
++    if (std::getenv("INNER48")) opt.defines["TEE_ENGINE_RATE_48000"] = "1";
++    auto sim = tee::Sim::compile(argv[2], opt, err);
++    if (!sim) { std::fprintf(stderr, "%s\n", err.c_str()); return 1; }
++    const tee::Fields& f = sim->fields();
++    tee::SimHost host;
++    tee::LoadOptions load;
++    load.sim = sim->options();
++    const double SR = std::getenv("RATE") ? std::atof(std::getenv("RATE")) : 48000.0; load.sampleRate = SR; load.maxBlock = 512; load.worker = false;
++    if (!std::getenv("FREE")) load.hold = tee::warmEngine(); load.initial = tee::warmEngine(); if (const char* q0 = std::getenv("LATE")) load.initial.push_back({"lateSeed", 1.0 + 1000003.0 * std::atof(q0)}); if (const char* q1 = std::getenv("RS")) load.initial.push_back({"noise.rs", std::atof(q1)}); if (const char* q2 = std::getenv("EXRS")) load.initial.push_back({"ex.noise.rs", std::atof(q2)}); if (const char* sd = std::getenv("SEED")) { const double q = 1.0 + 1000003.0 * std::atoi(sd); load.initial.push_back({"noise.rs", q}); load.initial.push_back({"ex.noise.rs", q}); std::printf("seed %s: %.0f\n", sd, q); }
++    if (!host.attach(sim, load, err)) { std::fprintf(stderr, "%s\n", err.c_str()); return 1; }
++    tee::Build b(f);
++    std::vector<std::string> w;
++    if (!b.loadFile(argv[1], tee::BuildPart::Whole, w, err)) { std::fprintf(stderr, "%s\n", err.c_str()); return 1; }
++    for (int i = 8; i < argc; ++i)
++    {
++        std::string s = argv[i]; auto e = s.find('=');
++        if (!b.set(s.substr(0, e), std::atof(s.c_str() + e + 1))) { std::fprintf(stderr, "cannot set %s\n", argv[i]); return 1; }
++    }
++    b.attach(&host); std::printf("inner define %s\n", std::getenv("INNER48") ? "48000" : "none");
++    std::vector<double> rpms; { std::stringstream in(argv[3]); std::string s; while (std::getline(in, s, ',')) rpms.push_back(std::atof(s.c_str())); }
++    const double hold = std::atof(argv[4]), win = std::atof(argv[5]), pedal = std::atof(argv[6]), nudge = std::atof(argv[7]);
++    auto T = [&](const char* n) { auto* p = f.find(std::string("tel.") + n); if (!p) { std::fprintf(stderr, "no %s\n", n); std::exit(1); } return p; };
++    auto *tq = T("engine.torque"), *bo = T("boost.pressure"), *fl = T("boost.flow"), *sh = T("boost.shaftSpeed"), *fg = T("boost.flags"), *ga = T("boost.gate");
++    std::vector<float> l(512), r(512);
++    tee::SimControls c; c.mode = 2; c.ignition = 1; c.throttle = 0; c.dynoSpeed = float(rpms[0] * 0.10471976);
++    auto play = [&](double s, auto&& each) { static const int BL = std::getenv("BLOCK") ? std::atoi(std::getenv("BLOCK")) : 64; long n = long(s * SR / BL + .5); for (long k = 0; k < n; ++k) { host.setControls(c); host.process(l.data(), r.data(), BL); host.service(); each(); } };
++    auto no = [] {}; const char* tr = std::getenv("TRACE"); const double t0 = tr ? std::atof(tr) : 1e9; double clock = 0; long tick = 0; auto *vn = T("boost.vanes"), *ti = T("boost.turbineIn"), *ra = T("boost.ratio"), *mf = T("engine.speed"); double tb = 0, tf = 0, tmn = 9, tmx = -9; int tn = 0;
++    play(0.25, no); c.ignition = 2; play(1.75, no); c.ignition = 1; play(1.0 + nudge, no); c.throttle = float(pedal);
++    const char* above = std::getenv("ABOVE");
++    if (above) { c.dynoSpeed = float(std::atof(above) * 0.10471976); play(15.0, no); std::printf("from above, %s rpm for 15 s\n", above); }
++    if (std::getenv("TIP"))
++    {
++        // floored from a shut pedal at a held speed, after 10 s shut: the peak, and when it is last outside 5 % of where it settles
++        const double from = std::getenv("FROM") ? std::atof(std::getenv("FROM")) : 0.0; c.throttle = float(from); play(from > 0 ? 40.0 : 10.0, no); if (std::getenv("PRESS")) { b.set("exhaust.heatSettle", 1); b.set("boost.heatSettle", 1); play(1.0, no); }
++        c.throttle = float(pedal); std::vector<double> y; tee::TelemetryFrame q;
++        play(hold, [&] { if (host.telemetry(q)) { y.push_back(q.get(*bo) / 1000); static const bool pr = std::getenv("SHOW"); if (pr && y.size() % 75 == 0 && y.size() < 75 * 90) std::printf("  %.1f s kPa %.1f vanes %.3f gate %.3f shaft %.0f p3 %.0f\n", y.size() / 750.0, y.back(), q.get(*vn), q.get(*ga), q.get(*sh), q.get(*ti) / 1000); } });
++        const double r = double(y.size()) / hold; double m = 0, lo = 1e9, hi = -1e9; size_t n0 = y.size() / 2; for (size_t i = n0; i < y.size(); ++i) { m += y[i]; lo = std::min(lo, y[i]); hi = std::max(hi, y[i]); } m /= double(y.size() - n0);
++        size_t p = 0, last = 0, up = 0, cr = 0; for (size_t i = 0; i < y.size(); ++i) if (y[i] >= m) { cr = i; break; } for (size_t i = 0; i < y.size(); ++i) { if (y[i] > y[p]) p = i; if (std::fabs(y[i] - m) > 0.05 * m) last = i; if (!up && y[i] >= 0.9 * m) up = i; }
++        std::printf("TIP %.0f rpm settled %.1f (%.1f..%.1f) peak %.1f at %.2f s; 90 %% at %.2f s; first at the settled %.2f s; within 5 %% from %.2f s (%.2f s after)\n", rpms[0], m, lo, hi, y[p], double(p) / r, double(up) / r, double(cr) / r, double(last) / r, double(last) / r - double(cr) / r); return 0;
++    }
++    for (double rpm : rpms)
++    {
++        c.dynoSpeed = float(rpm * 0.10471976);
++        const char* ps = std::getenv("PRESS"); int pn = ps ? std::atoi(ps) : 0; static int pr = 0; double pt = 0; // PRESS=n: pressed at 3, 5 and then each 20 s, n in all
++        auto press = [&] { ++pr; b.set("exhaust.heatSettle", pr); b.set("boost.heatSettle", pr); if (std::getenv("INTAKE")) b.set("intake.heatSettle", pr); };
++        for (int i = 0; i < std::min(pn, 2); ++i) { play(i ? 2.0 : 3.0, no); press(); }
++        for (double t = 0; t < hold - 1e-6; t += win)
++        {
++            if (t > 0 && pn > 2) { press(); --pn; std::printf("pressed\n"); }
++            double st = 0, sb = 0, sf = 0, ss = 0, sg = 0, v = 0, lo = 1e9, hi = -1e9, bl = 1e9, bh = -1e9; long n = 0, k = 0, rev = 0; bool neg = false;
++            tee::TelemetryFrame q;
++            play(win, [&] { if (!host.telemetry(q)) return; ++n; clock += 1.0 / 750; double z0 = q.get(*fl, 0); tb += q.get(*bo) / 1000; tf += z0; tmn = std::min(tmn, z0); tmx = std::max(tmx, z0); ++tn; if (clock > t0 && ++tick % 25 == 0) { std::printf("T %.3f kPa %.1f flow %.4f (%.4f..%.4f) ratio %.3f vanes %.3f shaft %.0f p3 %.0f Nm %.0f\n", clock, tb / tn, tf / tn, tmn, tmx, q.get(*ra, 0), q.get(*vn, 0), q.get(*sh, 0), q.get(*ti, 0) / 1000, q.get(*tq)); } if (tn >= 25) { tb = tf = 0; tmn = 9; tmx = -9; tn = 0; } double x = q.get(*tq), y = q.get(*bo) / 1000, z = q.get(*fl, 0);
++                st += x; sb += y; sf += z; ss += q.get(*sh, 0); v += q.get(*ga, 0); lo = std::min(lo, z); hi = std::max(hi, z); bl = std::min(bl, y); bh = std::max(bh, y);
++                if (int(q.get(*fg)) & 1) ++k; if (z < 0) { ++rev; neg = true; } });
++            std::printf("%5.0f t%4.0f-%-4.0f N m %6.1f kPa %6.1f (%5.1f..%5.1f) flow %.4f (%.4f..%.4f) shaft %6.0f gate %.2f flag %.2f rev %.2f\n", rpm, t, t + win, st / n, sb / n, bl, bh, sf / n, lo, hi, ss / n, v / n, double(k) / n, double(rev) / n);
++            std::fflush(stdout);
++        }
++    }
++}
+diff --git a/docs/handoffs/n4-stand3/held16.cpp b/docs/handoffs/n4-stand3/held16.cpp
+new file mode 100644
+index 0000000..917bc08
+--- /dev/null
++++ b/docs/handoffs/n4-stand3/held16.cpp
+@@ -0,0 +1,79 @@
++// N4's held probe (local, never filed): one build on the engine dyno, full or part pedal, warm; each speed in turn held and
++// read in windows. held BUILD SIMDIR rpm[,rpm..] hold_s window_s pedal nudge(shaft rad/s) [path=value ...]
++#include "tee/Build.h"
++#include "tee/Fields.h"
++#include "tee/Sim.h"
++#include "tee/SimHost.h"
++#include "tee/Telemetry.h"
++#include "tee/Warm.h"
++#include <cstdio>
++#include <cstdlib>
++#include <sstream>
++#include <string>
++#include <vector>
++#include <cmath>
++#include <algorithm>
++int main(int argc, char** argv)
++{
++    if (argc < 8) return 2;
++    std::string err;
++    tee::Sim::Options opt;
++    if (std::getenv("INNER48")) opt.defines["TEE_ENGINE_RATE_48000"] = "1";
++    auto sim = tee::Sim::compile(argv[2], opt, err);
++    if (!sim) { std::fprintf(stderr, "%s\n", err.c_str()); return 1; }
++    const tee::Fields& f = sim->fields();
++    tee::SimHost host;
++    tee::LoadOptions load;
++    load.sim = sim->options();
++    const double SR = std::getenv("RATE") ? std::atof(std::getenv("RATE")) : 48000.0; load.sampleRate = SR; load.maxBlock = 512; load.worker = false;
++    if (!std::getenv("FREE")) load.hold = tee::warmEngine(); load.initial = tee::warmEngine(); if (const char* q0 = std::getenv("LATE")) load.initial.push_back({"lateSeed", 1.0 + 1000003.0 * std::atof(q0)}); if (const char* q1 = std::getenv("RS")) load.initial.push_back({"noise.rs", std::atof(q1)}); if (const char* q2 = std::getenv("EXRS")) load.initial.push_back({"ex.noise.rs", std::atof(q2)}); if (const char* sd = std::getenv("SEED")) { const double q = 1.0 + 1000003.0 * std::atoi(sd); load.initial.push_back({"noise.rs", q}); load.initial.push_back({"ex.noise.rs", q}); std::printf("seed %s: %.0f\n", sd, q); }
++    if (!host.attach(sim, load, err)) { std::fprintf(stderr, "%s\n", err.c_str()); return 1; }
++    tee::Build b(f);
++    std::vector<std::string> w;
++    if (!b.loadFile(argv[1], tee::BuildPart::Whole, w, err)) { std::fprintf(stderr, "%s\n", err.c_str()); return 1; }
++    for (int i = 8; i < argc; ++i)
++    {
++        std::string s = argv[i]; auto e = s.find('=');
++        if (!b.set(s.substr(0, e), std::atof(s.c_str() + e + 1))) { std::fprintf(stderr, "cannot set %s\n", argv[i]); return 1; }
++    }
++    b.attach(&host); std::printf("inner define %s\n", std::getenv("INNER48") ? "48000" : "none");
++    std::vector<double> rpms; { std::stringstream in(argv[3]); std::string s; while (std::getline(in, s, ',')) rpms.push_back(std::atof(s.c_str())); }
++    const double hold = std::atof(argv[4]), win = std::atof(argv[5]), pedal = std::atof(argv[6]), nudge = std::atof(argv[7]);
++    auto T = [&](const char* n) { auto* p = f.find(std::string("tel.") + n); if (!p) { std::fprintf(stderr, "no %s\n", n); std::exit(1); } return p; };
++    auto *tq = T("engine.torque"), *bo = T("boost.pressure"), *fl = T("boost.flow"), *sh = T("boost.shaftSpeed"), *fg = T("boost.flags"), *ga = T("boost.gate");
++    std::vector<float> l(512), r(512);
++    tee::SimControls c; c.mode = 2; c.ignition = 1; c.throttle = 0; c.dynoSpeed = float(rpms[0] * 0.10471976);
++    auto play = [&](double s, auto&& each) { static const int BL = std::getenv("BLOCK") ? std::atoi(std::getenv("BLOCK")) : 64; long n = long(s * SR / BL + .5); for (long k = 0; k < n; ++k) { host.setControls(c); host.process(l.data(), r.data(), BL); host.service(); each(); } };
++    auto no = [] {}; const char* tr = std::getenv("TRACE"); const double t0 = tr ? std::atof(tr) : 1e9; double clock = 0; long tick = 0; auto *vn = T("boost.vanes"), *ti = T("boost.turbineIn"), *ra = T("boost.ratio"), *mf = T("engine.speed"); double tb = 0, tf = 0, tmn = 9, tmx = -9; int tn = 0;
++    play(0.25, no); c.ignition = 2; play(1.75, no); c.ignition = 1; play(1.0 + nudge, no); c.throttle = float(pedal);
++    const char* above = std::getenv("ABOVE");
++    if (above) { c.dynoSpeed = float(std::atof(above) * 0.10471976); play(15.0, no); std::printf("from above, %s rpm for 15 s\n", above); }
++    if (std::getenv("TIP"))
++    {
++        // floored from a shut pedal at a held speed, after 10 s shut: the peak, and when it is last outside 5 % of where it settles
++        c.throttle = 0; play(10.0, no); if (std::getenv("PRESS")) { b.set("exhaust.heatSettle", 1); b.set("boost.heatSettle", 1); play(1.0, no); }
++        c.throttle = float(pedal); std::vector<double> y; tee::TelemetryFrame q;
++        play(hold, [&] { if (host.telemetry(q)) { y.push_back(q.get(*bo) / 1000); static const bool pr = std::getenv("SHOW"); if (pr && y.size() % 8 == 0 && y.size() > 6000 && y.size() < 6200) std::printf("  %.1f s kPa %.1f vanes %.3f gate %.3f shaft %.0f p3 %.0f\n", y.size() / 750.0, y.back(), q.get(*vn), q.get(*ga), q.get(*sh), q.get(*ti) / 1000); } });
++        const double r = double(y.size()) / hold; double m = 0, lo = 1e9, hi = -1e9; size_t n0 = y.size() / 2; for (size_t i = n0; i < y.size(); ++i) { m += y[i]; lo = std::min(lo, y[i]); hi = std::max(hi, y[i]); } m /= double(y.size() - n0);
++        size_t p = 0, last = 0, up = 0, cr = 0; for (size_t i = 0; i < y.size(); ++i) if (y[i] >= m) { cr = i; break; } for (size_t i = 0; i < y.size(); ++i) { if (y[i] > y[p]) p = i; if (std::fabs(y[i] - m) > 0.05 * m) last = i; if (!up && y[i] >= 0.9 * m) up = i; }
++        std::printf("TIP %.0f rpm settled %.1f (%.1f..%.1f) peak %.1f at %.2f s; 90 %% at %.2f s; first at the settled %.2f s; within 5 %% from %.2f s (%.2f s after)\n", rpms[0], m, lo, hi, y[p], double(p) / r, double(up) / r, double(cr) / r, double(last) / r, double(last) / r - double(cr) / r); return 0;
++    }
++    for (double rpm : rpms)
++    {
++        c.dynoSpeed = float(rpm * 0.10471976);
++        const char* ps = std::getenv("PRESS"); int pn = ps ? std::atoi(ps) : 0; static int pr = 0; double pt = 0; // PRESS=n: pressed at 3, 5 and then each 20 s, n in all
++        auto press = [&] { ++pr; b.set("exhaust.heatSettle", pr); b.set("boost.heatSettle", pr); if (std::getenv("INTAKE")) b.set("intake.heatSettle", pr); };
++        for (int i = 0; i < std::min(pn, 2); ++i) { play(i ? 2.0 : 3.0, no); press(); }
++        for (double t = 0; t < hold - 1e-6; t += win)
++        {
++            if (t > 0 && pn > 2) { press(); --pn; std::printf("pressed\n"); }
++            double st = 0, sb = 0, sf = 0, ss = 0, sg = 0, v = 0, lo = 1e9, hi = -1e9, bl = 1e9, bh = -1e9; long n = 0, k = 0, rev = 0; bool neg = false;
++            tee::TelemetryFrame q;
++            play(win, [&] { if (!host.telemetry(q)) return; ++n; clock += 1.0 / 750; double z0 = q.get(*fl, 0); tb += q.get(*bo) / 1000; tf += z0; tmn = std::min(tmn, z0); tmx = std::max(tmx, z0); ++tn; if (clock > t0 && ++tick % 25 == 0) { std::printf("T %.3f kPa %.1f flow %.4f (%.4f..%.4f) ratio %.3f vanes %.3f shaft %.0f p3 %.0f Nm %.0f\n", clock, tb / tn, tf / tn, tmn, tmx, q.get(*ra, 0), q.get(*vn, 0), q.get(*sh, 0), q.get(*ti, 0) / 1000, q.get(*tq)); } if (tn >= 25) { tb = tf = 0; tmn = 9; tmx = -9; tn = 0; } double x = q.get(*tq), y = q.get(*bo) / 1000, z = q.get(*fl, 0);
++                st += x; sb += y; sf += z; ss += q.get(*sh, 0); v += q.get(*ga, 0); lo = std::min(lo, z); hi = std::max(hi, z); bl = std::min(bl, y); bh = std::max(bh, y);
++                if (int(q.get(*fg)) & 1) ++k; if (z < 0) { ++rev; neg = true; } });
++            std::printf("%5.0f t%4.0f-%-4.0f N m %6.1f kPa %6.1f (%5.1f..%5.1f) flow %.4f (%.4f..%.4f) shaft %6.0f gate %.2f flag %.2f rev %.2f\n", rpm, t, t + win, st / n, sb / n, bl, bh, sf / n, lo, hi, ss / n, v / n, double(k) / n, double(rev) / n);
++            std::fflush(stdout);
++        }
++    }
++}
+diff --git a/docs/handoffs/n4-stand3/l27 b/docs/handoffs/n4-stand3/l27
+new file mode 100644
+index 0000000..f3e1180
+--- /dev/null
++++ b/docs/handoffs/n4-stand3/l27
+@@ -0,0 +1,532 @@
++hold|2.0|ship|diesel-20-common-rail|1500|4000|0|up|80||96
++hold|2.0|L3|diesel-20-common-rail|1500|4000|0|up|80||96
++hold|2.0|ship|diesel-20-common-rail|1500|4000|0|down|80||96
++hold|2.0|L3|diesel-20-common-rail|1500|4000|0|down|80||96
++hold|2.0|ship|diesel-20-common-rail|1750|4000|0|up|80||96
++hold|2.0|L3|diesel-20-common-rail|1750|4000|0|up|80||96
++hold|2.0|ship|diesel-20-common-rail|1750|4000|0|down|80||96
++hold|2.0|L3|diesel-20-common-rail|1750|4000|0|down|80||96
++hold|2.0|ship|diesel-20-common-rail|2000|4000|0|up|80||96
++hold|2.0|L3|diesel-20-common-rail|2000|4000|0|up|80||96
++hold|2.0|ship|diesel-20-common-rail|2000|4000|0|down|80||96
++hold|2.0|L3|diesel-20-common-rail|2000|4000|0|down|80||96
++hold|2.0|ship|diesel-20-common-rail|2500|4000|0|up|80||96
++hold|2.0|L3|diesel-20-common-rail|2500|4000|0|up|80||96
++hold|2.0|ship|diesel-20-common-rail|2500|4000|0|down|80||96
++hold|2.0|L3|diesel-20-common-rail|2500|4000|0|down|80||96
++hold|2.0|ship|diesel-20-common-rail|4000|3000|0|up|80||96
++hold|2.0|L3|diesel-20-common-rail|4000|3000|0|up|80||96
++hold|2.0|ship|diesel-20-common-rail|4000|3000|0|down|80||96
++hold|2.0|L3|diesel-20-common-rail|4000|3000|0|down|80||96
++hold|pickup|ship|pickup-diesel-67-inline-six|1300|2800|0|up|80||96
++hold|pickup|L3|pickup-diesel-67-inline-six|1300|2800|0|up|80||96
++hold|pickup|ship|pickup-diesel-67-inline-six|1300|2800|0|down|80||96
++hold|pickup|L3|pickup-diesel-67-inline-six|1300|2800|0|down|80||96
++hold|pickup|ship|pickup-diesel-67-inline-six|1700|2800|0|up|80||96
++hold|pickup|L3|pickup-diesel-67-inline-six|1700|2800|0|up|80||96
++hold|pickup|ship|pickup-diesel-67-inline-six|1700|2800|0|down|80||96
++hold|pickup|L3|pickup-diesel-67-inline-six|1700|2800|0|down|80||96
++hold|pickup|ship|pickup-diesel-67-inline-six|2200|2800|0|up|80||96
++hold|pickup|L3|pickup-diesel-67-inline-six|2200|2800|0|up|80||96
++hold|pickup|ship|pickup-diesel-67-inline-six|2200|2800|0|down|80||96
++hold|pickup|L3|pickup-diesel-67-inline-six|2200|2800|0|down|80||96
++hold|pickup|ship|pickup-diesel-67-inline-six|2800|2200|0|up|80||96
++hold|pickup|L3|pickup-diesel-67-inline-six|2800|2200|0|up|80||96
++hold|pickup|ship|pickup-diesel-67-inline-six|2800|2200|0|down|80||96
++hold|pickup|L3|pickup-diesel-67-inline-six|2800|2200|0|down|80||96
++hold|tractor|ship|tractor-15-inline-six|900|1900|0|up|80||96
++hold|tractor|L3|tractor-15-inline-six|900|1900|0|up|80||96
++hold|tractor|ship|tractor-15-inline-six|900|1900|0|down|80||96
++hold|tractor|L3|tractor-15-inline-six|900|1900|0|down|80||96
++hold|tractor|ship|tractor-15-inline-six|1000|1900|0|up|80||96
++hold|tractor|L3|tractor-15-inline-six|1000|1900|0|up|80||96
++hold|tractor|ship|tractor-15-inline-six|1000|1900|0|down|80||96
++hold|tractor|L3|tractor-15-inline-six|1000|1900|0|down|80||96
++hold|tractor|ship|tractor-15-inline-six|1100|1900|0|up|80||96
++hold|tractor|L3|tractor-15-inline-six|1100|1900|0|up|80||96
++hold|tractor|ship|tractor-15-inline-six|1100|1900|0|down|80||96
++hold|tractor|L3|tractor-15-inline-six|1100|1900|0|down|80||96
++hold|tractor|ship|tractor-15-inline-six|1300|1900|0|up|80||96
++hold|tractor|L3|tractor-15-inline-six|1300|1900|0|up|80||96
++hold|tractor|ship|tractor-15-inline-six|1300|1900|0|down|80||96
++hold|tractor|L3|tractor-15-inline-six|1300|1900|0|down|80||96
++hold|tractor|ship|tractor-15-inline-six|1900|1500|0|up|80||96
++hold|tractor|L3|tractor-15-inline-six|1900|1500|0|up|80||96
++hold|tractor|ship|tractor-15-inline-six|1900|1500|0|down|80||96
++hold|tractor|L3|tractor-15-inline-six|1900|1500|0|down|80||96
++hold|boxer|ship|boxer-four-turbo-unequal|2000|5000|0|up|160||96
++hold|boxer|ship|boxer-four-turbo-unequal|2000|5000|0|down|160||96
++hold|boxer|ship|boxer-four-turbo-unequal|3000|5000|0|up|160||96
++hold|boxer|ship|boxer-four-turbo-unequal|3000|5000|0|down|160||96
++hold|boxer|ship|boxer-four-turbo-unequal|4000|5000|0|up|160||96
++hold|boxer|ship|boxer-four-turbo-unequal|4000|5000|0|down|160||96
++hold|flat|ship|flat-plane-v8-39-twin-turbo|2310|5000|0|up|160||96
++hold|flat|ship|flat-plane-v8-39-twin-turbo|2310|5000|0|down|160||96
++hold|flat|ship|flat-plane-v8-39-twin-turbo|3000|5000|0|up|160||96
++hold|flat|ship|flat-plane-v8-39-twin-turbo|3000|5000|0|down|160||96
++hold|flat|ship|flat-plane-v8-39-twin-turbo|5000|6500|0|up|160||96
++hold|flat|ship|flat-plane-v8-39-twin-turbo|5000|6500|0|down|160||96
++hold|five|ship|inline-five-turbo-rally|2000|5000|0|up|160||96
++hold|five|ship|inline-five-turbo-rally|2000|5000|0|down|160||96
++hold|five|ship|inline-five-turbo-rally|3000|5000|0|up|160||96
++hold|five|ship|inline-five-turbo-rally|3000|5000|0|down|160||96
++hold|kei|ship|kei-660-triple-turbo|2500|5500|0|up|160||96
++hold|kei|ship|kei-660-triple-turbo|2500|5500|0|down|160||96
++hold|kei|ship|kei-660-triple-turbo|3500|5500|0|up|160||96
++hold|kei|ship|kei-660-triple-turbo|3500|5500|0|down|160||96
++hold|rotary|ship|rotary-twin-13|3000|6000|0|up|160||96
++hold|rotary|ship|rotary-twin-13|3000|6000|0|down|160||96
++hold|rotary|ship|rotary-twin-13|5000|6000|0|up|160||96
++hold|rotary|ship|rotary-twin-13|5000|6000|0|down|160||96
++hold|six|ship|straight-six-twin-turbo-30|1800|4500|0|up|160||96
++hold|six|ship|straight-six-twin-turbo-30|1800|4500|0|down|160||96
++hold|six|ship|straight-six-twin-turbo-30|2600|4500|0|up|160||96
++hold|six|ship|straight-six-twin-turbo-30|2600|4500|0|down|160||96
++hold|three|ship|three-cylinder-10-turbo|1500|4500|0|up|160||96
++hold|three|ship|three-cylinder-10-turbo|1500|4500|0|down|160||96
++hold|three|ship|three-cylinder-10-turbo|2500|4500|0|up|160||96
++hold|three|ship|three-cylinder-10-turbo|2500|4500|0|down|160||96
++hold|four|ship|turbo-four-20-gdi|1500|4000|0|up|160||96
++hold|four|ship|turbo-four-20-gdi|1500|4000|0|down|160||96
++hold|four|ship|turbo-four-20-gdi|1786|4000|0|up|160||96
++hold|four|ship|turbo-four-20-gdi|1786|4000|0|down|160||96
++hold|four|ship|turbo-four-20-gdi|2500|4000|0|up|160||96
++hold|four|ship|turbo-four-20-gdi|2500|4000|0|down|160||96
++hold|hotvee|ship|twin-turbo-hot-vee-v8-40|2000|4000|0|up|160||96
++hold|hotvee|ship|twin-turbo-hot-vee-v8-40|2000|4000|0|down|160||96
++hold|hotvee|ship|twin-turbo-hot-vee-v8-40|2500|4000|0|up|160||96
++hold|hotvee|ship|twin-turbo-hot-vee-v8-40|2500|4000|0|down|160||96
++hold|hotvee|ship|twin-turbo-hot-vee-v8-40|3000|4000|0|up|160||96
++hold|hotvee|ship|twin-turbo-hot-vee-v8-40|3000|4000|0|down|160||96
++hold|v6|ship|v6-35-twin-turbo-pickup|1673|4500|0|up|160||96
++hold|v6|ship|v6-35-twin-turbo-pickup|1673|4500|0|down|160||96
++hold|v6|ship|v6-35-twin-turbo-pickup|2500|4500|0|up|160||96
++hold|v6|ship|v6-35-twin-turbo-pickup|2500|4500|0|down|160||96
++hold|v6|ship|v6-35-twin-turbo-pickup|3500|4500|0|up|160||96
++hold|v6|ship|v6-35-twin-turbo-pickup|3500|4500|0|down|160||96
++tip|2.0|ship|diesel-20-common-rail|1800||0|up|40||96
++tip|2.0|ship|diesel-20-common-rail|1800||m1|up|40||96
++tip|2.0|ship|diesel-20-common-rail|1800||m2|up|40||96
++tip|2.0|ship|diesel-20-common-rail|1800||m3|up|40||96
++tip|2.0|L3|diesel-20-common-rail|1800||0|up|40||96
++tip|2.0|L3|diesel-20-common-rail|1800||m1|up|40||96
++tip|2.0|L3|diesel-20-common-rail|1800||m2|up|40||96
++tip|2.0|L3|diesel-20-common-rail|1800||m3|up|40||96
++tip|2.0|ship|diesel-20-common-rail|2200||0|up|40||96
++tip|2.0|ship|diesel-20-common-rail|2200||m1|up|40||96
++tip|2.0|ship|diesel-20-common-rail|2200||m2|up|40||96
++tip|2.0|ship|diesel-20-common-rail|2200||m3|up|40||96
++tip|2.0|L3|diesel-20-common-rail|2200||0|up|40||96
++tip|2.0|L3|diesel-20-common-rail|2200||m1|up|40||96
++tip|2.0|L3|diesel-20-common-rail|2200||m2|up|40||96
++tip|2.0|L3|diesel-20-common-rail|2200||m3|up|40||96
++tip|2.0|ship|diesel-20-common-rail|3000||0|up|40||96
++tip|2.0|ship|diesel-20-common-rail|3000||m1|up|40||96
++tip|2.0|ship|diesel-20-common-rail|3000||m2|up|40||96
++tip|2.0|ship|diesel-20-common-rail|3000||m3|up|40||96
++tip|2.0|L3|diesel-20-common-rail|3000||0|up|40||96
++tip|2.0|L3|diesel-20-common-rail|3000||m1|up|40||96
++tip|2.0|L3|diesel-20-common-rail|3000||m2|up|40||96
++tip|2.0|L3|diesel-20-common-rail|3000||m3|up|40||96
++tip|pickup|ship|pickup-diesel-67-inline-six|1700||0|up|40||96
++tip|pickup|ship|pickup-diesel-67-inline-six|1700||m1|up|40||96
++tip|pickup|ship|pickup-diesel-67-inline-six|1700||m2|up|40||96
++tip|pickup|ship|pickup-diesel-67-inline-six|1700||m3|up|40||96
++tip|pickup|L3|pickup-diesel-67-inline-six|1700||0|up|40||96
++tip|pickup|L3|pickup-diesel-67-inline-six|1700||m1|up|40||96
++tip|pickup|L3|pickup-diesel-67-inline-six|1700||m2|up|40||96
++tip|pickup|L3|pickup-diesel-67-inline-six|1700||m3|up|40||96
++tip|pickup|ship|pickup-diesel-67-inline-six|2200||0|up|40||96
++tip|pickup|ship|pickup-diesel-67-inline-six|2200||m1|up|40||96
++tip|pickup|ship|pickup-diesel-67-inline-six|2200||m2|up|40||96
++tip|pickup|ship|pickup-diesel-67-inline-six|2200||m3|up|40||96
++tip|pickup|L3|pickup-diesel-67-inline-six|2200||0|up|40||96
++tip|pickup|L3|pickup-diesel-67-inline-six|2200||m1|up|40||96
++tip|pickup|L3|pickup-diesel-67-inline-six|2200||m2|up|40||96
++tip|pickup|L3|pickup-diesel-67-inline-six|2200||m3|up|40||96
++tip|tractor|ship|tractor-15-inline-six|1300||0|up|40||96
++tip|tractor|ship|tractor-15-inline-six|1300||m1|up|40||96
++tip|tractor|ship|tractor-15-inline-six|1300||m2|up|40||96
++tip|tractor|ship|tractor-15-inline-six|1300||m3|up|40||96
++tip|tractor|L3|tractor-15-inline-six|1300||0|up|40||96
++tip|tractor|L3|tractor-15-inline-six|1300||m1|up|40||96
++tip|tractor|L3|tractor-15-inline-six|1300||m2|up|40||96
++tip|tractor|L3|tractor-15-inline-six|1300||m3|up|40||96
++tip|tractor|ship|tractor-15-inline-six|1900||0|up|40||96
++tip|tractor|ship|tractor-15-inline-six|1900||m1|up|40||96
++tip|tractor|ship|tractor-15-inline-six|1900||m2|up|40||96
++tip|tractor|ship|tractor-15-inline-six|1900||m3|up|40||96
++tip|tractor|L3|tractor-15-inline-six|1900||0|up|40||96
++tip|tractor|L3|tractor-15-inline-six|1900||m1|up|40||96
++tip|tractor|L3|tractor-15-inline-six|1900||m2|up|40||96
++tip|tractor|L3|tractor-15-inline-six|1900||m3|up|40||96
++hold|hv1.0|ship|twin-turbo-hot-vee-v8-40|2000|4000|0|up|80|boost.size=1.0|96
++hold|hv1.0|ship|twin-turbo-hot-vee-v8-40|2000|4000|0|down|80|boost.size=1.0|96
++hold|hv0.95|ship|twin-turbo-hot-vee-v8-40|2000|4000|0|up|80|boost.size=0.95|96
++hold|hv0.95|ship|twin-turbo-hot-vee-v8-40|2000|4000|0|down|80|boost.size=0.95|96
++hold|hv0.9|ship|twin-turbo-hot-vee-v8-40|2000|4000|0|up|80|boost.size=0.9|96
++hold|hv0.9|ship|twin-turbo-hot-vee-v8-40|2000|4000|0|down|80|boost.size=0.9|96
++hold|hv0.85|ship|twin-turbo-hot-vee-v8-40|2000|4000|0|up|80|boost.size=0.85|96
++hold|hv0.85|ship|twin-turbo-hot-vee-v8-40|2000|4000|0|down|80|boost.size=0.85|96
++hold|hv0.8|ship|twin-turbo-hot-vee-v8-40|2000|4000|0|up|80|boost.size=0.8|96
++hold|hv0.8|ship|twin-turbo-hot-vee-v8-40|2000|4000|0|down|80|boost.size=0.8|96
++hold|hv1.0|ship|twin-turbo-hot-vee-v8-40|2500|4000|0|up|80|boost.size=1.0|96
++hold|hv1.0|ship|twin-turbo-hot-vee-v8-40|2500|4000|0|down|80|boost.size=1.0|96
++hold|hv0.95|ship|twin-turbo-hot-vee-v8-40|2500|4000|0|up|80|boost.size=0.95|96
++hold|hv0.95|ship|twin-turbo-hot-vee-v8-40|2500|4000|0|down|80|boost.size=0.95|96
++hold|hv0.9|ship|twin-turbo-hot-vee-v8-40|2500|4000|0|up|80|boost.size=0.9|96
++hold|hv0.9|ship|twin-turbo-hot-vee-v8-40|2500|4000|0|down|80|boost.size=0.9|96
++hold|hv0.85|ship|twin-turbo-hot-vee-v8-40|2500|4000|0|up|80|boost.size=0.85|96
++hold|hv0.85|ship|twin-turbo-hot-vee-v8-40|2500|4000|0|down|80|boost.size=0.85|96
++hold|hv0.8|ship|twin-turbo-hot-vee-v8-40|2500|4000|0|up|80|boost.size=0.8|96
++hold|hv0.8|ship|twin-turbo-hot-vee-v8-40|2500|4000|0|down|80|boost.size=0.8|96
++hold|hv1.0|ship|twin-turbo-hot-vee-v8-40|3000|4000|0|up|80|boost.size=1.0|96
++hold|hv1.0|ship|twin-turbo-hot-vee-v8-40|3000|4000|0|down|80|boost.size=1.0|96
++hold|hv0.95|ship|twin-turbo-hot-vee-v8-40|3000|4000|0|up|80|boost.size=0.95|96
++hold|hv0.95|ship|twin-turbo-hot-vee-v8-40|3000|4000|0|down|80|boost.size=0.95|96
++hold|hv0.9|ship|twin-turbo-hot-vee-v8-40|3000|4000|0|up|80|boost.size=0.9|96
++hold|hv0.9|ship|twin-turbo-hot-vee-v8-40|3000|4000|0|down|80|boost.size=0.9|96
++hold|hv0.85|ship|twin-turbo-hot-vee-v8-40|3000|4000|0|up|80|boost.size=0.85|96
++hold|hv0.85|ship|twin-turbo-hot-vee-v8-40|3000|4000|0|down|80|boost.size=0.85|96
++hold|hv0.8|ship|twin-turbo-hot-vee-v8-40|3000|4000|0|up|80|boost.size=0.8|96
++hold|hv0.8|ship|twin-turbo-hot-vee-v8-40|3000|4000|0|down|80|boost.size=0.8|96
++hold|hv1.0|ship|twin-turbo-hot-vee-v8-40|6000|6500|0|up|80|boost.size=1.0|96
++hold|hv1.0|ship|twin-turbo-hot-vee-v8-40|6000|6500|0|down|80|boost.size=1.0|96
++hold|hv0.95|ship|twin-turbo-hot-vee-v8-40|6000|6500|0|up|80|boost.size=0.95|96
++hold|hv0.95|ship|twin-turbo-hot-vee-v8-40|6000|6500|0|down|80|boost.size=0.95|96
++hold|hv0.9|ship|twin-turbo-hot-vee-v8-40|6000|6500|0|up|80|boost.size=0.9|96
++hold|hv0.9|ship|twin-turbo-hot-vee-v8-40|6000|6500|0|down|80|boost.size=0.9|96
++hold|hv0.85|ship|twin-turbo-hot-vee-v8-40|6000|6500|0|up|80|boost.size=0.85|96
++hold|hv0.85|ship|twin-turbo-hot-vee-v8-40|6000|6500|0|down|80|boost.size=0.85|96
++hold|hv0.8|ship|twin-turbo-hot-vee-v8-40|6000|6500|0|up|80|boost.size=0.8|96
++hold|hv0.8|ship|twin-turbo-hot-vee-v8-40|6000|6500|0|down|80|boost.size=0.8|96
++hold|hv1.0|ship|twin-turbo-hot-vee-v8-40|2000|4000|m1|up|80|boost.size=1.0|96
++hold|hv0.95|ship|twin-turbo-hot-vee-v8-40|2000|4000|m1|up|80|boost.size=0.95|96
++hold|hv0.9|ship|twin-turbo-hot-vee-v8-40|2000|4000|m1|up|80|boost.size=0.9|96
++hold|hv0.85|ship|twin-turbo-hot-vee-v8-40|2000|4000|m1|up|80|boost.size=0.85|96
++hold|hv0.8|ship|twin-turbo-hot-vee-v8-40|2000|4000|m1|up|80|boost.size=0.8|96
++hold|hv1.0|ship|twin-turbo-hot-vee-v8-40|2500|4000|m1|up|80|boost.size=1.0|96
++hold|hv0.95|ship|twin-turbo-hot-vee-v8-40|2500|4000|m1|up|80|boost.size=0.95|96
++hold|hv0.9|ship|twin-turbo-hot-vee-v8-40|2500|4000|m1|up|80|boost.size=0.9|96
++hold|hv0.85|ship|twin-turbo-hot-vee-v8-40|2500|4000|m1|up|80|boost.size=0.85|96
++hold|hv0.8|ship|twin-turbo-hot-vee-v8-40|2500|4000|m1|up|80|boost.size=0.8|96
++hold|hv1.0|ship|twin-turbo-hot-vee-v8-40|3000|4000|m1|up|80|boost.size=1.0|96
++hold|hv0.95|ship|twin-turbo-hot-vee-v8-40|3000|4000|m1|up|80|boost.size=0.95|96
++hold|hv0.9|ship|twin-turbo-hot-vee-v8-40|3000|4000|m1|up|80|boost.size=0.9|96
++hold|hv0.85|ship|twin-turbo-hot-vee-v8-40|3000|4000|m1|up|80|boost.size=0.85|96
++hold|hv0.8|ship|twin-turbo-hot-vee-v8-40|3000|4000|m1|up|80|boost.size=0.8|96
++hold|hv1.0|ship|twin-turbo-hot-vee-v8-40|6000|6500|m1|up|80|boost.size=1.0|96
++hold|hv0.95|ship|twin-turbo-hot-vee-v8-40|6000|6500|m1|up|80|boost.size=0.95|96
++hold|hv0.9|ship|twin-turbo-hot-vee-v8-40|6000|6500|m1|up|80|boost.size=0.9|96
++hold|hv0.85|ship|twin-turbo-hot-vee-v8-40|6000|6500|m1|up|80|boost.size=0.85|96
++hold|hv0.8|ship|twin-turbo-hot-vee-v8-40|6000|6500|m1|up|80|boost.size=0.8|96
++hold|hv1.0|ship|twin-turbo-hot-vee-v8-40|2000|4000|m2|up|80|boost.size=1.0|96
++hold|hv0.95|ship|twin-turbo-hot-vee-v8-40|2000|4000|m2|up|80|boost.size=0.95|96
++hold|hv0.9|ship|twin-turbo-hot-vee-v8-40|2000|4000|m2|up|80|boost.size=0.9|96
++hold|hv0.85|ship|twin-turbo-hot-vee-v8-40|2000|4000|m2|up|80|boost.size=0.85|96
++hold|hv0.8|ship|twin-turbo-hot-vee-v8-40|2000|4000|m2|up|80|boost.size=0.8|96
++hold|hv1.0|ship|twin-turbo-hot-vee-v8-40|2500|4000|m2|up|80|boost.size=1.0|96
++hold|hv0.95|ship|twin-turbo-hot-vee-v8-40|2500|4000|m2|up|80|boost.size=0.95|96
++hold|hv0.9|ship|twin-turbo-hot-vee-v8-40|2500|4000|m2|up|80|boost.size=0.9|96
++hold|hv0.85|ship|twin-turbo-hot-vee-v8-40|2500|4000|m2|up|80|boost.size=0.85|96
++hold|hv0.8|ship|twin-turbo-hot-vee-v8-40|2500|4000|m2|up|80|boost.size=0.8|96
++hold|hv1.0|ship|twin-turbo-hot-vee-v8-40|3000|4000|m2|up|80|boost.size=1.0|96
++hold|hv0.95|ship|twin-turbo-hot-vee-v8-40|3000|4000|m2|up|80|boost.size=0.95|96
++hold|hv0.9|ship|twin-turbo-hot-vee-v8-40|3000|4000|m2|up|80|boost.size=0.9|96
++hold|hv0.85|ship|twin-turbo-hot-vee-v8-40|3000|4000|m2|up|80|boost.size=0.85|96
++hold|hv0.8|ship|twin-turbo-hot-vee-v8-40|3000|4000|m2|up|80|boost.size=0.8|96
++hold|hv1.0|ship|twin-turbo-hot-vee-v8-40|6000|6500|m2|up|80|boost.size=1.0|96
++hold|hv0.95|ship|twin-turbo-hot-vee-v8-40|6000|6500|m2|up|80|boost.size=0.95|96
++hold|hv0.9|ship|twin-turbo-hot-vee-v8-40|6000|6500|m2|up|80|boost.size=0.9|96
++hold|hv0.85|ship|twin-turbo-hot-vee-v8-40|6000|6500|m2|up|80|boost.size=0.85|96
++hold|hv0.8|ship|twin-turbo-hot-vee-v8-40|6000|6500|m2|up|80|boost.size=0.8|96
++hold|hv1.0|ship|twin-turbo-hot-vee-v8-40|2000|4000|m3|up|80|boost.size=1.0|96
++hold|hv0.95|ship|twin-turbo-hot-vee-v8-40|2000|4000|m3|up|80|boost.size=0.95|96
++hold|hv0.9|ship|twin-turbo-hot-vee-v8-40|2000|4000|m3|up|80|boost.size=0.9|96
++hold|hv0.85|ship|twin-turbo-hot-vee-v8-40|2000|4000|m3|up|80|boost.size=0.85|96
++hold|hv0.8|ship|twin-turbo-hot-vee-v8-40|2000|4000|m3|up|80|boost.size=0.8|96
++hold|hv1.0|ship|twin-turbo-hot-vee-v8-40|2500|4000|m3|up|80|boost.size=1.0|96
++hold|hv0.95|ship|twin-turbo-hot-vee-v8-40|2500|4000|m3|up|80|boost.size=0.95|96
++hold|hv0.9|ship|twin-turbo-hot-vee-v8-40|2500|4000|m3|up|80|boost.size=0.9|96
++hold|hv0.85|ship|twin-turbo-hot-vee-v8-40|2500|4000|m3|up|80|boost.size=0.85|96
++hold|hv0.8|ship|twin-turbo-hot-vee-v8-40|2500|4000|m3|up|80|boost.size=0.8|96
++hold|hv1.0|ship|twin-turbo-hot-vee-v8-40|3000|4000|m3|up|80|boost.size=1.0|96
++hold|hv0.95|ship|twin-turbo-hot-vee-v8-40|3000|4000|m3|up|80|boost.size=0.95|96
++hold|hv0.9|ship|twin-turbo-hot-vee-v8-40|3000|4000|m3|up|80|boost.size=0.9|96
++hold|hv0.85|ship|twin-turbo-hot-vee-v8-40|3000|4000|m3|up|80|boost.size=0.85|96
++hold|hv0.8|ship|twin-turbo-hot-vee-v8-40|3000|4000|m3|up|80|boost.size=0.8|96
++hold|hv1.0|ship|twin-turbo-hot-vee-v8-40|6000|6500|m3|up|80|boost.size=1.0|96
++hold|hv0.95|ship|twin-turbo-hot-vee-v8-40|6000|6500|m3|up|80|boost.size=0.95|96
++hold|hv0.9|ship|twin-turbo-hot-vee-v8-40|6000|6500|m3|up|80|boost.size=0.9|96
++hold|hv0.85|ship|twin-turbo-hot-vee-v8-40|6000|6500|m3|up|80|boost.size=0.85|96
++hold|hv0.8|ship|twin-turbo-hot-vee-v8-40|6000|6500|m3|up|80|boost.size=0.8|96
++hold|2.0|ship|diesel-20-common-rail|1500|4000|0|up|80||48
++hold|2.0|ship|diesel-20-common-rail|1750|4000|0|up|80||48
++hold|2.0|ship|diesel-20-common-rail|2000|4000|0|up|80||48
++hold|2.0|ship|diesel-20-common-rail|2500|4000|0|up|80||48
++hold|2.0|ship|diesel-20-common-rail|4000|3000|0|up|80||48
++hold|pickup|ship|pickup-diesel-67-inline-six|1300|2800|0|up|80||48
++hold|pickup|ship|pickup-diesel-67-inline-six|1700|2800|0|up|80||48
++hold|pickup|ship|pickup-diesel-67-inline-six|2200|2800|0|up|80||48
++hold|pickup|ship|pickup-diesel-67-inline-six|2800|2200|0|up|80||48
++hold|tractor|ship|tractor-15-inline-six|900|1900|0|up|80||48
++hold|tractor|ship|tractor-15-inline-six|1000|1900|0|up|80||48
++hold|tractor|ship|tractor-15-inline-six|1100|1900|0|up|80||48
++hold|tractor|ship|tractor-15-inline-six|1300|1900|0|up|80||48
++hold|tractor|ship|tractor-15-inline-six|1900|1500|0|up|80||48
++hold|boxer|ship|boxer-four-turbo-unequal|2000|5000|0|up|160||48
++hold|boxer|ship|boxer-four-turbo-unequal|3000|5000|0|up|160||48
++hold|boxer|ship|boxer-four-turbo-unequal|4000|5000|0|up|160||48
++hold|flat|ship|flat-plane-v8-39-twin-turbo|2310|5000|0|up|160||48
++hold|flat|ship|flat-plane-v8-39-twin-turbo|3000|5000|0|up|160||48
++hold|flat|ship|flat-plane-v8-39-twin-turbo|5000|6500|0|up|160||48
++hold|five|ship|inline-five-turbo-rally|2000|5000|0|up|160||48
++hold|five|ship|inline-five-turbo-rally|3000|5000|0|up|160||48
++hold|kei|ship|kei-660-triple-turbo|2500|5500|0|up|160||48
++hold|kei|ship|kei-660-triple-turbo|3500|5500|0|up|160||48
++hold|rotary|ship|rotary-twin-13|3000|6000|0|up|160||48
++hold|rotary|ship|rotary-twin-13|5000|6000|0|up|160||48
++hold|six|ship|straight-six-twin-turbo-30|1800|4500|0|up|160||48
++hold|six|ship|straight-six-twin-turbo-30|2600|4500|0|up|160||48
++hold|three|ship|three-cylinder-10-turbo|1500|4500|0|up|160||48
++hold|three|ship|three-cylinder-10-turbo|2500|4500|0|up|160||48
++hold|four|ship|turbo-four-20-gdi|1500|4000|0|up|160||48
++hold|four|ship|turbo-four-20-gdi|1786|4000|0|up|160||48
++hold|four|ship|turbo-four-20-gdi|2500|4000|0|up|160||48
++hold|hotvee|ship|twin-turbo-hot-vee-v8-40|2000|4000|0|up|160||48
++hold|hotvee|ship|twin-turbo-hot-vee-v8-40|2500|4000|0|up|160||48
++hold|hotvee|ship|twin-turbo-hot-vee-v8-40|3000|4000|0|up|160||48
++hold|v6|ship|v6-35-twin-turbo-pickup|1673|4500|0|up|160||48
++hold|v6|ship|v6-35-twin-turbo-pickup|2500|4500|0|up|160||48
++hold|v6|ship|v6-35-twin-turbo-pickup|3500|4500|0|up|160||48
++hold|2.0|ship|diesel-20-common-rail|1500|4000|m1|up|80||96
++hold|2.0|L3|diesel-20-common-rail|1500|4000|m1|up|80||96
++hold|2.0|ship|diesel-20-common-rail|1500|4000|m2|up|80||96
++hold|2.0|L3|diesel-20-common-rail|1500|4000|m2|up|80||96
++hold|2.0|ship|diesel-20-common-rail|1500|4000|m3|up|80||96
++hold|2.0|L3|diesel-20-common-rail|1500|4000|m3|up|80||96
++hold|2.0|ship|diesel-20-common-rail|1750|4000|m1|up|80||96
++hold|2.0|L3|diesel-20-common-rail|1750|4000|m1|up|80||96
++hold|2.0|ship|diesel-20-common-rail|1750|4000|m2|up|80||96
++hold|2.0|L3|diesel-20-common-rail|1750|4000|m2|up|80||96
++hold|2.0|ship|diesel-20-common-rail|1750|4000|m3|up|80||96
++hold|2.0|L3|diesel-20-common-rail|1750|4000|m3|up|80||96
++hold|2.0|ship|diesel-20-common-rail|2000|4000|m1|up|80||96
++hold|2.0|L3|diesel-20-common-rail|2000|4000|m1|up|80||96
++hold|2.0|ship|diesel-20-common-rail|2000|4000|m2|up|80||96
++hold|2.0|L3|diesel-20-common-rail|2000|4000|m2|up|80||96
++hold|2.0|ship|diesel-20-common-rail|2000|4000|m3|up|80||96
++hold|2.0|L3|diesel-20-common-rail|2000|4000|m3|up|80||96
++hold|2.0|ship|diesel-20-common-rail|2500|4000|m1|up|80||96
++hold|2.0|L3|diesel-20-common-rail|2500|4000|m1|up|80||96
++hold|2.0|ship|diesel-20-common-rail|2500|4000|m2|up|80||96
++hold|2.0|L3|diesel-20-common-rail|2500|4000|m2|up|80||96
++hold|2.0|ship|diesel-20-common-rail|2500|4000|m3|up|80||96
++hold|2.0|L3|diesel-20-common-rail|2500|4000|m3|up|80||96
++hold|2.0|ship|diesel-20-common-rail|4000|3000|m1|up|80||96
++hold|2.0|L3|diesel-20-common-rail|4000|3000|m1|up|80||96
++hold|2.0|ship|diesel-20-common-rail|4000|3000|m2|up|80||96
++hold|2.0|L3|diesel-20-common-rail|4000|3000|m2|up|80||96
++hold|2.0|ship|diesel-20-common-rail|4000|3000|m3|up|80||96
++hold|2.0|L3|diesel-20-common-rail|4000|3000|m3|up|80||96
++hold|pickup|ship|pickup-diesel-67-inline-six|1300|2800|m1|up|80||96
++hold|pickup|L3|pickup-diesel-67-inline-six|1300|2800|m1|up|80||96
++hold|pickup|ship|pickup-diesel-67-inline-six|1300|2800|m2|up|80||96
++hold|pickup|L3|pickup-diesel-67-inline-six|1300|2800|m2|up|80||96
++hold|pickup|ship|pickup-diesel-67-inline-six|1300|2800|m3|up|80||96
++hold|pickup|L3|pickup-diesel-67-inline-six|1300|2800|m3|up|80||96
++hold|pickup|ship|pickup-diesel-67-inline-six|1700|2800|m1|up|80||96
++hold|pickup|L3|pickup-diesel-67-inline-six|1700|2800|m1|up|80||96
++hold|pickup|ship|pickup-diesel-67-inline-six|1700|2800|m2|up|80||96
++hold|pickup|L3|pickup-diesel-67-inline-six|1700|2800|m2|up|80||96
++hold|pickup|ship|pickup-diesel-67-inline-six|1700|2800|m3|up|80||96
++hold|pickup|L3|pickup-diesel-67-inline-six|1700|2800|m3|up|80||96
++hold|pickup|ship|pickup-diesel-67-inline-six|2200|2800|m1|up|80||96
++hold|pickup|L3|pickup-diesel-67-inline-six|2200|2800|m1|up|80||96
++hold|pickup|ship|pickup-diesel-67-inline-six|2200|2800|m2|up|80||96
++hold|pickup|L3|pickup-diesel-67-inline-six|2200|2800|m2|up|80||96
++hold|pickup|ship|pickup-diesel-67-inline-six|2200|2800|m3|up|80||96
++hold|pickup|L3|pickup-diesel-67-inline-six|2200|2800|m3|up|80||96
++hold|pickup|ship|pickup-diesel-67-inline-six|2800|2200|m1|up|80||96
++hold|pickup|L3|pickup-diesel-67-inline-six|2800|2200|m1|up|80||96
++hold|pickup|ship|pickup-diesel-67-inline-six|2800|2200|m2|up|80||96
++hold|pickup|L3|pickup-diesel-67-inline-six|2800|2200|m2|up|80||96
++hold|pickup|ship|pickup-diesel-67-inline-six|2800|2200|m3|up|80||96
++hold|pickup|L3|pickup-diesel-67-inline-six|2800|2200|m3|up|80||96
++hold|tractor|ship|tractor-15-inline-six|900|1900|m1|up|80||96
++hold|tractor|L3|tractor-15-inline-six|900|1900|m1|up|80||96
++hold|tractor|ship|tractor-15-inline-six|900|1900|m2|up|80||96
++hold|tractor|L3|tractor-15-inline-six|900|1900|m2|up|80||96
++hold|tractor|ship|tractor-15-inline-six|900|1900|m3|up|80||96
++hold|tractor|L3|tractor-15-inline-six|900|1900|m3|up|80||96
++hold|tractor|ship|tractor-15-inline-six|1000|1900|m1|up|80||96
++hold|tractor|L3|tractor-15-inline-six|1000|1900|m1|up|80||96
++hold|tractor|ship|tractor-15-inline-six|1000|1900|m2|up|80||96
++hold|tractor|L3|tractor-15-inline-six|1000|1900|m2|up|80||96
++hold|tractor|ship|tractor-15-inline-six|1000|1900|m3|up|80||96
++hold|tractor|L3|tractor-15-inline-six|1000|1900|m3|up|80||96
++hold|tractor|ship|tractor-15-inline-six|1100|1900|m1|up|80||96
++hold|tractor|L3|tractor-15-inline-six|1100|1900|m1|up|80||96
++hold|tractor|ship|tractor-15-inline-six|1100|1900|m2|up|80||96
++hold|tractor|L3|tractor-15-inline-six|1100|1900|m2|up|80||96
++hold|tractor|ship|tractor-15-inline-six|1100|1900|m3|up|80||96
++hold|tractor|L3|tractor-15-inline-six|1100|1900|m3|up|80||96
++hold|tractor|ship|tractor-15-inline-six|1300|1900|m1|up|80||96
++hold|tractor|L3|tractor-15-inline-six|1300|1900|m1|up|80||96
++hold|tractor|ship|tractor-15-inline-six|1300|1900|m2|up|80||96
++hold|tractor|L3|tractor-15-inline-six|1300|1900|m2|up|80||96
++hold|tractor|ship|tractor-15-inline-six|1300|1900|m3|up|80||96
++hold|tractor|L3|tractor-15-inline-six|1300|1900|m3|up|80||96
++hold|tractor|ship|tractor-15-inline-six|1900|1500|m1|up|80||96
++hold|tractor|L3|tractor-15-inline-six|1900|1500|m1|up|80||96
++hold|tractor|ship|tractor-15-inline-six|1900|1500|m2|up|80||96
++hold|tractor|L3|tractor-15-inline-six|1900|1500|m2|up|80||96
++hold|tractor|ship|tractor-15-inline-six|1900|1500|m3|up|80||96
++hold|tractor|L3|tractor-15-inline-six|1900|1500|m3|up|80||96
++hold|boxer|ship|boxer-four-turbo-unequal|2000|5000|m1|up|160||96
++hold|boxer|ship|boxer-four-turbo-unequal|2000|5000|m2|up|160||96
++hold|boxer|ship|boxer-four-turbo-unequal|2000|5000|m3|up|160||96
++hold|boxer|ship|boxer-four-turbo-unequal|3000|5000|m1|up|160||96
++hold|boxer|ship|boxer-four-turbo-unequal|3000|5000|m2|up|160||96
++hold|boxer|ship|boxer-four-turbo-unequal|3000|5000|m3|up|160||96
++hold|boxer|ship|boxer-four-turbo-unequal|4000|5000|m1|up|160||96
++hold|boxer|ship|boxer-four-turbo-unequal|4000|5000|m2|up|160||96
++hold|boxer|ship|boxer-four-turbo-unequal|4000|5000|m3|up|160||96
++hold|flat|ship|flat-plane-v8-39-twin-turbo|2310|5000|m1|up|160||96
++hold|flat|ship|flat-plane-v8-39-twin-turbo|2310|5000|m2|up|160||96
++hold|flat|ship|flat-plane-v8-39-twin-turbo|2310|5000|m3|up|160||96
++hold|flat|ship|flat-plane-v8-39-twin-turbo|3000|5000|m1|up|160||96
++hold|flat|ship|flat-plane-v8-39-twin-turbo|3000|5000|m2|up|160||96
++hold|flat|ship|flat-plane-v8-39-twin-turbo|3000|5000|m3|up|160||96
++hold|flat|ship|flat-plane-v8-39-twin-turbo|5000|6500|m1|up|160||96
++hold|flat|ship|flat-plane-v8-39-twin-turbo|5000|6500|m2|up|160||96
++hold|flat|ship|flat-plane-v8-39-twin-turbo|5000|6500|m3|up|160||96
++hold|five|ship|inline-five-turbo-rally|2000|5000|m1|up|160||96
++hold|five|ship|inline-five-turbo-rally|2000|5000|m2|up|160||96
++hold|five|ship|inline-five-turbo-rally|2000|5000|m3|up|160||96
++hold|five|ship|inline-five-turbo-rally|3000|5000|m1|up|160||96
++hold|five|ship|inline-five-turbo-rally|3000|5000|m2|up|160||96
++hold|five|ship|inline-five-turbo-rally|3000|5000|m3|up|160||96
++hold|kei|ship|kei-660-triple-turbo|2500|5500|m1|up|160||96
++hold|kei|ship|kei-660-triple-turbo|2500|5500|m2|up|160||96
++hold|kei|ship|kei-660-triple-turbo|2500|5500|m3|up|160||96
++hold|kei|ship|kei-660-triple-turbo|3500|5500|m1|up|160||96
++hold|kei|ship|kei-660-triple-turbo|3500|5500|m2|up|160||96
++hold|kei|ship|kei-660-triple-turbo|3500|5500|m3|up|160||96
++hold|rotary|ship|rotary-twin-13|3000|6000|m1|up|160||96
++hold|rotary|ship|rotary-twin-13|3000|6000|m2|up|160||96
++hold|rotary|ship|rotary-twin-13|3000|6000|m3|up|160||96
++hold|rotary|ship|rotary-twin-13|5000|6000|m1|up|160||96
++hold|rotary|ship|rotary-twin-13|5000|6000|m2|up|160||96
++hold|rotary|ship|rotary-twin-13|5000|6000|m3|up|160||96
++hold|six|ship|straight-six-twin-turbo-30|1800|4500|m1|up|160||96
++hold|six|ship|straight-six-twin-turbo-30|1800|4500|m2|up|160||96
++hold|six|ship|straight-six-twin-turbo-30|1800|4500|m3|up|160||96
++hold|six|ship|straight-six-twin-turbo-30|2600|4500|m1|up|160||96
++hold|six|ship|straight-six-twin-turbo-30|2600|4500|m2|up|160||96
++hold|six|ship|straight-six-twin-turbo-30|2600|4500|m3|up|160||96
++hold|three|ship|three-cylinder-10-turbo|1500|4500|m1|up|160||96
++hold|three|ship|three-cylinder-10-turbo|1500|4500|m2|up|160||96
++hold|three|ship|three-cylinder-10-turbo|1500|4500|m3|up|160||96
++hold|three|ship|three-cylinder-10-turbo|2500|4500|m1|up|160||96
++hold|three|ship|three-cylinder-10-turbo|2500|4500|m2|up|160||96
++hold|three|ship|three-cylinder-10-turbo|2500|4500|m3|up|160||96
++hold|four|ship|turbo-four-20-gdi|1500|4000|m1|up|160||96
++hold|four|ship|turbo-four-20-gdi|1500|4000|m2|up|160||96
++hold|four|ship|turbo-four-20-gdi|1500|4000|m3|up|160||96
++hold|four|ship|turbo-four-20-gdi|1786|4000|m1|up|160||96
++hold|four|ship|turbo-four-20-gdi|1786|4000|m2|up|160||96
++hold|four|ship|turbo-four-20-gdi|1786|4000|m3|up|160||96
++hold|four|ship|turbo-four-20-gdi|2500|4000|m1|up|160||96
++hold|four|ship|turbo-four-20-gdi|2500|4000|m2|up|160||96
++hold|four|ship|turbo-four-20-gdi|2500|4000|m3|up|160||96
++hold|hotvee|ship|twin-turbo-hot-vee-v8-40|2000|4000|m1|up|160||96
++hold|hotvee|ship|twin-turbo-hot-vee-v8-40|2000|4000|m2|up|160||96
++hold|hotvee|ship|twin-turbo-hot-vee-v8-40|2000|4000|m3|up|160||96
++hold|hotvee|ship|twin-turbo-hot-vee-v8-40|2500|4000|m1|up|160||96
++hold|hotvee|ship|twin-turbo-hot-vee-v8-40|2500|4000|m2|up|160||96
++hold|hotvee|ship|twin-turbo-hot-vee-v8-40|2500|4000|m3|up|160||96
++hold|hotvee|ship|twin-turbo-hot-vee-v8-40|3000|4000|m1|up|160||96
++hold|hotvee|ship|twin-turbo-hot-vee-v8-40|3000|4000|m2|up|160||96
++hold|hotvee|ship|twin-turbo-hot-vee-v8-40|3000|4000|m3|up|160||96
++hold|v6|ship|v6-35-twin-turbo-pickup|1673|4500|m1|up|160||96
++hold|v6|ship|v6-35-twin-turbo-pickup|1673|4500|m2|up|160||96
++hold|v6|ship|v6-35-twin-turbo-pickup|1673|4500|m3|up|160||96
++hold|v6|ship|v6-35-twin-turbo-pickup|2500|4500|m1|up|160||96
++hold|v6|ship|v6-35-twin-turbo-pickup|2500|4500|m2|up|160||96
++hold|v6|ship|v6-35-twin-turbo-pickup|2500|4500|m3|up|160||96
++hold|v6|ship|v6-35-twin-turbo-pickup|3500|4500|m1|up|160||96
++hold|v6|ship|v6-35-twin-turbo-pickup|3500|4500|m2|up|160||96
++hold|v6|ship|v6-35-twin-turbo-pickup|3500|4500|m3|up|160||96
++hold|2.0|L3|diesel-20-common-rail|1500|4000|1|up|80||96
++hold|2.0|L3|diesel-20-common-rail|1500|4000|2|up|80||96
++hold|2.0|L3|diesel-20-common-rail|1500|4000|3|up|80||96
++hold|2.0|L3|diesel-20-common-rail|1750|4000|1|up|80||96
++hold|2.0|L3|diesel-20-common-rail|1750|4000|2|up|80||96
++hold|2.0|L3|diesel-20-common-rail|1750|4000|3|up|80||96
++hold|2.0|L3|diesel-20-common-rail|2000|4000|1|up|80||96
++hold|2.0|L3|diesel-20-common-rail|2000|4000|2|up|80||96
++hold|2.0|L3|diesel-20-common-rail|2000|4000|3|up|80||96
++hold|2.0|L3|diesel-20-common-rail|2500|4000|1|up|80||96
++hold|2.0|L3|diesel-20-common-rail|2500|4000|2|up|80||96
++hold|2.0|L3|diesel-20-common-rail|2500|4000|3|up|80||96
++hold|2.0|L3|diesel-20-common-rail|4000|3000|1|up|80||96
++hold|2.0|L3|diesel-20-common-rail|4000|3000|2|up|80||96
++hold|2.0|L3|diesel-20-common-rail|4000|3000|3|up|80||96
++hold|pickup|L3|pickup-diesel-67-inline-six|1300|2800|1|up|80||96
++hold|pickup|L3|pickup-diesel-67-inline-six|1300|2800|2|up|80||96
++hold|pickup|L3|pickup-diesel-67-inline-six|1300|2800|3|up|80||96
++hold|pickup|L3|pickup-diesel-67-inline-six|1700|2800|1|up|80||96
++hold|pickup|L3|pickup-diesel-67-inline-six|1700|2800|2|up|80||96
++hold|pickup|L3|pickup-diesel-67-inline-six|1700|2800|3|up|80||96
++hold|pickup|L3|pickup-diesel-67-inline-six|2200|2800|1|up|80||96
++hold|pickup|L3|pickup-diesel-67-inline-six|2200|2800|2|up|80||96
++hold|pickup|L3|pickup-diesel-67-inline-six|2200|2800|3|up|80||96
++hold|pickup|L3|pickup-diesel-67-inline-six|2800|2200|1|up|80||96
++hold|pickup|L3|pickup-diesel-67-inline-six|2800|2200|2|up|80||96
++hold|pickup|L3|pickup-diesel-67-inline-six|2800|2200|3|up|80||96
++hold|tractor|L3|tractor-15-inline-six|900|1900|1|up|80||96
++hold|tractor|L3|tractor-15-inline-six|900|1900|2|up|80||96
++hold|tractor|L3|tractor-15-inline-six|900|1900|3|up|80||96
++hold|tractor|L3|tractor-15-inline-six|1000|1900|1|up|80||96
++hold|tractor|L3|tractor-15-inline-six|1000|1900|2|up|80||96
++hold|tractor|L3|tractor-15-inline-six|1000|1900|3|up|80||96
++hold|tractor|L3|tractor-15-inline-six|1100|1900|1|up|80||96
++hold|tractor|L3|tractor-15-inline-six|1100|1900|2|up|80||96
++hold|tractor|L3|tractor-15-inline-six|1100|1900|3|up|80||96
++hold|tractor|L3|tractor-15-inline-six|1300|1900|1|up|80||96
++hold|tractor|L3|tractor-15-inline-six|1300|1900|2|up|80||96
++hold|tractor|L3|tractor-15-inline-six|1300|1900|3|up|80||96
++hold|tractor|L3|tractor-15-inline-six|1900|1500|1|up|80||96
++hold|tractor|L3|tractor-15-inline-six|1900|1500|2|up|80||96
++hold|tractor|L3|tractor-15-inline-six|1900|1500|3|up|80||96
++hold|2.0|ship|diesel-20-common-rail|3400|4200|0|up|80||96
++hold|2.0|ship|diesel-20-common-rail|3400|4200|0|down|80||96
++hold|2.0|ship|diesel-20-common-rail|3400|4200|m1|up|80||96
++hold|2.0|ship|diesel-20-common-rail|3400|4200|m2|up|80||96
++hold|2.0|ship|diesel-20-common-rail|3400|4200|m3|up|80||96
++hold|2.0|L3|diesel-20-common-rail|3400|4200|0|up|80||96
++hold|2.0|L3|diesel-20-common-rail|3400|4200|0|down|80||96
++hold|2.0|L3|diesel-20-common-rail|3400|4200|m1|up|80||96
++hold|2.0|L3|diesel-20-common-rail|3400|4200|m2|up|80||96
++hold|2.0|L3|diesel-20-common-rail|3400|4200|m3|up|80||96
++hold|2.0|ship|diesel-20-common-rail|3600|4200|0|up|80||96
++hold|2.0|ship|diesel-20-common-rail|3600|4200|0|down|80||96
++hold|2.0|ship|diesel-20-common-rail|3600|4200|m1|up|80||96
++hold|2.0|ship|diesel-20-common-rail|3600|4200|m2|up|80||96
++hold|2.0|ship|diesel-20-common-rail|3600|4200|m3|up|80||96
++hold|2.0|L3|diesel-20-common-rail|3600|4200|0|up|80||96
++hold|2.0|L3|diesel-20-common-rail|3600|4200|0|down|80||96
++hold|2.0|L3|diesel-20-common-rail|3600|4200|m1|up|80||96
++hold|2.0|L3|diesel-20-common-rail|3600|4200|m2|up|80||96
++hold|2.0|L3|diesel-20-common-rail|3600|4200|m3|up|80||96
++hold|2.0|ship|diesel-20-common-rail|3800|4200|0|up|80||96
++hold|2.0|ship|diesel-20-common-rail|3800|4200|0|down|80||96
++hold|2.0|ship|diesel-20-common-rail|3800|4200|m1|up|80||96
++hold|2.0|ship|diesel-20-common-rail|3800|4200|m2|up|80||96
++hold|2.0|ship|diesel-20-common-rail|3800|4200|m3|up|80||96
++hold|2.0|L3|diesel-20-common-rail|3800|4200|0|up|80||96
++hold|2.0|L3|diesel-20-common-rail|3800|4200|0|down|80||96
++hold|2.0|L3|diesel-20-common-rail|3800|4200|m1|up|80||96
++hold|2.0|L3|diesel-20-common-rail|3800|4200|m2|up|80||96
++hold|2.0|L3|diesel-20-common-rail|3800|4200|m3|up|80||96
+diff --git a/docs/handoffs/n4-stand3/l28 b/docs/handoffs/n4-stand3/l28
+new file mode 100644
+index 0000000..b2b58af
+--- /dev/null
++++ b/docs/handoffs/n4-stand3/l28
+@@ -0,0 +1,26 @@
++hold|2.0|ship|diesel-20-common-rail|1600||0|up|80||96
++hold|2.0|ship|diesel-20-common-rail|1800||0|up|80||96
++hold|pickup|ship|pickup-diesel-67-inline-six|1000||0|up|80||96
++hold|2.0|L3|diesel-20-common-rail|1600||0|up|80||96
++hold|2.0|L3|diesel-20-common-rail|1800||0|up|80||96
++hold|pickup|L3|pickup-diesel-67-inline-six|1000||0|up|80||96
++hold|2.0|ship|diesel-20-common-rail|1600||m1|up|80||96
++hold|2.0|ship|diesel-20-common-rail|1800||m1|up|80||96
++hold|pickup|ship|pickup-diesel-67-inline-six|1000||m1|up|80||96
++hold|2.0|L3|diesel-20-common-rail|1600||m1|up|80||96
++hold|2.0|L3|diesel-20-common-rail|1800||m1|up|80||96
++hold|pickup|L3|pickup-diesel-67-inline-six|1000||m1|up|80||96
++hold|2.0|ship|diesel-20-common-rail|1600||m2|up|80||96
++hold|2.0|ship|diesel-20-common-rail|1800||m2|up|80||96
++hold|pickup|ship|pickup-diesel-67-inline-six|1000||m2|up|80||96
++hold|2.0|L3|diesel-20-common-rail|1600||m2|up|80||96
++hold|2.0|L3|diesel-20-common-rail|1800||m2|up|80||96
++hold|pickup|L3|pickup-diesel-67-inline-six|1000||m2|up|80||96
++hold|2.0|ship|diesel-20-common-rail|1600||m3|up|80||96
++hold|2.0|ship|diesel-20-common-rail|1800||m3|up|80||96
++hold|pickup|ship|pickup-diesel-67-inline-six|1000||m3|up|80||96
++hold|2.0|L3|diesel-20-common-rail|1600||m3|up|80||96
++hold|2.0|L3|diesel-20-common-rail|1800||m3|up|80||96
++hold|pickup|L3|pickup-diesel-67-inline-six|1000||m3|up|80||96
++hold|hv0.9L|ship|twin-turbo-hot-vee-v8-40|2000||0|up|240|boost.size=0.9|96
++hold|hv0.9L|ship|twin-turbo-hot-vee-v8-40|2000||m1|up|240|boost.size=0.9|96
+diff --git a/docs/handoffs/n4-stand3/pred17.txt b/docs/handoffs/n4-stand3/pred17.txt
+new file mode 100644
+index 0000000..869991d
+--- /dev/null
++++ b/docs/handoffs/n4-stand3/pred17.txt
+@@ -0,0 +1,34 @@
++Wed Dec 30 15:19:27 UTC 2026, before the long holds (240 s, heat pressed) and the hot vee's sizes at 2000 with the heat pressed.
++Boxer 3000, all: does NOT reach 100 kPa in 240 s; settles 325-335 N m both ways. zc alone the same within its seed (petrol: the other three patches do not touch it).
++Three 2500: ship climbs on, 175-185 on every seed; all stays 144-151.
++Four 1786: both trees reach 120 kPa on every seed; all later than ship by 20-40 s.
++Six 1800: ship and all each to one state both ways within 5 N m.
++Hot vee at 2000, pressed: 0.95 585, 0.9 625, 0.85 640, 0.8 656; all surging; the gain of 0.8 over 1.0 about 22 %, not a third.
++Wed Dec 30 15:20:13 UTC 2026, the three diesels WITHOUT the housing's give (R + 1750 + the vanes' loop): torque within 1 % of the four together at every point; the 2.0 at 1750 surges a little more or less, 305-315; pickup 1300 910-920.
++Wed Dec 30 15:20:57 UTC 2026, the rate test (whole engine at 96 and 192 kHz, seed 1, from below, 160 s, heat pressed). If the sag is what held the boost up:
++boxer 3000 ship 398 at 48k (gate) -> under 370 at 96 -> under 345 at 192; zc 325 at 48k, 96 and 192 within 10 N m. Three 2500 ship 163+ -> 154 -> 149; zc 145 +-4.
++If instead both trees move together with the rate, something else in the engine is rate-bound and this test settles nothing.
++Wed Dec 30 15:39:40 UTC 2026, the hot vee's sizes at 2500, 3000 and 6000 with the heat pressed: within 1 % of the 14:01 table; at 2500 0.8 reversed 0.00 on all, 0.85 above 0.02 on one or two seeds of three; at 3000 0.85 and 0.8 reversed 0.00; 6000 none reversed, 0.8 -6 to -7 %.
++Wed Dec 30 15:40:53 UTC 2026: THE RATE TEST ABOVE WAS WRONGLY SET and is struck before it ran: the engine runs at 96 kHz inside whatever the host's rate; every run of N4's was at 96. Now by the INNER rate: 48 (TEE_ENGINE_RATE_48000, the application's Economy), 96 (its Full), 192 (a scratch copy). 3 seeds, from below, 160 s.
++Boxer 3000: ship 48 on the gate, 398-405; ship 96 400 (known); ship 192 330-365; zc 48 and 192 within 10 of 326.
++Three 2500: ship 48 on the gate or near, 185-200; ship 96 173 (known); ship 192 153-163; zc 48 and 192 within 5 of 147.
++The survey, seed 1, 48 against 96, 39 points: ship differs by over 3 % at 5 to 9 points, all petrol and below the gate; zc at no more than 3.
++Wed Dec 30 15:48:04 UTC 2026, READ of 48/192: three as predicted for ship (180, 173, 151), zc 163/147/144 (48 MISSED: moves 11 %); boxer ship 398/400/347,400,402 (192 MISSED on two seeds of three), zc 344/326/321 (48 MISSED).
++Before 384 (3 seeds, 240 s): boxer ship 325-350 on ALL three, zc 316-323; three ship 145-150, zc 141-146. If any boxer seed still reaches the gate at 384 the sag is not the whole of what holds the shipped one up.
++Wed Dec 30 15:56:57 UTC 2026, WHO IS RIGHT ON THE BOXER at 3000 shipped, VER-F 300 (own heat, 300 s) or N4 400 (pressed at 3 and 5 s)? Seed 1, 900 s: own heat; pressed twice; pressed 12 times; the intake pressed too. Prediction: all four end within 5 N m of each other by 900 s, nearer 400; if own heat ends flat at 300 and pressed flat at 400, the engine has two states there and the press chooses.
++Wed Dec 30 16:21:32 UTC 2026. FOUND: a seed at load redraws each cylinder's fixed bias, so a seed is another engine; the application always plays the default draw. Before the table on that draw (seed 0): torque within 2 % of the seeds' mean at every point NOT on a spool knee; boxer 3000 332, three 2500 151, four 1786 below 330; hot vee sizes within 3 %.
++Overshoot, the three against shipped, kPa over target: 2.0 +8 to +20 at 2200 and 3000, settled sooner; pickup and tractor +2 to +8.
++Economy (48 inside) against Full, shipped draw: petrol short of target up to +20 % (boxer to its gate), on target and diesels within 1.5 %.
++Wed Dec 30 16:28:45 UTC 2026. FOUND: the probe HELD tCool, tOil, tSurf at the warm start's; the application does not. Free, the boxer at 3000 is 300 (VER-F's), held 332. Queue restarted free (out11). Before it: free against held: petrol on target -1 to -3 %, short of target -5 to -10 %; diesels -1 to -2 %; the three's gains stand (the 2.0 at 1750 +20 % or more, at 2000 no surge).
++Wed Dec 30 16:29:27 UTC 2026, the rate test FREE, before it: the default boxer shipped 48 >340, 96 300, 192 288-294; the give 48 290-300, 96 285, 192 280-284. The three shipped 160+ / 147 / 141, the give 142-150 / 137 / 134-137. Off the line, free: the boxer spreads 285 to 400, fewer than half on the gate.
++THE BAR (the lead's, 16:28, before the runs): peak no more than 16 % over the settled boost, floored at a held speed, within 5 % in 3 s, the default engine, each vaned build. N4 reads "in 3 s" as from the boost's first reaching 90 % of where it settles.
++Wed Dec 30 16:38:09 UTC 2026, the loop with a base position (open by the speed's share of the design speed), its integral from 0 as a correction (scratch F). 2.0 floored: 2200 peak +8 to +12 %, 3000 +10 to +16 %, 1800 as now; 90 % no later than 0.3 s after the three's.
++Wed Dec 30 16:46:26 UTC 2026, G (wastegate's rule): peaks +1 to +12 % but the 2.0 at 1800 stuck at 122. H: the gain on the measured boost (e - 1), the integral alone carrying the target. Prediction: 2.0 2200 +4 to +10, 3000 +8 to +15, 1800 reaches 140; 90 % up to 0.5 s later.
++Wed Dec 30 16:48:13 UTC 2026, H FAILED (2.0 +22/+23 %). K: G's drain only while the error has more than halved over the loop's integral time. Prediction: as G at 2200 and 3000 within 4 points, 1800 reaches 140 (90 % by 5.5 s), pickup and tractor as G.
++Wed Dec 30 16:51:53 UTC 2026, K FAILED (1800 surges, 3000 +21 %). L: G's drain only within a spool; a spool ends inside 10 % or when the boost has stopped coming for one integral time. Prediction: as G at all but 1800; 1800 reaches 140, 90 % by 6.5 s, peak under +8 %.
++Wed Dec 30 16:53:26 UTC 2026, L good on the 2.0, no trigger on the pickup and tractor (their error stands at 1, pedal shut). M: a spool starts too when the error FALLS by more than the band within the integral's time. Prediction: as G at pickup and tractor within 3 points; the 2.0 as L.
++Wed Dec 30 16:54:58 UTC 2026, M meets the peak everywhere; 1800 slow (90 % at 9.35 s). N: coming = the error fallen by the band within the integral's time, the one test for start and end. Prediction: 1800 90 % by 6.5 s, the rest as M.
++Wed Dec 30 17:06:33 UTC 2026, the case's bounds, before its run: 2.0 2200 and 3000 the lead's bar; pickup 2200 the peak 16 %, its dip no deeper than 9 % (shipped 7.2 to 7.4 at four moments, a 1.5-point margin).
++Wed Dec 30 17:13:05 UTC 2026, the truck's brake at 1500, engaged at 8 moments (4.0 to 6.1 s after the press, 0.3 apart), three loops: prediction: each loop's most shaft spreads 0.95 to 1.01 with the hunt's phase, the mended no higher than the shipped by more than 0.01 in the mean.
++Wed Dec 30 17:19:14 UTC 2026, P: the plenum (0.8 of the displacement, engine.fm's) counted in the loop's delay. Prediction: the truck's gain 0.98 -> 0.4 to 0.5, its brake at 1500 under 0.97 at all 8 moments, no hunt; the seven floored points inside the bar still, 2.0 at 3000 the nearest (+12 to +15 %); 90 % later by up to 0.5 s.
++Wed Dec 30 17:39:22 UTC 2026, X's mild six (boost.model 1, ecu.model 1, sound.model 1), held 4268 rpm full, free, 13 of X's engines and the default. Prediction: ONE spread of settled boost, no gap wider than a third of it: X's two clusters are the lift's sound crossing a line, not two states of the boost.
+diff --git a/docs/handoffs/n4-stand3/q10.sh b/docs/handoffs/n4-stand3/q10.sh
+new file mode 100755
+index 0000000..5e930ce
+--- /dev/null
++++ b/docs/handoffs/n4-stand3/q10.sh
+@@ -0,0 +1,8 @@
++#!/bin/bash
++# mode|name|tree|build|rpm|above|draw|way|hold|set|inner -> out9. draw: 0 the shipped; m1.. the shipped engine at another moment (a late seed); 1.. another engine
++S=/tmp/claude-0/s/034454112059/scratchpad; IFS='|' read m n t b r a k w h x q <<< "$1"; mkdir -p $S/probe/out9
++f=$S/probe/out9/$m.$n-$r.$t.s$k.$w.i$q; [ -s $f.done ] && exit 0
++s=$t; case $k in 0) ;; m*) export LATE=${k#m}; s=${t}L;; *) export SEED=$k;; esac
++[ $w = down ] && export ABOVE=$a; [ $q = 48 ] && export INNER48=1; [ $m = tip ] && export TIP=1
++c=$S/sp/$t/content; [ -d $c ] || c=$S/sp/ship/content
++PRESS=2 $S/probe/held9 $c/builds/archetypes/$b.json $S/sp/$s/sim $r $h 20 1 0 $x > $f 2>&1 && echo ok > $f.done
+diff --git a/docs/handoffs/n4-stand3/q11.sh b/docs/handoffs/n4-stand3/q11.sh
+new file mode 100755
+index 0000000..d51a40a
+--- /dev/null
++++ b/docs/handoffs/n4-stand3/q11.sh
+@@ -0,0 +1,8 @@
++#!/bin/bash
++# mode|name|tree|build|rpm|above|draw|way|hold|set|inner -> out11. draw: 0 the shipped; m1.. the shipped engine at another moment (a late seed); 1.. another engine
++S=/tmp/claude-0/s/034454112059/scratchpad; IFS='|' read m n t b r a k w h x q <<< "$1"; mkdir -p $S/probe/out11
++f=$S/probe/out11/$m.$n-$r.$t.s$k.$w.i$q; [ -s $f.done ] && exit 0
++s=$t; case $k in 0) ;; m*) export LATE=${k#m}; s=${t}L;; *) export SEED=$k;; esac
++[ $w = down ] && export ABOVE=$a; [ $q = 48 ] && export INNER48=1; [ $m = tip ] && export TIP=1
++c=$S/sp/$t/content; [ -d $c ] || c=$S/sp/ship/content
++FREE=1 PRESS=2 $S/probe/$([ $m = tip ] && echo held11 || echo held10) $c/builds/archetypes/$b.json $S/sp/$s/sim $r $h 20 1 0 $x > $f 2>&1 && echo ok > $f.done
+diff --git a/docs/handoffs/n4-stand3/q12.sh b/docs/handoffs/n4-stand3/q12.sh
+new file mode 100755
+index 0000000..50867f7
+--- /dev/null
++++ b/docs/handoffs/n4-stand3/q12.sh
+@@ -0,0 +1,6 @@
++#!/bin/bash
++# name|tree|build|rpm|draw|inner|hold -> out12 (free; draw 0 the shipped, 1.. other engines)
++S=/tmp/claude-0/s/034454112059/scratchpad; IFS='|' read n t b r k q h <<< "$1"; mkdir -p $S/probe/out12
++f=$S/probe/out12/$n-$r.$t.s$k.i$q; [ -s $f.done ] && exit 0
++s=$t; [ $q = 48 ] && export INNER48=1; [ $q = 192 ] && s=${t}192; [ $k != 0 ] && export SEED=$k
++FREE=1 PRESS=2 $S/probe/held10 $S/sp/ship/content/builds/archetypes/$b.json $S/sp/$s/sim $r $h 20 1 0 > $f 2>&1 && echo ok > $f.done
+diff --git a/docs/handoffs/n4-stand3/q13.sh b/docs/handoffs/n4-stand3/q13.sh
+new file mode 100755
+index 0000000..83f198b
+--- /dev/null
++++ b/docs/handoffs/n4-stand3/q13.sh
+@@ -0,0 +1,4 @@
++#!/bin/bash
++# name|build|rpm|hold -> out13: the shipped engine, its heat HELD (as the dyno's sweep)
++S=/tmp/claude-0/s/034454112059/scratchpad; IFS='|' read n b r h <<< "$1"; mkdir -p $S/probe/out13; f=$S/probe/out13/$n-$r; [ -s $f.done ] && exit 0
++PRESS=2 $S/probe/held10 $S/sp/ship/content/builds/archetypes/$b.json $S/sp/ship/sim $r $h 20 1 0 > $f 2>&1 && echo ok > $f.done
+diff --git a/docs/handoffs/n4-stand3/sum6.py b/docs/handoffs/n4-stand3/sum6.py
+new file mode 100644
+index 0000000..0450da8
+--- /dev/null
++++ b/docs/handoffs/n4-stand3/sum6.py
+@@ -0,0 +1,27 @@
++import re,glob,os,sys,statistics as st
++R=re.compile(r'^\s*(\d+) t\s+(\d+)-(\d+)\s+N m\s*(-?[\d.]+) kPa\s*(-?[\d.]+) \(\s*(-?[\d.]+)\.\.\s*(-?[\d.]+)\).*gate ([\d.]+) flag ([\d.]+) rev ([\d.]+)')
++def rd(p):
++    if not os.path.exists(p) : return None
++    rows=[tuple(map(float,m.groups())) for m in map(R.match,open(p)) if m]
++    if len(rows)<2: return None
++    a,b=rows[-2],rows[-1]
++    return dict(nm=b[3],kpa=b[4],lo=b[5],hi=b[6],flag=b[8],rev=b[9],dn=b[3]-a[3],dk=b[4]-a[4],t=b[2])
++D='out11'
++keys=set()
++for p in glob.glob(D+'/hold.*.done'):
++    m=re.match(r'hold\.(.+)-(\d+)\.(ship|L3)\.s(\w+)\.(up|down)\.i(\d+)\.done',os.path.basename(p))
++    if m: keys.add((m[1],int(m[2]),m[3]))
++def g(n,r,t,k,w='up',i=96): return rd(f'{D}/hold.{n}-{r}.{t}.s{k}.{w}.i{i}')
++def f(x,k='nm',p=0): return '-' if x is None else f'{x[k]:.{p}f}'
++print('name rpm tree | t | Nm dNm kPa dkPa rev | late Nm lo-hi, rev lo-hi | below-above Nm rev | off-line Nm | eco Nm rev | held Nm rev')
++for n,r,t in sorted(keys):
++    a=g(n,r,t,'0'); L=[x for x in (g(n,r,t,'m%d'%i) for i in(1,2,3)) if x]; d=g(n,r,t,'0','down')
++    O=[x for x in (g(n,r,t,str(i)) for i in(1,2,3)) if x]; e=g(n,r,t,'0','up',48); h=rd(f'out13/{n}-{r}') if t=='ship' else None
++    if not a: print(n,r,t,'NO DEFAULT'); continue
++    rg=lambda X,k,p:'-' if not X else f'{min(x[k] for x in X):.{p}f}..{max(x[k] for x in X):.{p}f}'
++    lim=[x['nm'] for x in L]+[a['nm']]; fl=''
++    if abs(a['dn'])>0.01*abs(a['nm']): fl+=' MOVING'
++    if d and not(min(lim)-0.01*a['nm']<=d['nm']<=max(lim)+0.01*a['nm']): fl+=' BELOW!=ABOVE'
++    if h and abs(h['nm']/a['nm']-1)>.02: fl+=f" HELD{100*(h['nm']/a['nm']-1):+.1f}%"
++    if e and abs(e['nm']/a['nm']-1)>.02: fl+=f" ECO{100*(e['nm']/a['nm']-1):+.1f}%"
++    print(f"{n:7} {r:5} {t:4}|{a['t']:.0f}|{a['nm']:7.1f} {a['dn']:+5.1f} {a['kpa']:6.1f} {a['dk']:+5.1f} {a['rev']:.2f}|{rg(L,'nm',0)} rev {rg(L,'rev',2)}|{f(d)} {f(d,'rev',2)}|{rg(O,'nm',0)}|{f(e)} {f(e,'rev',2)}|{f(h)} {f(h,'rev',2)}|{fl}")
+diff --git a/docs/handoffs/n4-stand3/tab.py b/docs/handoffs/n4-stand3/tab.py
+new file mode 100644
+index 0000000..db12be9
+--- /dev/null
++++ b/docs/handoffs/n4-stand3/tab.py
+@@ -0,0 +1,30 @@
++import importlib.util,sys,io,contextlib
++with contextlib.redirect_stdout(io.StringIO()):
++    s=importlib.util.spec_from_file_location('s','sum6.py'); m=importlib.util.module_from_spec(s); s.loader.exec_module(m)
++g,rd=m.g,m.rd
++real={'2.0':'320 from 1750','pickup':'1000 to 1460 at 1600 to 1800','tractor':'1966 to 2779 at 900 to 1000','boxer':'393 at 4000','five':'309, road trim','flat':'760 to 800, 3000 to 5750','four':'350, 1500 to 4400','hotvee':'700 to 850 from 2000','kei':'103 to 108 at 3500','rotary':'some 294 at 5000','six':'450 to 600','three':'170 to 205 from 1500','v6':'640 to 690 at 3500'}
++nm={'2.0':'2.0 diesel','pickup':'pickup 6.7','tractor':'tractor 15 L','flat':'flat-plane V8','hotvee':'hot vee V8','v6':'V6','kei':'kei three'}
++def sp(X): 
++    a,b=min(X),max(X); return f'{a:.0f}' if round(a)==round(b) else f'{a:.0f} to {b:.0f}'
++def back(x): return '' if x['rev']<.005 else f", back {100*x['rev']:.0f} %"
++print('| build, rpm | N m, kPa: shipped | with the three | real engine, N m | three moments: shipped; with the three | other engines off the line, with the three | from above: shipped; with the three | Economy, shipped | dyno screen (heat held), shipped |\n|---|---|---|---|---|---|---|---|---|')
++for n,r in [('2.0',x) for x in(1500,1600,1750,1800,2000,2500,3400,3600,3800,4000)]+[('pickup',x) for x in(1000,1300,1700,2200,2800)]+[('tractor',x) for x in(900,1000,1100,1300,1900)]:
++    a,b=g(n,r,'ship','0'),g(n,r,'L3','0'); La=[g(n,r,'ship',f'm{i}') for i in(1,2,3)];Lb=[g(n,r,'L3',f'm{i}') for i in(1,2,3)]
++    O=[x for x in(g(n,r,'L3',str(i)) for i in(1,2,3)) if x]; da,db=g(n,r,'ship','0','down'),g(n,r,'L3','0','down'); e=g(n,r,'ship','0','up',48); h=rd(f'out13/{n}-{r}')
++    k=lambda x:'not run' if not x else f"{x['nm']:.0f}"
++    print(f"| {nm[n]} {r} | {a['nm']:.0f}, {a['kpa']:.0f}{back(a)} | **{b['nm']:.0f}, {b['kpa']:.0f}{back(b)}** | {real[n]} | {sp([x['nm'] for x in La])}; {sp([x['nm'] for x in Lb])} | {sp([x['nm'] for x in O]) if O else 'not run'} | {k(da)}; {k(db)} | {k(e)} | {k(h)} |")
++print('\n| build, rpm | N m, kPa | real engine, N m | three moments | from above | Economy | dyno screen (heat held) |\n|---|---|---|---|---|---|---|')
++for n,r,t in sorted(m.keys):
++    if t!='ship' or n in('2.0','pickup','tractor') or n.startswith('hv'): continue
++    a=g(n,r,t,'0');L=[g(n,r,t,f'm{i}')['nm'] for i in(1,2,3)];d=g(n,r,t,'0','down');e=g(n,r,t,'0','up',48);h=rd(f'out13/{n}-{r}')
++    f=lambda x:(lambda q:f"**{x['nm']:.0f}, {q:+.0f} %**" if abs(q)>2 else f"{x['nm']:.0f}")(100*(x['nm']/a['nm']-1))
++    print(f"| {nm.get(n,n)} {r} | {a['nm']:.0f}, {a['kpa']:.0f}{back(a)} | {real[n]} | {sp(L)} | {d['nm']:.0f}{back(d)} | {f(e)} | {f(h)} |")
++print('\n| hot vee, size | '+' | '.join(f'{r} rpm' for r in(2000,2500,3000,6000))+' |\n|---|---|---|---|---|')
++for z in('1.0','0.95','0.9','0.85','0.8'):
++    c=[]
++    for r in(2000,2500,3000,6000):
++        X=[g('hv'+z,r,'ship',k) for k in('0','m1','m2','m3')]+[g('hv'+z,r,'ship','0','down')]
++        c.append(f"{sp([x['nm'] for x in X])}; {'quiet' if max(x['rev'] for x in X)<.005 else 'back '+sp([100*x['rev'] for x in X])+' %'}")
++    print(f'| {z}{" (shipped)" if z=="1.0" else ""} | '+' | '.join(c)+' |')
++mx=[(abs(x['dn']),k) for k in m.keys for x in[g(*k,'0')] if x]; print(sorted(mx)[-6:])
++print(max((abs(x['dn'])/x['nm'],k) for k in m.keys for x in[g(*k,'0')] if x and k[0]!='hv0.9'and k[0]!='hv0.9L'))
+-- 
+2.43.0
+

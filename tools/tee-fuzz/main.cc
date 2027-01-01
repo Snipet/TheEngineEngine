@@ -224,7 +224,7 @@ namespace
         }
         Kind kind = Kind::Tour;
         bool found = false;
-        for (Kind k : allKinds())
+        for (Kind k : savedKinds())
             if (kindArg == kindName(k))
             {
                 kind = k;
@@ -403,7 +403,7 @@ int main(int argc, char** argv)
         {
             const auto dir = scenarioDirectory();
             std::filesystem::create_directories(dir);
-            for (Kind k : allKinds())
+            for (Kind k : savedKinds())
             {
                 std::ofstream f(dir / (std::string(kindName(k)) + ".json"), std::ios::binary);
                 f << scenarioJson(k, 0);

@@ -1,0 +1,146 @@
+# g-pipe-mean again (1 Jan): my off form with N4's face law (offlaw-pcq = off-pcq + the six lines in Valve::faceP, XBuild::vLaw not handed the mean, as N4 ran it).
+## the port's pressure, converged
+PORT solve 1 archetypes/turbo-four-20-gdi at 5752 rpm, torque 312.5 N m: lowest over mean: at rest (open) 0.296..0.312 | WITH THE FLOW, whole cycle 0.515..0.535 | with the flow, open 0.515..0.535 | c0 0.309/0.516/0.516 (mean 339 kPa) c1 0.296/0.518/0.518 (mean 340 kPa) c2 0.312/0.515/0.515 (mean 337 kPa) c3 0.302/0.535/0.535 (mean 339 kPa)
+PORT solve 1 archetypes/straight-six-twin-turbo-30 at 5957 rpm, torque 458.5 N m: lowest over mean: at rest (open) 0.499..0.517 | WITH THE FLOW, whole cycle 0.678..0.719 | with the flow, open 0.678..0.719 | c0 0.517/0.718/0.718 (mean 318 kPa) c1 0.510/0.691/0.691 (mean 321 kPa) c2 0.514/0.678/0.678 (mean 318 kPa) c3 0.501/0.711/0.711 (mean 321 kPa) c4 0.504/0.683/0.683 (mean 321 kPa) c5 0.499/0.719/0.719 (mean 322 kPa)
+PORT solve 1 archetypes/inline-five-turbo-rally at 5963 rpm, torque 407.4 N m: lowest over mean: at rest (open) 0.385..0.416 | WITH THE FLOW, whole cycle 0.653..0.665 | with the flow, open 0.653..0.665 | c0 0.396/0.664/0.664 (mean 337 kPa) c1 0.385/0.665/0.665 (mean 338 kPa) c2 0.416/0.662/0.662 (mean 336 kPa) c3 0.388/0.653/0.653 (mean 340 kPa) c4 0.398/0.663/0.663 (mean 337 kPa)
+PORT solve 1 archetypes/flat-plane-v8-39-twin-turbo at 6793 rpm, torque 658.8 N m: lowest over mean: at rest (open) 0.485..0.511 | WITH THE FLOW, whole cycle 0.628..0.644 | with the flow, open 0.628..0.644 | c0 0.505/0.631/0.631 (mean 376 kPa) c1 0.489/0.641/0.641 (mean 378 kPa) c2 0.500/0.644/0.644 (mean 375 kPa) c3 0.485/0.630/0.630 (mean 377 kPa) c4 0.491/0.639/0.639 (mean 379 kPa) c5 0.492/0.628/0.628 (mean 379 kPa) c6 0.492/0.631/0.631 (mean 379 kPa) c7 0.511/0.641/0.641 (mean 377 kPa)
+PORT solve 1 archetypes/twin-turbo-hot-vee-v8-40 at 5776 rpm, torque 640.9 N m: lowest over mean: at rest (open) 0.295..0.409 | WITH THE FLOW, whole cycle 0.480..0.564 | with the flow, open 0.480..0.564 | c0 0.364/0.480/0.480 (mean 390 kPa) c1 0.295/0.554/0.554 (mean 353 kPa) c2 0.302/0.549/0.549 (mean 350 kPa) c3 0.409/0.510/0.510 (mean 407 kPa) c4 0.310/0.564/0.564 (mean 390 kPa) c5 0.365/0.480/0.480 (mean 395 kPa) c6 0.399/0.506/0.506 (mean 406 kPa) c7 0.310/0.563/0.563 (mean 391 kPa)
+## X-051 (27 drives), my form with the law
+X-051 turbo-four-20-gdi, cold start, converged: chatter 0, unfinished 0, floored 0
+X-051 turbo-four-20-gdi, cold start, the passes (as shipped, not judged): chatter 0, unfinished 0, floored 0
+X-051 turbo-four-20-gdi, pull, converged: chatter 0, unfinished 0, floored 0
+X-051 turbo-four-20-gdi, pull, the passes (as shipped, not judged): chatter 0, unfinished 0, floored 19762
+X-051 turbo-four-20-gdi, lug, converged: chatter 0, unfinished 0, floored 0
+X-051 turbo-four-20-gdi, lug, the passes (as shipped, not judged): chatter 77, unfinished 0, floored 59
+X-051 kei-660-triple-turbo, cold start, converged: chatter 0, unfinished 0, floored 0
+X-051 kei-660-triple-turbo, cold start, the passes (as shipped, not judged): chatter 0, unfinished 0, floored 0
+X-051 kei-660-triple-turbo, pull, converged: chatter 0, unfinished 0, floored 0
+X-051 kei-660-triple-turbo, pull, the passes (as shipped, not judged): chatter 6, unfinished 0, floored 3193
+X-051 kei-660-triple-turbo, lug, converged: chatter 0, unfinished 0, floored 0
+X-051 kei-660-triple-turbo, lug, the passes (as shipped, not judged): chatter 0, unfinished 0, floored 0
+X-051 straight-six-twin-turbo-30, cold start, converged: chatter 0, unfinished 0, floored 0
+X-051 straight-six-twin-turbo-30, cold start, the passes (as shipped, not judged): chatter 0, unfinished 0, floored 0
+X-051 straight-six-twin-turbo-30, pull, converged: chatter 0, unfinished 0, floored 0
+X-051 straight-six-twin-turbo-30, pull, the passes (as shipped, not judged): chatter 3, unfinished 0, floored 25836
+X-051 straight-six-twin-turbo-30, lug, converged: chatter 0, unfinished 0, floored 0
+X-051 straight-six-twin-turbo-30, lug, the passes (as shipped, not judged): chatter 213, unfinished 0, floored 113
+X-051 three-cylinder-10-turbo, cold start, converged: chatter 0, unfinished 0, floored 0
+X-051 three-cylinder-10-turbo, cold start, the passes (as shipped, not judged): chatter 0, unfinished 0, floored 0
+X-051 three-cylinder-10-turbo, pull, converged: chatter 0, unfinished 0, floored 0
+X-051 three-cylinder-10-turbo, pull, the passes (as shipped, not judged): chatter 98, unfinished 0, floored 3352
+X-051 three-cylinder-10-turbo, lug, converged: chatter 0, unfinished 0, floored 0
+X-051 three-cylinder-10-turbo, lug, the passes (as shipped, not judged): chatter 0, unfinished 0, floored 0
+X-051 v6-35-twin-turbo-pickup, cold start, converged: chatter 0, unfinished 0, floored 0
+X-051 v6-35-twin-turbo-pickup, cold start, the passes (as shipped, not judged): chatter 0, unfinished 0, floored 0
+X-051 v6-35-twin-turbo-pickup, pull, converged: chatter 0, unfinished 0, floored 0
+X-051 v6-35-twin-turbo-pickup, pull, the passes (as shipped, not judged): chatter 0, unfinished 0, floored 7386
+X-051 v6-35-twin-turbo-pickup, lug, converged: chatter 0, unfinished 0, floored 0
+X-051 v6-35-twin-turbo-pickup, lug, the passes (as shipped, not judged): chatter 0, unfinished 0, floored 6399
+X-051 boxer-four-turbo-unequal, cold start, converged: chatter 0, unfinished 0, floored 0
+X-051 boxer-four-turbo-unequal, cold start, the passes (as shipped, not judged): chatter 0, unfinished 0, floored 0
+X-051 boxer-four-turbo-unequal, pull, converged: chatter 0, unfinished 0, floored 0
+X-051 boxer-four-turbo-unequal, pull, the passes (as shipped, not judged): chatter 0, unfinished 0, floored 141
+X-051 boxer-four-turbo-unequal, lug, converged: chatter 0, unfinished 0, floored 0
+X-051 boxer-four-turbo-unequal, lug, the passes (as shipped, not judged): chatter 0, unfinished 0, floored 0
+X-051 inline-five-turbo-rally, cold start, converged: chatter 0, unfinished 0, floored 0
+X-051 inline-five-turbo-rally, cold start, the passes (as shipped, not judged): chatter 0, unfinished 0, floored 45
+X-051 inline-five-turbo-rally, pull, converged: chatter 0, unfinished 0, floored 0
+X-051 inline-five-turbo-rally, pull, the passes (as shipped, not judged): chatter 28, unfinished 0, floored 54507
+X-051 inline-five-turbo-rally, lug, converged: chatter 0, unfinished 0, floored 0
+X-051 inline-five-turbo-rally, lug, the passes (as shipped, not judged): chatter 6, unfinished 0, floored 7709
+X-051 flat-plane-v8-39-twin-turbo, cold start, converged: chatter 0, unfinished 0, floored 0
+X-051 flat-plane-v8-39-twin-turbo, cold start, the passes (as shipped, not judged): chatter 0, unfinished 0, floored 0
+X-051 flat-plane-v8-39-twin-turbo, pull, converged: chatter 0, unfinished 0, floored 0
+X-051 flat-plane-v8-39-twin-turbo, pull, the passes (as shipped, not judged): chatter 74, unfinished 0, floored 122877
+X-051 flat-plane-v8-39-twin-turbo, lug, converged: chatter 0, unfinished 0, floored 0
+X-051 flat-plane-v8-39-twin-turbo, lug, the passes (as shipped, not judged): chatter 2, unfinished 0, floored 2037
+X-051 twin-turbo-hot-vee-v8-40, cold start, converged: chatter 0, unfinished 0, floored 0
+X-051 twin-turbo-hot-vee-v8-40, cold start, the passes (as shipped, not judged): chatter 0, unfinished 0, floored 0
+X-051 twin-turbo-hot-vee-v8-40, pull, converged: chatter 0, unfinished 0, floored 0
+X-051 twin-turbo-hot-vee-v8-40, pull, the passes (as shipped, not judged): chatter 4, unfinished 0, floored 20577
+X-051 twin-turbo-hot-vee-v8-40, lug, converged: chatter 0, unfinished 0, floored 0
+X-051 twin-turbo-hot-vee-v8-40, lug, the passes (as shipped, not judged): chatter 6, unfinished 0, floored 18810
+All tests passed (405 assertions in 1 test case)
+## X-051, my form without it
+X-051 turbo-four-20-gdi, cold start, converged: chatter 0, unfinished 0, floored 0
+X-051 turbo-four-20-gdi, cold start, the passes (as shipped, not judged): chatter 0, unfinished 0, floored 0
+X-051 turbo-four-20-gdi, pull, converged: chatter 0, unfinished 0, floored 55
+X-051 turbo-four-20-gdi, pull, the passes (as shipped, not judged): chatter 0, unfinished 0, floored 19762
+X-051 turbo-four-20-gdi, lug, converged: chatter 0, unfinished 0, floored 0
+X-051 turbo-four-20-gdi, lug, the passes (as shipped, not judged): chatter 77, unfinished 0, floored 59
+X-051 kei-660-triple-turbo, cold start, converged: chatter 0, unfinished 0, floored 0
+X-051 kei-660-triple-turbo, cold start, the passes (as shipped, not judged): chatter 0, unfinished 0, floored 0
+X-051 kei-660-triple-turbo, pull, converged: chatter 0, unfinished 0, floored 0
+X-051 kei-660-triple-turbo, pull, the passes (as shipped, not judged): chatter 6, unfinished 0, floored 3193
+X-051 kei-660-triple-turbo, lug, converged: chatter 0, unfinished 0, floored 0
+X-051 kei-660-triple-turbo, lug, the passes (as shipped, not judged): chatter 0, unfinished 0, floored 0
+X-051 straight-six-twin-turbo-30, cold start, converged: chatter 0, unfinished 0, floored 0
+X-051 straight-six-twin-turbo-30, cold start, the passes (as shipped, not judged): chatter 0, unfinished 0, floored 0
+X-051 straight-six-twin-turbo-30, pull, converged: chatter 0, unfinished 0, floored 209
+X-051 straight-six-twin-turbo-30, pull, the passes (as shipped, not judged): chatter 3, unfinished 0, floored 25836
+X-051 straight-six-twin-turbo-30, lug, converged: chatter 0, unfinished 0, floored 0
+X-051 straight-six-twin-turbo-30, lug, the passes (as shipped, not judged): chatter 213, unfinished 0, floored 113
+X-051 three-cylinder-10-turbo, cold start, converged: chatter 0, unfinished 0, floored 0
+X-051 three-cylinder-10-turbo, cold start, the passes (as shipped, not judged): chatter 0, unfinished 0, floored 0
+X-051 three-cylinder-10-turbo, pull, converged: chatter 0, unfinished 0, floored 0
+X-051 three-cylinder-10-turbo, pull, the passes (as shipped, not judged): chatter 98, unfinished 0, floored 3352
+X-051 three-cylinder-10-turbo, lug, converged: chatter 0, unfinished 0, floored 0
+X-051 three-cylinder-10-turbo, lug, the passes (as shipped, not judged): chatter 0, unfinished 0, floored 0
+X-051 v6-35-twin-turbo-pickup, cold start, converged: chatter 0, unfinished 0, floored 0
+X-051 v6-35-twin-turbo-pickup, cold start, the passes (as shipped, not judged): chatter 0, unfinished 0, floored 0
+X-051 v6-35-twin-turbo-pickup, pull, converged: chatter 0, unfinished 0, floored 0
+X-051 v6-35-twin-turbo-pickup, pull, the passes (as shipped, not judged): chatter 0, unfinished 0, floored 7386
+X-051 v6-35-twin-turbo-pickup, lug, converged: chatter 0, unfinished 0, floored 0
+X-051 v6-35-twin-turbo-pickup, lug, the passes (as shipped, not judged): chatter 0, unfinished 0, floored 6399
+X-051 boxer-four-turbo-unequal, cold start, converged: chatter 0, unfinished 0, floored 0
+X-051 boxer-four-turbo-unequal, cold start, the passes (as shipped, not judged): chatter 0, unfinished 0, floored 0
+X-051 boxer-four-turbo-unequal, pull, converged: chatter 0, unfinished 0, floored 0
+X-051 boxer-four-turbo-unequal, pull, the passes (as shipped, not judged): chatter 0, unfinished 0, floored 141
+X-051 boxer-four-turbo-unequal, lug, converged: chatter 0, unfinished 0, floored 0
+X-051 boxer-four-turbo-unequal, lug, the passes (as shipped, not judged): chatter 0, unfinished 0, floored 0
+X-051 inline-five-turbo-rally, cold start, converged: chatter 0, unfinished 0, floored 0
+X-051 inline-five-turbo-rally, cold start, the passes (as shipped, not judged): chatter 0, unfinished 0, floored 45
+X-051 inline-five-turbo-rally, pull, converged: chatter 0, unfinished 0, floored 4944
+X-051 inline-five-turbo-rally, pull, the passes (as shipped, not judged): chatter 28, unfinished 0, floored 54507
+X-051 inline-five-turbo-rally, lug, converged: chatter 0, unfinished 0, floored 0
+X-051 inline-five-turbo-rally, lug, the passes (as shipped, not judged): chatter 6, unfinished 0, floored 7709
+X-051 flat-plane-v8-39-twin-turbo, cold start, converged: chatter 0, unfinished 0, floored 0
+X-051 flat-plane-v8-39-twin-turbo, cold start, the passes (as shipped, not judged): chatter 0, unfinished 0, floored 0
+X-051 flat-plane-v8-39-twin-turbo, pull, converged: chatter 0, unfinished 0, floored 11979
+X-051 flat-plane-v8-39-twin-turbo, pull, the passes (as shipped, not judged): chatter 74, unfinished 0, floored 122877
+X-051 flat-plane-v8-39-twin-turbo, lug, converged: chatter 0, unfinished 0, floored 0
+X-051 flat-plane-v8-39-twin-turbo, lug, the passes (as shipped, not judged): chatter 2, unfinished 0, floored 2037
+X-051 twin-turbo-hot-vee-v8-40, cold start, converged: chatter 0, unfinished 0, floored 0
+X-051 twin-turbo-hot-vee-v8-40, cold start, the passes (as shipped, not judged): chatter 0, unfinished 0, floored 0
+X-051 twin-turbo-hot-vee-v8-40, pull, converged: chatter 0, unfinished 0, floored 2392
+X-051 twin-turbo-hot-vee-v8-40, pull, the passes (as shipped, not judged): chatter 4, unfinished 0, floored 20577
+X-051 twin-turbo-hot-vee-v8-40, lug, converged: chatter 0, unfinished 0, floored 1805
+X-051 twin-turbo-hot-vee-v8-40, lug, the passes (as shipped, not judged): chatter 6, unfinished 0, floored 18810
+test cases:   1 |   0 passed | 1 failed
+## the band renders (torque), off / offlaw / pristine
+### off
+BAND archetypes/turbo-four-20-gdi at 5767 rpm: torque 304.6 N m, boost 82.2 kPa
+BAND archetypes/straight-six-twin-turbo-30 at 5959 rpm: torque 460.6 N m, boost 99.6 kPa
+BAND archetypes/inline-five-turbo-rally at 5956 rpm: torque 413.0 N m, boost 131.3 kPa
+BAND archetypes/flat-plane-v8-39-twin-turbo at 6792 rpm: torque 664.7 N m, boost 127.2 kPa
+BAND archetypes/twin-turbo-hot-vee-v8-40 at 5775 rpm: torque 683.1 N m, boost 117.9 kPa
+### offlaw
+BAND archetypes/turbo-four-20-gdi at 5752 rpm: torque 303.4 N m, boost 71.4 kPa
+BAND archetypes/straight-six-twin-turbo-30 at 5957 rpm: torque 457.9 N m, boost 99.5 kPa
+BAND archetypes/inline-five-turbo-rally at 5963 rpm: torque 411.0 N m, boost 134.2 kPa
+BAND archetypes/flat-plane-v8-39-twin-turbo at 6793 rpm: torque 661.4 N m, boost 127.1 kPa
+BAND archetypes/twin-turbo-hot-vee-v8-40 at 5776 rpm: torque 680.6 N m, boost 123.1 kPa
+### pristine
+BAND archetypes/turbo-four-20-gdi at 5777 rpm: torque 302.9 N m, boost 77.7 kPa
+BAND archetypes/straight-six-twin-turbo-30 at 5956 rpm: torque 442.5 N m, boost 97.9 kPa
+BAND archetypes/inline-five-turbo-rally at 5949 rpm: torque 399.4 N m, boost 130.9 kPa
+BAND archetypes/flat-plane-v8-39-twin-turbo at 6790 rpm: torque 648.6 N m, boost 125.8 kPa
+BAND archetypes/twin-turbo-hot-vee-v8-40 at 5787 rpm: torque 669.3 N m, boost 117.1 kPa
+## the law
+1041a1042,1047
+>         if (pMean > 0.0f)
+>         {
+>             if (pl >= pMean)
+>                 return pl;
+>             return fmaxf(pMean * expf(7.7143f * logf(fmaxf(1.0f + 0.1296f * (pl - pMean) / pMean, 0.05f))), 1000.0f);
+>         }

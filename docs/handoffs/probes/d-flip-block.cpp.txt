@@ -1,0 +1,36 @@
+#include "sim/core/Engine.h"
+#include <catch2/catch_test_macros.hpp>
+#include <cmath>
+#include <cstdio>
+#include <cstdlib>
+#include <sstream>
+using tee::test::core::Bench; using P = tee::EnginePlayer;
+static const char* kSw[] = {"valve.model", "intake.model", "boost.model", "exhaust.model", "fuel.model", "ecu.model", "car.model", "voices.model", "engine.wallHeat", "sound.model", "engine.cycle"};
+constexpr int kAt = 4096 * 24;
+// key 1 s, idle; the switch turned over at 2.048 s (a boundary of every block size); 2 s more
+static std::vector<float> run(const std::string& n, int block, const char* sw, int to)
+{
+    Bench b(n); auto& p = b.player(); auto& c = b.ctl(); std::vector<float> out, l(4096), r(4096); std::string e; c.mode = P::kModeDrive; REQUIRE(p.setSpec(sw, 1 - to, e));
+    for (int at = 0; at < 4096 * 48; at += block)
+    {
+        c.ignition = at < 4096 * 12 ? P::kIgnitionStart : P::kIgnitionOn;
+        if (at == kAt) { REQUIRE(p.setSpec(sw, to, e)); }
+        p.process(l.data(), r.data(), block); out.insert(out.end(), l.begin(), l.begin() + block);
+    }
+    return out;
+}
+TEST_CASE("tmp flip", "[.tmpflip]")
+{
+    std::istringstream in(std::getenv("NAMES")); std::string n;
+    while (in >> n) for (const char* sw : kSw) for (int to : {1, 0})
+    {
+        const auto a = run(n, 64, sw, to);
+        for (int block : {512, 4096})
+        {
+            const auto b = run(n, block, sw, to); long first = -1, last = -1; double most = 0, ea = 0, eb = 0;
+            for (std::size_t i = 0; i < a.size(); ++i) { const double x = std::fabs(a[i] - b[i]); if (x > 0) { if (first < 0) first = long(i); last = long(i); most = std::fmax(most, x); } if (i >= std::size_t(kAt + 48000)) { ea += double(a[i]) * a[i]; eb += double(b[i]) * b[i]; } }
+            if (first >= 0) std::printf("FLIP %-34s %-16s to %d %4d: first %+.4f s, last %+.3f s, most %.3g, level later %+.2f dB\n", n.c_str(), sw, to, block, (first - kAt) / 48000.0, (last - kAt) / 48000.0, most, 10 * std::log10(eb / ea));
+            else std::printf("FLIP %-34s %-16s to %d %4d: same\n", n.c_str(), sw, to, block);
+        }
+    }
+}

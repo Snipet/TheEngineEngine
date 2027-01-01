@@ -484,7 +484,7 @@ namespace tee::player
     {
         if (!ready())
             return;                             // nothing plays yet: the driver's frame waits for the next one
-        SimControls c = host_->controls();      // what the frame does not carry (the dyno's, the scope) stays
+        SimControls c = host_->controls();      // what the frame does not carry (the dyno's sweep, the scope) stays
         c.ignition = f.ignition;
         c.throttle = f.throttle;
         c.brake = f.brake;
@@ -496,6 +496,7 @@ namespace tee::player
         c.shiftDown = f.shiftDown;
         c.buttons = f.buttons;
         c.mode = f.mode;
+        c.dynoSpeed = f.dynoSpeed;
         host_->setControls(c);
     }
 

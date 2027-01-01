@@ -59,6 +59,8 @@ namespace tee::ui
         bool focusSearch();
         // The workspace's other pages' absent fields, for the search's answer (the page's own are always searched).
         void setAbsent(Outline absent) { rows_->setAbsent(std::move(absent)); }
+        // A value moved from where it stood (FieldInspector::setOnMoved).
+        void setOnMoved(std::function<void(int field, double was)> f) { rows_->setOnMoved(std::move(f)); }
         // Its fields (the tables' among them), and its tables. Its absent entries (fields left out in this state).
         const std::vector<int>& fields() const noexcept { return fields_; }
         const std::vector<Table>& tables() const noexcept { return tables_; }

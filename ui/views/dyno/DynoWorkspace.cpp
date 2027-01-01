@@ -1115,8 +1115,8 @@ namespace tee::ui
             if (extra_ < 0)
             {
                 look::region(c, p, bandBox_, "THIRD TRACE");
-                c.text("Choose a quantity recorded with the runs to draw it here against the same speed.", bandBox_.x + look::kPad,
-                       bandBox_.y + 40.0f, look::kBody, p.dim);
+                chart::wrap(c, "Choose a quantity recorded with the runs to draw it here against the same speed.", bandBox_.x + look::kPad,
+                            bandBox_.y + 40.0f, bandBox_.w - 2.0f * look::kPad, look::kBody, p.dim, 15.0f, 2);
                 return;
             }
             const Extra& ex = kExtras[static_cast<std::size_t>(extra_)];

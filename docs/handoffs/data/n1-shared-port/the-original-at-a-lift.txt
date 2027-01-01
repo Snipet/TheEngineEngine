@@ -1,0 +1,8 @@
+REF v8 preset            1100 rpm: full 101.2 kPa; lifted 92.9 kPa, through the throttle 35.79 g/s, in at the valves 55.09 g/s, bypass 1.000
+REF v8 preset            3000 rpm: full 100.7 kPa; lifted 34.8 kPa, through the throttle 21.23 g/s, in at the valves 52.79 g/s, bypass 0.350
+REF layout 12, defaults  1100 rpm: full 101.1 kPa; lifted 10.9 kPa, through the throttle 0.66 g/s, in at the valves 0.96 g/s, bypass 0.000
+REF layout 12, defaults  3000 rpm: full 100.6 kPa; lifted 16.7 kPa, through the throttle 18.02 g/s, in at the valves 21.89 g/s, bypass 0.350
+REF layout 5, defaults   1100 rpm: full 101.1 kPa; lifted 8.7 kPa, through the throttle 0.66 g/s, in at the valves 0.82 g/s, bypass 0.000
+REF layout 5, defaults   3000 rpm: full 100.6 kPa; lifted 16.6 kPa, through the throttle 18.02 g/s, in at the valves 22.23 g/s, bypass 0.350
+REF layout 16, defaults  1101 rpm: full 101.7 kPa; lifted 175.9 kPa, through the throttle -1.56 g/s, in at the valves 146.06 g/s, bypass 0.000
+REF layout 16, defaults  3001 rpm: full 101.9 kPa; lifted 390.3 kPa, through the throttle -124.28 g/s, in at the valves 941.34 g/s, bypass 0.350

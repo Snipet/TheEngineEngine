@@ -160,6 +160,46 @@ module OneLine
         }
     }
 
+    // The ECU alone, its engine's manifold full and the speed taken evenly from one to another (rpm), the pedal as given:
+    // the intake cam it asks for, and the most that moved between two of its steps. The map: the V12's at 1000 rpm
+    float camLast;
+    float camStep;
+    void camMap()
+    {
+        Map16* m = &set.maps.camIn;
+        set.maps.camInAuto = false;
+        m->nx = 2;
+        m->ny = 4;
+        m->x[0] = 104.72f;
+        m->x[1] = 900.0f;
+        m->y[0] = 0.0f;
+        m->y[1] = 0.75f;
+        m->y[2] = 0.95f;
+        m->y[3] = 3.0f;
+        for (int i = 0; i < 2; ++i)
+            for (int j = 0; j < 4; ++j)
+                m->z[i][j] = j < 2 ? 0.0f : 50.0f;
+        // (the exhaust cam on the same map: no shipped build has one, a person may draw it)
+        set.maps.camEx = set.maps.camIn;
+        set.maps.camExAuto = false;
+    }
+    void camSweep(float from, float to, float seconds, float pedalAsked)
+    {
+        const int steps = (int)(seconds / d16);
+        in.coolant = coolant;
+        in.warm = 1.0f;
+        in.manifold = 0.99f * 101325.0f;
+        in.pedal = pedalAsked;
+        camStep = 0.0f;
+        for (int s = 0; s < steps; ++s)
+        {
+            in.omega = (from + (to - from) * (float)s / (float)steps) * 0.10471976f;
+            ecu.control(&in, &set, d16);
+            camStep = fmaxf(camStep, fabsf(ecu.camIn - camLast));
+            camLast = ecu.camIn;
+        }
+    }
+
     float mean()
     {
         return samples > 0 ? rpmMean / (float)samples : 0.0f;

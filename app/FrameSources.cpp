@@ -24,26 +24,54 @@ namespace tee::app
 
     void LateDyno::tick(float dt)
     {
-        if (!inner_ && player_.ready() && player_.host().sim())
-        {
-            auto made = std::make_unique<ui::ServiceDyno>(player_.host().sim(), player_.build(), plan_);
-            service_ = made.get();
-            inner_ = std::move(made);
-            made_ = 1000;                         // a revision past the ones said before
-        }
+        if (player_.ready())
+            if (std::shared_ptr<Sim> now = player_.host().sim(); now != nullptr)
+            {
+                // the full-rate program of what plays, once the curve is wanted; asked anew when another plays, before
+                // the last is let go (a QUALITY change then finds the same object: FullRateProgram.h)
+                const bool wanted = askNow_ || !wanted_ || wanted_();
+                askNow_ = false;   // (asked once, a program playing: held from now on, or already held)
+                if (wanted && (now != playing_ || !full_))
+                {
+                    full_ = tee::FullRateProgram::of(now);
+                    playing_ = std::move(now);
+                }
+                if (full_ && full_->ready())
+                    if (std::shared_ptr<Sim> program = full_->program(); program != nullptr && program != on_)
+                    {
+                        auto made = std::make_unique<ui::ServiceDyno>(program, player_.build(), plan_);
+                        service_ = made.get();
+                        inner_ = std::move(made);    // (a run of the old program, if any, goes with it)
+                        on_ = std::move(program);
+                        made_ += 1000;               // a revision past the ones said before
+                    }
+            }
         if (inner_)
             inner_->tick(dt);
     }
 
     const ui::DynoTrace& LateDyno::predicted() const { return inner_ ? inner_->predicted() : none_; }
     const ui::DynoTrace& LateDyno::before() const { return inner_ ? inner_->before() : none_; }
-    bool LateDyno::busy() const { return inner_ ? inner_->busy() : !player_.ready() && player_.compileError().empty(); }
+    bool LateDyno::busy() const
+    {
+        if (full_ && !full_->ready())
+            return true;   // the full-rate program being compiled (ECONOMY): a curve is coming
+        return inner_ ? inner_->busy() : !player_.ready() && player_.compileError().empty();
+    }
     bool LateDyno::predictedCurrent() const { return inner_ && inner_->predictedCurrent(); }
     double LateDyno::progress() const { return inner_ ? inner_->progress() : 0.0; }
     std::string LateDyno::error() const
     {
+        if (full_ && !full_->ready() && !inner_)
+            return "Preparing the curve: the engine at its full rate, a few seconds";
+        if (full_ && full_->ready() && full_->program() == nullptr)
+            return full_->error();
         if (inner_)
             return inner_->error();
+        // the engine ready, the curve not asked for yet: nothing shown reads it (VER-S, 31 Dec: it said "being
+        // compiled"). FP's words to settle, as the preparing's above
+        if (player_.ready() && !full_)
+            return "No curve yet: it is made once the ribbon, DYNO, GARAGE, CAR or AIR is open";
         return player_.compileError().empty() ? std::string("the engine is being compiled") : player_.compileError();
     }
     std::uint64_t LateDyno::revision() const { return inner_ ? made_ + inner_->revision() : 1; }
@@ -58,8 +86,8 @@ namespace tee::app
     }
 
     LateBake::LateBake(player::SimAdapter& player, const LateDyno& dyno, std::filesystem::path cache,
-                       std::filesystem::path scenarios)
-        : player_(player), dyno_(dyno), cache_(std::move(cache)), scenarios_(std::move(scenarios))
+                       std::filesystem::path scenarios, bool lowered)
+        : player_(player), dyno_(dyno), cache_(std::move(cache)), scenarios_(std::move(scenarios)), lowered_(lowered)
     {
     }
     LateBake::~LateBake()
@@ -72,11 +100,28 @@ namespace tee::app
         if (player_.ready() && !player_.qualitySwitching())
             if (std::shared_ptr<Sim> now = player_.host().sim(); now != nullptr && now != made_)
             {
+                // what the old service's bake was saying, before it goes: a QUALITY change carries it across
+                const ui::BakeStatus was = inner_ ? status() : ui::BakeStatus{};
                 inner_.reset();
                 tee::CalibrationBakeOptions options;
                 options.cacheDirectory = cache_;
                 options.idleScenarios = scenarios_;     // C's verified reuse: a cached cam map checked on a warm idle
+                options.lowered = lowered_;
                 inner_ = std::make_unique<ui::ServiceBake>(now, player_.build(), options);
+                // the reason the new service's bake is said to have (FrameSources.h, carried_):
+                //  - a program whose tables are keyed otherwise than the last one's (a compile of sim/ played anew,
+                //    Sim::bakeHash): the simulator's, whatever was said before: a new event;
+                //  - a program keyed the same (a QUALITY change: the rate is left out of the keys) while the old bake
+                //    worked: the reason the old one showed, carried across and never changed (the lead, 24 Dec: QUALITY
+                //    is a preference, never a bake's cause; VER-S's path: a changed sim/, an edit, then QUALITY keeps the
+                //    edit's words and does not go back to the simulator's); none shown, none carried (an edit's own bake);
+                //  - anything else (the first program; a QUALITY change with nothing to bake): none
+                if (made_ != nullptr && now->bakeHash() != made_->bakeHash())
+                    carried_ = "the simulator";
+                else if (made_ != nullptr && was.working())
+                    carried_ = was.restartedBy;
+                else
+                    carried_.clear();
                 inner_->wrote = [this](std::uint64_t before, std::uint64_t after) {
                     if (wrote)
                         wrote(before, after);
@@ -93,6 +138,12 @@ namespace tee::app
         }
         if (inner_)
             inner_->tick();
+        if (!carried_.empty() && inner_)
+        {
+            const ui::BakeStatus::Phase p = inner_->status().phase;
+            if (p == ui::BakeStatus::Phase::baked || p == ui::BakeStatus::Phase::checked || p == ui::BakeStatus::Phase::failed)
+                carried_.clear();   // the bake it named is done (or there was none): a later one says its own
+        }
     }
 
     std::vector<std::vector<bool>> LateBake::stillKnocking() const
@@ -102,7 +153,12 @@ namespace tee::app
 
     ui::BakeStatus LateBake::status() const
     {
-        return inner_ ? inner_->status() : ui::bakeStatusOf(std::string("waiting to bake"));
+        if (!inner_)
+            return ui::bakeStatusOf(std::string("waiting to bake"));
+        ui::BakeStatus b = inner_->status();
+        if (!carried_.empty() && b.working() && b.restartedBy.empty())
+            b.restartedBy = carried_;
+        return b;
     }
 
     std::string LateBake::state() const

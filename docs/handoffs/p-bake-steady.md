@@ -972,6 +972,45 @@ by a nudge of a few float steps:
   branches, this is the card, with its cost in bake time said first. VER-F's candidate: the rotor's `float omega`
   (`boost/shaft.fm:58`) and model 0's spool filter, in double.
 
+### 3w. VER-F's three petrol points, and how long the bake holds a cell (30 Dec, 12:02 UTC)
+
+VER-F's readings (`ver-f.md`, the end of section 63):
+- **The turbo four at 1786 rpm, full pedal:** the +55 % is TIME, not a branch. 243 N m at 10 s, creeping, then a jump
+  to 381 after 200 to 220 s from below (140 to 160 s from above), and it stays. "The bake must hold until the boost is
+  still."
+- **The flat-plane 3.9 at 2310 rpm:** two TRUE branches by approach. After 300 s, 425 N m without surge from below, and
+  442 in surge from above (4 %).
+- **The hot vee at 2571 rpm:** one state, DEEP SURGE from both sides, the flow reversed two fifths of the time. The
+  knock reading is taken inside it.
+
+**How long each form holds a cell:**
+
+| form | an ordinary cell | a knock-limited or boost-hunting cell |
+|---|---|---|
+| today's (in this window's stack) | up to about 3 s of cycles on a boosted build (`maxCycles`, or 3 s of cycles) | the mean of its last two windows of 1 s, held 8 s at most (`knockWindowSeconds` 1, `knockMostSeconds` 8) |
+| the steady form, accepted 23 Dec, NOT in this stack (`p-bake-steady-knock.patch`) | the same | every cell with any retard read over two windows of 2 s, held 16 s at most |
+
+- Both forms press the heat settle twice at each point (§3s).
+- Neither holds anything near the 200 to 220 s the turbo four needs.
+
+**From which side each form approaches:** each curve runs at one pedal, stepped upward in speed on one engine. A lower
+pedal is measured only where the pedal above it still knocked. So every point is approached from BELOW in speed: the
+engine arrives spooling up.
+
+**So, at the three:**
+- **The turbo four at 1786:** both forms read it at 8 s or 16 s, before the boost is still, so on the creep's low side
+  (VER-F's 243 N m at 10 s), not the 381 it reaches after 200 s. Neither form would hold 220 s. To read it settled, a
+  boosted cell would need a hold-until-still with no cap, or a cap of some 250 s. At today's rate (324 s for about 44 points,
+  some 7.4 s a point, §3b) that is about 34 points' worth of bake time for that one cell.
+- **The flat-plane 3.9 at 2310:** both forms come from below, so they read the branch without surge (VER-F's 425), but
+  at 8 or 16 s, not settled. The cam tie of §3u sits on the same knee.
+- **The hot vee at 2571:** one state, so the side does not matter, but every reading of it is inside deep surge. The
+  coin of §3v (its three cells over 1 deg) is a surge cell's knock read over 1 s windows.
+
+**For this window's bake (the lead, 12:00):** today's chain. Its commit names these cells for what they are: the turbo
+four's low-speed full-load cells read before the boost is still; the hot vee's at 2571 read inside surge; the
+flat-plane 3.9's at 2310 on one of two branches (the branch without surge, approached from below).
+
 ## 4. (d) What would move in what ships, and (e) the holds re-made: not yet measurable
 
 Both need the steady bake built: K1, K3 and K4 in the knock bake; C1's second form in the cam bake; K2 by load-held

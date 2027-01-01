@@ -32,7 +32,13 @@ asks (below), and Z and X then toggle from there.
 
 **The start key.** Press it and the starter cranks the engine; it goes on cranking by itself until the engine
 runs (two seconds at the most: an engine that will not catch is left on, not cranking; press again). Hold it for a second while the engine runs and the engine is switched off. A tap is enough to start: a press
-shorter than a frame is still held for 0.15 s.
+shorter than a frame is still held for 0.15 s. An engine that stalls is switched off, on the BENCH as in the
+car: press START again.
+
+**The mode button** (beside START) goes round DRIVE, BENCH and DYNO. BENCH is the engine alone, free. DYNO holds it at the
+speed it has as you press, never under its idle, whatever the pedal; an engine started in DYNO is held at its idle. To hold
+another speed, take the engine there in BENCH and press again. (The DYNO page's runs are an engine of their own: they
+neither read nor move this speed.)
 
 **The gears.** The clutch is the driver's setting, not the car's (the settings file's `driver.autoClutch` and
 `driver.shifterLever`, never in a build), three ways, switched at once by F9, "Clutch", with a line of what it means
@@ -76,7 +82,9 @@ Reference, reads no gearbox and is driven as a manual's paddles whatever the fie
 - **Automatic, CVT: the selector.** The box picks its own gears in D; the controls move its selector, R, N, D, held
   whatever the automatic clutch says. E (a paddle up) steps towards D: R to N, N to D. Q (a paddle down) steps towards
   R, and out of D only at a crawl (under 5 km/h): at speed Q does nothing, so a press hoping for a kickdown never drops
-  the car into neutral. N is N at any speed; the reverse key R (the box takes it only at a crawl); 1 to 6 and the
+  the car into neutral. N is N at any speed; the reverse key R (refused while the car moves
+  forwards over 5 km/h; once in, it stays until another gear is asked for; rolling backwards it goes in, up to the
+  speed at which it would take the engine past its redline); 1 to 6 and the
   shifter's forward gates D; its reverse gate R; out of every gate N.
 - **Eighteen-speed: the lever, and your clutch.** The truck's box has no clutch of its own and no synchromesh in its
   main box: the lever reaches it whatever the automatic clutch says, and the clutch pedal is yours (Left Shift, or
@@ -309,6 +317,17 @@ tries each shift light, then lets the throttle light them. Ctrl-C ends it, with 
 `./TheEngineEngine.app/Contents/MacOS/TheEngineEngine --probe-input`). It opens no window; it lists every game
 controller SDL sees (name, ids, SDL's type, axes, buttons, hats, force feedback) and prints their changes for 60 s
 (`--probe-seconds S`). It prints to the Terminal only and sends nothing anywhere.
+
+A G29's raw reports too: `--probe-input --probe-wheel`. It opens the G29 (any mode) through the HID API and prints
+each input report that differs from the one before, byte for byte, then which bytes moved. It sends nothing. With
+`--switch` as well, and only then, the probe offers to send a G29 in compatibility mode (the switch at PS3) the two
+reports of its switch to its own mode, the ones macOS sends at every plug-in. It shows, in the window even when the
+print goes to a file, what will be sent and to which device, what will happen to the wheel, and how to undo it. It
+sends them only when you type the word it asks for (SWITCH, then Enter) on the terminal. Anything else, no terminal,
+or no answer within 60 s sends nothing, and the run ends with 3. The wheel may turn by itself when it comes back:
+keep hands clear. To undo the switch, unplug the wheel and plug it in again, or move its switch to PS4 and back.
+Ctrl-C ends the probe at once. Nothing is ever sent to another device, or to two G29s at once
+(`docs/handoffs/b-g29-probe.md`).
 
 ## What the engine does with them
 

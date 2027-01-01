@@ -71,6 +71,8 @@ tee_pin(inter
 # each cloned at the commit FunkGui pins (its cmake/FunkGuiDeps.cmake: FUNKGUI_BGFX_SHA and FUNKGUI_BGFX_SUB_SHAS),
 # the three inside the first's directory, where bgfx.cmake looks for them (shell/cmake/TeeGpu.cmake). The version is
 # bgfx.cmake's tag, which also names the prebuilt shader compiler's folder: tools/shaderc-<version>.
+# One mend of bgfx's own, from after this pin, is laid over it as it is built: shell/cmake/patches/bgfx-render-area.patch
+# (applied by shell/cmake/TeeGpu.cmake, which stops the build at any other bgfx: moving this pin means looking at it).
 tee_pin(bgfx_cmake
   REPOSITORY "https://github.com/bkaradzic/bgfx.cmake.git"
   COMMIT 99752df38e40179cf998bb880fe4c16c0b3d60ca      # v1.153.9385-561

@@ -2,7 +2,7 @@
 
 N1, 30 Dec (the lead's 09:45: reading only, no change to `sim/`). These are the figures the shared-port solve's table
 compares the shipped rotaries against, before and after, so the owner can judge the change before anything lands.
-**The solve itself is not begun:** it waits for the owner's own word in N1's session.
+**The solve is written and measured (31 Dec, on the owner's word): the table is `n1-runner-tally.md` section 9.**
 
 Each figure is given with where it was read. Published ratings vary by market, model year and how they are stated, so
 the spread is given where the sources disagree. None was checked against Mazda's own printed literature except where a

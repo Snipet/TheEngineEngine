@@ -1,0 +1,504 @@
+From 7d9eb3fa5d869df2c90954abd5806c54d87366b6 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 31 Dec 2026 13:57:50 +0000
+Subject: [PATCH] bake: an Economy bake runs on the predictor's own workers,
+ lowered, and keeps its full-rate program a while
+
+The round held an Economy bake to one worker. Measured on the economy
+four, one edit, the application's options, the player beside: 80 s to
+the tables on 4 cores, where the predictor's own workers, lowered, take
+42 s with no block late (three runs; on 2 cores 49 to 53 s, none late in
+three). One worker was a price nobody needed to pay. The workers decide
+only how many of the fixed shares run at once, so the tables are the
+same to the bit on one worker and on three: a nightly case holds it.
+
+The workers' default now counts the cores this process may use
+(sched_getaffinity on Linux), not the machine's: under taskset to two
+of four it ran three workers on two. A case holds a thread pinned to
+two cores to one worker.
+
+Each bake after an idle compiled the full-rate program again (7 to 9 s),
+because the service let it go the moment it was idle, and the process
+gave none of its pages back for it. The service now keeps it
+keepFullRateSeconds (120 s) after it goes idle: a second edit inside
+compiles nothing, one after it compiles once (a nightly case, the keep
+3 s). The measure entry's second bake runs on the same service, as the
+application's does: one compile over the run, and each late block is
+printed with its time and where it fell.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgSy2V7eFxcA5Jr8M6s
+---
+ host/include/tee/Bake.h    |   7 ++
+ host/include/tee/Predict.h |   7 +-
+ host/src/Bake.cpp          |  32 +++++--
+ host/src/Predict.cpp       |  21 ++++-
+ tests/host/EngineTest.cpp  | 167 +++++++++++++++++++++++++++++++++----
+ tests/host/PredictTest.cpp |  36 ++++++++
+ 6 files changed, 244 insertions(+), 26 deletions(-)
+
+diff --git a/host/include/tee/Bake.h b/host/include/tee/Bake.h
+index 101d5c64..da56a3ff 100644
+--- a/host/include/tee/Bake.h
++++ b/host/include/tee/Bake.h
+@@ -293,6 +293,11 @@ namespace tee
+         // bake made where there is neither, an offline tool's or a case that tests what a bake computes, has nothing
+         // of ours to yield to and is not lowered (false). Default true, so that the application never forgets it.
+         bool lowered = true;
++        // At Economy, how long the full-rate program a bake measured on is kept once the service is idle, so that a
++        // person who edits again soon does not wait for its compile again (7 to 9 s on the economy four, 4 cores: C,
++        // 31 Dec). While kept it holds its memory (some 80 MB on the economy four; the process did not give those pages
++        // back when it was let go either). 0: let go at once.
++        double keepFullRateSeconds = 120.0;
+         // The wait for the edits to rest before a bake starts (the owner's choice 27 Nov, docs/plan/bake-across-edits.md
+         // option 2): the larger of debounceSeconds and debounceShare of the expected bake (its points at this machine's
+         // measured seconds a point), at most debounceMostSeconds; each edit starts it again. With no measurement yet (no
+@@ -465,6 +470,8 @@ namespace tee
+         std::condition_variable wake_;
+         bool stop_ = false;
+         bool asked_ = false;               // a bake of json_ waits to start
++        bool idle_ = true;                 // the coordinator has found nothing to do since its last job
++        std::chrono::steady_clock::time_point idleSince_{};   // from then (the full-rate program's keep)
+         std::string json_;                 // the build asked, saved
+         std::int64_t sparkKey_ = -1;       // its keys
+         std::int64_t camKey_ = -1;
+diff --git a/host/include/tee/Predict.h b/host/include/tee/Predict.h
+index 576e6790..11e29d06 100644
+--- a/host/include/tee/Predict.h
++++ b/host/include/tee/Predict.h
+@@ -47,7 +47,7 @@ namespace tee
+ {
+     struct PredictOptions
+     {
+-        int threads = 0;              // workers; 0: the machine's cores less one (for the audio and the UI), 1 to 6
++        int threads = 0;              // workers; 0: the cores this process may use less one (for the audio and the UI), 1 to 6
+         // The speeds' shares, each run in turn on an instance of its own (the k-th, (k + shares)-th, ... of the order),
+         // a worker running whole shares: fixed, so a point's history and so the curve are the same whatever the
+         // machine's cores (the workers only decide how many shares run at once). 3: a share's instance starts and warms
+@@ -178,6 +178,11 @@ namespace tee
+     // On a predicted curve: its valid points clear of the limiter (PredictPoint::valid, !limited), by speed.
+     PeakPlace peakPlace(const PredictCurve& curve, PeakOf quantity, double share = kPeakShare, int bridge = kPeakBridge);
+ 
++    // The cores this process may run on: on Linux its affinity (sched_getaffinity: a process held to two cores of four by
++    // taskset, a container's cpuset), elsewhere the machine's (std::thread::hardware_concurrency). At least 1.
++    // PredictOptions::threads 0 takes one less than this.
++    int usableCores() noexcept;
++
+     // The Sim `sim` compiled again with the engine's own rate at `rate` (the define TEE_ENGINE_RATE_<rate>, e.g. TEE_ENGINE_RATE_48000): nullptr, with
+     // `error`, when it does not compile or does not take the define (its Engine::rate is not `rate`).
+     std::shared_ptr<Sim> simAtInnerRate(const std::shared_ptr<Sim>& sim, double rate, std::string& error);
+diff --git a/host/src/Bake.cpp b/host/src/Bake.cpp
+index 60d7d80c..0dc38599 100644
+--- a/host/src/Bake.cpp
++++ b/host/src/Bake.cpp
+@@ -2038,8 +2038,23 @@ namespace tee
+         {
+             if (!asked_)
+             {
+-                if (fullRate_)   // idle: the full-rate program a bake measured on is let go (its compile is
+-                {                // seconds; freed here unless another holds it), a compile still running with it
++                // idle: the full-rate program a bake measured on is kept a while (CalibrationBakeOptions::
++                // keepFullRateSeconds: a person who edits edits again, and its compile is 7 to 9 s), then let go
++                // (freed here unless another holds it), a compile still running with it
++                if (!idle_)   // the first look since a job: its keep runs from here
++                {
++                    idle_ = true;
++                    idleSince_ = std::chrono::steady_clock::now();
++                }
++                if (fullRate_)
++                {
++                    const auto until = idleSince_ + std::chrono::duration_cast<std::chrono::steady_clock::duration>(
++                                                        std::chrono::duration<double>(options_.keepFullRateSeconds));
++                    if (options_.keepFullRateSeconds > 0.0 && std::chrono::steady_clock::now() < until)
++                    {
++                        wake_.wait_until(lock, until);
++                        continue;
++                    }
+                     std::shared_ptr<FullRateProgram> freed = std::move(fullRate_);
+                     lock.unlock();
+                     freed.reset();
+@@ -2055,6 +2070,7 @@ namespace tee
+                 continue;
+             }
+             asked_ = false;
++            idle_ = false;
+             const std::string json = json_;
+             const std::int64_t sparkKey = sparkKey_, camKey = camKey_;
+             cancel_ = false;
+@@ -2073,8 +2089,9 @@ namespace tee
+             // The program the bake measures on: the engine's own at its full rate, whatever quality the engine plays
+             // at (the lead's ruling, 24 Dec: a table is a function of the build, not of a preference; Economy's own
+             // bakes are the worse, N3's measures). At Economy that is a program of its own, compiled here when a bake
+-            // first wants it (seconds; BakeStatus::preparing meanwhile) and freed when the service is idle; the keys are
+-            // the same either way (Sim::bakeHash). The bake then runs on one worker, the player keeping the rest.
++            // first wants it (seconds; BakeStatus::preparing meanwhile) and let go once the service has been idle
++            // keepFullRateSeconds; the keys are the same either way (Sim::bakeHash). The bake runs on the options' own
++            // workers, lowered (below).
+             std::shared_ptr<Sim> m = sim_;
+             const bool economy = sim_->rateDefined();
+             std::string prepareError;
+@@ -2183,8 +2200,11 @@ namespace tee
+             CamBakeOptions cam = options_.cam;
+             cam.predict.onPoint = onPoint;
+             cam.onPlan = onPlan;
+-            if (economy)   // (the workers decide only how many shares run at once: the same points, the same tables)
+-                spark.predict.threads = cam.predict.threads = 1;
++            // At Economy the bake runs on the options' own workers (the cores this process may use less one), lowered with
++            // its coordinator: on 4 cores 42 s to the tables against 80 on one worker, the player beside it 0 blocks late
++            // in three runs, and in three on 2 cores (C, 31 Dec: docs/handoffs/c-economy-threads.md). The workers decide
++            // only how many shares run at once: the same points, the same tables, to the bit (EngineTest: "an Economy
++            // bake's tables are the same to the bit on one worker and on several").
+             const auto sparkPoints = [&](const Build& b) {
+                 const bool turbo = b.fieldOf("boost.kind") >= 0 && b.get("boost.kind") >= 1.0 && b.get("boost.kind") <= 3.0;
+                 return spark.speeds * (static_cast<int>(spark.pedals.size()) + (turbo ? spark.boostSteps : 0));
+diff --git a/host/src/Predict.cpp b/host/src/Predict.cpp
+index 8d808dc3..a56ed6c4 100644
+--- a/host/src/Predict.cpp
++++ b/host/src/Predict.cpp
+@@ -8,6 +8,9 @@
+ #include "tee/Warm.h"
+ 
+ #include <algorithm>
++#if defined(__linux__)
++#include <sched.h>
++#endif
+ #include <chrono>
+ #include <cmath>
+ #include <cstdio>
+@@ -895,8 +898,7 @@ namespace tee
+         {
+             if (o.threads > 0)
+                 return std::min(o.threads, 16);
+-            const int cores = static_cast<int>(std::thread::hardware_concurrency());
+-            return std::clamp(cores - 1, 1, 6);
++            return std::clamp(usableCores() - 1, 1, 6);
+         }
+ 
+         // The speeds of a curve: the options' range, else the program's own idle and redline.
+@@ -1371,4 +1373,19 @@ namespace tee
+             }
+         return peakPlace(speeds, values, share, bridge);
+     }
++    int usableCores() noexcept
++    {
++#if defined(__linux__)
++        cpu_set_t set;
++        CPU_ZERO(&set);
++        if (sched_getaffinity(0, sizeof set, &set) == 0)
++        {
++            const int n = CPU_COUNT(&set);
++            if (n > 0)
++                return n;
++        }
++#endif
++        const int n = static_cast<int>(std::thread::hardware_concurrency());
++        return n > 0 ? n : 1;
++    }
+ } // namespace tee
+diff --git a/tests/host/EngineTest.cpp b/tests/host/EngineTest.cpp
+index 3ea94d72..cd0b69b8 100644
+--- a/tests/host/EngineTest.cpp
++++ b/tests/host/EngineTest.cpp
+@@ -17,6 +17,7 @@
+ #include <fstream>
+ #include <iterator>
+ #include <limits>
++#include <map>
+ #include <memory>
+ #include <mutex>
+ #include <set>
+@@ -3609,8 +3610,7 @@ TEST_CASE("a bake asked at Economy measures at the full rate: the full-rate serv
+ // and 10:34): the 48 kHz engine played as a device plays it (blocks of 512, each due 10.67 ms after the last), ALONE AND
+ // BESIDE BY TURNS, so that whatever else the machine runs falls on both alike: alone 20 s, beside a service let go
+ // mid-compile (its compile going on alone) and a new service's bake taking that compile to its end, alone 20 s, beside a
+-// second bake of its own (a second edit; nothing holds the full-rate program between the services, so it compiles its
+-// own), alone 20 s. Each stretch is cut into windows of
++// second edit's bake on the same service (the program kept: no compile), alone 20 s. Each stretch is cut into windows of
+ // 937 blocks (10 s); a window's figure is its 99.9th-centile block (of 937: its worst), each side's the middle of its
+ // windows'. The compile and the bake run below the player (ThreadPriority.h). The economy four at 0.3 throttle; the
+ // bake small.
+@@ -3625,8 +3625,9 @@ TEST_CASE("a bake asked at Economy measures at the full rate: the full-rate serv
+ // not made to look as if it could: this entry runs BY ITSELF (host.sim.economy.measure, RUN_SERIAL) and PRINTS its
+ // figures; the bound comes, if it can, from the same sets run quietly and these nightly figures (a card after the
+ // round), as a file of its own. Asserted: what cannot be a coin: both bakes applied; one compile when the first bake is
+-// in (the second service took the compile the first let go mid-way) and two at the run's end (the second bake compiled
+-// its own: nothing holds the full-rate program between the services; VER3 counted it, where v1 counted only to the first). The windows' counts are the schedule's own
++// in (the second service took the compile the first let go mid-way) and still one at the run's end (the second edit's
++// bake, on the same service as the application's, inside the full-rate program's keep: keepFullRateSeconds). Each late
++// block is printed with its time and where it fell (alone, in the compile, a bake), so that one can be placed. The windows' counts are the schedule's own
+ // (a paced loop gives them whatever the machine does), required only so that a figure is printed from something.
+ namespace
+ {
+@@ -3637,6 +3638,16 @@ namespace
+         double aloneMid = 0.0, besideMid = 0.0, seconds = 0.0;
+         int compilesFirst = 0, compiles = 0;   // full-rate compiles after the first bake, and over the whole run
+         bool applied = true;
++        // each late block (s from the run's start, its stretch, ms), and the compile's window (from the first service's
++        // "preparing" to the second's first word without it; -1 where none), so that a late block can be placed
++        struct Late
++        {
++            double at = 0.0;
++            int stretch = 0;
++            double ms = 0.0;
++        };
++        std::vector<Late> late;
++        double compileFrom = -1.0, compileTo = -1.0;
+     };
+ 
+     // The schedule above. work: the compile and the bakes in the beside stretches (false: those stretches as long as
+@@ -3654,6 +3665,10 @@ namespace
+         REQUIRE(build.loadFile(std::filesystem::path(TEE_SOURCE_DIR) / "content/builds/archetypes/economy-four-15.json",
+                                BuildPart::Whole, warnings, error));
+         const auto t0 = std::chrono::steady_clock::now();
++        const auto secondsAt = [t0](std::chrono::steady_clock::time_point p) {
++            return std::chrono::duration<double>(p - t0).count();
++        };
++        const auto sinceStart = [&] { return secondsAt(std::chrono::steady_clock::now()); };
+ 
+         SimHost host;
+         LoadOptions lo;
+@@ -3682,6 +3697,8 @@ namespace
+                 {
+                     const std::lock_guard<std::mutex> lock(blocksMutex);
+                     played.emplace_back(stretch.load(), ms);
++                    if (ms > 10.666667 && stretch.load() >= 0)
++                        out.late.push_back({secondsAt(from), stretch.load(), ms});
+                 }
+                 due += period;
+                 std::this_thread::sleep_until(due);
+@@ -3704,6 +3721,7 @@ namespace
+             std::this_thread::sleep_for(std::chrono::seconds(20));
+         };
+         const int compilesBefore = FullRateProgram::compilesStarted();
++        std::unique_ptr<CalibrationBakeService> bakes;   // the second service: both edits' bakes
+         alone(0);
+         stretch = 1;   // beside: a compile let go and a bake taking it
+         if (work)
+@@ -3715,13 +3733,17 @@ namespace
+                 auto dropped = std::make_unique<CalibrationBakeService>(economy, options);
+                 REQUIRE(dropped->consider(edited) != KnockBakeState::Current);
+                 REQUIRE(untilByProgress(*dropped, [&] { return dropped->status().preparing; }));
++                out.compileFrom = sinceStart();
+             }   // let go mid-compile
+-            CalibrationBakeService bakes(economy, options);
+-            REQUIRE(bakes.consider(edited) != KnockBakeState::Current);
++            bakes = std::make_unique<CalibrationBakeService>(economy, options);
++            REQUIRE(bakes->consider(edited) != KnockBakeState::Current);
+             bool applied = false;
+-            CHECK(untilByProgress(bakes, [&] {
+-                REQUIRE(bakes.state() != KnockBakeState::Failed);
+-                applied = bakes.takeAndApply(edited, error);
++            CHECK(untilByProgress(*bakes, [&] {
++                REQUIRE(bakes->state() != KnockBakeState::Failed);
++                const bool preparing = bakes->status().preparing;
++                if (!preparing && out.compileTo < 0.0)
++                    out.compileTo = sinceStart();
++                applied = bakes->takeAndApply(edited, error);
+                 return applied;
+             }));
+             out.applied = out.applied && applied;
+@@ -3730,18 +3752,17 @@ namespace
+         else
+             std::this_thread::sleep_for(std::chrono::seconds(10 * idleBeside));
+         alone(2);
+-        stretch = 3;   // beside: a second bake of its own
++        stretch = 3;   // beside: a second edit's bake on the same service (as the application's), inside its keep
+         if (work)
+         {
+             Build edited(economy->fields());
+             REQUIRE(edited.load(build.save(), BuildPart::Whole, warnings, error));
+             REQUIRE(edited.set("engine.compression", edited.get("engine.compression") + 0.2));
+-            CalibrationBakeService bakes(economy, options);
+-            REQUIRE(bakes.consider(edited) != KnockBakeState::Current);
++            REQUIRE(bakes->consider(edited) != KnockBakeState::Current);
+             bool applied = false;
+-            CHECK(untilByProgress(bakes, [&] {
+-                REQUIRE(bakes.state() != KnockBakeState::Failed);
+-                applied = bakes.takeAndApply(edited, error);
++            CHECK(untilByProgress(*bakes, [&] {
++                REQUIRE(bakes->state() != KnockBakeState::Failed);
++                applied = bakes->takeAndApply(edited, error);
+                 return applied;
+             }));
+             out.applied = out.applied && applied;
+@@ -3800,7 +3821,13 @@ namespace
+         for (const double v : f.beside)
+             o << " " << v;
+         o << " (middle " << f.besideMid << " ms); beside less alone " << f.besideMid - f.aloneMid << " ms (of 10.67); "
+-          << f.seconds << " s";
++          << f.seconds << " s; the compile " << f.compileFrom << " to " << f.compileTo << " s";
++        for (const TurnsFigures::Late& l : f.late)
++            o << "; LATE at " << l.at << " s, " << l.ms << " ms, "
++              << (l.stretch % 2 == 0 ? "alone"
++                  : f.compileFrom >= 0.0 && l.at >= f.compileFrom && (f.compileTo < 0.0 || l.at <= f.compileTo)
++                      ? "beside, in the compile"
++                      : l.stretch == 1 ? "beside, the first bake" : "beside, the second bake");
+         return o.str();
+     }
+ } // namespace
+@@ -3819,11 +3846,117 @@ TEST_CASE("an Economy player beside a compile let go and a bake taking it, measu
+     WARN(describe(f));
+     REQUIRE(f.applied);
+     CHECK(f.compilesFirst == 1);   // the second service took the compile the first let go mid-way (not one each)
+-    CHECK(f.compiles == 2);        // and the second bake, 20 s later, compiled its own: nothing holds the program between
++    CHECK(f.compiles == 1);        // and its second bake, 20 s later, inside the program's keep, compiled nothing
+     REQUIRE(f.alone.size() >= 5);
+     REQUIRE(f.beside.size() >= 2);
+ }
+ 
++namespace
++{
++    // A small Economy bake of the economy four (compression + `more`) through a service with `options`: the tables it
++    // applies, by path
++    std::map<std::string, std::vector<double>> economyTables(const std::shared_ptr<Sim>& economy,
++                                                             const CalibrationBakeOptions& options, double more)
++    {
++        std::string error;
++        std::vector<std::string> warnings;
++        Build edited(economy->fields());
++        REQUIRE(edited.loadFile(std::filesystem::path(TEE_SOURCE_DIR) / "content/builds/archetypes/economy-four-15.json",
++                                BuildPart::Whole, warnings, error));
++        REQUIRE(edited.set("engine.compression", edited.get("engine.compression") + more));
++        CalibrationBakeService bakes(economy, options);
++        REQUIRE(bakes.consider(edited) != KnockBakeState::Current);
++        bool applied = false;
++        REQUIRE(untilByProgress(bakes, [&] {
++            REQUIRE(bakes.state() != KnockBakeState::Failed);
++            applied = bakes.takeAndApply(edited, error);
++            return applied;
++        }));
++        std::map<std::string, std::vector<double>> tables;
++        for (const char* path : {"ecu.maps.knockLimit", "ecu.maps.knockLimitKey", "ecu.maps.camIn", "ecu.maps.camInKey"})
++            tables[path] = edited.values(edited.fieldOf(path));
++        return tables;
++    }
++
++    CalibrationBakeOptions smallEconomyBake()
++    {
++        CalibrationBakeOptions options;
++        options.spark.speeds = 3;
++        options.spark.predict.points = 3;
++        options.cam.predict.points = options.cam.predict.coarse = 3;
++        options.debounceSeconds = 0.0;
++        return options;
++    }
++} // namespace
++
++// An Economy bake runs on the options' own workers (the cores this process may use less one), lowered, where the round
++// ran it on one (C's split, 31 Dec: 42 s against 80 on 4 cores, the player whole beside either). The workers decide only
++// how many of the fixed shares run at once, so the tables are the same to the bit whatever their number: one worker
++// against three, every table and key. (Both on one full-rate program, held here, so one compile.)
++TEST_CASE("an Economy bake's tables are the same to the bit on one worker and on several", "[engine][sim][bake][nightly]")
++{
++    if (!haveSim())
++        SKIP("sim/engine.fm is not there yet");
++    std::string error;
++    const auto full = compiled(simDir(), {}, error);
++    REQUIRE(full != nullptr);
++    const auto economy = simAtInnerRate(full, 48000.0, error);
++    if (economy == nullptr)
++        SKIP("the program does not take TEE_ENGINE_RATE_48000: " << error);
++    const auto held = FullRateProgram::of(economy);   // one compile for both services
++    REQUIRE(held->waitFor(std::chrono::seconds(300)));
++    CalibrationBakeOptions one = smallEconomyBake(), three = smallEconomyBake();
++    one.spark.predict.threads = one.cam.predict.threads = 1;
++    three.spark.predict.threads = three.cam.predict.threads = 3;
++    const auto a = economyTables(economy, one, 0.1);
++    const auto b = economyTables(economy, three, 0.1);
++    for (const auto& [path, values] : a)
++    {
++        CAPTURE(path);
++        CHECK(b.at(path) == values);
++    }
++}
++
++// The full-rate program kept a while after an Economy bake (CalibrationBakeOptions::keepFullRateSeconds; the lead's 12:49,
++// C's measure: each bake after an idle compiled it again, 7 to 9 s): a second edit's bake inside the keep compiles
++// nothing, one after it compiles once. The keep made 3 s here.
++TEST_CASE("an Economy service keeps its full-rate program a while after a bake, and lets it go after", "[engine][sim][bake][nightly]")
++{
++    if (!haveSim())
++        SKIP("sim/engine.fm is not there yet");
++    std::string error;
++    const auto full = compiled(simDir(), {}, error);
++    REQUIRE(full != nullptr);
++    const auto economy = simAtInnerRate(full, 48000.0, error);
++    if (economy == nullptr)
++        SKIP("the program does not take TEE_ENGINE_RATE_48000: " << error);
++    CalibrationBakeOptions options = smallEconomyBake();
++    options.keepFullRateSeconds = 3.0;
++    std::vector<std::string> warnings;
++    Build base(economy->fields());
++    REQUIRE(base.loadFile(std::filesystem::path(TEE_SOURCE_DIR) / "content/builds/archetypes/economy-four-15.json",
++                          BuildPart::Whole, warnings, error));
++    CalibrationBakeService bakes(economy, options);
++    const auto bake = [&](double more) {
++        Build edited(economy->fields());
++        REQUIRE(edited.load(base.save(), BuildPart::Whole, warnings, error));
++        REQUIRE(edited.set("engine.compression", edited.get("engine.compression") + more));
++        const int before = FullRateProgram::compilesStarted();
++        REQUIRE(bakes.consider(edited) != KnockBakeState::Current);
++        bool applied = false;
++        REQUIRE(untilByProgress(bakes, [&] {
++            REQUIRE(bakes.state() != KnockBakeState::Failed);
++            applied = bakes.takeAndApply(edited, error);
++            return applied;
++        }));
++        return FullRateProgram::compilesStarted() - before;
++    };
++    CHECK(bake(0.1) == 1);   // the first compiles
++    CHECK(bake(0.2) == 0);   // at once after: inside the keep
++    std::this_thread::sleep_for(std::chrono::seconds(5));
++    CHECK(bake(0.3) == 1);   // after the keep: let go, compiled again
++}
++
+ // The bound's measure (not a check; run by hand, C's page): the schedule above with nothing beside, its beside stretches
+ // as long as the work's (TEE_TIMING_IDLE_BESIDE windows each, by default 6); prints the same line
+ TEST_CASE("an Economy player by turns with nothing beside it (the timing bound's measure)", "[.][timing-calibration]")
+diff --git a/tests/host/PredictTest.cpp b/tests/host/PredictTest.cpp
+index 0d023dfd..a692e322 100644
+--- a/tests/host/PredictTest.cpp
++++ b/tests/host/PredictTest.cpp
+@@ -514,3 +514,39 @@ TEST_CASE("the curve is the same whatever the number of workers: the shares are
+     CHECK(curves[0] == curves[1]);   // to the bit: a point's history does not depend on how many run at once
+     CHECK(curves[0] == curves[2]);
+ }
++
++#if defined(__linux__)
++#include <sched.h>
++
++// The predictor's workers by default are the cores this process may use less one (usableCores): a thread held to two
++// cores (as taskset or a container's cpuset holds a process) reads 2, and a service made there runs one worker, where
++// the machine's count (std::thread::hardware_concurrency) would have given it its cores less one, on two
++TEST_CASE("the predictor's workers count the cores the process may use, not the machine's", "[predict]")
++{
++    cpu_set_t all;
++    CPU_ZERO(&all);
++    REQUIRE(sched_getaffinity(0, sizeof all, &all) == 0);
++    if (CPU_COUNT(&all) < 3)
++        SKIP("fewer than three cores to hold a thread to two of");
++    CHECK(usableCores() == CPU_COUNT(&all));
++    int heldCores = 0, heldWorkers = 0;
++    std::thread held([&] {
++        cpu_set_t two;
++        CPU_ZERO(&two);
++        int n = 0;
++        for (int c = 0; c < CPU_SETSIZE && n < 2; ++c)
++            if (CPU_ISSET(c, &all))
++            {
++                CPU_SET(c, &two);
++                ++n;
++            }
++        REQUIRE(sched_setaffinity(0, sizeof two, &two) == 0);
++        heldCores = usableCores();
++        PredictService service(standinSim());
++        heldWorkers = service.threads();
++    });
++    held.join();
++    CHECK(heldCores == 2);
++    CHECK(heldWorkers == 1);
++}
++#endif
+-- 
+2.43.0
+

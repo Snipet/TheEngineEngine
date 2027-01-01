@@ -1,0 +1,15 @@
+--- gF/sim/exhaust/duct.fm
++++ gFM/sim/exhaust/duct.fm
+@@ -1029,6 +1029,12 @@
+     float faceP(float pl)
+     {
+         const float po = outside();
++        if (pMean > 0.0f)
++        {
++            if (pl >= pMean)
++                return pl;
++            return fmaxf(pMean * expf(7.7143f * logf(fmaxf(1.0f + 0.1296f * (pl - pMean) / pMean, 0.05f))), 1000.0f);
++        }
+         if (pl >= 0.5f * po)
+             return pl;
+         return fmaxf(0.5f * po * expf(2.0f * (pl / po - 0.5f)), 1000.0f);

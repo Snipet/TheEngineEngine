@@ -1,0 +1,1097 @@
+From c2385067e0c9dd075f01175dec9c56cab7d9504e Mon Sep 17 00:00:00 2001
+From: TEE K <noreply@anthropic.com>
+Date: Thu, 31 Dec 2026 11:22:15 +0000
+Subject: [PATCH] ci: the long run in three parts on Linux (k-soak-three-parts;
+ lands with x-known-ceiling, on the owner's word only)
+
+x-known-ceiling's held rows cost 6 to 12 % of v4's combination entries
+each night (X). With it, two parts stand at 221 to 236 min of tests on a
+7763, past the warning's 224 (K's reckoning, 31 Dec). Three stand at
+some 155. The lead puts the third part to the owner with that file;
+refused, the two parts stay and the warning is theirs to see fire.
+
+- The matrix: Linux's soak is linux-x64-soak-1, -2 and -3.
+- scripts/night-parts.py checks and deals any number of lists: the
+  check is red on an entry in no list, in more than one, or a name the
+  night has not got. deal --start N=<s> keeps room in a part for an
+  entry that joins by hand.
+- The lists: 92, 92 and 93 entries, 32,983, 32,982 and 32,982 s on the
+  soak's runner, part 3 with 490 s kept for C's timing entry (about
+  280 s, run alone first: about 3/4 of it lost). Part 3, because part 1
+  carries the window's nine and the bench.
+- The weights: v4's, the combination entries x1.12 for x-known-ceiling
+  (the top of X's 6 to 12 %), and its list-mode entry timed here
+  (150.26 s alone, x1.354). Each has its source.
+- The night reads three parts as one: "partial" until all three exist,
+  so a missing part is never had and never holds the night back.
+- The window's nine and the bench: part 1 (or a single job) only.
+- Each part keeps 350 and the warning past 224 min of tests.
+
+Run here, the Test step's own shell over a stand-in ctest: each part on
+its share of a night's log, exit 0, its own list given, its own skips
+(6, 4 and 4); a night entry in no list, exit 1 before ctest, named. The
+night's reading through the file's own jq: all three green, had; two of
+three, partial; one red, had; one open, open; one cancelled, not had.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgPuDhrgAnggttDA8nH
+---
+ .github/workflows/build.yml   |  31 ++--
+ docs/testing.md               |  33 ++--
+ scripts/night-parts.py        |  67 ++++----
+ tests/night-parts/part-1.txt  | 158 +++++++------------
+ tests/night-parts/part-2.txt  | 146 ++++++-----------
+ tests/night-parts/part-3.txt  |  94 +++++++++++
+ tests/night-parts/weights.tsv | 285 +++++++++++++++++-----------------
+ 7 files changed, 418 insertions(+), 396 deletions(-)
+ create mode 100644 tests/night-parts/part-3.txt
+
+diff --git a/.github/workflows/build.yml b/.github/workflows/build.yml
+index d280194f7..7d52363e7 100644
+--- a/.github/workflows/build.yml
++++ b/.github/workflows/build.yml
+@@ -47,8 +47,8 @@
+ #   each night      03:23 UTC, the integration branch's tip, Linux (a schedule runs main's copy of this file, so the
+ #                   build job checks out claude/awesome-gates-ntdb58 for it): the commit named when the run begins,
+ #                   and skipped when that commit has had its long run or one is running or waiting on the branch
+-# The soak summary names the commit it ran on. Linux's long run is two jobs, linux-x64-soak-1 and -2, each the entries
+-# of its list (tests/night-parts/part-N.txt, ctest --tests-from-file; scripts/night-parts.py checks that the two lists
++# The soak summary names the commit it ran on. Linux's long run is three jobs, linux-x64-soak-1, -2 and -3, each the entries
++# of its list (tests/night-parts/part-N.txt, ctest --tests-from-file; scripts/night-parts.py checks that the three lists
+ # are the night's entries exactly); the window's nine and the bench are part 1's. A soak elsewhere is one job.
+ #
+ # On Linux the preset's tree is built right after the configure, before the application: a compile error anywhere
+@@ -188,14 +188,14 @@ jobs:
+               echo "sha=$sha" >> "$GITHUB_OUTPUT"
+               # every linux-x64-soak job of the branch's last 30 runs: its commit and its status. Each read is an
+               # assignment of its own, so that one that fails fails the step (bash -e), as the sha's does: a night
+-              # is never run on a list that could not be read. A run's long run in two parts (linux-x64-soak-1 and
+-              # -2, k-soak-two-parts) reads as one line: open while either part is; ended only when both have ended,
+-              # cancelled if either was, green only if both were; with one part of the two missing it is neither
+-              # open nor ended ("partial"), so it never counts as had
++              # is never run on a list that could not be read. A run's long run in parts (linux-x64-soak-1, -2 and
++              # -3, k-soak-three-parts) reads as one line: open while any part is; ended only when all have ended,
++              # cancelled if any was, green only if all were; with a part of the three missing it is neither
++              # open nor ended ("partial"), so it never counts as had (three parts: k-soak-three-parts)
+               joined='[.jobs[] | select(.name | test("^linux-x64-soak(-[0-9]+)?$"))] | select(length > 0)
+                 | (map(select(.name | test("-[0-9]+$"))) | length) as $parts
+                 | (map(select(.status != "completed")) | .[0].status // null) as $open
+-                | "\(.[0].head_sha) " + (if $parts > 0 and $parts < 2 then "partial null"
++                | "\(.[0].head_sha) " + (if $parts > 0 and $parts < 3 then "partial null"
+                     elif $open then "\($open) null"
+                     elif any(.[]; .conclusion == "cancelled") then "completed cancelled"
+                     elif all(.[]; .conclusion == "success") then "completed success"
+@@ -275,7 +275,7 @@ jobs:
+           matrix=$(jq -c --argjson soak "$soak" --argjson fast "$fast" \
+             '(if $fast then map(. + {tier: "fast"}) else [] end)
+              + [ .[] | select(.platform as $p | $soak | index($p)) | . + {tier: "soak"}
+-                 | if .platform == "linux-x64" then (. + {part: 1}), (. + {part: 2}) else . end ]' <<< "$matrix")
++                 | if .platform == "linux-x64" then (. + {part: 1}), (. + {part: 2}), (. + {part: 3}) else . end ]' <<< "$matrix")
+           [ "$(jq length <<< "$matrix")" -gt 0 ] || { echo "::error::nothing to build"; exit 1; }
+           echo "building: $(jq -r 'map(.platform + " " + .tier + (if .part then " part \(.part)" else "" end)) | join(", ")' <<< "$matrix")"
+           echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
+@@ -293,10 +293,11 @@ jobs:
+     # 300 left more than a quarter over that. It gets 350 with the tables' window (2026-12-31): its 269 nightly entries
+     # read some 240 to 260 min on a 7763 by the gauge (K), past two thirds of 300, and a soak stopped at its limit is
+     # four hours lost with nothing reported. 350 stays ten minutes under a hosted runner's own 360. The mend is the long
+-    # run in two jobs (the owner's question); this only keeps a slow runner's from being stopped meanwhile. In two
+-    # parts (k-soak-two-parts, the owner's word): Linux's long run is two jobs of some 200 min each on a 7763 with
+-    # X's judge v4 (K's reckoning, 31 Dec): each keeps 350, the single job's ceiling, which costs nothing (the lead,
+-    # 31 Dec 10:08); the Test step warns when a part's tests pass the two-thirds of it (below)
++    # run in two jobs (the owner's question); this only keeps a slow runner's from being stopped meanwhile. In
++    # parts (k-soak-two-parts, then k-soak-three-parts, the owner's word): Linux's long run is three jobs of some 155
++    # min of tests each on a 7763 with X's judge v4 and x-known-ceiling (K's reckoning, 31 Dec): each keeps 350, the
++    # single job's ceiling, which costs nothing (the lead, 31 Dec 10:08); the Test step warns when a part's tests pass
++    # the two-thirds of it (below)
+     timeout-minutes: ${{ matrix.tier == 'soak' && 350 || 90 }}
+     permissions:
+       contents: read
+@@ -888,7 +889,7 @@ jobs:
+             py=python3; command -v python3 > /dev/null || py=python
+             ctest --preset nightly -N > "$RUNNER_TEMP/night-names.txt"
+             "$py" scripts/night-parts.py check "$RUNNER_TEMP/night-names.txt" \
+-              tests/night-parts/part-1.txt tests/night-parts/part-2.txt
++              tests/night-parts/part-1.txt tests/night-parts/part-2.txt tests/night-parts/part-3.txt
+             from=(--tests-from-file "$PWD/tests/night-parts/part-$PART.txt")
+           fi
+           set +e
+@@ -958,7 +959,7 @@ jobs:
+       # up to 1.9 times (the soaks of 26 Nov, 65 min and 2 h 29 min, code that did not change running 1.74 to 1.96
+       # times as long; the lead's ruling, 27 Nov 03:42). After the test, on its own, so it never delays a failure's report
+       - name: The bench, quickly (the soak's runner)
+-        if: ${{ matrix.tier == 'soak' && matrix.part != 2 && !cancelled() && steps.build.outcome == 'success' }}
++        if: ${{ matrix.tier == 'soak' && (!matrix.part || matrix.part == 1) && !cancelled() && steps.build.outcome == 'success' }}
+         run: |
+           bench="build-$PRESET/bin/tee-bench"
+           [ -f "$bench" ] || bench="$bench.exe"
+@@ -974,7 +975,7 @@ jobs:
+       # gauge or a failure's report. About 175 s on a 4-core container. Their log is kept beside the preset's
+       # (build-app/Testing/Temporary). The soak's wall is read with this step timed on its own (docs/testing.md).
+       - name: The window's nightly tests (Linux soak, the application's tree)
+-        if: ${{ matrix.tier == 'soak' && matrix.part != 2 && runner.os == 'Linux' && !cancelled() && steps.app.outcome == 'success' }}
++        if: ${{ matrix.tier == 'soak' && (!matrix.part || matrix.part == 1) && runner.os == 'Linux' && !cancelled() && steps.app.outcome == 'success' }}
+         # (as the fast job's: --no-tests=error and the count make a run with fewer than the eight red)
+         run: |
+           log="$RUNNER_TEMP/ctest-window-soak.log"
+diff --git a/docs/testing.md b/docs/testing.md
+index 1a7f1f249..7e77f5c81 100644
+--- a/docs/testing.md
++++ b/docs/testing.md
+@@ -426,20 +426,25 @@ The first such log (run 46155625398, 73924cf3):
+     speed" red (`EventsTest.cpp:190`, `tee-tests-core`). If the control stays green, the harness is not reaching the
+     program, and none of its greens count.
+ 
+-## The long run in two parts (k-soak-two-parts, on the owner's word)
+-
+-- Linux's long run is two jobs, `linux-x64-soak-1` and `linux-x64-soak-2`. Each runs the nightly entries of its
+-  own list, `tests/night-parts/part-1.txt` or `part-2.txt`, with `ctest --preset nightly --tests-from-file`. The
+-  window's nine and the bench are part 1's. Each part's artifact is `tests-linux-x64-soak-1` or `-2`.
+-- The two lists together must be the night's entries exactly: `scripts/night-parts.py check` runs first in each part
+-  and is red on an entry in neither list or in both, or a name the night has not got. A patch that brings a nightly
+-  entry puts it in one list. When the night changes much, `scripts/night-parts.py deal` deals the lists again from
+-  `tests/night-parts/weights.tsv` (each weight with its source).
+-- Each part keeps the single job's `timeout-minutes` of 350. Two thirds of it is 233 min; the Test step prints each
+-  part's minutes of tests and warns past 224 (233 less the job's other steps, some 9 min). At that warning a third
+-  part is put to the owner before the next window adds to the night (the lead's ruling, 31 Dec).
+-- The night counts a commit as had only when both parts have ended, neither cancelled. A red part counts as had, as a
+-  red single job did: nobody runs a red one again (the lead, 23 Dec and 31 Dec).
++## The long run in three parts (k-soak-two-parts, then k-soak-three-parts, on the owner's word)
++
++- Linux's long run is three jobs, `linux-x64-soak-1`, `-2` and `-3`. Each runs the nightly entries of its own list,
++  `tests/night-parts/part-1.txt`, `part-2.txt` or `part-3.txt`, with `ctest --preset nightly --tests-from-file`.
++  The window's nine and the bench are part 1's. Each part's artifact is `tests-linux-x64-soak-1`, `-2` or `-3`.
++- Three, not two, since x-known-ceiling (31 Dec): with it two parts would stand at 221 to 236 min of tests on a 7763,
++  past the warning's 224; three stand at some 155 (K's reckoning: X's v4 night and N4's shard, scaled; soft).
++- The three lists together must be the night's entries exactly: `scripts/night-parts.py check` runs first in each
++  part and is red on an entry in no list or in more than one, or a name the night has not got. A patch that brings a
++  nightly entry puts it in one list. When the night changes much, `scripts/night-parts.py deal` deals the lists again
++  from `tests/night-parts/weights.tsv` (each weight with its source); `--start 3=<s>` keeps room in a part for an
++  entry that is to join it by hand (C's timing entry, which runs alone: part 3, the part without the window's nine).
++- Each part keeps the single job's `timeout-minutes` of 350: a ceiling costs nothing, and a part would have to run
++  more than twice its reckoning on the slowest class to meet it. Two thirds of 350 is 233 min; the Test step prints
++  each part's minutes of tests and warns past 224 (233 less the job's other steps, some 9 min). At that warning a
++  fourth part is put to the owner before the next window adds to the night (the lead's ruling, 31 Dec).
++- The night counts a commit as had only when all three parts have ended, none cancelled. A red part counts as had, as
++  a red single job did: nobody runs a red one again (the lead, 23 Dec and 31 Dec). A run with a part missing reads
++  "partial": never had, so the night soaks that commit again; and never open, so it does not hold the night back.
+ - **Nobody asks for `[soak-all]` until the Mac's and Windows' long runs are dealt with.** Each is still one job, and
+   with X's judge v4 a night there would run past any job's limit (the Mac has three cores). `[soak]`, Linux's alone, is
+   the only long run asked for by a push (the lead's ruling, 31 Dec).
+diff --git a/scripts/night-parts.py b/scripts/night-parts.py
+index 277d1fb37..d90d70c12 100644
+--- a/scripts/night-parts.py
++++ b/scripts/night-parts.py
+@@ -4,15 +4,16 @@
+ The nightly entries (ctest --preset nightly) are run in two jobs, each from a list of names in the tree,
+ tests/night-parts/part-1.txt and part-2.txt, read by ctest --tests-from-file. Two modes:
+ 
+-  scripts/night-parts.py check <names> <part-1> <part-2>
++  scripts/night-parts.py check <names> <part-1> <part-2> [<part-3> ...]
+       <names>: the night's entries, one a line, or `ctest --preset nightly -N`'s own output. Exits 1, naming
+-      each, when an entry is in neither list, in both, or a list names an entry the night does not have: so
+-      a new nightly entry cannot fall out of both parts unseen, and none runs twice.
++      each, when an entry is in no list, in more than one, or a list names an entry the night does not have:
++      so a new nightly entry cannot fall out of every part unseen, and none runs twice.
+ 
+-  scripts/night-parts.py deal <weights> <names> <part-1> <part-2>
+-      Deals the entries, longest first, each to the part with less time so far, by tests/night-parts/
++  scripts/night-parts.py deal [--start <part>=<seconds>] <weights> <names> <part-1> <part-2> [<part-3> ...]
++      Deals the entries, longest first, each to the part with the least time so far, by tests/night-parts/
+       weights.tsv (name, seconds on the soak's runner, where the figure comes from); an entry with no weight
+-      is dealt at the weights' median and named. Each list is written longest first.
++      is dealt at the weights' median and named. Each list is written longest first. --start gives a part a
++      head start of seconds, for an entry that is to join it by hand.
+ 
+ The lists are dealt by hand when the night changes much, and checked on every soak (build.yml)."""
+ import re
+@@ -31,16 +32,17 @@ def listed(path):
+     return [l.rstrip("\n") for l in open(path, encoding="utf-8") if l.strip() and not l.startswith("#")]
+ 
+ 
+-def check(names_path, p1, p2):
++def check(names_path, *parts):
+     night = names_of(names_path)
+-    a, b = listed(p1), listed(p2)
++    lists = [(p, listed(p)) for p in parts]
+     bad = []
+     for n in night:
+-        if n not in a and n not in b:
+-            bad.append(f"the night's entry {n} is in neither {p1} nor {p2}")
+-        elif n in a and n in b:
+-            bad.append(f"the night's entry {n} is in both {p1} and {p2}")
+-    for p, l in ((p1, a), (p2, b)):
++        holders = [p for p, l in lists if n in l]
++        if not holders:
++            bad.append(f"the night's entry {n} is in none of {', '.join(parts)}")
++        elif len(holders) > 1:
++            bad.append(f"the night's entry {n} is in {' and '.join(holders)}")
++    for p, l in lists:
+         for n in l:
+             if n not in night:
+                 bad.append(f"{p} names {n}, which is not a nightly entry")
+@@ -50,39 +52,50 @@ def check(names_path, p1, p2):
+         print(f"::error::{m}")
+     if bad:
+         return 1
+-    print(f"night-parts: the night's {len(night)} entries are each in one part ({len(a)} and {len(b)})")
++    print(f"night-parts: the night's {len(night)} entries are each in one part ({' + '.join(str(len(l)) for _, l in lists)})")
+     return 0
+ 
+ 
+-def deal(weights_path, names_path, p1, p2):
++def deal(weights_path, names_path, *outs, start=None):
+     w = {}
+     for line in open(weights_path, encoding="utf-8"):
+         if line.startswith("#") or not line.strip():
+             continue
+-        name, s = line.rstrip("\n").split("\t")[:2]
+-        w[name] = float(s)
++        name, sec = line.rstrip("\n").split("\t")[:2]
++        w[name] = float(sec)
+     night = names_of(names_path)
+     med = statistics.median(w.values())
+     for n in night:
+         if n not in w:
+             print(f"night-parts: no weight for {n}: dealt at the median, {med:.0f} s")
+-    parts = [[0.0, []], [0.0, []]]
++    parts = [[0.0, []] for _ in outs]
++    for k, sec in (start or {}).items():
++        parts[k - 1][0] += sec
+     for n in sorted(night, key=lambda n: -w.get(n, med)):
+         p = min(parts, key=lambda p: p[0])
+         p[0] += w.get(n, med)
+         p[1].append(n)
+-    head = "# The long run's part {} (scripts/night-parts.py deal; tests/night-parts/weights.tsv): {} entries, {:.0f} s of entry time\n"
+-    for i, (s, l) in enumerate(parts, 1):
+-        with open((p1, p2)[i - 1], "w", encoding="utf-8") as f:
+-            f.write(head.format(i, len(l), s))
++    head = "# The long run's part {} (scripts/night-parts.py deal; tests/night-parts/weights.tsv): {} entries, {:.0f} s of entry time{}\n"
++    for i, (sec, l) in enumerate(parts, 1):
++        extra = f", with a start of {start[i]:.0f} s kept for an entry to come" if start and i in start else ""
++        with open(outs[i - 1], "w", encoding="utf-8") as f:
++            f.write(head.format(i, len(l), sec, extra))
+             f.write("\n".join(l) + "\n")
+-        print(f"part {i}: {len(l)} entries, {s:.0f} s")
++        print(f"part {i}: {len(l)} entries, {sec:.0f} s{extra}")
+     return 0
+ 
+ 
+ if __name__ == "__main__":
+-    if len(sys.argv) == 5 and sys.argv[1] == "check":
+-        sys.exit(check(*sys.argv[2:]))
+-    if len(sys.argv) == 6 and sys.argv[1] == "deal":
+-        sys.exit(deal(*sys.argv[2:]))
++    args = sys.argv[1:]
++    if len(args) >= 4 and args[0] == "check":
++        sys.exit(check(*args[1:]))
++    if args and args[0] == "deal":
++        args = args[1:]
++        start = {}
++        while args and args[0] == "--start":
++            k, sec = args[1].split("=")
++            start[int(k)] = float(sec)
++            args = args[2:]
++        if len(args) >= 4:
++            sys.exit(deal(*args, start=start))
+     sys.exit(__doc__)
+diff --git a/tests/night-parts/part-1.txt b/tests/night-parts/part-1.txt
+index 4e5a3e357..d334514bd 100644
+--- a/tests/night-parts/part-1.txt
++++ b/tests/night-parts/part-1.txt
+@@ -1,139 +1,93 @@
+-# The long run's part 1 (scripts/night-parts.py deal; tests/night-parts/weights.tsv): 138 entries, 45074 s of entry time
++# The long run's part 1 (scripts/night-parts.py deal; tests/night-parts/weights.tsv): 92 entries, 32983 s of entry time
+ combo.nightly: every triple of switches on every archetype through the tour and the pull: shard 11 of 16
+-combo.nightly: every triple of switches on every archetype through the tour and the pull: shard 3 of 16
+-combo.nightly: every triple of switches on every archetype through the tour and the pull: shard 4 of 16
+-combo.nightly: every triple of switches on every archetype through the tour and the pull: shard 2 of 16
+-combo.nightly: every triple of switches on every archetype through the tour and the pull: shard 8 of 16
+-combo.nightly: every triple of switches on every archetype through the tour and the pull: shard 15 of 16
+-host.sim.nightly
+-combo.nightly: every triple of switches on every archetype through the tour and the pull: shard 13 of 16
+-combo.nightly: every triple of switches on every archetype through the tour and the pull: shard 9 of 16
+-combo.nightly: every triple of switches on every archetype through the tour and the pull: shard 16 of 16
+-exhaust.every part a rebuild switches is the one built from the start: flags and settled sound
++combo.nightly: every triple of switches on every archetype through the tour and the pull: shard 14 of 16
++combo.the archetype corpus: every build of content/builds/archetypes through the tour
++combo.nightly: every triple of switches on every archetype through the tour and the pull: shard 6 of 16
++combo.nightly: every triple of switches on every archetype through the tour and the pull: shard 7 of 16
++exhaust.a tail bore typed while idling is not heard over a whole cycle
++combo.a handful of pairs where packages meet: fuel and ECU then boost and exhaust then ECU and car
+ combo.shipped builds on the pull: the kei 660 then the three-cylinder 1.0 then the boxer four then the flat-plane V8
+-combo.archetype turbo-six with every switch on through every scenario
+ combo.a build loaded over another while it runs with every switch on
++ui.build.exhaustnightly
+ ui.build.bake.pictures
+-ui.build.gearsnightly
+-combo.archetype small-four with every switch on through every scenario
+-exhaust.every shipped build holds the exhaust's rule: no main pipe scatters but an inlet and a three-pass's chambers are packed by its own law and by nothing left over
+-combo.nightly fuzz: seeds 250 to 299 random and at the corners for ten seconds each
+-core: the idle's held, one process
+-combo.archetype turbo-v8-dual through the tour with nothing switched on and with every switch on
+-combo.nightly fuzz: seeds 100 to 149 random and at the corners for ten seconds each
++ui.build.tunenightly
++core: the idle's restarts, one process
++combo.nightly soak: every switch on and the turbo V8 driven at random for ten minutes
++exhaust.a build loaded after another has the flags it has loaded alone
+ core: the idle's jolts, one process
+-combo.archetype large-diesel through the tour with nothing switched on and with every switch on
+-combo.nightly fuzz: seeds 200 to 249 random and at the corners for ten seconds each
++core: the idle's cold, one process
+ core: the engine's cases' full forms, one process
+ core: geometry in place: one write of a larger bore at idle makes no click on the big engines
+-exhaust.a random walk of rebuilds stays the build its values say
+-combo.targets: full throttle on the engine dyno makes torque with every switch on: every archetype
+-combo.switch 4 flipped on and off while the turbo six pulls in gear
+ combo.every choice and switch of spec.ecu stepped while the V8 revs
++exhaust.a random walk of rebuilds stays the build its values say
+ core: geometry in place: a larger bore at idle makes nothing over its null in the high band, more builds and a slow drag
+-ui.build.reverse
+-combo.targets: a one-second key starts every archetype with nothing and everything on
+-calibration-na.a warm start on p-idle-warm: every archetype runs at 14 s, its dip after the key held against main's
+-combo.switch 0 with each switch after it
++combo.switch 3 with each switch after it
+ combo.switch 2 with each switch after it
+ combo.switch 5 with each switch after it
+ combo.targets: traction control on a wet road from rolling: more speed and the slip near its target
+-combo.every choice and switch of spec.boost stepped while the V8 revs
+-ui.frame.text.over.1.pictures
+-ui.build.enginenightly
++combo.decisions: with each switch on the default block's torque lies on its size line
++vehicle.road: the reference's car flat out from rest settles where its power meets its drag
+ combo.switch 1 flipped on and off while the turbo six pulls in gear
+-combo.the archetype corpus: twin-turbo-hot-vee-v8-40 through the tour
+-exhaust.a size typed on a three-pass muffler is not heard as a tick: idle and held at 3000 rpm
+-combo.every choice and switch of spec.exhaust stepped while the V8 revs
+-core: geometry in place: one write of a larger bore at idle makes no click, on engines off the line
+-combo.every switch flipped in the same block while the turbo six pulls in gear
++combo.every choice and switch of spec.valve stepped while the V8 revs
++ui.frame.text.over.3.pictures
+ combo.targets: the fuel-cut and spark-cut limiters against a wheel that spins up in first on a wet road
+-combo.nightly fuzz: X-089's multi-valve heads with every valve at the bore under drives 200 and 206
+-combo.targets: traction control on a wet road holds the driven wheels' slip near its target
++exhaust.a size typed on a three-pass muffler is not heard as a tick: idle and held at 3000 rpm
++combo.targets: the soft and throttle limiters against a wheel that spins up in first on a wet road
++combo.the judge takes an event over its bound through its third stage to red
+ ui.frame.text.over.2.pictures
+-combo.targets: a dog box's upshifts cut and its downshifts blip on the new ECU
+-ui.frame.text.over.4.pictures
+ combo.every choice and switch of spec.env stepped while the V8 revs
+-combo.switch 3 flipped on and off while the V8 pulls in gear
+-combo.the archetype corpus: small-block-57-carb through the tour
+-combo.switch 9 flipped on and off while the V8 pulls in gear
+-combo.fixed X-003: the new combustion and ECU together start the V8 at -20 C
+-combo.fixed X-001: the custom engine over the default build, its geometry at the Spec's defaults, starts and runs
+-exhaust.model 1 at its defaults is model 0 in the engine, every layout, in full
+-twostroke: engine: the builds: start, idle four-stroking, the band where the class has it
+-combo.nightly fuzz: X-089's reduction and corner 200 under their drives and the corner with its valve and runner under its bore
++ui.frame.text.over.4.pictures
++combo.switch 10 flipped on and off while the V8 pulls in gear
++combo.switch 4 flipped on and off while the V8 pulls in gear
++ecu.integrated.nightly
+ combo.switch 3 flipped on and off while the turbo six pulls in gear
++exhaust.model 1 at its defaults is model 0 in the engine, every layout, in full
++ui.build.valvesnightly
++combo.switch 9 flipped on and off while the turbo six pulls in gear
+ diesel.diesel truck, full: a 36 t rig pulls away loaded and climbs a 6 % grade at the speed its power gives
+-combo.the archetype corpus: diesel-20-common-rail through the tour
+-combo.switch 2 flipped on and off while the V8 pulls in gear
+-combo.switch 5 flipped on and off while the V8 pulls in gear
+ boost.boost: ten minutes of random throttle chops stay finite and bounded
+-combo.switch 7 flipped on and off while the V8 pulls in gear
+-calibration-na.the intake phaser's schedule cuts no hole in a long cam's full-load curve
+-diesel.diesel builds, full: each of D2's builds starts, idles, and makes power on the dyno
+-listen.the voices through Places: their share is the reference view's, no tone of theirs over the engine
+-combo.switch 7 flipped on and off while the turbo six pulls in gear
++combo.every choice and switch of spec.intake stepped while the V8 revs
+ combo.switch 7 with each switch after it
+ combo.switch 6 flipped on and off while the turbo six pulls in gear
++calibration.boost.calibration boost: variable vanes past the surge line open (one state, no worse than a fixed nozzle)
+ ui.build.overprint.near.pictures
+-diesel.diesel brake, full: the variable-vane brake holds the shaft's limit at 1500, 2000 and 2400 rpm
+-sound.intake: with intake.model 1 the trumpets of individual throttle bodies are heard over a plenum's snorkel
+-exhaust.the exhaust's heat settles on request, in full
+-calibration-na.X-022: throttles a runner behind a tiny charge pipe idle and blip ten seconds without a fault
+-diesel.diesel truck, full: on the way down a 6 % grade the brakes hold the rig's speed
++combo.decisions: each switch turned on while stopped reaches the engine it reaches at start: the default block 2 of 3
++sound.engine: the pump through Places: every line of it masked, 10 dB under the engine's own third octave about it
+ combo.decisions: each switch turned on while stopped reaches the engine it reaches at start: the default block 3 of 3
+-exhaust.the dual X with stubs and valves soaks, in full
+-vehicle.engine.nightly
+-combo.archetype v8 with nothing switched on through every scenario
+-exhaust.random topologies changed while running stay finite and bounded, in full
+-shell.headless.economy
+-sound.engine: driven in third the gearbox whines at the constant mesh's 19 teeth; in neutral it does not
+-ui.build.inspect.pictures
+-listen.the engine's tilt through Places: every fitted camera against the reference's view
+-combo.archetype turbo-v8-dual with nothing switched on through every scenario
+-exhaust.the turbine's housing: card F's machine on the builder's collectors, in full
+-combo.fuzz: the ranges' corners with seeds 1 to 6 and six seconds of random driving each
+-diesel.diesel brake, full: the compression brake's retarding power rises with speed and with stages
+-listen.soak: a drive through the gears with the listener moving round the car
+-calibration-na.X-024 and X-026: every reduced build holds (the full form)
++combo.switch 8 with each switch after it
++combo.fuzz: random Specs inside the ranges with seeds 1 to 6 and six seconds of random driving each
++vehicle.passive.engine: custom singles at their Spec's corners with each gearbox never run away
++shell.sim.cases.nightly
++exhaust.the exhaust port's walls cool the gas, in full
++ui.build.bake.preparing.pictures
++ui.build.rows.pictures
++diesel.diesel turbo, full: a big single's lag you can count, compound and variable vanes
+ combo.switch 1 alone
+-combo.switch 7 alone
+-listen.the ceiling: every source at its loudest and the camera at its closest stays inside full scale
+-combo.switch 4 alone
++combo.switch 5 alone
++ui.build.dyno.unsteady.pictures
+ combo.switch 8 alone
+ combo.switch 6 alone
+-sound.soak: ten minutes of every voice under random inputs stays finite and within bounds
+-combo.switch 9 with each switch after it
+-diesel.diesel cold, full: every governor and both of H's models at 253 K and 233 K
+-ref.the same samples whatever the block size
++combo.switch 9 alone
+ combo.switch 0 alone
+-diesel.diesel brake, full: the exhaust brake holds its back pressure and retards, alone and with the compression brake
+ combo.archetype small-four with nothing switched on through every scenario
+-exhaust.every exhaust build plays, in full
++sound.soak: ten minutes of every voice under random inputs stays finite and within bounds
++ref.the same samples whatever the block size
+ combo.archetype small-four through the tour with nothing switched on and with every switch on
+-shell.headless.sim
+-shell.workspace.car
++exhaust.every exhaust build plays, in full
++shell.workspace.garage
+ calibration-na.a start on the engine dyno: diesels and a boosted engine fire and pull
+-vehicle.launch.nightly
+-sound.engine: a bike's own sequential box whines at its constant mesh's teeth on its input shaft; no final drive's
+-shell.headless.fault.expected
+-shell.workspace.drive
+ combo.switch 13 flipped on and off while the V8 pulls in gear
+ combo.switch 14 with each switch after it
+-sound.engine: a naked twin's chain whines at its sprocket's teeth and its lash clunks on and off the throttle
+-shell.workspace.exhaust
+-combo.switch 12 alone
+-sound.engine: the starter is package M's while it cranks, and a reduction starter's differs from a direct one
+-shell.headless.fault
+-shell.pilot.none
+-combo.switch 11 flipped on and off while the V8 pulls in gear
+-combo.switch 11 with each switch after it
++combo.switch 14 alone
++shell.headless.fault.expected
++calibration-na.X-022: throttles a runner behind a tiny charge pipe blip twice without a fault
++shell.workspace.engine
++combo.switch 10 with each switch after it
++combo.switch 11 flipped on and off while the turbo six pulls in gear
+ combo.switch 12 flipped on and off while the turbo six pulls in gear
+-combo.switch 13 alone
++combo.switch 13 with each switch after it
++shell.headless.fault
+ shell.workspace.none
+-shell.headless.drive
+-shell: the reference starts, idles, revs and switches off from a ControlsFrame
+ ui.exhaust.sheet.pictures
+ ui.stages.help.pictures
+-ui.garage.view.pictures
+ ui.scope.pictures
+diff --git a/tests/night-parts/part-2.txt b/tests/night-parts/part-2.txt
+index 4da4ba6ef..de2b3d2b7 100644
+--- a/tests/night-parts/part-2.txt
++++ b/tests/night-parts/part-2.txt
+@@ -1,139 +1,93 @@
+-# The long run's part 2 (scripts/night-parts.py deal; tests/night-parts/weights.tsv): 138 entries, 45073 s of entry time
++# The long run's part 2 (scripts/night-parts.py deal; tests/night-parts/weights.tsv): 92 entries, 32982 s of entry time
+ combo.nightly: every triple of switches on every archetype through the tour and the pull: shard 12 of 16
+-combo.nightly: every triple of switches on every archetype through the tour and the pull: shard 1 of 16
+-combo.nightly: every triple of switches on every archetype through the tour and the pull: shard 14 of 16
+-combo.the archetype corpus: every build of content/builds/archetypes through the tour
+-combo.nightly: every triple of switches on every archetype through the tour and the pull: shard 10 of 16
+-combo.nightly: every triple of switches on every archetype through the tour and the pull: shard 6 of 16
+-combo.nightly: every triple of switches on every archetype through the tour and the pull: shard 7 of 16
+-exhaust.a tail bore typed while idling is not heard over a whole cycle
+-combo.nightly: every triple of switches on every archetype through the tour and the pull: shard 5 of 16
+-combo.a handful of pairs where packages meet: fuel and ECU then boost and exhaust then ECU and car
+-combo.archetype v8 with every switch on through every scenario
+-combo.archetype large-diesel with every switch on through every scenario
+-ui.build.exhaustnightly
+-combo.a build loaded over another while it runs: V8 then small four then large diesel then turbo six then V8
++combo.nightly: every triple of switches on every archetype through the tour and the pull: shard 3 of 16
++combo.nightly: every triple of switches on every archetype through the tour and the pull: shard 8 of 16
++combo.nightly: every triple of switches on every archetype through the tour and the pull: shard 15 of 16
++host.sim.nightly
++combo.nightly: every triple of switches on every archetype through the tour and the pull: shard 9 of 16
++combo.nightly: every triple of switches on every archetype through the tour and the pull: shard 16 of 16
++combo.archetype turbo-six with every switch on through every scenario
+ combo.archetype turbo-v8-dual with every switch on through every scenario
+ combo.nightly: the warm idle on every archetype, with nothing on and with each switch alone
+-core: the idle's feet, one process
+-ui.build.tunenightly
+-core: the idle's restarts, one process
+-exhaust.a build loaded after another has the flags it has loaded alone
+-combo.nightly soak: every switch on and the turbo V8 driven at random for ten minutes
++combo.archetype small-four with every switch on through every scenario
++exhaust.every shipped build holds the exhaust's rule: no main pipe scatters but an inlet and a three-pass's chambers are packed by its own law and by nothing left over
++combo.archetype turbo-v8-dual through the tour with nothing switched on and with every switch on
++core: the idle's held, one process
+ shell.app.cases.nightly
+-exhaust.the shipped boosted builds read no valve chatter on a start, a pull and a lug (X-051)
+-core: the idle's moves, one process
+-core: the idle's cold, one process
+-vehicle.neutral: a manual's paddle into neutral, standing, after a stop and at speed, leaves the engine running
++combo.nightly fuzz: seeds 200 to 249 random and at the corners for ten seconds each
+ combo.nightly fuzz: seeds 150 to 199 random and at the corners for ten seconds each
+-ui.build.carnightly
+-combo.every choice and switch of spec.car stepped while the V8 revs
++combo.targets: full throttle on the engine dyno makes torque with every switch on: every archetype
+ combo.switch 2 flipped on and off while the turbo six pulls in gear
++ui.build.carnightly
+ combo.switch 5 flipped on and off while the turbo six pulls in gear
+ core: geometry in place: one write of a larger bore at idle makes no click, twenty writes
+ core: the idle's heldtwin, one process
+-combo.the judge reads an event after the copies have grown by the count they have
+-combo.switch 3 with each switch after it
+-combo.every choice and switch of spec.engine stepped while the V8 revs
+-combustion.integrated.nightly
+-combo.switch 0 flipped on and off while the V8 pulls in gear
++combo.switch 0 with each switch after it
++calibration-na.a warm start on p-idle-warm: every archetype runs at 14 s, its dip after the key held against main's
+ combo.decisions: each switch turned on while stopped and every switch loaded over: the V8 and the turbo six
+-vehicle.road: the reference's car flat out from rest settles where its power meets its drag
+-combo.decisions: with each switch on the default block's torque lies on its size line
+ combo.switch 1 flipped on and off while the V8 pulls in gear
+-ui.frame.text.over.3.pictures
++combo.the list mode takes a candidate to 80 copies in two seed families and lists it against its steady reference
+ combo.targets: full throttle on the engine dyno makes torque: the V8 and the turbo V8
+-combo.every choice and switch of spec.valve stepped while the V8 revs
+ combo.switch 1 with each switch after it
+ combo.every choice and switch of spec.sound stepped while the V8 revs
+ combo.switch 6 with each switch after it
+-ui.frame.text.over.6.pictures
+ combo.the archetype corpus: v12-65 through the tour
+-combo.targets: the soft and throttle limiters against a wheel that spins up in first on a wet road
++core: geometry in place: one write of a larger bore at idle makes no click, on engines off the line
++ui.frame.text.over.6.pictures
+ ui.frame.text.over.5.pictures
+-combo.the judge takes an event over its bound through its third stage to red
+-combo.switch 4 with each switch after it
+-combo.the archetype corpus: rotary-twin-13 through the tour
+ combo.switch 8 flipped on and off while the V8 pulls in gear
+-combo.a truck pulls away in its low slot: the tractor through the pull, in one gear
+-combo.switch 10 flipped on and off while the V8 pulls in gear
+-ecu.integrated.nightly
+-combo.switch 4 flipped on and off while the V8 pulls in gear
++combo.switch 3 flipped on and off while the V8 pulls in gear
++combo.switch 9 flipped on and off while the V8 pulls in gear
++combo.fixed X-001: the custom engine over the default build, its geometry at the Spec's defaults, starts and runs
+ combo.targets: the new turbo with either ECU makes boost; anti-lag and nitrous switched while it pulls
+-ui.build.valvesnightly
+-combo.every choice and switch of spec.fuel stepped while the V8 revs
+ combo.switch 8 flipped on and off while the turbo six pulls in gear
+-combo.switch 10 flipped on and off while the turbo six pulls in gear
+-combo.targets: launch control holds its speed on the new ECU and the new vehicle
+-vehicle.clutch.nightly
+-combo.switch 9 flipped on and off while the turbo six pulls in gear
+-diesel.diesel governor: on its torque ceiling the engine ripples by little, the median of five copies
++twostroke: engine: the builds: start, idle four-stroking, the band where the class has it
++combo.the archetype corpus: diesel-20-common-rail through the tour
++combo.switch 5 flipped on and off while the V8 pulls in gear
+ combo.switch 6 flipped on and off while the V8 pulls in gear
+ combo.the archetype corpus: economy-four-15 through the tour
+ combo.switch 0 flipped on and off while the turbo six pulls in gear
+-combo.every choice and switch of spec.intake stepped while the V8 revs
+-valvetrain.integrated.nightly
+-calibration.boost.calibration boost: variable vanes past the surge line open (one state, no worse than a fixed nozzle)
+ combo.archetype turbo-six through the tour with nothing switched on and with every switch on
+-shell.app.pilot.bake
+-exhaust.every packed pipe's pass is at or under unity, the sweep, in full
++calibration-na.the intake phaser's schedule cuts no hole in a long cam's full-load curve
++listen.the voices through Places: their share is the reference view's, no tone of theirs over the engine
+ combo.decisions: each switch turned on while stopped reaches the engine it reaches at start: the default block 1 of 3
+-combo.decisions: each switch turned on while stopped reaches the engine it reaches at start: the default block 2 of 3
+-sound.engine: the pump through Places: every line of it masked, 10 dB under the engine's own third octave about it
++diesel.diesel brake, full: the variable-vane brake holds the shaft's limit at 1500, 2000 and 2400 rpm
++sound.intake: with intake.model 1 the trumpets of individual throttle bodies are heard over a plenum's snorkel
++combo.archetype v8 with nothing switched on through every scenario
++calibration-na.X-022: throttles a runner behind a tiny charge pipe idle and blip ten seconds without a fault
+ exhaust.every random topology is passive, in full
+-combo.archetype turbo-six with nothing switched on through every scenario
+-vehicle.passive.engine: custom singles at their Spec's corners with each gearbox never run away
+ ref.the same sound at 44.1, 48 and 96 kHz, resampled, to a stated tolerance
+-combo.switch 8 with each switch after it
+-shell.sim.cases.nightly
+-exhaust.the exhaust port's walls cool the gas, in full
+-ui.build.bake.preparing.pictures
+-combo.fuzz: random Specs inside the ranges with seeds 1 to 6 and six seconds of random driving each
+-listen.the auto level at the defaults: a free rev peaks at 0.3 to 0.6, the idle plainly heard, on builds far apart
+-ui.build.rows.pictures
+-diesel.diesel turbo, full: a big single's lag you can count, compound and variable vanes
++exhaust.random topologies changed while running stay finite and bounded, in full
++combo.archetype turbo-v8-dual with nothing switched on through every scenario
++ui.build.inspect.pictures
++combo.fuzz: the ranges' corners with seeds 1 to 6 and six seconds of random driving each
+ combo.switch 10 alone
+-ui.build.dyno.unsteady.pictures
+-ui.frame.pictures
+ combo.archetype large-diesel with nothing switched on through every scenario
+-combo.switch 2 alone
++combo.switch 7 alone
++listen.soak: a drive through the gears with the listener moving round the car
++calibration-na.X-024 and X-026: every reduced build holds (the full form)
+ listen.loudness: the exhaust at full load is one level across the reference's layouts, computed
+-combo.switch 5 alone
+ sound.engine: levels at idle, each voice alone against the exhaust, A-weighted and in octaves from 250 Hz to 8 kHz
+-core: geometry in place: a changed stroke or rod lands on the fresh start's engine to the bit
+-combo.switch 9 alone
+-sound.engine: card F's wastegate chatters at full load on the dyno; an external one vented to the air is louder
+-bike.bike.passive.engine: custom singles at their Spec's corners and a 16,000 rpm four, on the bike, never run away
+-core: geometry in place: changed masses and flywheel land on the fresh start's engine to the bit
+-shell: the garage's library makes each whole build's curve in the background
+ combo.switch 3 alone
+-listen.the auto level and the bangs: the flat-plane V8's dense burns do not hold its body down
+ combo.the switches reach the same decisions on the default block as on a block one cc larger
++bike.bike.passive.engine: custom singles at their Spec's corners and a 16,000 rpm four, on the bike, never run away
++diesel.diesel cold, full: every governor and both of H's models at 253 K and 233 K
++diesel.diesel brake, full: the exhaust brake holds its back pressure and retards, alone and with the compression brake
+ sound.engine: a direct-injection engine's injectors tick while it is fuelled and stop on the overrun's fuel cut
+-ui.build.bake.jump.pictures
+-shell.workspace.garage
+-shell.workspace.dyno
++shell.workspace.car
+ shell.headless.hold
+ shell.workspace.scope
+-ui.build.rows.focus.pictures
++combo.switch 12 alone
++sound.engine: a bike's own sequential box whines at its constant mesh's teeth on its input shaft; no final drive's
+ shell.workspace.air
+-calibration-na.X-022: throttles a runner behind a tiny charge pipe blip twice without a fault
+-combo.switch 13 flipped on and off while the turbo six pulls in gear
+ exhaust.random exhaust topologies changed while the engine runs, in full
+-shell.workspace.engine
+-shell.workspace.tune
+-combo.switch 14 alone
+-vehicle.soak: ten minutes of random pedals, shifts and settings: finite and bounded
+-shell.workspace.valves
+-combo.switch 10 with each switch after it
++shell.workspace.exhaust
+ combo.switch 11 alone
+-combo.switch 11 flipped on and off while the turbo six pulls in gear
+-combo.switch 12 flipped on and off while the V8 pulls in gear
++combo.switch 11 with each switch after it
+ combo.switch 12 with each switch after it
+-combo.switch 13 with each switch after it
++sound.engine: the starter is package M's while it cranks, and a reduction starter's differs from a direct one
++shell.workspace.valves
+ shell.headless.ref
+ bike.bike.soak: ten minutes of random riding stay finite and bounded
+-ui.dyno.sheet.pictures
+ ui.garage.pictures
+-ui.dyno.framestages.pictures
+-ui.listen.pictures
++ui.garage.view.pictures
+diff --git a/tests/night-parts/part-3.txt b/tests/night-parts/part-3.txt
+new file mode 100644
+index 000000000..5a2fb2a92
+--- /dev/null
++++ b/tests/night-parts/part-3.txt
+@@ -0,0 +1,94 @@
++# The long run's part 3 (scripts/night-parts.py deal; tests/night-parts/weights.tsv): 93 entries, 32982 s of entry time, with a start of 490 s kept for an entry to come
++combo.nightly: every triple of switches on every archetype through the tour and the pull: shard 1 of 16
++combo.nightly: every triple of switches on every archetype through the tour and the pull: shard 4 of 16
++combo.nightly: every triple of switches on every archetype through the tour and the pull: shard 2 of 16
++combo.nightly: every triple of switches on every archetype through the tour and the pull: shard 10 of 16
++combo.nightly: every triple of switches on every archetype through the tour and the pull: shard 13 of 16
++combo.nightly: every triple of switches on every archetype through the tour and the pull: shard 5 of 16
++combo.archetype v8 with every switch on through every scenario
++combo.archetype large-diesel with every switch on through every scenario
++combo.a build loaded over another while it runs: V8 then small four then large diesel then turbo six then V8
++exhaust.every part a rebuild switches is the one built from the start: flags and settled sound
++ui.build.gearsnightly
++core: the idle's feet, one process
++combo.nightly fuzz: seeds 250 to 299 random and at the corners for ten seconds each
++combo.nightly fuzz: seeds 100 to 149 random and at the corners for ten seconds each
++combo.archetype large-diesel through the tour with nothing switched on and with every switch on
++exhaust.the shipped boosted builds read no valve chatter on a start, a pull and a lug (X-051)
++core: the idle's moves, one process
++vehicle.neutral: a manual's paddle into neutral, standing, after a stop and at speed, leaves the engine running
++combo.every choice and switch of spec.car stepped while the V8 revs
++combo.switch 4 flipped on and off while the turbo six pulls in gear
++combo.the judge reads an event after the copies have grown by the count they have
++combo.targets: a one-second key starts every archetype with nothing and everything on
++ui.build.reverse
++combo.every choice and switch of spec.engine stepped while the V8 revs
++combo.switch 0 flipped on and off while the V8 pulls in gear
++combo.every choice and switch of spec.boost stepped while the V8 revs
++combustion.integrated.nightly
++ui.frame.text.over.1.pictures
++combo.the archetype corpus: twin-turbo-hot-vee-v8-40 through the tour
++combo.every choice and switch of spec.exhaust stepped while the V8 revs
++ui.build.enginenightly
++combo.every switch flipped in the same block while the turbo six pulls in gear
++combo.nightly fuzz: X-089's multi-valve heads with every valve at the bore under drives 200 and 206
++combo.targets: traction control on a wet road holds the driven wheels' slip near its target
++combo.targets: a dog box's upshifts cut and its downshifts blip on the new ECU
++combo.switch 4 with each switch after it
++combo.the archetype corpus: rotary-twin-13 through the tour
++combo.the archetype corpus: small-block-57-carb through the tour
++combo.a truck pulls away in its low slot: the tractor through the pull, in one gear
++combo.fixed X-003: the new combustion and ECU together start the V8 at -20 C
++combo.nightly fuzz: X-089's reduction and corner 200 under their drives and the corner with its valve and runner under its bore
++combo.every choice and switch of spec.fuel stepped while the V8 revs
++combo.switch 10 flipped on and off while the turbo six pulls in gear
++combo.targets: launch control holds its speed on the new ECU and the new vehicle
++combo.switch 2 flipped on and off while the V8 pulls in gear
++vehicle.clutch.nightly
++combo.switch 7 flipped on and off while the V8 pulls in gear
++diesel.diesel governor: on its torque ceiling the engine ripples by little, the median of five copies
++combo.switch 7 flipped on and off while the turbo six pulls in gear
++diesel.diesel builds, full: each of D2's builds starts, idles, and makes power on the dyno
++valvetrain.integrated.nightly
++shell.app.pilot.bake
++exhaust.every packed pipe's pass is at or under unity, the sweep, in full
++exhaust.the exhaust's heat settles on request, in full
++combo.archetype turbo-six with nothing switched on through every scenario
++diesel.diesel truck, full: on the way down a 6 % grade the brakes hold the rig's speed
++exhaust.the dual X with stubs and valves soaks, in full
++vehicle.engine.nightly
++shell.headless.economy
++sound.engine: driven in third the gearbox whines at the constant mesh's 19 teeth; in neutral it does not
++listen.the auto level at the defaults: a free rev peaks at 0.3 to 0.6, the idle plainly heard, on builds far apart
++listen.the engine's tilt through Places: every fitted camera against the reference's view
++exhaust.the turbine's housing: card F's machine on the builder's collectors, in full
++combo.switch 2 alone
++diesel.diesel brake, full: the compression brake's retarding power rises with speed and with stages
++ui.frame.pictures
++combo.switch 4 alone
++listen.the ceiling: every source at its loudest and the camera at its closest stays inside full scale
++combo.switch 9 with each switch after it
++core: geometry in place: a changed stroke or rod lands on the fresh start's engine to the bit
++sound.engine: card F's wastegate chatters at full load on the dyno; an external one vented to the air is louder
++core: geometry in place: changed masses and flywheel land on the fresh start's engine to the bit
++shell: the garage's library makes each whole build's curve in the background
++listen.the auto level and the bangs: the flat-plane V8's dense burns do not hold its body down
++ui.build.bake.jump.pictures
++shell.headless.sim
++shell.workspace.dyno
++combo.switch 13 flipped on and off while the turbo six pulls in gear
++vehicle.launch.nightly
++ui.build.rows.focus.pictures
++shell.workspace.drive
++sound.engine: a naked twin's chain whines at its sprocket's teeth and its lash clunks on and off the throttle
++shell.workspace.tune
++combo.switch 11 flipped on and off while the V8 pulls in gear
++combo.switch 12 flipped on and off while the V8 pulls in gear
++combo.switch 13 alone
++vehicle.soak: ten minutes of random pedals, shifts and settings: finite and bounded
++shell.pilot.none
++shell.headless.drive
++shell: the reference starts, idles, revs and switches off from a ControlsFrame
++ui.dyno.sheet.pictures
++ui.dyno.framestages.pictures
++ui.listen.pictures
+diff --git a/tests/night-parts/weights.tsv b/tests/night-parts/weights.tsv
+index 68a4ac83b..ef3db83b2 100644
+--- a/tests/night-parts/weights.tsv
++++ b/tests/night-parts/weights.tsv
+@@ -1,4 +1,4 @@
+-# name	seconds on the soak's runner	where the figure comes from (K, 31 Dec; dealt for B's tree 8619332e)
++# name	seconds on the soak's runner	where the figure comes from (K, 31 Dec; for three parts over x-known-ceiling)
+ ref.the same samples whatever the block size	22	the soak of 1d41b0ad (job 163729602450)
+ ref.the same sound at 44.1, 48 and 96 kHz, resampled, to a stated tolerance	41	the soak of 1d41b0ad (job 163729602450)
+ host.sim.nightly	2041	N4's shard 2 on the round's tree (docs/handoffs/n4-night-shard-2.md) x1.486, N4's container to the soak's runner
+@@ -12,147 +12,147 @@ calibration-na.X-024 and X-026: every reduced build holds (the full form)	29	the
+ calibration-na.a start on the engine dyno: diesels and a boosted engine fire and pull	19	N4's shard 2 on the round's tree (docs/handoffs/n4-night-shard-2.md) x1.486, N4's container to the soak's runner
+ calibration-na.a warm start on p-idle-warm: every archetype runs at 14 s, its dip after the key held against main's	266	the soak of 1d41b0ad (job 163729602450)
+ calibration-na.the intake phaser's schedule cuts no hole in a long cam's full-load curve	73	the soak of 1d41b0ad (job 163729602450)
+-combo.a build loaded over another while it runs with every switch on	1017	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner, x1.12 (N4's measure of v4 on the window's simulator: +12 % on the combos)
+-combo.a build loaded over another while it runs: V8 then small four then large diesel then turbo six then V8	1019	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner, x1.12 (N4's measure of v4 on the window's simulator: +12 % on the combos)
+-combo.a handful of pairs where packages meet: fuel and ECU then boost and exhaust then ECU and car	1169	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner, x1.12 (N4's measure of v4 on the window's simulator: +12 % on the combos)
+-combo.a truck pulls away in its low slot: the tractor through the pull, in one gear	115	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner, x1.12 (N4's measure of v4 on the window's simulator: +12 % on the combos)
+-combo.archetype large-diesel through the tour with nothing switched on and with every switch on	441	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner, x1.12 (N4's measure of v4 on the window's simulator: +12 % on the combos)
+-combo.archetype large-diesel with every switch on through every scenario	1109	N4's shard 2 on the round's tree (docs/handoffs/n4-night-shard-2.md) x1.486, N4's container to the soak's runner
+-combo.archetype large-diesel with nothing switched on through every scenario	29	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner, x1.12 (N4's measure of v4 on the window's simulator: +12 % on the combos)
+-combo.archetype small-four through the tour with nothing switched on and with every switch on	20	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner, x1.12 (N4's measure of v4 on the window's simulator: +12 % on the combos)
+-combo.archetype small-four with every switch on through every scenario	698	N4's shard 2 on the round's tree (docs/handoffs/n4-night-shard-2.md) x1.486, N4's container to the soak's runner
+-combo.archetype small-four with nothing switched on through every scenario	21	N4's shard 2 on the round's tree (docs/handoffs/n4-night-shard-2.md) x1.486, N4's container to the soak's runner
+-combo.archetype turbo-six through the tour with nothing switched on and with every switch on	66	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner, x1.12 (N4's measure of v4 on the window's simulator: +12 % on the combos)
+-combo.archetype turbo-six with every switch on through every scenario	1038	N4's shard 2 on the round's tree (docs/handoffs/n4-night-shard-2.md) x1.486, N4's container to the soak's runner
+-combo.archetype turbo-six with nothing switched on through every scenario	43	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner, x1.12 (N4's measure of v4 on the window's simulator: +12 % on the combos)
+-combo.archetype turbo-v8-dual through the tour with nothing switched on and with every switch on	556	N4's shard 2 on the round's tree (docs/handoffs/n4-night-shard-2.md) x1.486, N4's container to the soak's runner
+-combo.archetype turbo-v8-dual with every switch on through every scenario	1008	N4's shard 2 on the round's tree (docs/handoffs/n4-night-shard-2.md) x1.486, N4's container to the soak's runner
+-combo.archetype turbo-v8-dual with nothing switched on through every scenario	36	N4's shard 2 on the round's tree (docs/handoffs/n4-night-shard-2.md) x1.486, N4's container to the soak's runner
+-combo.archetype v8 with every switch on through every scenario	1114	N4's shard 2 on the round's tree (docs/handoffs/n4-night-shard-2.md) x1.486, N4's container to the soak's runner
+-combo.archetype v8 with nothing switched on through every scenario	41	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner, x1.12 (N4's measure of v4 on the window's simulator: +12 % on the combos)
+-combo.decisions: each switch turned on while stopped and every switch loaded over: the V8 and the turbo six	224	N4's shard 2 on the round's tree (docs/handoffs/n4-night-shard-2.md) x1.486, N4's container to the soak's runner
+-combo.decisions: each switch turned on while stopped reaches the engine it reaches at start: the default block 1 of 3	55	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner, x1.12 (N4's measure of v4 on the window's simulator: +12 % on the combos)
+-combo.decisions: each switch turned on while stopped reaches the engine it reaches at start: the default block 2 of 3	54	N4's shard 2 on the round's tree (docs/handoffs/n4-night-shard-2.md) x1.486, N4's container to the soak's runner
+-combo.decisions: each switch turned on while stopped reaches the engine it reaches at start: the default block 3 of 3	44	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner, x1.12 (N4's measure of v4 on the window's simulator: +12 % on the combos)
+-combo.decisions: with each switch on the default block's torque lies on its size line	187	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner, x1.12 (N4's measure of v4 on the window's simulator: +12 % on the combos)
+-combo.every choice and switch of spec.boost stepped while the V8 revs	207	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner, x1.12 (N4's measure of v4 on the window's simulator: +12 % on the combos)
+-combo.every choice and switch of spec.car stepped while the V8 revs	334	N4's shard 2 on the round's tree (docs/handoffs/n4-night-shard-2.md) x1.486, N4's container to the soak's runner
+-combo.every choice and switch of spec.ecu stepped while the V8 revs	314	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner, x1.12 (N4's measure of v4 on the window's simulator: +12 % on the combos)
+-combo.every choice and switch of spec.engine stepped while the V8 revs	258	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner, x1.12 (N4's measure of v4 on the window's simulator: +12 % on the combos)
+-combo.every choice and switch of spec.env stepped while the V8 revs	124	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner, x1.12 (N4's measure of v4 on the window's simulator: +12 % on the combos)
+-combo.every choice and switch of spec.exhaust stepped while the V8 revs	165	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner, x1.12 (N4's measure of v4 on the window's simulator: +12 % on the combos)
+-combo.every choice and switch of spec.fuel stepped while the V8 revs	98	N4's shard 2 on the round's tree (docs/handoffs/n4-night-shard-2.md) x1.486, N4's container to the soak's runner
+-combo.every choice and switch of spec.intake stepped while the V8 revs	70	N4's shard 2 on the round's tree (docs/handoffs/n4-night-shard-2.md) x1.486, N4's container to the soak's runner
+-combo.every choice and switch of spec.sound stepped while the V8 revs	161	N4's shard 2 on the round's tree (docs/handoffs/n4-night-shard-2.md) x1.486, N4's container to the soak's runner
+-combo.every choice and switch of spec.valve stepped while the V8 revs	175	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner, x1.12 (N4's measure of v4 on the window's simulator: +12 % on the combos)
+-combo.every switch flipped in the same block while the turbo six pulls in gear	160	N4's shard 2 on the round's tree (docs/handoffs/n4-night-shard-2.md) x1.486, N4's container to the soak's runner
+-combo.fixed X-001: the custom engine over the default build, its geometry at the Spec's defaults, starts and runs	108	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner, x1.12 (N4's measure of v4 on the window's simulator: +12 % on the combos)
+-combo.fixed X-003: the new combustion and ECU together start the V8 at -20 C	109	N4's shard 2 on the round's tree (docs/handoffs/n4-night-shard-2.md) x1.486, N4's container to the soak's runner
+-combo.fuzz: random Specs inside the ranges with seeds 1 to 6 and six seconds of random driving each	38	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner, x1.12 (N4's measure of v4 on the window's simulator: +12 % on the combos)
+-combo.fuzz: the ranges' corners with seeds 1 to 6 and six seconds of random driving each	31	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner, x1.12 (N4's measure of v4 on the window's simulator: +12 % on the combos)
+-combo.nightly fuzz: X-089's multi-valve heads with every valve at the bore under drives 200 and 206	158	N4's shard 2 on the round's tree (docs/handoffs/n4-night-shard-2.md) x1.486, N4's container to the soak's runner
+-combo.nightly fuzz: X-089's reduction and corner 200 under their drives and the corner with its valve and runner under its bore	99	N4's shard 2 on the round's tree (docs/handoffs/n4-night-shard-2.md) x1.486, N4's container to the soak's runner
+-combo.nightly fuzz: seeds 100 to 149 random and at the corners for ten seconds each	530	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner, x1.12 (N4's measure of v4 on the window's simulator: +12 % on the combos)
+-combo.nightly fuzz: seeds 150 to 199 random and at the corners for ten seconds each	361	N4's shard 2 on the round's tree (docs/handoffs/n4-night-shard-2.md) x1.486, N4's container to the soak's runner
+-combo.nightly fuzz: seeds 200 to 249 random and at the corners for ten seconds each	407	N4's shard 2 on the round's tree (docs/handoffs/n4-night-shard-2.md) x1.486, N4's container to the soak's runner
+-combo.nightly fuzz: seeds 250 to 299 random and at the corners for ten seconds each	568	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner, x1.12 (N4's measure of v4 on the window's simulator: +12 % on the combos)
+-combo.nightly soak: every switch on and the turbo V8 driven at random for ten minutes	539	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner, x1.12 (N4's measure of v4 on the window's simulator: +12 % on the combos)
+-combo.nightly: every triple of switches on every archetype through the tour and the pull: shard 1 of 16	3226	N4's shard 2 on the round's tree (docs/handoffs/n4-night-shard-2.md) x1.486, N4's container to the soak's runner
+-combo.nightly: every triple of switches on every archetype through the tour and the pull: shard 10 of 16	2392	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner, x1.12 (N4's measure of v4 on the window's simulator: +12 % on the combos)
+-combo.nightly: every triple of switches on every archetype through the tour and the pull: shard 11 of 16	3417	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner, x1.12 (N4's measure of v4 on the window's simulator: +12 % on the combos)
+-combo.nightly: every triple of switches on every archetype through the tour and the pull: shard 12 of 16	3310	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner, x1.12 (N4's measure of v4 on the window's simulator: +12 % on the combos)
+-combo.nightly: every triple of switches on every archetype through the tour and the pull: shard 13 of 16	1803	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner, x1.12 (N4's measure of v4 on the window's simulator: +12 % on the combos)
+-combo.nightly: every triple of switches on every archetype through the tour and the pull: shard 14 of 16	2960	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner, x1.12 (N4's measure of v4 on the window's simulator: +12 % on the combos)
+-combo.nightly: every triple of switches on every archetype through the tour and the pull: shard 15 of 16	2185	N4's shard 2 on the round's tree (docs/handoffs/n4-night-shard-2.md) x1.486, N4's container to the soak's runner
+-combo.nightly: every triple of switches on every archetype through the tour and the pull: shard 16 of 16	1683	N4's shard 2 on the round's tree (docs/handoffs/n4-night-shard-2.md) x1.486, N4's container to the soak's runner
+-combo.nightly: every triple of switches on every archetype through the tour and the pull: shard 2 of 16	2636	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner, x1.12 (N4's measure of v4 on the window's simulator: +12 % on the combos)
+-combo.nightly: every triple of switches on every archetype through the tour and the pull: shard 3 of 16	3159	N4's shard 2 on the round's tree (docs/handoffs/n4-night-shard-2.md) x1.486, N4's container to the soak's runner
+-combo.nightly: every triple of switches on every archetype through the tour and the pull: shard 4 of 16	2704	N4's shard 2 on the round's tree (docs/handoffs/n4-night-shard-2.md) x1.486, N4's container to the soak's runner
+-combo.nightly: every triple of switches on every archetype through the tour and the pull: shard 5 of 16	1784	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner, x1.12 (N4's measure of v4 on the window's simulator: +12 % on the combos)
+-combo.nightly: every triple of switches on every archetype through the tour and the pull: shard 6 of 16	2207	N4's shard 2 on the round's tree (docs/handoffs/n4-night-shard-2.md) x1.486, N4's container to the soak's runner
+-combo.nightly: every triple of switches on every archetype through the tour and the pull: shard 7 of 16	1992	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner, x1.12 (N4's measure of v4 on the window's simulator: +12 % on the combos)
+-combo.nightly: every triple of switches on every archetype through the tour and the pull: shard 8 of 16	2623	N4's shard 2 on the round's tree (docs/handoffs/n4-night-shard-2.md) x1.486, N4's container to the soak's runner
+-combo.nightly: every triple of switches on every archetype through the tour and the pull: shard 9 of 16	1793	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner, x1.12 (N4's measure of v4 on the window's simulator: +12 % on the combos)
+-combo.nightly: the warm idle on every archetype, with nothing on and with each switch alone	797	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner, x1.12 (N4's measure of v4 on the window's simulator: +12 % on the combos)
+-combo.shipped builds on the pull: the kei 660 then the three-cylinder 1.0 then the boxer four then the flat-plane V8	1085	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner, x1.12 (N4's measure of v4 on the window's simulator: +12 % on the combos)
+-combo.switch 0 alone	22	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner, x1.12 (N4's measure of v4 on the window's simulator: +12 % on the combos)
+-combo.switch 0 flipped on and off while the V8 pulls in gear	228	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner, x1.12 (N4's measure of v4 on the window's simulator: +12 % on the combos)
+-combo.switch 0 flipped on and off while the turbo six pulls in gear	72	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner, x1.12 (N4's measure of v4 on the window's simulator: +12 % on the combos)
+-combo.switch 0 with each switch after it	243	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner, x1.12 (N4's measure of v4 on the window's simulator: +12 % on the combos)
+-combo.switch 1 alone	29	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner, x1.12 (N4's measure of v4 on the window's simulator: +12 % on the combos)
+-combo.switch 1 flipped on and off while the V8 pulls in gear	187	N4's shard 2 on the round's tree (docs/handoffs/n4-night-shard-2.md) x1.486, N4's container to the soak's runner
+-combo.switch 1 flipped on and off while the turbo six pulls in gear	177	N4's shard 2 on the round's tree (docs/handoffs/n4-night-shard-2.md) x1.486, N4's container to the soak's runner
+-combo.switch 1 with each switch after it	174	N4's shard 2 on the round's tree (docs/handoffs/n4-night-shard-2.md) x1.486, N4's container to the soak's runner
+-combo.switch 10 alone	31	N4's shard 2 on the round's tree (docs/handoffs/n4-night-shard-2.md) x1.486, N4's container to the soak's runner
+-combo.switch 10 flipped on and off while the V8 pulls in gear	111	N4's shard 2 on the round's tree (docs/handoffs/n4-night-shard-2.md) x1.486, N4's container to the soak's runner
+-combo.switch 10 flipped on and off while the turbo six pulls in gear	89	N4's shard 2 on the round's tree (docs/handoffs/n4-night-shard-2.md) x1.486, N4's container to the soak's runner
+-combo.switch 10 with each switch after it	12	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner, x1.12 (N4's measure of v4 on the window's simulator: +12 % on the combos)
+-combo.switch 11 alone	12	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner, x1.12 (N4's measure of v4 on the window's simulator: +12 % on the combos)
+-combo.switch 11 flipped on and off while the V8 pulls in gear	12	N4's shard 2 on the round's tree (docs/handoffs/n4-night-shard-2.md) x1.486, N4's container to the soak's runner
+-combo.switch 11 flipped on and off while the turbo six pulls in gear	12	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner, x1.12 (N4's measure of v4 on the window's simulator: +12 % on the combos)
+-combo.switch 11 with each switch after it	12	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner, x1.12 (N4's measure of v4 on the window's simulator: +12 % on the combos)
+-combo.switch 12 alone	13	N4's shard 2 on the round's tree (docs/handoffs/n4-night-shard-2.md) x1.486, N4's container to the soak's runner
+-combo.switch 12 flipped on and off while the V8 pulls in gear	12	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner, x1.12 (N4's measure of v4 on the window's simulator: +12 % on the combos)
+-combo.switch 12 flipped on and off while the turbo six pulls in gear	12	N4's shard 2 on the round's tree (docs/handoffs/n4-night-shard-2.md) x1.486, N4's container to the soak's runner
+-combo.switch 12 with each switch after it	12	N4's shard 2 on the round's tree (docs/handoffs/n4-night-shard-2.md) x1.486, N4's container to the soak's runner
+-combo.switch 13 alone	12	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner, x1.12 (N4's measure of v4 on the window's simulator: +12 % on the combos)
+-combo.switch 13 flipped on and off while the V8 pulls in gear	14	N4's shard 2 on the round's tree (docs/handoffs/n4-night-shard-2.md) x1.486, N4's container to the soak's runner
+-combo.switch 13 flipped on and off while the turbo six pulls in gear	14	N4's shard 2 on the round's tree (docs/handoffs/n4-night-shard-2.md) x1.486, N4's container to the soak's runner
+-combo.switch 13 with each switch after it	12	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner, x1.12 (N4's measure of v4 on the window's simulator: +12 % on the combos)
+-combo.switch 14 alone	13	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner, x1.12 (N4's measure of v4 on the window's simulator: +12 % on the combos)
+-combo.switch 14 with each switch after it	14	N4's shard 2 on the round's tree (docs/handoffs/n4-night-shard-2.md) x1.486, N4's container to the soak's runner
+-combo.switch 2 alone	29	N4's shard 2 on the round's tree (docs/handoffs/n4-night-shard-2.md) x1.486, N4's container to the soak's runner
+-combo.switch 2 flipped on and off while the V8 pulls in gear	86	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner, x1.12 (N4's measure of v4 on the window's simulator: +12 % on the combos)
+-combo.switch 2 flipped on and off while the turbo six pulls in gear	334	N4's shard 2 on the round's tree (docs/handoffs/n4-night-shard-2.md) x1.486, N4's container to the soak's runner
+-combo.switch 2 with each switch after it	242	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner, x1.12 (N4's measure of v4 on the window's simulator: +12 % on the combos)
+-combo.switch 3 alone	22	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner, x1.12 (N4's measure of v4 on the window's simulator: +12 % on the combos)
+-combo.switch 3 flipped on and off while the V8 pulls in gear	117	N4's shard 2 on the round's tree (docs/handoffs/n4-night-shard-2.md) x1.486, N4's container to the soak's runner
+-combo.switch 3 flipped on and off while the turbo six pulls in gear	96	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner, x1.12 (N4's measure of v4 on the window's simulator: +12 % on the combos)
+-combo.switch 3 with each switch after it	267	N4's shard 2 on the round's tree (docs/handoffs/n4-night-shard-2.md) x1.486, N4's container to the soak's runner
+-combo.switch 4 alone	26	N4's shard 2 on the round's tree (docs/handoffs/n4-night-shard-2.md) x1.486, N4's container to the soak's runner
+-combo.switch 4 flipped on and off while the V8 pulls in gear	109	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner, x1.12 (N4's measure of v4 on the window's simulator: +12 % on the combos)
+-combo.switch 4 flipped on and off while the turbo six pulls in gear	321	N4's shard 2 on the round's tree (docs/handoffs/n4-night-shard-2.md) x1.486, N4's container to the soak's runner
+-combo.switch 4 with each switch after it	127	N4's shard 2 on the round's tree (docs/handoffs/n4-night-shard-2.md) x1.486, N4's container to the soak's runner
+-combo.switch 5 alone	28	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner, x1.12 (N4's measure of v4 on the window's simulator: +12 % on the combos)
+-combo.switch 5 flipped on and off while the V8 pulls in gear	84	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner, x1.12 (N4's measure of v4 on the window's simulator: +12 % on the combos)
+-combo.switch 5 flipped on and off while the turbo six pulls in gear	308	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner, x1.12 (N4's measure of v4 on the window's simulator: +12 % on the combos)
+-combo.switch 5 with each switch after it	229	N4's shard 2 on the round's tree (docs/handoffs/n4-night-shard-2.md) x1.486, N4's container to the soak's runner
+-combo.switch 6 alone	25	N4's shard 2 on the round's tree (docs/handoffs/n4-night-shard-2.md) x1.486, N4's container to the soak's runner
+-combo.switch 6 flipped on and off while the V8 pulls in gear	78	N4's shard 2 on the round's tree (docs/handoffs/n4-night-shard-2.md) x1.486, N4's container to the soak's runner
+-combo.switch 6 flipped on and off while the turbo six pulls in gear	64	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner, x1.12 (N4's measure of v4 on the window's simulator: +12 % on the combos)
+-combo.switch 6 with each switch after it	160	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner, x1.12 (N4's measure of v4 on the window's simulator: +12 % on the combos)
+-combo.switch 7 alone	29	N4's shard 2 on the round's tree (docs/handoffs/n4-night-shard-2.md) x1.486, N4's container to the soak's runner
+-combo.switch 7 flipped on and off while the V8 pulls in gear	78	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner, x1.12 (N4's measure of v4 on the window's simulator: +12 % on the combos)
+-combo.switch 7 flipped on and off while the turbo six pulls in gear	69	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner, x1.12 (N4's measure of v4 on the window's simulator: +12 % on the combos)
+-combo.switch 7 with each switch after it	68	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner, x1.12 (N4's measure of v4 on the window's simulator: +12 % on the combos)
+-combo.switch 8 alone	26	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner, x1.12 (N4's measure of v4 on the window's simulator: +12 % on the combos)
+-combo.switch 8 flipped on and off while the V8 pulls in gear	123	N4's shard 2 on the round's tree (docs/handoffs/n4-night-shard-2.md) x1.486, N4's container to the soak's runner
+-combo.switch 8 flipped on and off while the turbo six pulls in gear	94	N4's shard 2 on the round's tree (docs/handoffs/n4-night-shard-2.md) x1.486, N4's container to the soak's runner
+-combo.switch 8 with each switch after it	41	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner, x1.12 (N4's measure of v4 on the window's simulator: +12 % on the combos)
+-combo.switch 9 alone	24	N4's shard 2 on the round's tree (docs/handoffs/n4-night-shard-2.md) x1.486, N4's container to the soak's runner
+-combo.switch 9 flipped on and off while the V8 pulls in gear	115	N4's shard 2 on the round's tree (docs/handoffs/n4-night-shard-2.md) x1.486, N4's container to the soak's runner
+-combo.switch 9 flipped on and off while the turbo six pulls in gear	85	N4's shard 2 on the round's tree (docs/handoffs/n4-night-shard-2.md) x1.486, N4's container to the soak's runner
+-combo.switch 9 with each switch after it	23	N4's shard 2 on the round's tree (docs/handoffs/n4-night-shard-2.md) x1.486, N4's container to the soak's runner
+-combo.targets: a dog box's upshifts cut and its downshifts blip on the new ECU	141	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner, x1.12 (N4's measure of v4 on the window's simulator: +12 % on the combos)
+-combo.targets: a one-second key starts every archetype with nothing and everything on	282	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner, x1.12 (N4's measure of v4 on the window's simulator: +12 % on the combos)
+-combo.targets: full throttle on the engine dyno makes torque with every switch on: every archetype	346	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner, x1.12 (N4's measure of v4 on the window's simulator: +12 % on the combos)
+-combo.targets: full throttle on the engine dyno makes torque: the V8 and the turbo V8	177	N4's shard 2 on the round's tree (docs/handoffs/n4-night-shard-2.md) x1.486, N4's container to the soak's runner
+-combo.targets: launch control holds its speed on the new ECU and the new vehicle	88	N4's shard 2 on the round's tree (docs/handoffs/n4-night-shard-2.md) x1.486, N4's container to the soak's runner
+-combo.targets: the fuel-cut and spark-cut limiters against a wheel that spins up in first on a wet road	160	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner, x1.12 (N4's measure of v4 on the window's simulator: +12 % on the combos)
+-combo.targets: the new turbo with either ECU makes boost; anti-lag and nitrous switched while it pulls	107	N4's shard 2 on the round's tree (docs/handoffs/n4-night-shard-2.md) x1.486, N4's container to the soak's runner
+-combo.targets: the soft and throttle limiters against a wheel that spins up in first on a wet road	153	N4's shard 2 on the round's tree (docs/handoffs/n4-night-shard-2.md) x1.486, N4's container to the soak's runner
+-combo.targets: traction control on a wet road from rolling: more speed and the slip near its target	225	N4's shard 2 on the round's tree (docs/handoffs/n4-night-shard-2.md) x1.486, N4's container to the soak's runner
+-combo.targets: traction control on a wet road holds the driven wheels' slip near its target	154	N4's shard 2 on the round's tree (docs/handoffs/n4-night-shard-2.md) x1.486, N4's container to the soak's runner
+-combo.the archetype corpus: diesel-20-common-rail through the tour	88	N4's shard 2 on the round's tree (docs/handoffs/n4-night-shard-2.md) x1.486, N4's container to the soak's runner
+-combo.the archetype corpus: economy-four-15 through the tour	76	N4's shard 2 on the round's tree (docs/handoffs/n4-night-shard-2.md) x1.486, N4's container to the soak's runner
+-combo.the archetype corpus: every build of content/builds/archetypes through the tour	2635	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner, x1.12 (N4's measure of v4 on the window's simulator: +12 % on the combos)
+-combo.the archetype corpus: rotary-twin-13 through the tour	126	N4's shard 2 on the round's tree (docs/handoffs/n4-night-shard-2.md) x1.486, N4's container to the soak's runner
+-combo.the archetype corpus: small-block-57-carb through the tour	116	N4's shard 2 on the round's tree (docs/handoffs/n4-night-shard-2.md) x1.486, N4's container to the soak's runner
+-combo.the archetype corpus: twin-turbo-hot-vee-v8-40 through the tour	177	N4's shard 2 on the round's tree (docs/handoffs/n4-night-shard-2.md) x1.486, N4's container to the soak's runner
+-combo.the archetype corpus: v12-65 through the tour	158	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner, x1.12 (N4's measure of v4 on the window's simulator: +12 % on the combos)
+-combo.the judge reads an event after the copies have grown by the count they have	286	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner, x1.12 (N4's measure of v4 on the window's simulator: +12 % on the combos)
+-combo.the judge takes an event over its bound through its third stage to red	140	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner, x1.12 (N4's measure of v4 on the window's simulator: +12 % on the combos)
+-combo.the switches reach the same decisions on the default block as on a block one cc larger	21	N4's shard 2 on the round's tree (docs/handoffs/n4-night-shard-2.md) x1.486, N4's container to the soak's runner
++combo.a build loaded over another while it runs with every switch on	1139	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner, x1.12 (N4's measure of v4 on the window's simulator: +12 % on the combos); x1.12 for x-known-ceiling's held rows, the top of X's 6 to 12 %
++combo.a build loaded over another while it runs: V8 then small four then large diesel then turbo six then V8	1141	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner, x1.12 (N4's measure of v4 on the window's simulator: +12 % on the combos); x1.12 for x-known-ceiling's held rows, the top of X's 6 to 12 %
++combo.a handful of pairs where packages meet: fuel and ECU then boost and exhaust then ECU and car	1309	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner, x1.12 (N4's measure of v4 on the window's simulator: +12 % on the combos); x1.12 for x-known-ceiling's held rows, the top of X's 6 to 12 %
++combo.a truck pulls away in its low slot: the tractor through the pull, in one gear	129	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner, x1.12 (N4's measure of v4 on the window's simulator: +12 % on the combos); x1.12 for x-known-ceiling's held rows, the top of X's 6 to 12 %
++combo.archetype large-diesel through the tour with nothing switched on and with every switch on	494	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner, x1.12 (N4's measure of v4 on the window's simulator: +12 % on the combos); x1.12 for x-known-ceiling's held rows, the top of X's 6 to 12 %
++combo.archetype large-diesel with every switch on through every scenario	1242	N4's shard 2 on the round's tree (docs/handoffs/n4-night-shard-2.md) x1.486, N4's container to the soak's runner; x1.12 for x-known-ceiling's held rows, the top of X's 6 to 12 %
++combo.archetype large-diesel with nothing switched on through every scenario	32	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner, x1.12 (N4's measure of v4 on the window's simulator: +12 % on the combos); x1.12 for x-known-ceiling's held rows, the top of X's 6 to 12 %
++combo.archetype small-four through the tour with nothing switched on and with every switch on	22	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner, x1.12 (N4's measure of v4 on the window's simulator: +12 % on the combos); x1.12 for x-known-ceiling's held rows, the top of X's 6 to 12 %
++combo.archetype small-four with every switch on through every scenario	782	N4's shard 2 on the round's tree (docs/handoffs/n4-night-shard-2.md) x1.486, N4's container to the soak's runner; x1.12 for x-known-ceiling's held rows, the top of X's 6 to 12 %
++combo.archetype small-four with nothing switched on through every scenario	24	N4's shard 2 on the round's tree (docs/handoffs/n4-night-shard-2.md) x1.486, N4's container to the soak's runner; x1.12 for x-known-ceiling's held rows, the top of X's 6 to 12 %
++combo.archetype turbo-six through the tour with nothing switched on and with every switch on	74	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner, x1.12 (N4's measure of v4 on the window's simulator: +12 % on the combos); x1.12 for x-known-ceiling's held rows, the top of X's 6 to 12 %
++combo.archetype turbo-six with every switch on through every scenario	1163	N4's shard 2 on the round's tree (docs/handoffs/n4-night-shard-2.md) x1.486, N4's container to the soak's runner; x1.12 for x-known-ceiling's held rows, the top of X's 6 to 12 %
++combo.archetype turbo-six with nothing switched on through every scenario	48	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner, x1.12 (N4's measure of v4 on the window's simulator: +12 % on the combos); x1.12 for x-known-ceiling's held rows, the top of X's 6 to 12 %
++combo.archetype turbo-v8-dual through the tour with nothing switched on and with every switch on	623	N4's shard 2 on the round's tree (docs/handoffs/n4-night-shard-2.md) x1.486, N4's container to the soak's runner; x1.12 for x-known-ceiling's held rows, the top of X's 6 to 12 %
++combo.archetype turbo-v8-dual with every switch on through every scenario	1129	N4's shard 2 on the round's tree (docs/handoffs/n4-night-shard-2.md) x1.486, N4's container to the soak's runner; x1.12 for x-known-ceiling's held rows, the top of X's 6 to 12 %
++combo.archetype turbo-v8-dual with nothing switched on through every scenario	40	N4's shard 2 on the round's tree (docs/handoffs/n4-night-shard-2.md) x1.486, N4's container to the soak's runner; x1.12 for x-known-ceiling's held rows, the top of X's 6 to 12 %
++combo.archetype v8 with every switch on through every scenario	1248	N4's shard 2 on the round's tree (docs/handoffs/n4-night-shard-2.md) x1.486, N4's container to the soak's runner; x1.12 for x-known-ceiling's held rows, the top of X's 6 to 12 %
++combo.archetype v8 with nothing switched on through every scenario	46	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner, x1.12 (N4's measure of v4 on the window's simulator: +12 % on the combos); x1.12 for x-known-ceiling's held rows, the top of X's 6 to 12 %
++combo.decisions: each switch turned on while stopped and every switch loaded over: the V8 and the turbo six	251	N4's shard 2 on the round's tree (docs/handoffs/n4-night-shard-2.md) x1.486, N4's container to the soak's runner; x1.12 for x-known-ceiling's held rows, the top of X's 6 to 12 %
++combo.decisions: each switch turned on while stopped reaches the engine it reaches at start: the default block 1 of 3	62	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner, x1.12 (N4's measure of v4 on the window's simulator: +12 % on the combos); x1.12 for x-known-ceiling's held rows, the top of X's 6 to 12 %
++combo.decisions: each switch turned on while stopped reaches the engine it reaches at start: the default block 2 of 3	60	N4's shard 2 on the round's tree (docs/handoffs/n4-night-shard-2.md) x1.486, N4's container to the soak's runner; x1.12 for x-known-ceiling's held rows, the top of X's 6 to 12 %
++combo.decisions: each switch turned on while stopped reaches the engine it reaches at start: the default block 3 of 3	49	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner, x1.12 (N4's measure of v4 on the window's simulator: +12 % on the combos); x1.12 for x-known-ceiling's held rows, the top of X's 6 to 12 %
++combo.decisions: with each switch on the default block's torque lies on its size line	209	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner, x1.12 (N4's measure of v4 on the window's simulator: +12 % on the combos); x1.12 for x-known-ceiling's held rows, the top of X's 6 to 12 %
++combo.every choice and switch of spec.boost stepped while the V8 revs	232	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner, x1.12 (N4's measure of v4 on the window's simulator: +12 % on the combos); x1.12 for x-known-ceiling's held rows, the top of X's 6 to 12 %
++combo.every choice and switch of spec.car stepped while the V8 revs	374	N4's shard 2 on the round's tree (docs/handoffs/n4-night-shard-2.md) x1.486, N4's container to the soak's runner; x1.12 for x-known-ceiling's held rows, the top of X's 6 to 12 %
++combo.every choice and switch of spec.ecu stepped while the V8 revs	352	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner, x1.12 (N4's measure of v4 on the window's simulator: +12 % on the combos); x1.12 for x-known-ceiling's held rows, the top of X's 6 to 12 %
++combo.every choice and switch of spec.engine stepped while the V8 revs	289	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner, x1.12 (N4's measure of v4 on the window's simulator: +12 % on the combos); x1.12 for x-known-ceiling's held rows, the top of X's 6 to 12 %
++combo.every choice and switch of spec.env stepped while the V8 revs	139	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner, x1.12 (N4's measure of v4 on the window's simulator: +12 % on the combos); x1.12 for x-known-ceiling's held rows, the top of X's 6 to 12 %
++combo.every choice and switch of spec.exhaust stepped while the V8 revs	185	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner, x1.12 (N4's measure of v4 on the window's simulator: +12 % on the combos); x1.12 for x-known-ceiling's held rows, the top of X's 6 to 12 %
++combo.every choice and switch of spec.fuel stepped while the V8 revs	110	N4's shard 2 on the round's tree (docs/handoffs/n4-night-shard-2.md) x1.486, N4's container to the soak's runner; x1.12 for x-known-ceiling's held rows, the top of X's 6 to 12 %
++combo.every choice and switch of spec.intake stepped while the V8 revs	78	N4's shard 2 on the round's tree (docs/handoffs/n4-night-shard-2.md) x1.486, N4's container to the soak's runner; x1.12 for x-known-ceiling's held rows, the top of X's 6 to 12 %
++combo.every choice and switch of spec.sound stepped while the V8 revs	180	N4's shard 2 on the round's tree (docs/handoffs/n4-night-shard-2.md) x1.486, N4's container to the soak's runner; x1.12 for x-known-ceiling's held rows, the top of X's 6 to 12 %
++combo.every choice and switch of spec.valve stepped while the V8 revs	196	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner, x1.12 (N4's measure of v4 on the window's simulator: +12 % on the combos); x1.12 for x-known-ceiling's held rows, the top of X's 6 to 12 %
++combo.every switch flipped in the same block while the turbo six pulls in gear	179	N4's shard 2 on the round's tree (docs/handoffs/n4-night-shard-2.md) x1.486, N4's container to the soak's runner; x1.12 for x-known-ceiling's held rows, the top of X's 6 to 12 %
++combo.fixed X-001: the custom engine over the default build, its geometry at the Spec's defaults, starts and runs	121	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner, x1.12 (N4's measure of v4 on the window's simulator: +12 % on the combos); x1.12 for x-known-ceiling's held rows, the top of X's 6 to 12 %
++combo.fixed X-003: the new combustion and ECU together start the V8 at -20 C	122	N4's shard 2 on the round's tree (docs/handoffs/n4-night-shard-2.md) x1.486, N4's container to the soak's runner; x1.12 for x-known-ceiling's held rows, the top of X's 6 to 12 %
++combo.fuzz: random Specs inside the ranges with seeds 1 to 6 and six seconds of random driving each	43	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner, x1.12 (N4's measure of v4 on the window's simulator: +12 % on the combos); x1.12 for x-known-ceiling's held rows, the top of X's 6 to 12 %
++combo.fuzz: the ranges' corners with seeds 1 to 6 and six seconds of random driving each	35	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner, x1.12 (N4's measure of v4 on the window's simulator: +12 % on the combos); x1.12 for x-known-ceiling's held rows, the top of X's 6 to 12 %
++combo.nightly fuzz: X-089's multi-valve heads with every valve at the bore under drives 200 and 206	177	N4's shard 2 on the round's tree (docs/handoffs/n4-night-shard-2.md) x1.486, N4's container to the soak's runner; x1.12 for x-known-ceiling's held rows, the top of X's 6 to 12 %
++combo.nightly fuzz: X-089's reduction and corner 200 under their drives and the corner with its valve and runner under its bore	111	N4's shard 2 on the round's tree (docs/handoffs/n4-night-shard-2.md) x1.486, N4's container to the soak's runner; x1.12 for x-known-ceiling's held rows, the top of X's 6 to 12 %
++combo.nightly fuzz: seeds 100 to 149 random and at the corners for ten seconds each	594	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner, x1.12 (N4's measure of v4 on the window's simulator: +12 % on the combos); x1.12 for x-known-ceiling's held rows, the top of X's 6 to 12 %
++combo.nightly fuzz: seeds 150 to 199 random and at the corners for ten seconds each	404	N4's shard 2 on the round's tree (docs/handoffs/n4-night-shard-2.md) x1.486, N4's container to the soak's runner; x1.12 for x-known-ceiling's held rows, the top of X's 6 to 12 %
++combo.nightly fuzz: seeds 200 to 249 random and at the corners for ten seconds each	456	N4's shard 2 on the round's tree (docs/handoffs/n4-night-shard-2.md) x1.486, N4's container to the soak's runner; x1.12 for x-known-ceiling's held rows, the top of X's 6 to 12 %
++combo.nightly fuzz: seeds 250 to 299 random and at the corners for ten seconds each	636	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner, x1.12 (N4's measure of v4 on the window's simulator: +12 % on the combos); x1.12 for x-known-ceiling's held rows, the top of X's 6 to 12 %
++combo.nightly soak: every switch on and the turbo V8 driven at random for ten minutes	604	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner, x1.12 (N4's measure of v4 on the window's simulator: +12 % on the combos); x1.12 for x-known-ceiling's held rows, the top of X's 6 to 12 %
++combo.nightly: every triple of switches on every archetype through the tour and the pull: shard 1 of 16	3613	N4's shard 2 on the round's tree (docs/handoffs/n4-night-shard-2.md) x1.486, N4's container to the soak's runner; x1.12 for x-known-ceiling's held rows, the top of X's 6 to 12 %
++combo.nightly: every triple of switches on every archetype through the tour and the pull: shard 10 of 16	2679	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner, x1.12 (N4's measure of v4 on the window's simulator: +12 % on the combos); x1.12 for x-known-ceiling's held rows, the top of X's 6 to 12 %
++combo.nightly: every triple of switches on every archetype through the tour and the pull: shard 11 of 16	3827	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner, x1.12 (N4's measure of v4 on the window's simulator: +12 % on the combos); x1.12 for x-known-ceiling's held rows, the top of X's 6 to 12 %
++combo.nightly: every triple of switches on every archetype through the tour and the pull: shard 12 of 16	3707	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner, x1.12 (N4's measure of v4 on the window's simulator: +12 % on the combos); x1.12 for x-known-ceiling's held rows, the top of X's 6 to 12 %
++combo.nightly: every triple of switches on every archetype through the tour and the pull: shard 13 of 16	2019	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner, x1.12 (N4's measure of v4 on the window's simulator: +12 % on the combos); x1.12 for x-known-ceiling's held rows, the top of X's 6 to 12 %
++combo.nightly: every triple of switches on every archetype through the tour and the pull: shard 14 of 16	3315	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner, x1.12 (N4's measure of v4 on the window's simulator: +12 % on the combos); x1.12 for x-known-ceiling's held rows, the top of X's 6 to 12 %
++combo.nightly: every triple of switches on every archetype through the tour and the pull: shard 15 of 16	2447	N4's shard 2 on the round's tree (docs/handoffs/n4-night-shard-2.md) x1.486, N4's container to the soak's runner; x1.12 for x-known-ceiling's held rows, the top of X's 6 to 12 %
++combo.nightly: every triple of switches on every archetype through the tour and the pull: shard 16 of 16	1885	N4's shard 2 on the round's tree (docs/handoffs/n4-night-shard-2.md) x1.486, N4's container to the soak's runner; x1.12 for x-known-ceiling's held rows, the top of X's 6 to 12 %
++combo.nightly: every triple of switches on every archetype through the tour and the pull: shard 2 of 16	2952	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner, x1.12 (N4's measure of v4 on the window's simulator: +12 % on the combos); x1.12 for x-known-ceiling's held rows, the top of X's 6 to 12 %
++combo.nightly: every triple of switches on every archetype through the tour and the pull: shard 3 of 16	3538	N4's shard 2 on the round's tree (docs/handoffs/n4-night-shard-2.md) x1.486, N4's container to the soak's runner; x1.12 for x-known-ceiling's held rows, the top of X's 6 to 12 %
++combo.nightly: every triple of switches on every archetype through the tour and the pull: shard 4 of 16	3028	N4's shard 2 on the round's tree (docs/handoffs/n4-night-shard-2.md) x1.486, N4's container to the soak's runner; x1.12 for x-known-ceiling's held rows, the top of X's 6 to 12 %
++combo.nightly: every triple of switches on every archetype through the tour and the pull: shard 5 of 16	1998	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner, x1.12 (N4's measure of v4 on the window's simulator: +12 % on the combos); x1.12 for x-known-ceiling's held rows, the top of X's 6 to 12 %
++combo.nightly: every triple of switches on every archetype through the tour and the pull: shard 6 of 16	2472	N4's shard 2 on the round's tree (docs/handoffs/n4-night-shard-2.md) x1.486, N4's container to the soak's runner; x1.12 for x-known-ceiling's held rows, the top of X's 6 to 12 %
++combo.nightly: every triple of switches on every archetype through the tour and the pull: shard 7 of 16	2231	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner, x1.12 (N4's measure of v4 on the window's simulator: +12 % on the combos); x1.12 for x-known-ceiling's held rows, the top of X's 6 to 12 %
++combo.nightly: every triple of switches on every archetype through the tour and the pull: shard 8 of 16	2938	N4's shard 2 on the round's tree (docs/handoffs/n4-night-shard-2.md) x1.486, N4's container to the soak's runner; x1.12 for x-known-ceiling's held rows, the top of X's 6 to 12 %
++combo.nightly: every triple of switches on every archetype through the tour and the pull: shard 9 of 16	2008	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner, x1.12 (N4's measure of v4 on the window's simulator: +12 % on the combos); x1.12 for x-known-ceiling's held rows, the top of X's 6 to 12 %
++combo.nightly: the warm idle on every archetype, with nothing on and with each switch alone	893	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner, x1.12 (N4's measure of v4 on the window's simulator: +12 % on the combos); x1.12 for x-known-ceiling's held rows, the top of X's 6 to 12 %
++combo.shipped builds on the pull: the kei 660 then the three-cylinder 1.0 then the boxer four then the flat-plane V8	1215	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner, x1.12 (N4's measure of v4 on the window's simulator: +12 % on the combos); x1.12 for x-known-ceiling's held rows, the top of X's 6 to 12 %
++combo.switch 0 alone	25	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner, x1.12 (N4's measure of v4 on the window's simulator: +12 % on the combos); x1.12 for x-known-ceiling's held rows, the top of X's 6 to 12 %
++combo.switch 0 flipped on and off while the V8 pulls in gear	255	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner, x1.12 (N4's measure of v4 on the window's simulator: +12 % on the combos); x1.12 for x-known-ceiling's held rows, the top of X's 6 to 12 %
++combo.switch 0 flipped on and off while the turbo six pulls in gear	81	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner, x1.12 (N4's measure of v4 on the window's simulator: +12 % on the combos); x1.12 for x-known-ceiling's held rows, the top of X's 6 to 12 %
++combo.switch 0 with each switch after it	272	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner, x1.12 (N4's measure of v4 on the window's simulator: +12 % on the combos); x1.12 for x-known-ceiling's held rows, the top of X's 6 to 12 %
++combo.switch 1 alone	32	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner, x1.12 (N4's measure of v4 on the window's simulator: +12 % on the combos); x1.12 for x-known-ceiling's held rows, the top of X's 6 to 12 %
++combo.switch 1 flipped on and off while the V8 pulls in gear	209	N4's shard 2 on the round's tree (docs/handoffs/n4-night-shard-2.md) x1.486, N4's container to the soak's runner; x1.12 for x-known-ceiling's held rows, the top of X's 6 to 12 %
++combo.switch 1 flipped on and off while the turbo six pulls in gear	198	N4's shard 2 on the round's tree (docs/handoffs/n4-night-shard-2.md) x1.486, N4's container to the soak's runner; x1.12 for x-known-ceiling's held rows, the top of X's 6 to 12 %
++combo.switch 1 with each switch after it	195	N4's shard 2 on the round's tree (docs/handoffs/n4-night-shard-2.md) x1.486, N4's container to the soak's runner; x1.12 for x-known-ceiling's held rows, the top of X's 6 to 12 %
++combo.switch 10 alone	35	N4's shard 2 on the round's tree (docs/handoffs/n4-night-shard-2.md) x1.486, N4's container to the soak's runner; x1.12 for x-known-ceiling's held rows, the top of X's 6 to 12 %
++combo.switch 10 flipped on and off while the V8 pulls in gear	124	N4's shard 2 on the round's tree (docs/handoffs/n4-night-shard-2.md) x1.486, N4's container to the soak's runner; x1.12 for x-known-ceiling's held rows, the top of X's 6 to 12 %
++combo.switch 10 flipped on and off while the turbo six pulls in gear	100	N4's shard 2 on the round's tree (docs/handoffs/n4-night-shard-2.md) x1.486, N4's container to the soak's runner; x1.12 for x-known-ceiling's held rows, the top of X's 6 to 12 %
++combo.switch 10 with each switch after it	13	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner, x1.12 (N4's measure of v4 on the window's simulator: +12 % on the combos); x1.12 for x-known-ceiling's held rows, the top of X's 6 to 12 %
++combo.switch 11 alone	13	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner, x1.12 (N4's measure of v4 on the window's simulator: +12 % on the combos); x1.12 for x-known-ceiling's held rows, the top of X's 6 to 12 %
++combo.switch 11 flipped on and off while the V8 pulls in gear	13	N4's shard 2 on the round's tree (docs/handoffs/n4-night-shard-2.md) x1.486, N4's container to the soak's runner; x1.12 for x-known-ceiling's held rows, the top of X's 6 to 12 %
++combo.switch 11 flipped on and off while the turbo six pulls in gear	13	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner, x1.12 (N4's measure of v4 on the window's simulator: +12 % on the combos); x1.12 for x-known-ceiling's held rows, the top of X's 6 to 12 %
++combo.switch 11 with each switch after it	13	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner, x1.12 (N4's measure of v4 on the window's simulator: +12 % on the combos); x1.12 for x-known-ceiling's held rows, the top of X's 6 to 12 %
++combo.switch 12 alone	15	N4's shard 2 on the round's tree (docs/handoffs/n4-night-shard-2.md) x1.486, N4's container to the soak's runner; x1.12 for x-known-ceiling's held rows, the top of X's 6 to 12 %
++combo.switch 12 flipped on and off while the V8 pulls in gear	13	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner, x1.12 (N4's measure of v4 on the window's simulator: +12 % on the combos); x1.12 for x-known-ceiling's held rows, the top of X's 6 to 12 %
++combo.switch 12 flipped on and off while the turbo six pulls in gear	13	N4's shard 2 on the round's tree (docs/handoffs/n4-night-shard-2.md) x1.486, N4's container to the soak's runner; x1.12 for x-known-ceiling's held rows, the top of X's 6 to 12 %
++combo.switch 12 with each switch after it	13	N4's shard 2 on the round's tree (docs/handoffs/n4-night-shard-2.md) x1.486, N4's container to the soak's runner; x1.12 for x-known-ceiling's held rows, the top of X's 6 to 12 %
++combo.switch 13 alone	13	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner, x1.12 (N4's measure of v4 on the window's simulator: +12 % on the combos); x1.12 for x-known-ceiling's held rows, the top of X's 6 to 12 %
++combo.switch 13 flipped on and off while the V8 pulls in gear	16	N4's shard 2 on the round's tree (docs/handoffs/n4-night-shard-2.md) x1.486, N4's container to the soak's runner; x1.12 for x-known-ceiling's held rows, the top of X's 6 to 12 %
++combo.switch 13 flipped on and off while the turbo six pulls in gear	16	N4's shard 2 on the round's tree (docs/handoffs/n4-night-shard-2.md) x1.486, N4's container to the soak's runner; x1.12 for x-known-ceiling's held rows, the top of X's 6 to 12 %
++combo.switch 13 with each switch after it	13	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner, x1.12 (N4's measure of v4 on the window's simulator: +12 % on the combos); x1.12 for x-known-ceiling's held rows, the top of X's 6 to 12 %
++combo.switch 14 alone	15	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner, x1.12 (N4's measure of v4 on the window's simulator: +12 % on the combos); x1.12 for x-known-ceiling's held rows, the top of X's 6 to 12 %
++combo.switch 14 with each switch after it	16	N4's shard 2 on the round's tree (docs/handoffs/n4-night-shard-2.md) x1.486, N4's container to the soak's runner; x1.12 for x-known-ceiling's held rows, the top of X's 6 to 12 %
++combo.switch 2 alone	32	N4's shard 2 on the round's tree (docs/handoffs/n4-night-shard-2.md) x1.486, N4's container to the soak's runner; x1.12 for x-known-ceiling's held rows, the top of X's 6 to 12 %
++combo.switch 2 flipped on and off while the V8 pulls in gear	96	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner, x1.12 (N4's measure of v4 on the window's simulator: +12 % on the combos); x1.12 for x-known-ceiling's held rows, the top of X's 6 to 12 %
++combo.switch 2 flipped on and off while the turbo six pulls in gear	374	N4's shard 2 on the round's tree (docs/handoffs/n4-night-shard-2.md) x1.486, N4's container to the soak's runner; x1.12 for x-known-ceiling's held rows, the top of X's 6 to 12 %
++combo.switch 2 with each switch after it	271	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner, x1.12 (N4's measure of v4 on the window's simulator: +12 % on the combos); x1.12 for x-known-ceiling's held rows, the top of X's 6 to 12 %
++combo.switch 3 alone	25	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner, x1.12 (N4's measure of v4 on the window's simulator: +12 % on the combos); x1.12 for x-known-ceiling's held rows, the top of X's 6 to 12 %
++combo.switch 3 flipped on and off while the V8 pulls in gear	131	N4's shard 2 on the round's tree (docs/handoffs/n4-night-shard-2.md) x1.486, N4's container to the soak's runner; x1.12 for x-known-ceiling's held rows, the top of X's 6 to 12 %
++combo.switch 3 flipped on and off while the turbo six pulls in gear	108	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner, x1.12 (N4's measure of v4 on the window's simulator: +12 % on the combos); x1.12 for x-known-ceiling's held rows, the top of X's 6 to 12 %
++combo.switch 3 with each switch after it	299	N4's shard 2 on the round's tree (docs/handoffs/n4-night-shard-2.md) x1.486, N4's container to the soak's runner; x1.12 for x-known-ceiling's held rows, the top of X's 6 to 12 %
++combo.switch 4 alone	29	N4's shard 2 on the round's tree (docs/handoffs/n4-night-shard-2.md) x1.486, N4's container to the soak's runner; x1.12 for x-known-ceiling's held rows, the top of X's 6 to 12 %
++combo.switch 4 flipped on and off while the V8 pulls in gear	122	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner, x1.12 (N4's measure of v4 on the window's simulator: +12 % on the combos); x1.12 for x-known-ceiling's held rows, the top of X's 6 to 12 %
++combo.switch 4 flipped on and off while the turbo six pulls in gear	360	N4's shard 2 on the round's tree (docs/handoffs/n4-night-shard-2.md) x1.486, N4's container to the soak's runner; x1.12 for x-known-ceiling's held rows, the top of X's 6 to 12 %
++combo.switch 4 with each switch after it	142	N4's shard 2 on the round's tree (docs/handoffs/n4-night-shard-2.md) x1.486, N4's container to the soak's runner; x1.12 for x-known-ceiling's held rows, the top of X's 6 to 12 %
++combo.switch 5 alone	31	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner, x1.12 (N4's measure of v4 on the window's simulator: +12 % on the combos); x1.12 for x-known-ceiling's held rows, the top of X's 6 to 12 %
++combo.switch 5 flipped on and off while the V8 pulls in gear	94	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner, x1.12 (N4's measure of v4 on the window's simulator: +12 % on the combos); x1.12 for x-known-ceiling's held rows, the top of X's 6 to 12 %
++combo.switch 5 flipped on and off while the turbo six pulls in gear	345	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner, x1.12 (N4's measure of v4 on the window's simulator: +12 % on the combos); x1.12 for x-known-ceiling's held rows, the top of X's 6 to 12 %
++combo.switch 5 with each switch after it	256	N4's shard 2 on the round's tree (docs/handoffs/n4-night-shard-2.md) x1.486, N4's container to the soak's runner; x1.12 for x-known-ceiling's held rows, the top of X's 6 to 12 %
++combo.switch 6 alone	28	N4's shard 2 on the round's tree (docs/handoffs/n4-night-shard-2.md) x1.486, N4's container to the soak's runner; x1.12 for x-known-ceiling's held rows, the top of X's 6 to 12 %
++combo.switch 6 flipped on and off while the V8 pulls in gear	87	N4's shard 2 on the round's tree (docs/handoffs/n4-night-shard-2.md) x1.486, N4's container to the soak's runner; x1.12 for x-known-ceiling's held rows, the top of X's 6 to 12 %
++combo.switch 6 flipped on and off while the turbo six pulls in gear	72	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner, x1.12 (N4's measure of v4 on the window's simulator: +12 % on the combos); x1.12 for x-known-ceiling's held rows, the top of X's 6 to 12 %
++combo.switch 6 with each switch after it	179	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner, x1.12 (N4's measure of v4 on the window's simulator: +12 % on the combos); x1.12 for x-known-ceiling's held rows, the top of X's 6 to 12 %
++combo.switch 7 alone	32	N4's shard 2 on the round's tree (docs/handoffs/n4-night-shard-2.md) x1.486, N4's container to the soak's runner; x1.12 for x-known-ceiling's held rows, the top of X's 6 to 12 %
++combo.switch 7 flipped on and off while the V8 pulls in gear	87	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner, x1.12 (N4's measure of v4 on the window's simulator: +12 % on the combos); x1.12 for x-known-ceiling's held rows, the top of X's 6 to 12 %
++combo.switch 7 flipped on and off while the turbo six pulls in gear	77	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner, x1.12 (N4's measure of v4 on the window's simulator: +12 % on the combos); x1.12 for x-known-ceiling's held rows, the top of X's 6 to 12 %
++combo.switch 7 with each switch after it	76	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner, x1.12 (N4's measure of v4 on the window's simulator: +12 % on the combos); x1.12 for x-known-ceiling's held rows, the top of X's 6 to 12 %
++combo.switch 8 alone	29	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner, x1.12 (N4's measure of v4 on the window's simulator: +12 % on the combos); x1.12 for x-known-ceiling's held rows, the top of X's 6 to 12 %
++combo.switch 8 flipped on and off while the V8 pulls in gear	138	N4's shard 2 on the round's tree (docs/handoffs/n4-night-shard-2.md) x1.486, N4's container to the soak's runner; x1.12 for x-known-ceiling's held rows, the top of X's 6 to 12 %
++combo.switch 8 flipped on and off while the turbo six pulls in gear	105	N4's shard 2 on the round's tree (docs/handoffs/n4-night-shard-2.md) x1.486, N4's container to the soak's runner; x1.12 for x-known-ceiling's held rows, the top of X's 6 to 12 %
++combo.switch 8 with each switch after it	46	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner, x1.12 (N4's measure of v4 on the window's simulator: +12 % on the combos); x1.12 for x-known-ceiling's held rows, the top of X's 6 to 12 %
++combo.switch 9 alone	27	N4's shard 2 on the round's tree (docs/handoffs/n4-night-shard-2.md) x1.486, N4's container to the soak's runner; x1.12 for x-known-ceiling's held rows, the top of X's 6 to 12 %
++combo.switch 9 flipped on and off while the V8 pulls in gear	129	N4's shard 2 on the round's tree (docs/handoffs/n4-night-shard-2.md) x1.486, N4's container to the soak's runner; x1.12 for x-known-ceiling's held rows, the top of X's 6 to 12 %
++combo.switch 9 flipped on and off while the turbo six pulls in gear	95	N4's shard 2 on the round's tree (docs/handoffs/n4-night-shard-2.md) x1.486, N4's container to the soak's runner; x1.12 for x-known-ceiling's held rows, the top of X's 6 to 12 %
++combo.switch 9 with each switch after it	26	N4's shard 2 on the round's tree (docs/handoffs/n4-night-shard-2.md) x1.486, N4's container to the soak's runner; x1.12 for x-known-ceiling's held rows, the top of X's 6 to 12 %
++combo.targets: a dog box's upshifts cut and its downshifts blip on the new ECU	158	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner, x1.12 (N4's measure of v4 on the window's simulator: +12 % on the combos); x1.12 for x-known-ceiling's held rows, the top of X's 6 to 12 %
++combo.targets: a one-second key starts every archetype with nothing and everything on	316	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner, x1.12 (N4's measure of v4 on the window's simulator: +12 % on the combos); x1.12 for x-known-ceiling's held rows, the top of X's 6 to 12 %
++combo.targets: full throttle on the engine dyno makes torque with every switch on: every archetype	388	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner, x1.12 (N4's measure of v4 on the window's simulator: +12 % on the combos); x1.12 for x-known-ceiling's held rows, the top of X's 6 to 12 %
++combo.targets: full throttle on the engine dyno makes torque: the V8 and the turbo V8	198	N4's shard 2 on the round's tree (docs/handoffs/n4-night-shard-2.md) x1.486, N4's container to the soak's runner; x1.12 for x-known-ceiling's held rows, the top of X's 6 to 12 %
++combo.targets: launch control holds its speed on the new ECU and the new vehicle	99	N4's shard 2 on the round's tree (docs/handoffs/n4-night-shard-2.md) x1.486, N4's container to the soak's runner; x1.12 for x-known-ceiling's held rows, the top of X's 6 to 12 %
++combo.targets: the fuel-cut and spark-cut limiters against a wheel that spins up in first on a wet road	179	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner, x1.12 (N4's measure of v4 on the window's simulator: +12 % on the combos); x1.12 for x-known-ceiling's held rows, the top of X's 6 to 12 %
++combo.targets: the new turbo with either ECU makes boost; anti-lag and nitrous switched while it pulls	120	N4's shard 2 on the round's tree (docs/handoffs/n4-night-shard-2.md) x1.486, N4's container to the soak's runner; x1.12 for x-known-ceiling's held rows, the top of X's 6 to 12 %
++combo.targets: the soft and throttle limiters against a wheel that spins up in first on a wet road	171	N4's shard 2 on the round's tree (docs/handoffs/n4-night-shard-2.md) x1.486, N4's container to the soak's runner; x1.12 for x-known-ceiling's held rows, the top of X's 6 to 12 %
++combo.targets: traction control on a wet road from rolling: more speed and the slip near its target	252	N4's shard 2 on the round's tree (docs/handoffs/n4-night-shard-2.md) x1.486, N4's container to the soak's runner; x1.12 for x-known-ceiling's held rows, the top of X's 6 to 12 %
++combo.targets: traction control on a wet road holds the driven wheels' slip near its target	172	N4's shard 2 on the round's tree (docs/handoffs/n4-night-shard-2.md) x1.486, N4's container to the soak's runner; x1.12 for x-known-ceiling's held rows, the top of X's 6 to 12 %
++combo.the archetype corpus: diesel-20-common-rail through the tour	99	N4's shard 2 on the round's tree (docs/handoffs/n4-night-shard-2.md) x1.486, N4's container to the soak's runner; x1.12 for x-known-ceiling's held rows, the top of X's 6 to 12 %
++combo.the archetype corpus: economy-four-15 through the tour	85	N4's shard 2 on the round's tree (docs/handoffs/n4-night-shard-2.md) x1.486, N4's container to the soak's runner; x1.12 for x-known-ceiling's held rows, the top of X's 6 to 12 %
++combo.the archetype corpus: every build of content/builds/archetypes through the tour	2951	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner, x1.12 (N4's measure of v4 on the window's simulator: +12 % on the combos); x1.12 for x-known-ceiling's held rows, the top of X's 6 to 12 %
++combo.the archetype corpus: rotary-twin-13 through the tour	141	N4's shard 2 on the round's tree (docs/handoffs/n4-night-shard-2.md) x1.486, N4's container to the soak's runner; x1.12 for x-known-ceiling's held rows, the top of X's 6 to 12 %
++combo.the archetype corpus: small-block-57-carb through the tour	130	N4's shard 2 on the round's tree (docs/handoffs/n4-night-shard-2.md) x1.486, N4's container to the soak's runner; x1.12 for x-known-ceiling's held rows, the top of X's 6 to 12 %
++combo.the archetype corpus: twin-turbo-hot-vee-v8-40 through the tour	198	N4's shard 2 on the round's tree (docs/handoffs/n4-night-shard-2.md) x1.486, N4's container to the soak's runner; x1.12 for x-known-ceiling's held rows, the top of X's 6 to 12 %
++combo.the archetype corpus: v12-65 through the tour	177	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner, x1.12 (N4's measure of v4 on the window's simulator: +12 % on the combos); x1.12 for x-known-ceiling's held rows, the top of X's 6 to 12 %
++combo.the judge reads an event after the copies have grown by the count they have	320	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner, x1.12 (N4's measure of v4 on the window's simulator: +12 % on the combos); x1.12 for x-known-ceiling's held rows, the top of X's 6 to 12 %
++combo.the judge takes an event over its bound through its third stage to red	157	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner, x1.12 (N4's measure of v4 on the window's simulator: +12 % on the combos); x1.12 for x-known-ceiling's held rows, the top of X's 6 to 12 %
++combo.the switches reach the same decisions on the default block as on a block one cc larger	24	N4's shard 2 on the round's tree (docs/handoffs/n4-night-shard-2.md) x1.486, N4's container to the soak's runner; x1.12 for x-known-ceiling's held rows, the top of X's 6 to 12 %
+ combustion.integrated.nightly	231	the soak of 1d41b0ad (job 163729602450)
+ core: geometry in place: a changed stroke or rod lands on the fresh start's engine to the bit	26	N4's shard 2 on the round's tree (docs/handoffs/n4-night-shard-2.md) x1.486, N4's container to the soak's runner
+ core: geometry in place: a larger bore at idle makes nothing over its null in the high band, more builds and a slow drag	300	N4's shard 2 on the round's tree (docs/handoffs/n4-night-shard-2.md) x1.486, N4's container to the soak's runner
+@@ -275,3 +275,4 @@ shell.workspace.drive	15	N4's shard 2 on the round's tree (docs/handoffs/n4-nigh
+ shell.workspace.scope	18	the soak of 1d41b0ad (job 163729602450)
+ shell.workspace.none	12	N4's shard 2 on the round's tree (docs/handoffs/n4-night-shard-2.md) x1.486, N4's container to the soak's runner
+ shell.pilot.none	13	the soak of 1d41b0ad (job 163729602450)
++combo.the list mode takes a candidate to 80 copies in two seed families and lists it against its steady reference	203	K's session on 915b61dd + x-known-ceiling, 150.26 s alone, x1.354
+-- 
+2.43.0
+

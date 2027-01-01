@@ -236,3 +236,49 @@ TEST_CASE("boost: nitrous's torque step is its rating's, within 15 %", "[boost][
         CHECK(wet - dry == Catch::Approx(expected).epsilon(0.15));
     }
 }
+
+// The bottle loses what the engine is given, small shots as large (VER's sweep, 24 Dec: a float's step at 4.5 kg is
+// 4.8e-7 kg, so a sample of a 30 kW shot left it as it was and one of a 60 kW took 1.6 times too much). The bound,
+// stated first: 1 % of what flowed.
+TEST_CASE("boost: the nitrous bottle loses what flowed, by the shot", "[boost][nitrous]")
+{
+    for (double shot : {30000.0, 60000.0, 111855.0})
+    {
+        Rig rig;
+        rig.set("spec.kind", 0);
+        rig.set("spec.model", 1);
+        rig.set("spec.nitrousShot", shot);
+        rig.spec("rev", 0);
+        rig.set("rpm", 4000.0);
+        rig.set("throttle", 1.0);
+        rig.run(0.5);
+        const double full = rig.get("boost.nLeft");
+        rig.set("boost.cmdNitrous", 1);
+        rig.run(4.0);
+        const double left = full - rig.get("boost.nLeft"), flowed = rig.get("boost.sumMNitrous");
+        std::printf("%.0f kW: %.5f kg flowed, the bottle of %.2f kg lost %.5f\n", shot / 1000.0, flowed, full, left);
+        CHECK(flowed > 0.02);
+        CHECK(left == Catch::Approx(flowed).epsilon(0.01));
+    }
+}
+
+// The intercooler's core, warm in still air with no charge through it, cools by exp(-t gCool / cCore) (VER's sweep:
+// it stood 2 to 12 K warm for good). The bound, stated first: 2 % of the 2 K it starts with.
+TEST_CASE("boost: a warm intercooler core cools all the way", "[boost][intercooler]")
+{
+    Rig rig;
+    rig.set("spec.kind", 1);
+    rig.set("spec.model", 1);
+    rig.spec("rev", 0);
+    rig.set("rpm", 0.0);
+    rig.set("throttle", 0.0);
+    rig.set("tExhaust", 293.15);
+    rig.run(1.0);
+    const double air = rig.get("boost.tOut"), tau = rig.get("boost.cCore") / rig.get("boost.gCool");
+    rig.set("boost.tCore", air + 2.0);
+    rig.run(20.0);
+    const double over = rig.get("boost.tCore") - air, due = 2.0 * std::exp(-20.0 / tau);
+    std::printf("the core 2 K over the air: %.3f K over it 20 s on, %.3f due (%.0f s)\n", over, due, tau);
+    CHECK(due < 1.8);
+    CHECK(over == Catch::Approx(due).margin(0.04));
+}

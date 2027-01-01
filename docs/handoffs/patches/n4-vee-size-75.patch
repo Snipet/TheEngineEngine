@@ -1,0 +1,103 @@
+From 4f67d4856d52c3d70f33ecdca4b9113f2d1e7437 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 31 Dec 2026 04:25:29 +0000
+Subject: [PATCH] content: the hot vee's turbos at 0.75 of their matched size,
+ the owner's choice
+
+One of two: n4-vee-size-80 and n4-vee-size-75 differ in this figure alone. The tables are baked after.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgP54mXF3QfFQFKQhdz
+---
+ content/builds/archetypes/generate.py                      | 7 +++++--
+ content/builds/archetypes/twin-turbo-hot-vee-v8-40.json    | 4 ++--
+ content/builds/parts/engines/twin-turbo-hot-vee-v8-40.json | 2 +-
+ content/builds/parts/turbos/twin-turbo-hot-vee-v8-40.json  | 2 +-
+ docs/manual/builds.md                                      | 2 +-
+ 5 files changed, 10 insertions(+), 7 deletions(-)
+
+diff --git a/content/builds/archetypes/generate.py b/content/builds/archetypes/generate.py
+index c8284319..aea0cb29 100644
+--- a/content/builds/archetypes/generate.py
++++ b/content/builds/archetypes/generate.py
+@@ -462,11 +462,14 @@ arch(slug="pickup-diesel-67-inline-six", governor=(2900, 106000), runner=0.35, n
+ arch(slug="twin-turbo-hot-vee-v8-40", runner=0.25, name="Twin-turbo 4.0 L hot-vee V8", geo="ref-12-v8-cross",
+      layout="V8 crossplane", bore=86.0, stroke=86.0, rod=143.0, cr=10.5, valves=4, dIn=33.0, dEx=28.0,
+      cam=(244, 212, 10.5, 110, 240, 208, 9.5, 112), train="Finger", phase=(42, 42), redline=6800, idle=650,
+-     boost=dict(kind="Twin turbos", layout="Two, a bank each", target=1.2, spring=0.6, scrolls="Twin scroll"),
++     # the turbos 0.75 of the model's own match, CHOSEN of 1.0, 0.80, 0.75 and 0.70 by how it pulls (n4.md section 32)
++     boost=dict(kind="Twin turbos", layout="Two, a bank each", target=1.2, spring=0.6, scrolls="Twin scroll",
++                size=0.75),
+      direct=True, grade="Premium (91)", car="awd-autobahn", timing="Chain",
+      notes="A 4.0 L crossplane V8 with both turbos in the vee (hot-vee): 86 x 86 mm (3996 cc), 10.5:1, direct "
+            "injection (engines of the kind: 350 to 470 kW at 5500 to 6500 rpm, 700 to 850 N m from 2000 to 4500; "
+-           "makers' figures). All-wheel drive, eight-speed automatic.")
++           "makers' figures). Its turbos' size, 0.75 of the model's own match, is chosen by how it pulls. All-wheel "
++           "drive, eight-speed automatic.")
+ arch(slug="vr6-28", runner=0.45, name="Narrow-angle VR6 2.8 L", geo="vr6", layout="Inline 6", bore=81.0, stroke=90.3,
+      rod=164.0, cr=10.0, valves=2, dIn=40.0, dEx=35.0, cam=(240, 206, 10.0, 110, 236, 202, 9.5, 112),
+      train="Rocker", redline=6500, idle=750, car="hatch-vr", timing="Chain",
+diff --git a/content/builds/archetypes/twin-turbo-hot-vee-v8-40.json b/content/builds/archetypes/twin-turbo-hot-vee-v8-40.json
+index 1a02229e..d01ccb7d 100644
+--- a/content/builds/archetypes/twin-turbo-hot-vee-v8-40.json
++++ b/content/builds/archetypes/twin-turbo-hot-vee-v8-40.json
+@@ -2,7 +2,7 @@
+   "format": "tee-build",
+   "version": 1,
+   "name": "Twin-turbo 4.0 L hot-vee V8",
+-  "notes": "A 4.0 L crossplane V8 with both turbos in the vee (hot-vee): 86 x 86 mm (3996 cc), 10.5:1, direct injection (engines of the kind: 350 to 470 kW at 5500 to 6500 rpm, 700 to 850 N m from 2000 to 4500; makers' figures). All-wheel drive, eight-speed automatic. Its exhaust: a cast or short log manifold, 0.2 m from each valve or port to where the ports meet and 0.06 m on to the turbine: the port, the way out of the head and the run along the row, from the spacing of the bores or rotors (recalled or by rule), JUDGEMENT. Its cams' second duration: the seat-to-1 mm step 19 deg a side, the finger class's rule, the 1 mm duration held and the seat moved (section 8 of the judgement sources). Its knock-limit table is baked (the degrees taken from the best-torque spark by speed and load, baked in the app's own order: cams.py). Its intake cam map is baked (the cam swept at full load, the best advance by speed: cams.py).",
++  "notes": "A 4.0 L crossplane V8 with both turbos in the vee (hot-vee): 86 x 86 mm (3996 cc), 10.5:1, direct injection (engines of the kind: 350 to 470 kW at 5500 to 6500 rpm, 700 to 850 N m from 2000 to 4500; makers' figures). Its turbos' size, 0.75 of the model's own match, is chosen by how it pulls. All-wheel drive, eight-speed automatic. Its exhaust: a cast or short log manifold, 0.2 m from each valve or port to where the ports meet and 0.06 m on to the turbine: the port, the way out of the head and the run along the row, from the spacing of the bores or rotors (recalled or by rule), JUDGEMENT. Its cams' second duration: the seat-to-1 mm step 19 deg a side, the finger class's rule, the 1 mm duration held and the seat moved (section 8 of the judgement sources). Its knock-limit table is baked (the degrees taken from the best-torque spark by speed and load, baked in the app's own order: cams.py). Its intake cam map is baked (the cam swept at full load, the best advance by speed: cams.py).",
+   "spec": {
+     "engine": {
+       "layout": "V8 crossplane",
+@@ -93,7 +93,7 @@
+       "kind": "Twin turbos",
+       "level": 0.81,
+       "blowOff": 0.7,
+-      "size": 1.0,
++      "size": 0.75,
+       "layout": "Two, a bank each",
+       "target": 120000.0,
+       "gateSpring": 60000.0,
+diff --git a/content/builds/parts/engines/twin-turbo-hot-vee-v8-40.json b/content/builds/parts/engines/twin-turbo-hot-vee-v8-40.json
+index 1e6d5a19..4462d34b 100644
+--- a/content/builds/parts/engines/twin-turbo-hot-vee-v8-40.json
++++ b/content/builds/parts/engines/twin-turbo-hot-vee-v8-40.json
+@@ -94,7 +94,7 @@
+       "kind": "Twin turbos",
+       "level": 0.81,
+       "blowOff": 0.7,
+-      "size": 1.0,
++      "size": 0.75,
+       "layout": "Two, a bank each",
+       "target": 120000.0,
+       "gateSpring": 60000.0,
+diff --git a/content/builds/parts/turbos/twin-turbo-hot-vee-v8-40.json b/content/builds/parts/turbos/twin-turbo-hot-vee-v8-40.json
+index e519c11e..8bb9a12b 100644
+--- a/content/builds/parts/turbos/twin-turbo-hot-vee-v8-40.json
++++ b/content/builds/parts/turbos/twin-turbo-hot-vee-v8-40.json
+@@ -9,7 +9,7 @@
+       "kind": "Twin turbos",
+       "level": 0.81,
+       "blowOff": 0.7,
+-      "size": 1.0,
++      "size": 0.75,
+       "layout": "Two, a bank each",
+       "target": 120000.0,
+       "gateSpring": 60000.0,
+diff --git a/docs/manual/builds.md b/docs/manual/builds.md
+index 036fd026..aeccee3a 100644
+--- a/docs/manual/builds.md
++++ b/docs/manual/builds.md
+@@ -88,7 +88,7 @@ Thirty archetypes in `content/builds/archetypes/`, each a whole build (engine, c
+ 
+ **6.7 L straight-six turbo diesel pickup** (`pickup-diesel-67-inline-six.json`). A 6.7 L straight-six turbo diesel, 107 x 124 mm (6690 cc), 16.2:1, pushrods and four valves, a variable-vane turbo that doubles as an exhaust brake (engines of the kind: 260 to 310 kW at 2800 to 3000 rpm, 1000 to 1460 N m at 1600 to 1800; makers' figures). In a heavy-duty pickup, six-speed automatic.
+ 
+-**Twin-turbo 4.0 L hot-vee V8** (`twin-turbo-hot-vee-v8-40.json`). A 4.0 L crossplane V8 with both turbos in the vee (hot-vee): 86 x 86 mm (3996 cc), 10.5:1, direct injection (engines of the kind: 350 to 470 kW at 5500 to 6500 rpm, 700 to 850 N m from 2000 to 4500; makers' figures). All-wheel drive, eight-speed automatic.
++**Twin-turbo 4.0 L hot-vee V8** (`twin-turbo-hot-vee-v8-40.json`). A 4.0 L crossplane V8 with both turbos in the vee (hot-vee): 86 x 86 mm (3996 cc), 10.5:1, direct injection (engines of the kind: 350 to 470 kW at 5500 to 6500 rpm, 700 to 850 N m from 2000 to 4500; makers' figures). Its turbos' size, 0.75 of the model's own match, is chosen by how it pulls. All-wheel drive, eight-speed automatic.
+ 
+ **Narrow-angle VR6 2.8 L** (`vr6-28.json`). A 15-degree narrow-angle six, one head over both banks, two valves a cylinder: 81 x 90.3 mm (2792 cc), 10:1 (the 12-valve VR6 of 1991: 128 kW at 5800 rpm, 235 N m at 4200; makers' figures, from memory, firm to 5 %). In a front-drive hatch.
+ 
+-- 
+2.43.0
+

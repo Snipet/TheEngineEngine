@@ -1,4 +1,107 @@
-# PAUSED, 25 Dec (00:1x UTC, the owner's pause via the lead)
+# The gate's fourth form (C, 30 Dec): `patches/c-idle-gate-v4.patch`, over the classes v2
+
+**Filed:** `patches/c-idle-gate-v4.patch`, the file sha256 980bac95ed4e5315ade6e3103ec69e7e7fcd9db8acd2619de04f67cb2a74580f.
+FIVE commits over **3bbe2b28** (c-economy-keys-classes-v2): fa4f6af7, 7e396438, 922ccc24, d1453528 (the third form's
+four, unchanged) and **3f1c15bd** (VER2's read of the third form). It lands with FP's fp-cam-refused, in P's window,
+with a values bake: kCamBakeVersion 7 (the second lobe) moves every shipped cam table. Its reader is VER3.
+
+**3f1c15bd, VER2's read (its NO GO was on the cases; the code stands):**
+- **One verdict function, each bound held.** `judgeIdle` (Bake.h) judges on the figures alone, with the bounds named:
+  kIdleOffRpm 100, kIdleWarmSdRpm 25 and kIdleColdSdRpm 60; `IdleCheck::warmMeasured`. `checkIdle` calls it. The
+  verified reuse's idle check now takes its warm half (`idleWarmHolds`). It used to write the two warm bounds a second
+  time, with `<` for the sd where the gate had `>`, so at exactly 25 rpm the two disagreed. Now there is one bound.
+- New default-tier case (milliseconds, no engine): "the idle gate's verdict on its figures: each of its four bounds,
+  either side". Each bound silenced by hand turns it red:
+
+  | Bound silenced | Red at IdleGateTest.cpp |
+  |---|---|
+  | warm mean | :46, :86 |
+  | warm sd | :54, :56 |
+  | warm idle measured | :62, :63 |
+  | cold start running | :69, :86 |
+  | cold sd | :78 |
+
+  Before, of the four bounds only the warm sd was held by a case.
+- **The two nightly cases ask 200 rpm, not 250.** The count by moments and by engines, 16 runs each (the economy
+  four, idling at about 350 rpm warm; the gate's bound is 100 rpm off):
+
+  | Seeds | Map | Asked 250: refused | Off (rpm) | Asked 230 | Asked 200: refused | Off (rpm) |
+  |---|---|---|---|---|---|---|
+  | kind 2: the same engine, moments (`afterFirst`) | own | 13 of 16 | 99.77 to 100.88 | 16 of 16 | 16 of 16, all by the mean | 149.77 to 150.88 |
+  | kind 2 | shipped | 12 of 16 | 99.26 to 100.88 | 16 of 16 | 16 of 16, all by the mean | 149.26 to 150.88 |
+  | kind 3: other engines (`initial`) | own | 10 of 16 | 99.76 to 101.23 | 16 of 16 | 16 of 16, all by the mean | 149.76 to 151.23 |
+  | kind 3 | shipped | 13 of 16 | 99.29 to 100.87 | 16 of 16 | 16 of 16, all by the mean | 149.29 to 150.87 |
+
+  - Asked 250, the verdict is a coin: the warm mean sits on the bound. Asked 200, every one of the 64 runs is refused
+    by the mean, at least 49 rpm past the bound. Each case checks that it is more than 10 rpm past.
+  - The warm sd (21.5 to 31.5) and the cold sd (at most 16.2) do not decide at 200. The cold start ran in all 64.
+- **The Economy case gains a step:** the compression moves at 200. Each service then bakes a spark and a cam and judges
+  the cam at once (`applyIntakeCamGated`, the first verdict). Before, it only judged again a map the chain had made.
+  - Break: the first verdict on `sim_` for `m`. Red at EngineTest.cpp:4578 and :4584 to :4587; this was green before.
+  - Break: the re-judging on `sim_`. Red at the same lines.
+- Also, for VER2's read: `camRefusedIdle` is compared to the bit; `stopBusy()` comes before the read-back's last wait
+  (the pool break with it is red in 115 s); `lowered = false` is set in the gate's kind-(a) cases.
+
+**Its tier, run alone on 3f1c15bd:** passed 1089, failed 2, skipped 0 of 1091. Lint ok; no build warnings. The two
+reds are the gate's by design, as on the third form: `host.sim.bakes` (the shipped V12 stale at EngineTest.cpp:1558)
+and `ui.build` (`.bake.cells` :90; `.checked` :156, :157). Nightly: "both ways" green (5706 assertions, 183 s);
+"Economy" green (9105 assertions, 230 s).
+
+**Sanitizers** on the three changed cases: tsan clean (30, 7393 and 10728 assertions) and asan clean
+(30, 6338 and 10388), in that order: the four bounds; the verdict both ways; the same at Economy as at full.
+
+---
+
+
+# The gate's third form (C, 30 Dec): `patches/c-idle-gate-v3.patch`, over the classes v2
+
+**Filed:** `patches/c-idle-gate-v3.patch`, the file sha256 740417b870605eba98cbd3a55cb93a02c1f3df772973b3a766007f794526ce09.
+FOUR commits over **3bbe2b28**, which is c-economy-keys-classes-v2 (37a1ee07, VER2's GO) over the round's head 2ad8e81:
+fa4f6af7, 7e396438, 922ccc24 (the gate's three, rebased), and d1453528 (this form's own).
+- By `git range-diff` against the earlier three (3e01e18a, 18268756, 31553d95 over 5f1e0cf): the second and third are
+  "=". The first moved only in where its two tee-dyno cases are appended at EngineTest.cpp's end: the one conflict,
+  with the classes' cases, kept both, the gate's after.
+- `sim/` and every host hunk of the three are unchanged by that rebase.
+
+**d1453528, this form's own:**
+- **`tee-dyno --bake-calibration` bakes unlowered** (`lowered = false`): an offline tool has nothing of ours to yield
+  to (the lead's 10:59). The gate's host cases that test what a bake computes say `lowered = false` too: the verdict
+  both ways; the same from a service at Economy as at full; the empty-map row's service.
+- **Is the 48 kHz break far enough from the pass? It is now: any difference is red.**
+  - Measured unrounded: with the gate's idles judged on the 48 kHz program (the break: the cam stage given `sim_` for
+    `m`), the economy four's refusal at 250 rpm differed from the full program's by 0.08 rpm in its warm mean (350.00
+    against 350.08), 1.4 in its warm sd (24.01 against 25.43) and 0.2 in its cold mean (502.31 against 502.53).
+  - The words round to the rpm, so they told the two apart only by the warm sd and by a cold mean that happened to
+    straddle 502.5. The verdict (pass) was the same on both programs, at 250 and at 800.
+  - So `BakeStatus::camRefusedIdle` (and `CalibrationBakeResult`'s) now carries the gate's measure behind the words,
+    unrounded, with the same key. The case compares the four figures to the bit.
+  - Pass: green (3380 assertions). The break: RED at EngineTest.cpp:4559 (the words) and at :4564, :4565, :4566,
+    :4567 (each figure).
+- **VER2's line in the read-back case:** `stopBusy()` once its 30 s are read. With the predictor pool's lowering taken
+  out, the case is red in 115 s (`EngineTest.cpp:3819`, `0 >= 1`); without the line VER2 stopped it after more than
+  seven minutes with no verdict.
+
+**Its tier, run alone on d1453528:** passed 1088, failed 2, skipped 0 of 1090 (1591 s). Lint ok; no build warnings.
+Both reds have the gate's one cause, by design: its two new Spec fields move the program's hash, so every shipped
+table is stale until the window's bake.
+- `host.sim.bakes`: the shipped V12 stale at EngineTest.cpp:1558 (as on 5f1e0cf, at :1550 then).
+- `ui.build`: `ui.build.bake.cells` (BakeTablesTests.cpp:90) and `ui.build.bake.checked` (:156, :157). A shipped
+  build opened is "waiting to bake", not "baked".
+- Measured: four shipped builds' spark keys on the classes tree against the gate tree. On the classes tree all four
+  are current; on the gate tree, none.
+
+  | Build | Classes tree: key | Gate tree: key |
+  |---|---|---|
+  | big-block-74-pushrod-v8 | 1996315325 (current) | 1334209689 (stale) |
+  | v12-65 | 342161606 (current) | 485650394 (stale) |
+  | small-block-57-carb | 1455822904 (current) | 1474517276 (stale) |
+  | economy-four-15 | 456480596 (current) | 1490021168 (stale) |
+
+**Sanitizers** on the two changed cases (the verdict both ways; the same at Economy as at full): tsan clean (4329 and
+5974 assertions) and asan clean (4319 and 5771).
+
+---
+
 
 **Filed:** nothing new of the gate since c-idle-gate 9aa3d7e0 (and the third form's NOT-FILED c-idle-gate-v2).
 

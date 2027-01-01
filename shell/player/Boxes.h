@@ -33,6 +33,7 @@ namespace tee::player
             shiftDown_.store(f.shiftDown, std::memory_order_relaxed);
             buttons_.store(f.buttons, std::memory_order_relaxed);
             mode_.store(f.mode, std::memory_order_relaxed);
+            dynoSpeed_.store(f.dynoSpeed, std::memory_order_relaxed);
         }
 
         ControlsFrame get() const noexcept
@@ -49,12 +50,13 @@ namespace tee::player
             f.shiftDown = shiftDown_.load(std::memory_order_relaxed);
             f.buttons = buttons_.load(std::memory_order_relaxed);
             f.mode = mode_.load(std::memory_order_relaxed);
+            f.dynoSpeed = dynoSpeed_.load(std::memory_order_relaxed);
             return f;
         }
 
     private:
         std::atomic<int> ignition_{ 0 }, lever_{ 0 }, shiftUp_{ 0 }, shiftDown_{ 0 }, buttons_{ 0 }, mode_{ 0 };
-        std::atomic<float> throttle_{ 0 }, brake_{ 0 }, clutch_{ 0 }, handbrake_{ 0 }, steer_{ 0 };
+        std::atomic<float> throttle_{ 0 }, brake_{ 0 }, clutch_{ 0 }, handbrake_{ 0 }, steer_{ 0 }, dynoSpeed_{ 0 };
     };
 
     // n values one thread writes and another reads (the parameters one way, the telemetry the other). A writer marks

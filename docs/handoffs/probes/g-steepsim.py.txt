@@ -1,0 +1,25 @@
+import math,sys
+L=open('/tmp/claude-0/s/355514377662/scratchpad/duct/steep-dump.txt').read().split('\n')
+rate,d0,pm=map(float,L[0].split())
+d=[tuple(map(float,l.split())) for l in L[1:] if l.strip()]
+inn=[a for a,b in d]; dout=[b for a,b in d]
+def run(floor=True, law='fit'):
+    n=len(inn); A=[]; dprev=d0
+    for j in range(n):
+        x=0.87*inn[j]/pm
+        if law=='fit':
+            x=max(min(x,1),-0.6); s=1+x-0.437*x*x
+        else:
+            s=6*(1+inn[j]/pm)**(1/7)-5
+        df=d0/s
+        if floor: df=max(df,dprev-0.5,2)
+        A.append(j+df); dprev=df
+    # reader: integer times, linear interp between consecutive arrivals (monotone assumed)
+    out=[0.0]*(n+2000); k=0
+    for t in range(len(out)):
+        while k+1<n and A[k+1]<=t: k+=1
+        if k+1<n and A[k]<=t: out[t]=inn[k]+(inn[k+1]-inn[k])*(t-A[k])/(A[k+1]-A[k])
+    return out,A
+o,A=run()
+print('python fit+floor mass', sum(o)/sum(inn), 'duct', sum(dout)/sum(inn))
+o2,_=run(floor=False); print('no floor (reader assumes monotone)', sum(o2)/sum(inn))

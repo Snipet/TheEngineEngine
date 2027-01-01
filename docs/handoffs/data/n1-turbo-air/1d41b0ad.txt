@@ -1,0 +1,96 @@
+### w-first: dB(A) re full scale, each source alone (less the boom); "air over exh": the loudest of intake and the turbo's own over the exhaust
+| place | state | ALL | exh | intake | rush | whistle | bov | bang | gate | mech | voices | boom | sum | air over exh |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Tailpipe | idle |  -70.0 |  -70.0 | -125.9 | -119.3 | -120.9 |    -   |    -   |   <bm  |  -99.9 | -105.6 |  none  |  -70.0 | rush -49.3 |
+| Tailpipe | part |  -42.7 |  -42.9 |  -81.4 |  -65.0 |  -51.9 |    -   |    -   | -104.9 |  -89.2 | -105.6 |  none  |  -42.4 | whistle -9.0 |
+| Tailpipe | floor |  -33.5 |  -33.6 |  -67.0 |  -56.2 |  -50.1 |    -   |    -   |  -78.3 |  -81.1 | -105.6 |  none  |  -33.5 | whistle -16.5 |
+| Tailpipe | lift |  -38.7 |  -38.7 |  -99.1 |  -66.9 |  -67.4 |    -   |    -   | -104.5 |  -85.6 | -105.6 |  none  |  -38.7 | rush -28.2 |
+| Engine bay | idle |  -60.4 |  -79.6 |  -87.9 | -100.5 | -101.1 |    -   |    -   |   <bm  |  -60.3 |  -75.5 |  none  |  -60.1 | intake -8.3 |
+| Engine bay | part |  -32.6 |  -45.3 |  -53.4 |  -47.0 |  -33.1 |    -   |    -   |  -97.2 |  -51.6 |  -75.5 |  none  |  -32.6 | whistle +12.2 |
+| Engine bay | floor |  -33.2 |  -41.5 |  -39.9 |  -39.2 |  -34.2 |    -   |    -   |  -70.8 |  -45.5 |  -75.5 |  none  |  -31.6 | whistle +7.3 |
+| Engine bay | lift |  -41.8 |  -43.3 |  -72.0 |  -50.7 |  -49.3 |    -   |    -   |  -98.2 |  -48.2 |  -75.5 |  none  |  -40.9 | whistle -6.1 |
+| Driver | idle |  -74.3 |  -74.5 |   <bm  |   <bm  |   <bm  |    -   |    -   |   <bm  |   <bm  |   <bm  |  -89.2 |  -74.3 | - |
+| Driver | part |  -48.5 |  -54.0 |  -62.3 |  -59.8 |  -50.8 |    -   |    -   |   <bm  |   <bm  |   <bm  |  -65.3 |  -48.5 | whistle +3.2 |
+| Driver | floor |  -42.3 |  -52.9 |  -49.0 |  -48.0 |  -49.7 |    -   |    -   |   <bm  |   <bm  |   <bm  |  -65.2 |  -43.5 | rush +4.9 |
+| Driver | lift |  -39.8 |  -39.7 |  -92.4 |  -69.4 |  -64.5 |    -   |    -   |   <bm  |  -82.3 |   <bm  |  -89.9 |  -39.7 | whistle -24.7 |
+
+### w-first-na: dB(A) re full scale, each source alone (less the boom); "air over exh": the loudest of intake and the turbo's own over the exhaust
+| place | state | ALL | exh | intake | rush | whistle | bov | bang | gate | mech | voices | boom | sum | air over exh |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Tailpipe | idle |  -66.9 |  -66.9 | -116.7 |    -   |    -   |    -   |    -   |   <bm  |  -99.9 | -105.6 |  none  |  -66.9 | intake -49.8 |
+| Tailpipe | part |  -40.0 |  -40.0 |  -69.3 |    -   |    -   |    -   |    -   |   <bm  |  -89.5 | -105.6 |  none  |  -40.0 | intake -29.4 |
+| Tailpipe | floor |  -35.1 |  -35.1 |  -55.1 |    -   |    -   |    -   |    -   |   <bm  |  -83.7 | -105.6 |  none  |  -35.1 | intake -20.0 |
+| Tailpipe | lift |  -36.8 |  -36.8 |  -91.3 |    -   |    -   |    -   |    -   |   <bm  |  -85.7 | -105.6 |  none  |  -36.8 | intake -54.5 |
+| Engine bay | idle |  -60.3 |  -76.3 |  -78.7 |    -   |    -   |    -   |    -   |   <bm  |  -60.3 |  -75.5 |  none  |  -60.0 | intake -2.4 |
+| Engine bay | part |  -41.9 |  -45.7 |  -43.6 |    -   |    -   |    -   |    -   |   <bm  |  -51.7 |  -75.5 |  none  |  -41.1 | intake +2.1 |
+| Engine bay | floor |  -32.8 |  -40.3 |  -32.7 |    -   |    -   |    -   |    -   |   <bm  |  -47.6 |  -75.5 |  none  |  -31.9 | intake +7.5 |
+| Engine bay | lift |  -42.6 |  -42.3 |  -67.1 |    -   |    -   |    -   |    -   |   <bm  |  -48.3 |  -75.5 |  none  |  -41.3 | intake -24.8 |
+| Driver | idle |  -70.4 |  -70.5 |   <bm  |    -   |    -   |    -   |    -   |   <bm  |   <bm  |   <bm  |  -88.6 |  -70.4 | - |
+| Driver | part |  -43.3 |  -43.8 |  -51.3 |    -   |    -   |    -   |    -   |   <bm  |   <bm  |   <bm  |  -71.3 |  -43.1 | intake -7.5 |
+| Driver | floor |  -38.7 |  -40.0 |  -39.0 |    -   |    -   |    -   |    -   |   <bm  |  -76.8 |   <bm  |  -71.6 |  -36.5 | intake +1.0 |
+| Driver | lift |  -37.8 |  -37.8 |  -85.3 |    -   |    -   |    -   |    -   |   <bm  |  -82.4 |   <bm  |  -94.6 |  -37.8 | intake -47.4 |
+
+### w-straight-six-twin-turbo-30: dB(A) re full scale, each source alone (less the boom); "air over exh": the loudest of intake and the turbo's own over the exhaust
+| place | state | ALL | exh | intake | rush | whistle | bov | bang | gate | mech | voices | boom | sum | air over exh |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Tailpipe | idle |  -71.5 |  -71.5 | -128.2 | -112.8 | -115.0 |    -   |    -   |   <bm  |  -99.0 | -105.6 |  none  |  -71.5 | rush -41.3 |
+| Tailpipe | part |  -44.3 |  -44.3 |  -90.8 |  -70.3 |  -64.0 |    -   |    -   |   <bm  |  -86.9 | -105.6 |  none  |  -44.3 | whistle -19.7 |
+| Tailpipe | floor |  -38.0 |  -38.0 |  -74.8 |  -59.1 |  -51.3 |    -   |    -   |  -80.5 |  -80.0 | -105.6 |  none  |  -37.8 | whistle -13.3 |
+| Tailpipe | lift |  -35.3 |  -35.3 | -112.4 |  -65.0 |  -75.8 |    -   |    -   | -102.5 |  -86.1 | -105.6 |  none  |  -35.3 | rush -29.7 |
+| Engine bay | idle |  -59.4 |  -80.7 |  -90.3 |  -94.0 |  -99.3 |    -   |    -   |   <bm  |  -59.3 |  -75.5 |  none  |  -59.2 | intake -9.6 |
+| Engine bay | part |  -42.7 |  -45.3 |  -62.6 |  -54.6 |  -47.1 |    -   |    -   |   <bm  |  -49.4 |  -75.5 |  none  |  -41.9 | whistle -1.8 |
+| Engine bay | floor |  -30.5 |  -42.7 |  -46.4 |  -41.2 |  -31.3 |    -   |    -   |  -72.9 |  -44.2 |  -75.5 |  none  |  -30.3 | whistle +11.5 |
+| Engine bay | lift |  -40.9 |  -41.9 |  -76.9 |  -49.2 |  -59.1 |    -   |    -   |  -95.9 |  -48.6 |  -75.5 |  none  |  -40.4 | rush -7.3 |
+| Driver | idle |  -72.6 |  -72.8 |   <bm  |   <bm  |   <bm  |    -   |    -   |   <bm  |   <bm  |   <bm  |  -86.4 |  -72.6 | - |
+| Driver | part |  -42.3 |  -42.7 |  -70.7 |  -60.1 |  -59.2 |    -   |    -   |   <bm  |   <bm  |   <bm  |  -71.4 |  -42.5 | whistle -16.5 |
+| Driver | floor |  -43.2 |  -44.2 |  -57.5 |  -53.6 |  -50.4 |    -   |    -   |   <bm  |  -72.7 |   <bm  |  -69.9 |  -42.7 | whistle -6.2 |
+| Driver | lift |  -41.1 |  -41.0 |   <bm  |  -67.7 |  -73.4 |    -   |    -   |   <bm  |  -82.6 |   <bm  |  -90.9 |  -41.0 | rush -26.8 |
+
+### w-twin-turbo-hot-vee-v8-40: dB(A) re full scale, each source alone (less the boom); "air over exh": the loudest of intake and the turbo's own over the exhaust
+| place | state | ALL | exh | intake | rush | whistle | bov | bang | gate | mech | voices | boom | sum | air over exh |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Tailpipe | idle |  -64.1 |  -64.1 | -120.8 | -117.4 | -121.7 |    -   |    -   |   <bm  |  -98.0 | -105.6 |  none  |  -64.1 | rush -53.4 |
+| Tailpipe | part |  -44.0 |  -44.1 |  -91.5 |  -73.4 |  -59.4 |    -   |    -   |   <bm  |  -86.5 | -105.6 |  none  |  -43.9 | whistle -15.3 |
+| Tailpipe | floor |  -33.0 |  -33.0 |  -72.4 |  -58.9 |  -50.1 |    -   |    -   |  -76.8 |  -79.2 | -105.6 |  none  |  -32.9 | whistle -17.1 |
+| Tailpipe | lift |  -35.1 |  -35.1 | -111.5 |  -61.8 |  -63.7 |    -   |    -   |  -99.8 |  -82.8 | -105.6 |  none  |  -35.1 | rush -26.7 |
+| Engine bay | idle |  -58.1 |  -72.7 |  -82.8 |  -98.7 | -101.6 |    -   |    -   |   <bm  |  -58.2 |  -75.5 |  none  |  -58.0 | intake -10.2 |
+| Engine bay | part |  -41.5 |  -48.2 |  -62.6 |  -55.5 |  -43.4 |    -   |    -   |   <bm  |  -49.0 |  -75.5 |  none  |  -41.2 | whistle +4.8 |
+| Engine bay | floor |  -31.6 |  -41.2 |  -43.8 |  -40.2 |  -32.9 |    -   |    -   |  -69.2 |  -43.2 |  -75.5 |  none  |  -31.1 | whistle +8.3 |
+| Engine bay | lift |  -40.9 |  -44.3 |  -74.8 |  -46.6 |  -45.5 |    -   |    -   |  -93.8 |  -45.8 |  -75.5 |  none  |  -39.4 | whistle -1.2 |
+| Driver | idle |  -66.0 |  -66.1 |   <bm  |   <bm  |   <bm  |    -   |    -   |   <bm  |   <bm  |   <bm  |  -82.5 |  -66.0 | - |
+| Driver | part |  -45.8 |  -46.7 |   <bm  |  -66.9 |  -54.7 |    -   |    -   |   <bm  |   <bm  |   <bm  |  -70.5 |  -46.0 | whistle -7.9 |
+| Driver | floor |  -43.2 |  -45.2 |  -55.0 |  -58.9 |  -48.7 |    -   |    -   |   <bm  |   <bm  |   <bm  |  -63.1 |  -43.1 | whistle -3.5 |
+| Driver | lift |  -39.9 |  -39.9 |   <bm  |  -65.5 |  -60.3 |    -   |    -   |   <bm  |   <bm  |   <bm  |  -63.1 |  -39.8 | whistle -20.4 |
+
+### w-flat-plane-v8-39-twin-turbo: dB(A) re full scale, each source alone (less the boom); "air over exh": the loudest of intake and the turbo's own over the exhaust
+| place | state | ALL | exh | intake | rush | whistle | bov | bang | gate | mech | voices | boom | sum | air over exh |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Tailpipe | idle |  -43.1 |  -43.1 | -106.1 | -116.1 | -118.6 |    -   |    -   |   <bm  |  -83.0 |  -98.8 |  none  |  -43.1 | intake -63.0 |
+| Tailpipe | part |  -27.4 |  -27.4 |  -81.1 |  -70.3 |  -58.0 |    -   |    -   |   <bm  |  -75.0 |  -98.8 |  none  |  -27.4 | whistle -30.6 |
+| Tailpipe | floor |  -23.7 |  -23.7 |  -66.3 |  -52.2 |  -42.4 |    -   |    -   |  -71.7 |  -66.6 |  -98.8 |  none  |  -23.7 | whistle -18.6 |
+| Tailpipe | lift |  -22.1 |  -22.1 | -100.0 |  -57.1 |  -53.6 |    -   |    -   |  -99.5 |  -70.1 |  -98.8 |  none  |  -22.1 | whistle -31.5 |
+| Engine bay | idle |  -43.4 |  -43.5 |  -81.8 | -105.3 | -107.4 |    -   |    -   |   <bm  |  -57.3 |  -75.9 |  none  |  -43.3 | intake -38.3 |
+| Engine bay | part |  -27.9 |  -27.9 |  -56.3 |  -62.1 |  -45.6 |    -   |    -   |   <bm  |  -50.2 |  -75.9 |  none  |  -27.8 | whistle -17.7 |
+| Engine bay | floor |  -25.3 |  -25.4 |  -41.9 |  -41.5 |  -35.2 |    -   |    -   |  -70.0 |  -44.1 |  -75.9 |  none  |  -24.8 | whistle -9.7 |
+| Engine bay | lift |  -21.8 |  -21.7 |  -75.8 |  -46.7 |  -42.7 |    -   |    -   |  -97.6 |  -46.8 |  -75.9 |  none  |  -21.7 | whistle -21.0 |
+| Driver | idle |  -43.3 |  -43.3 |   <bm  |   <bm  |   <bm  |    -   |    -   |   <bm  |  -79.7 |   <bm  |  -83.0 |  -43.3 | - |
+| Driver | part |  -29.7 |  -29.7 |  -58.0 |  -67.7 |  -54.2 |    -   |    -   |   <bm  |  -69.1 |   <bm  |  -64.9 |  -29.7 | whistle -24.5 |
+| Driver | floor |  -27.8 |  -27.9 |  -43.1 |  -52.4 |  -43.0 |    -   |    -   |   <bm  |  -58.4 |   <bm  |  -60.2 |  -27.6 | whistle -15.1 |
+| Driver | lift |  -23.8 |  -23.7 |   <bm  |   <bm  |  -52.3 |    -   |    -   |   <bm  |   <bm  |   <bm  |  -55.9 |  -23.7 | whistle -28.6 |
+
+### w-three-cylinder-10-turbo: dB(A) re full scale, each source alone (less the boom); "air over exh": the loudest of intake and the turbo's own over the exhaust
+| place | state | ALL | exh | intake | rush | whistle | bov | bang | gate | mech | voices | boom | sum | air over exh |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Tailpipe | idle |  -74.9 |  -74.9 | -129.1 | -122.5 | -122.3 |    -   |    -   |   <bm  | -100.7 | -105.6 |  none  |  -74.9 | whistle -47.4 |
+| Tailpipe | part |  -48.0 |  -48.4 |  -84.8 |  -70.8 |  -60.0 |    -   |    -   |   <bm  |  -90.0 | -105.6 |  none  |  -48.1 | whistle -11.6 |
+| Tailpipe | floor |  -34.8 |  -34.9 |  -71.0 |  -59.4 |  -51.3 |    -   |    -   |  -83.1 |  -83.5 | -105.6 |  none  |  -34.8 | whistle -16.4 |
+| Tailpipe | lift |  -42.6 |  -42.6 | -106.0 |  -73.1 |  -69.4 |    -   |    -   | -107.9 |  -89.3 | -105.6 |  none  |  -42.6 | whistle -26.8 |
+| Engine bay | idle |  -61.3 |  -84.3 |  -91.1 | -103.9 | -106.9 |    -   |    -   |   <bm  |  -61.2 |  -75.5 |  none  |  -61.0 | intake -6.8 |
+| Engine bay | part |  -39.7 |  -45.6 |  -56.6 |  -52.2 |  -41.5 |    -   |    -   |   <bm  |  -52.6 |  -75.5 |  none  |  -39.5 | whistle +4.1 |
+| Engine bay | floor |  -33.2 |  -41.1 |  -43.8 |  -40.9 |  -32.3 |    -   |    -   |  -75.5 |  -47.6 |  -75.5 |  none  |  -31.0 | whistle +8.8 |
+| Engine bay | lift |  -46.3 |  -48.8 |  -77.6 |  -57.2 |  -51.8 |    -   |    -   | -104.2 |  -51.3 |  -75.5 |  none  |  -45.3 | whistle -3.0 |
+| Driver | idle |  -82.8 |  -84.5 |   <bm  |   <bm  |   <bm  |    -   |    -   |   <bm  |   <bm  |   <bm  |  -87.8 |  -82.9 | - |
+| Driver | part |  -53.5 |  -56.5 |  -64.8 |  -59.8 |  -57.4 |    -   |    -   |   <bm  |   <bm  |   <bm  |  -69.4 |  -52.5 | whistle -0.9 |
+| Driver | floor |  -46.8 |  -58.8 |  -52.8 |  -52.0 |  -52.4 |    -   |    -   |   <bm  |   <bm  |   <bm  |  -68.2 |  -47.3 | rush +6.8 |
+| Driver | lift |  -47.5 |  -47.5 |   <bm  |  -76.4 |  -67.8 |    -   |    -   |   <bm  |   <bm  |   <bm  |  -75.6 |  -47.5 | whistle -20.3 |
+

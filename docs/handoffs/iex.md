@@ -36,9 +36,13 @@ Apply in this order with `git am`; each also stands on its own base. The reviewe
 | `iex-overprint-foot.patch` (tests only) | `iex-air-small-2`; in the same push | `8ffb737b3e266f05b8e7bb6b308c3671af037b27b38f9cfd0ba01aacaeec9c61` |
 | `iex-air-mismatch.patch` | `iex-air-small-2`, or after the pilot's | `b168e84b09588c3bc4d93e47985efff7a755d073e490c9dacab8d5a0fe2b2b24` |
 | `iex-air-vanes.patch` | `iex-air-mismatch`, over the whole queue; last of all | `d3dabf398c7e27b2bbb1e7ac59db770d44d8cad0326742d92f53df9da35da5d4` |
-| `iex-air-warnings.patch` | the branch (`fa5d852`), and applies on the tip of 03:35, 24 Dec; stands alone; **before** `n2-scroll-feed-ui`, which goes over it with `git am -3`; for VER-E | `445292733dee870d5608f4af3256ce3f47d5a6b08c29e791873d852c1287e447` |
-| `iex-air-warnings-2.patch` (one word of code, the rest cases: VER-E's LOWs on the one before) | `iex-air-warnings`; before N2's two; VER-E's GO | `91f856386896aa4978266552d7170ea2668c19308bd8087d7d3da4999758a81e` |
-| `iex-air-warnings-3.patch` (the warnings on the stage heard; SURGING on its card) | `iex-air-warnings-2`; before N2's two, which go over it; VER-E's GO | `5d19d313e1f67b62f1938874397fc61777f58e3c04df6449c6303574f54e82d9` |
+| `iex-air-warnings.patch` | **On the branch: `79ef44e`,** 11:55, 30 Dec; made on the branch (`fa5d852`), and applies on the tip of 03:35, 24 Dec; stands alone; **before** `n2-scroll-feed-ui`, which goes over it with `git am -3`; for VER-E | `445292733dee870d5608f4af3256ce3f47d5a6b08c29e791873d852c1287e447` |
+| `iex-air-warnings-2.patch` (one word of code, the rest cases: VER-E's LOWs on the one before) | **On the branch: `6d145a5`,** 11:55, 30 Dec; made on `iex-air-warnings`; before N2's two; VER-E's GO | `91f856386896aa4978266552d7170ea2668c19308bd8087d7d3da4999758a81e` |
+| `iex-air-warnings-3.patch` (the warnings on the stage heard; SURGING on its card) | **On the branch: `7a6ffef`,** 11:55, 30 Dec; made on `iex-air-warnings-2`; before N2's two, which go over it; VER-E's GO | `5d19d313e1f67b62f1938874397fc61777f58e3c04df6449c6303574f54e82d9` |
+| `iex-air-named.patch` | the branch (`1d41b0ad`); stands alone, no golden moved; for the round after the soak of 31 Dec | `bda796a98d38a483e322936b12b080d466eb001876aee10c1c71486728cd3371` |
+| `iex-air-named-2.patch` (VER-G's LOWs 1 and 3 on the one before) | `iex-air-named`; no golden moved; for VER-G | `b4c6b462b93ce75b8db6f30f4fe6bef6ff8353b29911c576b3624f63b02bc687` |
+| `iex-near-on-map-v3.patch` (tests only): `ui.build.overprint.near` restated, and a sweep more in `.named`. It replaces 91def7ff and v2 b18a860d, which do not land | the branch (`3ce9cb6a`), the two `iex-air-named` under it; **for the turbo window**, which is red without it; for VER-F | `42b1a3fac2bba52a172ee12a69cdab2ddd993538cc330f2255a6a52001ba70e2` |
+| `iex-listen-first.patch` (tests only): `ui.build.exhaustnightly.first`, nightly | **lands with the turbo window (n4.md, section 40) or after it, never before**; made on `1d41b0ad`, applies over the stack too; for VER-G | `e9733149d85766134d089beb8ad15402171df58f579aae52d8d2f529e0763317` |
 | `iex-air-warnings-n2.patch` (tests only, two lines: 415 for every warning at once) | `iex-air-warnings`, then `n2-scroll-feed-ui`; **lands with N2's line, over it**, not with `iex-air-warnings` | `4e40e0240b6cfa00f3b12bbbe153fdf0a321bff905542c2895a111b01e99ddb1` |
 
 | Patch | What a person sees | Whole default tier | Nightly |
@@ -561,6 +565,133 @@ Found by VER-F; mine by the lead's word, for this cure alone. `resolveAir()` rea
 - **Tests:** `ui.air.custom`, `ui.air.custom.stage` (the lines counted at the head, at both stages). Taken out one at a time in `AirModel.cpp`, each failing in `AirCustomTests.cpp`: the count at 240 (:127, :177), a refused
   geometry at 240 (:137 on), rotors at 241, the name at 242 (:130), the litres at 244 (:129), a rotary's bore at 236 and the cylinder's own at 303 (:128), a two-stroke at 237 (:143).
 - **Goldens:** no `air`, `exhaust` or `frame` one moves (the demo has no `engine.custom`). The nightly cases that open AIR: `shell.workspace.air`, `ui.stages.help.pictures`, `ui.frame.pictures`, `ui.exhaust.sheet.pictures`.
+
+## AIR: a point on the map keeps its name (`iex-air-named.patch`)
+
+The soak's red of 31 Dec: `ui.build.overprint.near.pictures`, `rotary-twin-13`, frame 1210 (IE-C's finding). In a blip the first point passes between CHOKE and
+the axis's 0.15; the eight places round it were all taken and its "1" was left out for that frame. A name that goes for a frame is a flicker, so the page is mended and the case keeps its "never".
+
+- **The page:** the eight places are tried first, as they were. Where all are taken, a point on the map takes the place with the most room on three rings round it (13, 16 and 19 px; the case allows 20), clear of the words' ink. A point past the map's edge keeps the old rule: with the rings there its name came and went more often than before (60 times for 22).
+- **What a person sees change:** that frame. Of the nightly's three drives, 1290 frames each, nothing else differs in its figures: the names' moves, the frames with both names.
+- **How rare it was:** over 128 cards drawn by the overprint cases (23 of them with a map 200 px high or more), some point of the map lost its name on 127. On a card too low for its words one still can.
+- **The test:** `ui.build.overprint.named`, new, in `ui.build.overprint` (default tier, 1.6 s): 18,020 places of the point on the narrowest card with a map 200 px high; every one has both names, and a name past the eight is over no word.
+
+| Broken | Fails |
+|---|---|
+| no rings (the page as it was) | `.named`, `OverprintTests.cpp:674`: 134 places with a name missing; and `:673` |
+| the rings blind to the words | `.named`, `:666` |
+| the rings used past the map's edge too | `.near.pictures`, the moves over their bound: 113 for 100 |
+
+**State:** no warning, lint ok (756), dangling check clean, the whole default tier **1104 of 1104**; nightly, only `ui.build.overprint.near.pictures`, passed.
+
+**VER-G's GO on it, with three LOWs ([ver-g.md](ver-g.md), section 50). `iex-air-named-2.patch`, over it:**
+
+| VER-G's LOW, by VER-G's own probe at 640 x 700 | `iex-air-named` | with the second patch |
+|---|---|---|
+| 1. A name slid into the open still past 17.6 px | 7 of 11 slides | **0 of 11** |
+| 3. A name nearer the other point than its own, of 106,482 places | 860 (549 before either) | **639** |
+| 2. A name missing, the second point close by | 8 | **8, left so** |
+
+- **1:** a place on the rings is kept only while the eight stay taken. **3:** on the rings, a place nearer the name's own point comes first; what is left is mostly among the eight, whose order is as it was.
+- **2 is not cured:** the second name choosing first in those cases saved 2 of the 8 for thirty lines. At 900 x 700 none is missing.
+- **`ui.build.overprint.named` holds both,** each broken once: a ring place held like the eight, 1376 names past the eight for 200 at the most (`OverprintTests.cpp:683`; 118 now); its own point not asked for, 55 of them nearer the other for 20 (13 now).
+- **State:** no warning, lint ok (756), dangling check clean, the default tier **1104 of 1104**, `ui.build.overprint.near.pictures` green with the same moves as before.
+
+## AIR's names in a running engine: what the case holds (`iex-near-on-map-v3.patch`)
+
+N4's tier of the turbo window (`n4.md`, 1 Jan): `ui.build.overprint` red at `seen > (frames - 150) / 4`: the twin rotary's two names in 73 frames of 300, for over 75.
+
+**The count was a poor guard.** Most of its frames had a point past the edge of AIR's own small map, where a name may go. On N4's order (`sim` 6cbeda86) the displacement moved by -4 to 4 hundred-thousandths reads 73 to 80. And an engine that only idles passed it.
+
+**What `.near` holds now,** of each point by itself, whoever's map is drawn: on the map its name is there in every frame; it is on the map in 20 frames at the least; it goes 100 px along it. Over the nine nudges, on N4's order and on the branch's tip, no name is lost in any of the three drives, and the least of the rest are:
+
+| Drive | Frames on the map, point 1 and point 2 | Along the map, px |
+|---|---|---|
+| the hot vee, the simulator's map | 298, 298 | 388, 395 |
+| the rotary, AIR's own map | 47, 294 | 431, 335 |
+| the hot vee let go at frame 255 (new) | 244, 244 | 392, 399 |
+
+**What `.named` holds more:** each point in turn off the map, the other at every fourth px of it keeps its name. Past the right edge (VER-F's LOW on v1: no drive has the first on the map and the second past it); and over the card's left edge, its disc cut in half.
+
+**A cut disc (VER-F's LOW on v2).** v2 took a disc cut by the card's edge for none, and the other point's name for lost, where the page was right. Reproduced on the tip with the hot vee let go at 255: at frame 266 the second's disc is 11.8 px wide for 13, and the "1" is drawn in its place. A point is now known by its own radius and its own middle, which a cut leaves as they were.
+VER-F's own short pull (let go at 240) was not red here, on the tip nor on N4's order; VER-F ran another tree.
+
+**One older line is gone:** it asked both names wherever both flows were 0 or more, so also of a point past the right edge: a false red of the same kind, though I have not seen it red. Each point's own line has all its frames but those with a ratio under 1, where no name is promised: 14 at the most in a drive, and every one had its names.
+
+| Broken | Fails (`OverprintTests.cpp`) |
+|---|---|
+| a cut disc not taken for a point (v2's fault) | `.named`, the sweep's two lines; `.near`, 1 frame of 244 |
+| the first's name goes when the second is past the right edge | `.named` 727: 2378 places; `.near` green |
+| the second's, when the first is | `.named` 727: 2378; `.near` 845: 228 of 298 |
+| the first's, when the second is left of the map | `.named` 727: 2378; `.near` 845: 54 of 244 |
+| the second's name left out at some places on the map | `.named` 706; `.near` 845 |
+| the engine never started | `.near` 846 |
+| no pedal and no speed held | `.near` 847 |
+
+**State:** no warning, lint ok (784), dangling check clean, the default tier on the branch's tip **1127 of 1127**, the nightly `.near.pictures` green there. `.near` takes 6.5 s for 4.
+**Not run:** the whole tier on N4's order. It does not apply on N4's own tree over `1d41b0ad`, which has not the `.named` case.
+
+## The first write, listened to at every moment (`iex-listen-first.patch`)
+
+**The rule (the lead's, 31 Dec): the fine scan is the nightly; no moment is picked by hand for the first write. The same case with `TEE_LISTEN_ROOM=0.9` runs before each `sim` window's bake.**
+
+**Why.** What a typed size leaves in the engine's next pulse can be there for writes in some 60 samples of a cycle of 6000 and gone 8 samples on, and it moves with every `sim` window. The nightly
+played most rows at one moment. A scan at every 80 is no answer: at 2ad8e81 it read 0.382 at 4320 where 4328 reads 0.566.
+
+**What the cases' moments missed:** the first write's thump in 20 ms, of the idle's own; the bound 0.5 (the V8's was 1.0). Every row typed. The 14 rows under 0.1 everywhere are left out.
+
+| Engine | Row | At the case's moments, `1d41b0ad` | Worst of 75 (every 80) | Worst of 750 (every 8) | Worst of 750 on the turbo stack |
+|---|---|---|---|---|---|
+| roadster | the primaries' length out | 0.058 at 2160 | 0.193 at 1680 | 0.193 at 1680 | 0.193 at 1680 |
+| roadster | the collectors' length out | 0.023 at 2160 | 0.108 at 2960 | 0.117 at 2896 | 0.117 at 2896 |
+| roadster | the main pipe's length in | 0.083 at 2160 | 0.309 at 320 | 0.335 at 352 | 0.335 at 352 |
+| roadster | the muffler's length out | 0.259 at 2160 | 0.452 at 1760 | 0.453 at 1776 | 0.453 at 1776 |
+| first.json | the primaries' bore out | 0.003 at 5600 | **0.688** at 1040 | **0.688** at 1048 | 0.017 at 2448 |
+| first.json | the primaries' bore in | 0.002 at 5600 | 0.241 at 960 | **0.548** at 2264 | 0.013 at 5296 |
+| first.json | the primaries' length out | 0.015 at 5600 | **0.596** at 1040 | **0.690** at 1048 | 0.062 at 4576 |
+| first.json | the collectors' length out | 0.008 at 5600 | 0.374 at 2400 | **0.690** at 1088 | 0.054 at 4632 |
+| first.json | the main pipe's bore out | 0.013 at 5600 | 0.147 at 2240 | 0.247 at 2232 | 0.021 at 2688 |
+| first.json | the main pipe's length in | 0.025 at 5600 | 0.063 at 1520 | 0.076 at 1456 | 0.120 at 2448 |
+| first.json | the muffler's length out | 0.109 at 960 | 0.120 at 1520 | 0.123 at 1464 | 0.205 at 2448 |
+| V8 | the primaries' bore out | 0.005 at 3840 | **0.537** at 5200 | **0.541** at 5336 | 0.016 at 2720 |
+| V8 | the primaries' bore in | 0.004 at 3840 | **0.569** at 5200 | **0.571** at 5264 | 0.012 at 2912 |
+| V8 | the primaries' length out | 0.012 at 3840 | **0.543** at 5200 | **0.563** at 5240 | 0.082 at 1744 |
+| V8 | the collectors' bore out | 0.003 at 3840 | **0.557** at 5200 | **0.558** at 5208 | 0.012 at 5992 |
+| V8 | the collectors' length out | 0.010 at 3840 | **0.548** at 5200 | **0.548** at 5200 | 0.051 at 512 |
+| V8 | the main pipe's bore out | 0.026 at 3360 | **0.543** at 5360 | **0.543** at 5376 | 0.051 at 3408 |
+| V8 | the main pipe's length in | 0.030 at 3840 | **0.556** at 5200 | **0.560** at 5176 | 0.143 at 1744 |
+| V8 | the muffler's length out | 0.234 at 5440 | 0.251 at 5600 | 0.263 at 5576 | 0.332 at 5672 |
+
+**The cause was the turbine, not the pipes and not the meter.** Left alone, `first.json` on `1d41b0ad` gives a pulse up to a third deeper than the rest now and then (5 of 66 in 2 s over 1.15 of the
+median), and a write at the right moment tips one onto the next firing: the same height whatever was typed. G found the maker ([g-typed-primaries.md](g-typed-primaries.md)): the second scroll of a
+twin-scroll housing on one collector, which N2's `n2-scroll-feed` mends. On the stack (`sim` 5cba88a8, its own builds) the four rows of `first.json` and the V8's seven are quiet.
+
+**The roadster's muffler, 0.91 of its bound, is named in the case, not cured.** A longer muffler is heard later: its next pulse is the idle's own, 1 sample late growing to 5. The idle against itself 4 samples later reads 0.455, the row 0.453.
+
+**The case, `ui.build.exhaustnightly.first`:** one idle is played through one cycle; at every 8 samples the process is copied for each of the eleven sizes, writes it and plays 20 ms. Windows cannot copy a process: nothing is played there, and it says so.
+
+- **Cost:** 4.4 minutes here, all of it more than today. The older case takes as long as before: 9.7 minutes on `1d41b0ad`, 9.6 on the stack, the two run side by side.
+- **On the stack:** green; green at 0.9 of the bounds. **On `1d41b0ad`:** red on exactly those eleven rows. The older case is green on both, its V8 at 0.5 too.
+
+| Broken | Fails |
+|---|---|
+| the pipes' glide out of the simulator (`slots.fm`, `kGlide` 1: sizes that step) | `Listen.h:584`: all nine exhaust rows of all three engines, 1.1 to 122 times the idle's own thump |
+| the roadster's row not named, at 0.9 | `Listen.h:584`: 0.453 for 0.450 |
+| a hand that writes nothing | `Listen.h:543`, `:571` |
+
+**State:** no warning, lint ok (756), dangling check clean, the whole default tier on `1d41b0ad` **1104 of 1104** (before one figure in a comment was put right). The other listening cases, whose listener this touches, green.
+
+**On the window's chosen content, with N4's trial bake (tree 183ba04e), 31 Dec, 10:34 UTC:**
+
+- **The new case:** green. The most of the bound: the roadster's muffler 0.91 (the row named), the V8's muffler 0.355 of the idle's own thump, 0.71 of the bound, `first.json`'s muffler 0.213, 0.43.
+- **The dragged rows on the V8:** all eleven at all 75 moments, 825 listenings, none over. The most of a bound: a thump, the runners' length in, 0.75 at 5120; then the runners' bore out, 0.71 at 4480. A sample 0.52, a tick 0.37, the speed 0.07, the first write 0.01.
+- **Within a fifth of a bound, so to be played again on P's own bake:** the roadster's muffler alone.
+- **Not played on this tree:** the 5 s meters of the typed rows at all 75 moments, and the dragged rows of the roadster and `first.json`. Those scans were on `1d41b0ad`, and nothing in them was over 0.69 of a bound but the first write's thumps above.
+- The patch's comment gives 0.205 and 0.332 for `first.json` and the V8, read on the stack before the choices; put right when it lands, from the landed bake.
+
+**A card, not filed:** `patches/wip-iex-meter-nearest-NOT-FILED.patch`: a meter that holds the first write against the nearest stretch of 20 s of the idle, for an engine whose idle is uneven by right.
+On `1d41b0ad` it reads `first.json` 0.128 at the most, the roadster 0.239, the V8 0.283. With bounds of 0.20, 0.30 and 0.40, of 275 added bumps an engine, at 0.002, 0.003 and 0.005 high, it caught every one
+today's meter did (today's bounds then), and more. At 0.004 on the roadster it missed 21 that today's caught.
 
 ## What a colour says, and the case that holds it
 

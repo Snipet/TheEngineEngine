@@ -1,0 +1,360 @@
+{
+  "format": "tee-build",
+  "version": 1,
+  "name": "Flat-plane 4.5 L V8",
+  "notes": "A high-revving flat-plane V8: 94 x 81 mm (4497 cc), 12.5:1, direct injection, four valves, 9000 rpm (the published figures of the 4.5 L 90-degree flat-plane V8 of 2009, F136-type: 419 kW at 9000 rpm, 540 N m at 6000; Wikipedia and the maker's site). Variable-length runners. In a mid-engined coupe. Its exhaust: tuned long-primary headers, the primaries 1.63 times the layout's length: the class the real engine carries (recalled), its length JUDGEMENT. Its cams' second duration: the seat-to-1 mm step 19 deg a side, the finger class's rule, the 1 mm duration held and the seat moved (section 8 of the judgement sources). Its knock-limit table is baked (the degrees taken from the best-torque spark by speed and load, baked in the app's own order: cams.py). Its intake cam map is baked (the cam swept at full load, the best advance by speed: cams.py). Its intake: the sports class's runner, 0.30 m from the valve to the plenum (a high-revving engine's short runners or a throttle a cylinder); a second, short runner of 0.20 m above 5850 rpm, as the real engine switches (the 458's three throttle valves between its two plenums giving four configurations, with short, almost straight tracts (Ferrari's launch text, pistonheads.com): a plenum's geometry switched, here as a second runner; its lengths and speed the class's judgement): JUDGEMENT, a class default, not the real engine's (no source found).",
+  "spec": {
+    "engine": {
+      "layout": "V8 flat-plane",
+      "custom": true,
+      "compression": 12.5,
+      "cylinders": 8,
+      "bankAngle": [
+        -45,
+        45
+      ],
+      "bank": [
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        1,
+        1
+      ],
+      "pin": [
+        315,
+        135,
+        135,
+        315,
+        315,
+        135,
+        135,
+        315
+      ],
+      "fireRev": [
+        0,
+        1,
+        0,
+        1,
+        0,
+        1,
+        0,
+        1
+      ],
+      "place": [
+        0.0,
+        0.1,
+        0.2,
+        0.3,
+        0.033,
+        0.133,
+        0.233,
+        0.333
+      ],
+      "displacement": 0.004497,
+      "boreStroke": 1.1605,
+      "bore": 0.094,
+      "stroke": 0.081,
+      "rodLength": 0.15,
+      "redlineSpeed": 942.478,
+      "frictionValvetrain": "Finger follower",
+      "rough": 0.2,
+      "benchLoad": 0.3,
+      "wallHeat": "Woschni",
+      "cycle": "Four-stroke"
+    },
+    "valve": {
+      "model": "Lab",
+      "valves": 4,
+      "dIn": 0.0365,
+      "dEx": 0.0305,
+      "train": "Finger",
+      "inDurSeat": 286.0,
+      "inDur1mm": 248,
+      "inLift": 0.012,
+      "inCentre": 126.0,
+      "exDurSeat": 278.0,
+      "exDur1mm": 240,
+      "exLift": 0.011,
+      "exCentre": 110,
+      "inPhaseRange": 50,
+      "exPhaseRange": 40,
+      "portIn": 1.65,
+      "portEx": 1.8,
+      "springRate": 38900.0,
+      "springPreload": 243.0
+    },
+    "intake": {
+      "model": 1,
+      "runnerLength": 0.3,
+      "runnerLength2": 0.2,
+      "runnerSwitch": 612.6
+    },
+    "boost": {
+      "model": "Machine",
+      "kind": "Natural",
+      "level": 0.0,
+      "blowOff": 0.7
+    },
+    "exhaust": {
+      "model": "Builder",
+      "sides": 2,
+      "converter": [
+        2,
+        2
+      ],
+      "mufKind": [
+        1,
+        1
+      ],
+      "headers": 1.0
+    },
+    "fuel": {
+      "kind": "Gasoline",
+      "model": "Fuels",
+      "grade": "Premium (91)",
+      "direct": 1
+    },
+    "ecu": {
+      "model": "Maps",
+      "timing": 0,
+      "pops": 0.1,
+      "starter": true,
+      "limiter": {
+        "kind": "Fuel cut",
+        "speed": 942.478
+      },
+      "idle": {
+        "speed": 104.72
+      },
+      "launch": {
+        "on": true
+      },
+      "maps": {
+        "camInAuto": false,
+        "camIn": {
+          "x": [
+            104.72000122070312,
+            219.91172973315298,
+            335.10345824560284,
+            450.2951867580527,
+            565.4869152705025,
+            680.6786437829523,
+            795.8703722954023,
+            911.0621008078521
+          ],
+          "y": [
+            0.0,
+            0.75,
+            0.95,
+            3.0
+          ],
+          "z": [
+            [
+              0.0,
+              0.0,
+              10.0,
+              10.0
+            ],
+            [
+              0.0,
+              0.0,
+              45.0,
+              45.0
+            ],
+            [
+              0.0,
+              0.0,
+              30.0,
+              30.0
+            ],
+            [
+              0.0,
+              0.0,
+              45.0,
+              45.0
+            ],
+            [
+              0.0,
+              0.0,
+              45.0,
+              45.0
+            ],
+            [
+              0.0,
+              0.0,
+              45.0,
+              45.0
+            ],
+            [
+              0.0,
+              0.0,
+              40.0,
+              40.0
+            ],
+            [
+              0.0,
+              0.0,
+              40.0,
+              40.0
+            ]
+          ]
+        },
+        "camInKey": 1449800019,
+        "knockLimitAuto": false,
+        "knockLimit": {
+          "x": [
+            104.72000122070312,
+            219.91172973315298,
+            335.10345824560284,
+            450.2951867580527,
+            565.4869152705025,
+            680.6786437829523,
+            795.8703722954023,
+            911.0621008078521
+          ],
+          "y": [
+            0.2,
+            0.3134405731204399,
+            0.4268811462408798,
+            0.5403217193613197,
+            0.6537622924817595,
+            0.7672028656021994,
+            0.8806434387226394,
+            0.9940840118430792
+          ],
+          "z": [
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.35088885186250246,
+              3.8740637590905465,
+              5.874158767983317
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              2.727955554229364,
+              6.002527685628997
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ]
+          ]
+        },
+        "knockLimitKey": 434010419
+      }
+    },
+    "car": {
+      "model": "Vehicle",
+      "kind": "Car",
+      "mass": 1550,
+      "drive": "Rear",
+      "wheelbase": 2.65,
+      "cgHeight": 0.45,
+      "frontWeight": 0.42,
+      "track": 1.65,
+      "cdA": 0.62,
+      "tyre": "Semi-slick",
+      "tyreRadius": 0.345,
+      "gearbox": "Dual clutch",
+      "finalDrive": 4.44,
+      "wheelInertia": 1.5,
+      "gears": 7,
+      "autoGearing": false,
+      "ratio": [
+        3.08,
+        2.19,
+        1.63,
+        1.29,
+        1.03,
+        0.84,
+        0.69
+      ],
+      "brakeDecel": 1.1,
+      "abs": true
+    },
+    "env": {
+      "temperature": 288.15,
+      "pressure": 101325.0
+    },
+    "voices": {
+      "model": "Voices",
+      "timing": "Chain",
+      "lifters": "Solid",
+      "injection": "Direct"
+    },
+    "sound": {
+      "model": "Places",
+      "place": "Field",
+      "ground": "Asphalt",
+      "enginePlace": "Mid"
+    }
+  }
+}

@@ -1,0 +1,1957 @@
+diff --git a/tests/ui/CMakeLists.txt b/tests/ui/CMakeLists.txt
+index ed0f7152..09605298 100644
+--- a/tests/ui/CMakeLists.txt
++++ b/tests/ui/CMakeLists.txt
+@@ -51,7 +51,7 @@ set(TEE_UI_TESTS
+   fieldport fieldparams page.generated gui.auto gui.widgets page.split
+   display.tail
+   gui.element page.array
+-  table.edit inspect.type inspect.scrub inspect.owner inspect.filter inspect.keys inspect.wheel inspect.edit inspect.refusal.wraps inspect.card inspect.page inspect.partcard inspect.result inspect.action inspect.absent inspect.absent.a11y inspect.stored inspect.reset inspect.units inspect.selectall inspect.tab inspect.find inspect.sections inspect.listhelp inspect.pinned
++  table.edit inspect.type inspect.scrub inspect.owner inspect.filter inspect.keys inspect.wheel inspect.edit inspect.refusal.wraps inspect.card inspect.page inspect.partcard inspect.result inspect.action inspect.absent inspect.absent.a11y inspect.stored inspect.reset inspect.units inspect.selectall inspect.tab inspect.find inspect.sections inspect.startsfolded inspect.listhelp inspect.pinned
+   textfield.draft look.error page.array.narrow
+   # IE-2
+   handle.drag handle.shift handle.press handle.release handle.inputs handle.refused handle.owner handle.tabways handle.inks handle.busy handle.pair handle.fixed handle.escape handle.type handle.keys handle.stops handle.derived handle.ways handle.a11y handle.rest handle.picture
+diff --git a/tests/ui/InspectTests.inc b/tests/ui/InspectTests.inc
+index 77853946..4b56b3a2 100644
+--- a/tests/ui/InspectTests.inc
++++ b/tests/ui/InspectTests.inc
+@@ -1688,6 +1688,66 @@
+         return 0;
+     }
+ 
++    // A HEADING THAT STARTS FOLDED (IE-3, 31 Dec: ENGINE's BY HAND; OutlineEntry::folded): its rows are away until a press opens it, as
++    // any fold's; a search finds them all the same, and leaves it folded; opened, it is so on the page that takes this one's place, and
++    // folds again. Another heading is not touched. Fails under: the flag not read in layout(); fold() without `opened_`; a
++    // heading folded by hand folded in the search too; a stand without `opened`.
++    TEST(testInspectStartsFolded, "inspect.startsfolded")
++    {
++        InspectRig rig(tee::ui::FieldInspector::Style::rows);
++        tee::ui::FieldInspector& col = *rig.col;
++        const int level = rig.f("boost.level"), compression = rig.f("engine.compression");
++        namespace o = tee::ui::outline;
++        const std::string group = tee::ui::outlineOf(rig.doc, { level }).front().text;   // (named as the search names it)
++        const auto outline = [&](bool folded) { return o::page({ o::heading("FIRST"), o::field(compression), o::heading(group, folded), o::field(level) }); };
++        const auto laid = [&](const tee::ui::FieldInspector& of, int field) {
++            return std::any_of(of.rows().begin(), of.rows().end(), [&](const auto& r) { return r.field == field; });
++        };
++        const auto pressLater = [&] {
++            for (std::size_t i = 0; i < col.rows().size(); ++i)
++                if (col.rows()[i].kind == tee::ui::FieldInspector::Row::Kind::heading && col.rows()[i].entry > 0)
++                {
++                    const funkgui::Rect at = col.rowRect(static_cast<int>(i));
++                    rig.host.click(at.x + 60.0f, at.centreY());
++                    rig.host.tick(2);
++                    return;
++                }
++            CHECK_MSG(false, "no second heading");
++        };
++        col.setOutline(outline(false));
++        rig.host.tick(2);
++        CHECK_MSG(laid(col, level), "a heading of no word starts folded");
++        col.setOutline(outline(true));
++        rig.host.tick(2);
++        CHECK_MSG(!laid(col, level) && laid(col, compression) && col.rows().back().folded, "it does not start folded");
++        // the search: its row, a value a press types into; then folded as it was
++        col.setFilter("level");
++        rig.host.tick(2);
++        const funkgui::Rect b = rig.valueBox("boost.level");
++        CHECK_MSG(laid(col, level) && b.w > 0.0f, "the search does not find a folded row");
++        rig.host.click(b.centreX(), b.centreY());
++        CHECK(col.typing());
++        PRESS_KEYS(rig.host, "escape");
++        col.setFilter({});
++        rig.host.tick(2);
++        CHECK_MSG(!laid(col, level), "a search left it open");
++        // opened by a press; the page made again keeps it; folded by another
++        pressLater();
++        CHECK_MSG(laid(col, level), "a press does not open it");
++        const tee::ui::FieldInspector::Stand stand = col.stand();
++        InspectRig other(tee::ui::FieldInspector::Style::rows);
++        other.col->setOutline(outline(true));
++        CHECK(!laid(*other.col, level));
++        other.col->standAs(stand);
++        CHECK_MSG(laid(*other.col, level), "the page made again folded it");
++        pressLater();
++        CHECK_MSG(!laid(col, level), "a press does not fold it again");
++        col.setFilter("level");
++        rig.host.tick(2);
++        CHECK_MSG(laid(col, level), "the search does not find a row folded by hand");
++        return 0;
++    }
++
+     // The list's own help in the accessibility tree (J2, 10 Dec, the lead's ruling on U5's 2fb9da60): Board gives an
+     // item's hover help to its first node where that node has none; the rows' first node is the list, and the rows'
+     // help() answers for the row hovered or focused, so the list read one row's sentence and changed as the pointer
+diff --git a/tests/ui/build/EngineChoiceTests.cpp b/tests/ui/build/EngineChoiceTests.cpp
+new file mode 100644
+index 00000000..bfd50b79
+--- /dev/null
++++ b/tests/ui/build/EngineChoiceTests.cpp
+@@ -0,0 +1,499 @@
++// tests/ui/build/EngineChoiceTests.cpp: ENGINE's layout as rows (ui/views/engine/EngineChoice.h; docs/handoffs/ie3-engine-layout.md).
++//
++//   ui.build.engine.choice          every choice picked on four builds: the engine the simulator runs is the one the page
++//                                   names, each cylinder as it was, no join of the headers left from before; one step, undone
++//   ui.build.engine.choice.files    every shipped build with a crank of its own read as its choice, but the six set by hand;
++//                                   the choice that runs pressed again writes nothing
++//   ui.build.engine.choice.running  picked on an engine that runs: it runs on, as the one named
++//   ui.build.engine.choice.folded   the rows under LAYOUT, folded at first; what is chosen said over it, in sight
++//   ui.build.engine.choice.says     each cylinder's place along the crank, the count a shape takes, what the buttons and a refusal say
++//   ui.build.engine.choice.hand     BY HAND through the frame: opened, nothing written; a crank that cannot run names the one
++//                                   that does, on the line and in the rows
++#include "build/BuildKit.h"
++#include "build/EngineRig.h"
++
++#include "views/engine/EngineChoice.h"
++#include "views/engine/EngineModel.h"
++#include "views/engine/EngineOf.h"
++#include "views/engine/EngineSidebar.h"
++
++#include <algorithm>
++#include <cmath>
++#include <map>
++#include <set>
++#include <string>
++#include <tuple>
++#include <vector>
++
++namespace
++{
++    using tee::test::build::Rig;
++    namespace en = tee::ui::engine;
++
++    bool load(Rig& rig, const std::string& file)
++    {
++        std::vector<std::string> warnings;
++        std::string error;
++        const bool ok = rig.build->loadFile(std::filesystem::path(TEE_UI_BUILDS_DIR) / file, tee::BuildPart::Whole, warnings, error);
++        CHECK_MSG(ok, file + ": " + error);
++        return ok;
++    }
++    std::string idOf(const en::Choice& c)
++    {
++        return std::string(en::shapeName(c.shape)) + " " + std::to_string(c.count) + (*c.kind != 0 ? std::string(" ") + c.kind : std::string());
++    }
++    // The page's rows: the value beside a label, and the lit button of a row ("" : none).
++    std::string beside(const tee::ui::Outline& page, const std::string& label)
++    {
++        for (const tee::ui::OutlineEntry& e : page)
++            if (e.kind == tee::ui::OutlineEntry::Kind::result && e.text == label)
++                return e.value;
++        return {};
++    }
++    std::string lit(const tee::ui::Outline& page, const std::string& row)
++    {
++        std::string out;
++        for (const tee::ui::OutlineEntry& e : page)
++            if (e.kind == tee::ui::OutlineEntry::Kind::action && e.lit && e.value.starts_with(row + "."))
++                out += e.text + ";";
++        return out;
++    }
++    tee::ui::Outline pageOf(Rig& rig) { return tee::ui::pages::outline(*rig.doc, en::sidebar(*rig.doc, rig.units)); }
++
++    // The three rows pressed as a person would, from whatever is there.
++    bool press(tee::ui::FieldDoc& doc, const en::Choice& c, std::string& why)
++    {
++        const std::vector<const en::Choice*> kinds = en::kindsOf(c.shape, c.count);
++        const auto kind = std::find(kinds.begin(), kinds.end(), &c) - kinds.begin();
++        return en::chooseById(doc, "shape." + std::to_string(static_cast<int>(c.shape)), &why)
++               && en::chooseById(doc, "count." + std::to_string(c.count), &why)
++               && en::chooseById(doc, "kind." + std::to_string(kind), &why);
++    }
++
++    BUILD_TEST(engineChoiceTest, "build.engine.choice")
++    {
++        CHECK_MSG(en::choices().size() == 31, std::to_string(en::choices().size()));
++        tee::test::build::PlayedEngine played(rig);
++        CHECK_MSG(played.player != nullptr, played.error);
++        if (!played.player)
++            return 0;
++        const auto read = [&](const char* path) {
++            double v = std::nan("");
++            CHECK_MSG(played.player->read(path, v, played.error), std::string(path) + ": " + played.error);
++            return v;
++        };
++        // an own engine, a listed one, one whose headers' joins are its six cylinders', and a rotary
++        for (const char* file : { "archetypes/v6-35-na.json", "boost/turbo-four.json", "archetypes/straight-six-twin-turbo-30.json", "archetypes/rotary-twin-13.json" })
++        {
++            if (!load(rig, file))
++                continue;
++            tee::ui::FieldDoc& doc = *rig.doc;
++            const std::string saved = rig.build->save();
++            const double each = en::sizeOf(doc).swept;
++            const bool listed = en::chosenOf(doc).listed;
++            played.player->reset();
++            CHECK_MSG(played.follow(*rig.build, file), std::string(file) + ": " + played.error);
++            played.run(8);
++            const double redline = read("ecu.redRpm");
++            for (const en::Choice& c : en::choices())
++            {
++                const std::string what = std::string(file) + " to " + idOf(c);
++                const bool already = en::chosenOf(doc).choice == &c;
++                std::string why;
++                CHECK_MSG(en::choose(doc, c, &why), what + ": " + why);
++                played.player->reset();   // (from rest: the running one is below)
++                CHECK_MSG(played.follow(*rig.build, what), what + ": " + played.error);
++                played.run(8);
++                const en::Chosen now = en::chosenOf(doc);
++                const tee::EngineNamed named = en::engineOf(doc);
++                const bool rotary = c.shape == en::Shape::rotary;
++                CHECK_MSG(read("layoutRefused") == 0.0 && !now.refused, what + ": refused");
++                CHECK_MSG(now.choice == &c, what + ": read as " + (now.choice != nullptr ? idOf(*now.choice) : std::string("by hand")));
++                CHECK_MSG(named.count == c.count && read("lay.n") == named.chambers, what + ": " + std::to_string(read("lay.n")) + " run, " + named.name);
++                CHECK_MSG(std::fabs(en::sizeOf(doc).swept - each) < 1e-4 * each, what + ": a cylinder of " + std::to_string(en::sizeOf(doc).swept * 1e6) + " cc");
++                if (!rotary)
++                    CHECK_MSG(std::fabs(read("vTotal") - c.count * each) < 1e-3 * c.count * each, what + ": " + std::to_string(read("vTotal") * 1000.0) + " L run");
++                CHECK_MSG(static_cast<int>(doc.get(doc.find("engine.layout"))) == c.listed, what + ": the list's " + std::to_string(doc.get(doc.find("engine.layout"))));
++                if (listed)   // (the list's redline is its layout's: the one it had, kept)
++                    CHECK_MSG(std::fabs(read("ecu.redRpm") - redline) < 1.0, what + ": the redline " + std::to_string(redline) + " to " + std::to_string(read("ecu.redRpm")));
++                const tee::ui::Outline page = pageOf(rig);
++                CHECK_MSG(beside(page, "Runs").starts_with(named.name + ", "), what + ": " + beside(page, "Runs"));
++                CHECK_MSG(lit(page, "shape") == std::string(en::shapeName(c.shape)) + ";" && lit(page, "count") == std::to_string(c.count) + ";",
++                          what + ": lit " + lit(page, "shape") + lit(page, "count"));
++                CHECK_MSG(lit(page, "kind") == (*c.kind != 0 ? std::string(c.kind) + ";" : std::string()), what + ": lit " + lit(page, "kind"));
++                for (int p = 0; doc.find("exhaust.primaryTo[" + std::to_string(p) + "]") >= 0 && !already; ++p)
++                    CHECK_MSG(doc.get(doc.find("exhaust.primaryTo[" + std::to_string(p) + "]")) == -2.0, what + ": a primary's join left");
++                if (!already)
++                    CHECK_MSG(rig.build->undo(), what + ": no step");
++                CHECK_MSG(rig.build->save() == saved, what + ": not one step");
++            }
++            // and by the rows, one after another, from choice to choice
++            for (const en::Choice& c : en::choices())
++            {
++                std::string why;
++                CHECK_MSG(press(doc, c, why) && en::chosenOf(doc).choice == &c, std::string(file) + ": the rows to " + idOf(c) + ": " + why);
++                CHECK_MSG(std::fabs(en::sizeOf(doc).swept - each) < 1e-3 * each, std::string(file) + ": the rows to " + idOf(c) + ": the cylinder moved");
++            }
++        }
++        // a V6 made a rotary, its chamber then set, and a V6 again: cylinders of that chamber's size, of the shape they had
++        if (load(rig, "archetypes/v6-35-na.json"))
++        {
++            tee::ui::FieldDoc& doc = *rig.doc;
++            const double over = doc.get(doc.find("engine.bore")) / doc.get(doc.find("engine.stroke"));
++            CHECK(en::choose(doc, *en::kindsOf(en::Shape::rotary, 2).front()));
++            doc.set(doc.find("engine.displacement"), 0.0013);
++            doc.set(doc.find("engine.boreStroke"), 0.8);   // (the dial's ratio, which nothing here is sized by)
++            CHECK(en::choose(doc, *en::kindsOf(en::Shape::vee, 6).front()));
++            const en::EngineSize now = en::sizeOf(doc);
++            CHECK_MSG(now.byBoreStroke && std::fabs(now.swept - 0.00065) < 1e-7 && std::fabs(now.bore / now.stroke - over) < 1e-3,
++                      "a rotary's 650 cc back in a V6: " + std::to_string(now.swept * 1e6) + " cc, " + std::to_string(now.bore / now.stroke));
++        }
++        // a rotary whose Cycle says two-stroke, which none reads (VER-G's find): a piston layout picked on it is the one pressed, not a two-stroke
++        const auto runsAsPressed = [&](const std::string& from) {
++            tee::ui::FieldDoc& doc = *rig.doc;
++            CHECK_MSG(doc.get(doc.find("engine.cycle")) == 1.0 && !en::twoStrokeRuns(doc), from + " does not run as a four-stroke with the cycle of a two-stroke: nothing is tried here");
++            const std::string saved = rig.build->save();
++            std::string why;
++            CHECK_MSG(en::chooseById(doc, "shape.1", &why) && en::choose(doc, *en::kindsOf(en::Shape::vee, 6).front(), &why), from + ": " + why);
++            played.player->reset();
++            CHECK_MSG(played.follow(*rig.build, from), from + ": " + played.error);
++            played.run(8);
++            CHECK_MSG(!en::twoStrokeRuns(doc) && en::engineOf(doc).name == "V6" && read("lay.n") == 6.0,
++                      from + ", V and 6 pressed: " + en::engineOf(doc).name + ", " + std::to_string(read("lay.n")) + " cylinders run");
++            CHECK_MSG(rig.build->undo() && (rig.build->save() == saved || (rig.build->undo() && rig.build->save() == saved)), from + ": undo left something");
++        };
++        if (load(rig, "engines/two-stroke-road-twin.json"))
++        {
++            rig.doc->set(rig.doc->find("engine.rotors"), 2.0);
++            runsAsPressed("a two-stroke twin given two rotors by hand");
++        }
++        if (load(rig, "combo/findings/x025-two-stroke-rotary-silent.json"))
++            runsAsPressed("x025");
++        if (load(rig, "boost/turbo-four.json"))   // (a listed engine reads no Cycle either)
++        {
++            rig.doc->set(rig.doc->find("engine.cycle"), 1.0);
++            runsAsPressed("a listed four");
++        }
++        // the headers' other two: the sides a build states, and where its collectors join, go back to the layout's with the primaries
++        if (load(rig, "archetypes/v6-35-na.json"))
++        {
++            tee::ui::FieldDoc& doc = *rig.doc;
++            const int sides = doc.find("exhaust.sides"), joins = doc.find("exhaust.collectorTo[1]"), length = doc.find("exhaust.colLen[0]");
++            CHECK(sides >= 0 && joins >= 0 && length >= 0);
++            doc.set(sides, 2.0);
++            doc.set(joins, 3.0);
++            doc.set(length, 0.4);
++            CHECK(en::choose(doc, *en::kindsOf(en::Shape::row, 4).front()));
++            CHECK_MSG(doc.get(sides) == 0.0, "a pick leaves the sides " + std::to_string(doc.get(sides)));
++            CHECK_MSG(doc.get(joins) == -1.0, "a pick leaves a collector's join " + std::to_string(doc.get(joins)));
++            CHECK_MSG(std::fabs(doc.get(length) - 0.4) < 1e-9, "a pick moves a collector's length");
++        }
++        // each of the list's seventeen is a choice; a count in no row, a shape there is not: nothing
++        if (load(rig, "boost/turbo-four.json"))
++        {
++            tee::ui::FieldDoc& doc = *rig.doc;
++            for (int k = 0; k < en::kPresetCount; ++k)
++            {
++                doc.set(doc.find("engine.layout"), k);
++                CHECK_MSG(en::chosenOf(doc).choice != nullptr, std::string(en::presetName(k)) + " is no choice");
++            }
++            const std::string saved = rig.build->save();
++            CHECK(!en::chooseById(doc, "count.5") && !en::chooseById(doc, "shape.7") && !en::chooseById(doc, "kind.9") && rig.build->save() == saved);
++        }
++        return 0;
++    }
++
++    // The layout's rows stand under LAYOUT, which starts folded (the owner's word, 31 Dec: "Fold under LAYOUT"): at the first start and
++    // on a build opened from a file. Opened, or another heading folded, it stays so while the page is made again, by a pick and by an
++    // opening alike; another workspace and back begins the list anew, for every heading. What is chosen is read without it: the line over
++    // it is another for each of the 31, and is in sight in the smallest window. Fails under: the heading not folded; the rows left under
++    // THE ENGINE; the kind not said beside the name; the hand's line under the fold.
++    BUILD_TEST(engineChoiceFoldedTest, "build.engine.choice.folded")
++    {
++        using Row = tee::ui::FieldInspector::Row;
++        tee::ui::FieldDoc& doc = *rig.doc;
++        tee::ui::AppFrame& f = *rig.frame;
++        const auto list = [&]() -> tee::ui::FieldInspector& { return f.inspectorRows()->rows(); };
++        const auto entry = [&](const Row& r) { return list().outline()[static_cast<std::size_t>(r.entry)]; };
++        const auto folded = [&](const std::string& heading) {
++            for (const Row& r : list().rows())
++                if (r.kind == Row::Kind::heading && list().sections().size() > 0 && entry(r).text == heading)
++                    return r.folded;
++            CHECK_MSG(false, "no heading " + heading);
++            return false;
++        };
++        const auto buttons = [&] {   // the rows' own, laid out
++            const std::vector<Row>& rows = list().rows();
++            return std::count_if(rows.begin(), rows.end(), [&](const Row& r) { return r.kind == Row::Kind::action && entry(r).value.starts_with("shape."); });
++        };
++        f.show(f.find("engine"));
++        f.selection().clear();
++        rig.host->tick(5);
++        CHECK_MSG(folded("LAYOUT") && buttons() == 0, "LAYOUT is open at the first start");
++        if (!load(rig, "archetypes/v6-35-na.json"))
++            return 0;
++        rig.host->tick(5);
++        CHECK_MSG(folded("LAYOUT") && buttons() == 0, "LAYOUT is open on a build opened");
++        list().fold("LAYOUT", false);
++        list().fold("SIZE", true);
++        CHECK(f.inspectorAction("count.8"));
++        rig.host->tick(5);
++        CHECK_MSG(!folded("LAYOUT") && buttons() == 1 && folded("SIZE"), "a pick folded the rows under the hand");
++        CHECK(load(rig, "boost/turbo-four.json"));
++        rig.host->tick(5);
++        CHECK_MSG(!folded("LAYOUT") && folded("SIZE"), "an opening keeps one heading and not the other");
++        f.edit(tee::ui::EditCommand::workspaceNext, false);
++        rig.host->tick(5);
++        f.edit(tee::ui::EditCommand::workspacePrev, false);
++        rig.host->tick(5);
++        CHECK_MSG(folded("LAYOUT") && !folded("SIZE"), "another workspace and back begins one heading anew and not the other");
++        // what is chosen, folded: said, in sight, and no two alike
++        rig.host->resize(1100, 700);
++        CHECK(load(rig, "archetypes/v6-35-na.json"));
++        std::set<std::string> said;
++        for (const en::Choice& c : en::choices())
++        {
++            CHECK(en::choose(doc, c));
++            rig.host->tick(3);
++            const std::string words = beside(pageOf(rig), "Runs"), name = words.substr(0, words.rfind(','));
++            said.insert(name);
++            bool seen = false;
++            for (std::size_t i = 0; i < list().rows().size(); ++i)
++                if (const Row& r = list().rows()[i]; r.kind == Row::Kind::result && entry(r).text == "Runs" && entry(r).value == words)
++                {
++                    const funkgui::Rect at = list().rowRect(static_cast<int>(i)), view = list().viewRect();
++                    seen = at.y >= view.y && at.bottom() <= view.bottom();
++                }
++            CHECK_MSG(seen && folded("LAYOUT"), idOf(c) + ": \"" + words + "\" is not in sight");
++            std::printf("%s%s", c.count == 1 ? "  " : "; ", name.c_str());
++        }
++        std::printf("\n");
++        CHECK_MSG(said.size() == en::choices().size(), std::to_string(said.size()) + " names for " + std::to_string(en::choices().size()) + " choices");
++        // a crank by hand: said over the fold too
++        CHECK(en::choose(doc, *en::kindsOf(en::Shape::vee, 6).front()));
++        doc.set(doc.find("engine.bankAngle[1]"), 40.0);
++        rig.host->tick(5);
++        CHECK(folded("LAYOUT"));
++        CHECK_MSG(std::any_of(list().rows().begin(), list().rows().end(), [&](const Row& r) { return r.kind == Row::Kind::result && entry(r).value == "By hand, from V6"; }), "\"By hand\" is under the fold");
++        return 0;
++    }
++
++    // What no case held (VER-G's breaks of 31 Dec). Fails under: the place along the crank not written; a shape's nearest count the
++    // smaller of two as near; the buttons' help silent of the cylinder or of the headers; the refusal's words lost.
++    BUILD_TEST(engineChoiceSaysTest, "build.engine.choice.says")
++    {
++        tee::ui::FieldDoc& doc = *rig.doc;
++        const auto at = [&](const std::string& path, int k) { return doc.get(doc.find(path + "[" + std::to_string(k) + "]")); };
++        if (!load(rig, "archetypes/v6-35-na.json"))
++            return 0;
++        // each cylinder stands along the crank where the choice has it, and nothing of a longer engine is left behind
++        for (const en::Choice& c : en::choices())
++        {
++            CHECK(en::choose(doc, c));
++            for (int k = 0; k < en::kMaxCyl; ++k)
++            {
++                const double wants = k < c.count ? c.place[static_cast<std::size_t>(k)] : 0.0;
++                CHECK_MSG(std::fabs(at("engine.place", k) - wants) < 1e-6, idOf(c) + ": cylinder " + std::to_string(k + 1) + " stands at " + std::to_string(at("engine.place", k)));
++            }
++        }
++        // a shape pressed takes the count there is, else the nearest, the larger of two as near
++        for (const auto& [from, count, to, wants] : { std::tuple{ en::Shape::row, 5, en::Shape::vee, 6 }, { en::Shape::row, 3, en::Shape::flat, 4 },
++                                                      { en::Shape::row, 6, en::Shape::vee, 6 }, { en::Shape::vee, 16, en::Shape::row, 8 } })
++        {
++            CHECK(en::choose(doc, *en::kindsOf(from, count).front()));
++            CHECK(en::chooseById(doc, "shape." + std::to_string(static_cast<int>(to))));
++            const en::Chosen now = en::chosenOf(doc);
++            CHECK_MSG(now.shape == to && now.count == wants, std::string(en::shapeName(from)) + " " + std::to_string(count) + " to " + en::shapeName(to) + ": " + std::to_string(now.count));
++        }
++        // every button of the rows says what a press does beside another layout
++        int buttons = 0;
++        for (const tee::ui::OutlineEntry& e : pageOf(rig))
++            if (e.kind == tee::ui::OutlineEntry::Kind::action && (e.value.starts_with("shape.") || e.value.starts_with("count.") || e.value.starts_with("kind.")))
++            {
++                ++buttons;
++                CHECK_MSG(e.help.find("Each cylinder keeps its size") != std::string::npos && e.help.find("headers go back to the layout's") != std::string::npos, e.value + ": " + e.help);
++            }
++        CHECK_MSG(buttons >= 12, std::to_string(buttons) + " buttons");
++        // why a crank set by hand does not run, and what does
++        const auto says = [&] {
++            std::string all;
++            for (const tee::ui::OutlineEntry& e : pageOf(rig))
++                if (e.kind == tee::ui::OutlineEntry::Kind::result && e.text.empty())
++                    all += e.value + " ";
++            return all;
++        };
++        CHECK(en::choose(doc, *en::kindsOf(en::Shape::vee, 6).front()));
++        doc.set(doc.find("engine.cylinders"), 8.0);
++        CHECK_MSG(says().find("The 8 cylinders set here cannot run: two of them fire together. The V6 runs.") != std::string::npos, says());
++        return 0;
++    }
++
++    BUILD_TEST(engineChoiceFilesTest, "build.engine.choice.files")
++    {
++        // the cranks set by hand, and what the page says of each: from a listed layout only where that stands and counts as what runs
++        // does (VER-G's find: a triple was called "from V8 crossplane", the list's setting it never had to do with)
++        const std::map<std::string, std::string> hand{ { "bike-v4-bigbang.json", "By hand" }, { "ref-14-v10-72.json", "By hand, from V10" },
++                                                       { "triple-tplane.json", "By hand" }, { "v4-65.json", "By hand" }, { "v6-90-common.json", "By hand" } };
++        int own = 0;
++        std::set<const en::Choice*> seen;
++        std::vector<std::filesystem::path> files;
++        for (const auto& e : std::filesystem::recursive_directory_iterator(TEE_UI_BUILDS_DIR))
++            if (e.path().extension() == ".json" && e.path().parent_path().string().find("/combo") == std::string::npos)
++                files.push_back(e.path());
++        std::sort(files.begin(), files.end());
++        for (const auto& file : files)
++        {
++            std::vector<std::string> warnings;
++            std::string error;
++            if (!rig.build->loadFile(file, tee::BuildPart::Whole, warnings, error))
++                continue;
++            tee::ui::FieldDoc& doc = *rig.doc;
++            const std::string name = file.filename().string(), saved = rig.build->save();
++            const en::Chosen now = en::chosenOf(doc);
++            CHECK_MSG(!now.refused && now.known, name);
++            const tee::ui::Outline page = pageOf(rig);
++            CHECK_MSG(beside(page, "Runs").starts_with(en::engineOf(doc).name + ", "), name + ": " + beside(page, "Runs"));
++            if (!now.offered)   // a two-stroke: its own count, and no row
++            {
++                CHECK_MSG(lit(page, "shape").empty() && en::twoStrokeRuns(doc), name);
++                continue;
++            }
++            own += now.listed ? 0 : 1;
++            CHECK_MSG((now.choice == nullptr) == hand.contains(name), name + (now.choice != nullptr ? ": read as " + idOf(*now.choice) : std::string(": by hand")));
++            CHECK_MSG(beside(page, "Layout") == (hand.contains(name) ? hand.at(name) : std::string()), name + ": " + beside(page, "Layout"));
++            if (now.choice == nullptr)
++                continue;
++            seen.insert(now.choice);
++            const std::uint64_t step = rig.build->undoStep();
++            std::string why;
++            CHECK_MSG(press(doc, *now.choice, why) && rig.build->undoStep() == step && rig.build->save() == saved, name + ": its own choice pressed wrote");
++        }
++        std::printf("  %d builds with a crank of their own, all but %zu a choice; %zu choices seen\n", own, hand.size(), seen.size());
++        CHECK(own > 90);
++        CHECK_MSG(seen.size() == en::choices().size(), std::to_string(seen.size()));
++        return 0;
++    }
++
++    BUILD_TEST(engineChoiceRunningTest, "build.engine.choice.running")
++    {
++        tee::test::build::PlayedEngine played(rig);
++        if (!load(rig, "archetypes/v6-35-na.json"))
++            return 0;
++        CHECK_MSG(played.player != nullptr && played.start(*rig.build, "the V6"), played.error);
++        double v = 0.0;
++        const auto read = [&](const char* path) {
++            CHECK_MSG(played.player->read(path, v, played.error), std::string(path) + ": " + played.error);
++            return v;
++        };
++        CHECK_MSG(read("tel.engine.speed") > 42.0, "the V6 does not idle: " + std::to_string(v));
++        // four, then the shapes and counts either side of it
++        for (const auto& [shape, count] : { std::pair{ en::Shape::vee, 8 }, { en::Shape::row, 4 }, { en::Shape::vee, 16 }, { en::Shape::row, 1 },
++                                            { en::Shape::rotary, 2 }, { en::Shape::vee, 6 } })
++        {
++            const en::Choice& c = *en::kindsOf(shape, count).front();
++            std::string why;
++            CHECK_MSG(en::choose(*rig.doc, c, &why) && played.follow(*rig.build, idOf(c)), idOf(c) + ": " + why + played.error);
++            played.run(375);   // two seconds
++            CHECK_MSG(read("tel.engine.speed") > 42.0, idOf(c) + ": stopped, " + std::to_string(v) + " rad/s");
++            CHECK_MSG(read("lay.n") == en::engineOf(*rig.doc).chambers && read("layoutRefused") == 0.0, idOf(c) + ": another engine runs");
++        }
++        return 0;
++    }
++
++    BUILD_TEST(engineChoiceHandTest, "build.engine.choice.hand")
++    {
++        if (!load(rig, "archetypes/v6-35-na.json"))
++            return 0;
++        tee::ui::FieldDoc& doc = *rig.doc;
++        tee::ui::AppFrame& f = *rig.frame;
++        f.show(f.find("engine"));
++        f.selection().clear();
++        rig.host->tick(5);
++        const auto page = [&] { return f.workspace(f.shown()).inspectorOutline(); };
++        const auto list = [&]() -> tee::ui::FieldInspector& { return f.inspectorRows()->rows(); };
++        const auto shows = [&](const char* path) {   // a row of its own, laid out
++            const std::vector<tee::ui::FieldInspector::Row>& rows = list().rows();
++            return std::any_of(rows.begin(), rows.end(), [&](const auto& r) { return r.field == doc.find(path); });
++        };
++        const auto tables = [&] {
++            const std::vector<tee::ui::FieldInspector::Row>& rows = list().rows();
++            return std::count_if(rows.begin(), rows.end(), [](const auto& r) { return r.kind == tee::ui::FieldInspector::Row::Kind::table; });
++        };
++        const std::string saved = rig.build->save();
++        const std::uint64_t step = rig.build->undoStep();
++        CHECK_MSG(!shows("engine.cylinders") && !shows("engine.layout") && tables() == 0, "BY HAND is open at first");
++        // a search finds what is under it, as rows and not as words
++        const std::initializer_list<std::pair<const char*, const char*>> found{ { "cylinders", "engine.cylinders" }, { "layout", "engine.layout" }, { "bank angle", "engine.bankAngle[0]" } };
++        for (const auto& [typed, path] : found)
++        {
++            list().setFilter(typed);
++            rig.host->tick(2);
++            CHECK_MSG(shows(path), std::string("a search for ") + typed + " finds no row of " + path);
++        }
++        list().setFilter("pin");
++        CHECK_MSG(tables() == 1, "a search for pin finds no table of the pins");
++        list().setFilter({});
++        CHECK_MSG(!shows("engine.cylinders"), "BY HAND is open after a search");
++        list().fold("BY HAND", false);
++        rig.host->tick(5);
++        CHECK_MSG(shows("engine.cylinders") && shows("engine.layout") && tables() == 4, "BY HAND opened shows no crank");
++        CHECK_MSG(rig.build->save() == saved && rig.build->undoStep() == step, "opening BY HAND wrote");
++        // a table under it, opened from its row and left: the list as it was, BY HAND open
++        const int pins = doc.find("engine.pin[0]");
++        CHECK(f.giveInspectorKeys() && f.inspectorRows()->focusTable(pins) && f.edit(tee::ui::EditCommand::activate) && f.inspectorRows() == nullptr);
++        rig.host->tick(5);
++        CHECK(f.edit(tee::ui::EditCommand::back) && f.inspectorRows() != nullptr);
++        rig.host->tick(5);
++        CHECK_MSG(f.inspectorRows() != nullptr && shows("engine.cylinders") && tables() == 4, "back from a table, BY HAND is folded");
++        const auto key = [&] { return f.workspace(f.shown()).inspectorKey(); };   // (the frame makes the page again when it moves)
++        // eight cylinders on six pins: two fire together, and the V6 runs
++        doc.set(doc.find("engine.cylinders"), 8.0);
++        rig.host->tick(5);
++        CHECK(en::chosenOf(doc).refused);
++        CHECK_MSG(beside(page(), "Runs").starts_with("V6, "), beside(page(), "Runs"));
++        CHECK_MSG(lit(page(), "count") == "6;" && beside(page(), "Cylinders") == "6", "a row says " + lit(page(), "count") + " over a six");
++        CHECK_MSG(beside(page(), "Layout") == "By hand, refused", beside(page(), "Layout"));
++        // the lit six pressed: the V6's own crank again, the build as it was
++        CHECK(f.inspectorAction("count.6"));
++        rig.host->tick(5);
++        CHECK(en::chosenOf(doc).choice != nullptr && doc.get(doc.find("engine.cylinders")) == 6.0 && beside(page(), "Layout").empty());
++        // a bank's angle by hand: a V6 still, and no choice
++        const std::uint64_t was60 = key();
++        doc.set(doc.find("engine.bankAngle[1]"), 40.0);
++        rig.host->tick(5);
++        CHECK_MSG(key() != was60, "the frame would not show the choice gone");
++        CHECK_MSG(beside(page(), "Layout") == "By hand, from V6" && lit(page(), "count") == "6;" && lit(page(), "kind").empty(), beside(page(), "Layout"));
++        CHECK_MSG(shows("engine.cylinders"), "BY HAND closed itself when the page was made again");
++        list().fold("BY HAND", true);
++        CHECK(!shows("engine.cylinders"));
++        // a listed engine: its crank is set here first, the same engine
++        if (load(rig, "boost/turbo-four.json"))
++        {
++            list().fold("BY HAND", false);
++            rig.host->tick(5);
++            CHECK(!shows("engine.cylinders") && beside(page(), "Layout").empty());
++            const en::Choice* was = en::chosenOf(doc).choice;
++            CHECK(f.inspectorAction("toCustom"));
++            rig.host->tick(5);
++            CHECK(shows("engine.cylinders") && en::chosenOf(doc).choice == was && !en::chosenOf(doc).listed);
++        }
++        // a listed build that holds an earlier engine of its own: another layout replaces it, and the rows say so before
++        if (load(rig, "archetypes/straight-six-32-high-rev.json"))
++        {
++            const auto said = [&] {
++                std::string all;
++                for (const tee::ui::OutlineEntry& e : page())
++                    if (e.kind == tee::ui::OutlineEntry::Kind::heading && e.text == "BY HAND")
++                        break;   // (the rows' own words, not SET THIS CRANK HERE's)
++                    else if (e.kind == tee::ui::OutlineEntry::Kind::result && e.text.empty())
++                        all += e.value + " ";
++                return all;
++            };
++            CHECK_MSG(said().find("earlier") == std::string::npos, said());
++            doc.set(doc.find("engine.custom"), 0.0);
++            doc.set(doc.find("engine.layout"), 5.0);
++            CHECK_MSG(said().find("Another layout replaces the build's earlier own engine, 6 cylinders") != std::string::npos, said());
++        }
++        return 0;
++    }
++}
+diff --git a/tests/ui/build/EnginePagesTests.cpp b/tests/ui/build/EnginePagesTests.cpp
+index 4f5279cb..01e7025c 100644
+--- a/tests/ui/build/EnginePagesTests.cpp
++++ b/tests/ui/build/EnginePagesTests.cpp
+@@ -58,44 +58,62 @@ namespace
+                 CHECK_MSG(times == 1, std::string(state) + ": " + path + " is shown or absent " + std::to_string(times) + " times");
+             }
+         };
+-        const std::string kinds = "THE ENGINE: >toPreset* >toCustom =words", own = "THE ENGINE: >toPreset >toCustom* =words";
++        // what runs, by name; under it the rows: a shape, its counts, its cranks where there are some; then the crank by hand
++        const auto rows = [](int shape, const char* counts, const char* after) {
++            std::string out = "LAYOUT:";
++            for (int k = 0; k < 5; ++k)
++                out += " >shape." + std::to_string(k) + (k == shape ? "*" : "");
++            return out + counts + after;
++        };
++        const char* vees = " =Cylinders >count.2 >count.4 >count.6 >count.8* >count.10 >count.12 >count.16 =Crank";
++        const char* rotors = " =Rotors >count.2* >count.3 >count.4";
++        const std::string kinds = rows(1, vees, " >kind.0* >kind.1");
++        // (its eight on one pin, all firing together: refused, and the list's V8 runs; then a row of two of its own)
++        const std::string refused = rows(1, vees, " >kind.0* >kind.1");
++        const std::string own = rows(0, " =Cylinders >count.1 >count.2* >count.3 >count.4 >count.5 >count.6 >count.8 =Crank",
++                                     " >kind.0 >kind.1 >kind.2*");
++        const std::string runs = "THE ENGINE: =Runs", ownRuns = runs + " cycle", refusedRuns = runs + " =Layout cycle";
++        const std::string listedHand = "BY HAND: >toCustom layout", twoHand = "BY HAND: layout rotors", rotaryHand = "BY HAND: layout rotors bankAngle[0] [pin] [place]";
+         const std::string parts = "MOVING PARTS: pistonMass rodMass rodRecip balance1 balance2";
+         const std::string friction = " fricConst fricPeak fricSpeed fricSpeed2 fricBearing frictionValvetrain alternator airCon";
+         const std::string running = "RUNNING: flywheel idleTrim redlineTrim rough benchLoad wallHeat", redline = " =Redline =words";
+ 
+         // an engine of the layout list; its friction by part once the burn is the physical one
+         const std::string size = "SIZE: displacement boreStroke =In cc =A cylinder =Bore x stroke";
+-        holds("listed", "", { kinds, "LAYOUT: layout", size, "CYLINDER: compression", running + redline });
+-        holds("listed", "engine.layout", { kinds, "LAYOUT: layout" });
++        holds("listed", "", { runs, kinds, listedHand, size, "CYLINDER: compression", running + redline });
++        holds("listed", "engine.layout", { runs, kinds, listedHand });
+         holds("listed", "engine.bore", { size, "CYLINDER: compression" });
+         holds("listed", "engine.cylinder[2]", { "CYLINDER 3: =words" });
+         everyField("listed");
+         set({ { "fuel.model", 1.0 } });
+-        holds("listed, the physical burn", "", { kinds, "LAYOUT: layout", size, "CYLINDER: compression", running + redline, "FRICTION BY PART: =words" + friction });
++        holds("listed, the physical burn", "", { runs, kinds, listedHand, size, "CYLINDER: compression", running + redline, "FRICTION BY PART: =words" + friction });
+         everyField("listed, the physical burn");
+         set({ { "fuel.model", 0.0 } });
+ 
+         // one's own, sized by its displacement, then by its bore and stroke
+-        const std::string cylinders = "CYLINDERS: cycle rotors cylinders bankAngle[0] [bank] [pin] [fireRev] [place]";
++        const std::string hand = "BY HAND: layout rotors cylinders bankAngle[0] [bank] [pin] [fireRev] [place]";
+         const std::string byDials = "SIZE: =words displacement boreStroke =In cc =A cylinder =Bore x stroke >sizeByBoreStroke";
+         const std::string byBore = "SIZE: =words bore stroke =Displacement =A cylinder >sizeByDisplacement";
+         const std::string rod = "CYLINDER: compression rodLength", ownRunning = running + " redlineSpeed flywheelInertia" + redline;
+         set({ { "engine.custom", 1.0 } });
+-        holds("own", "", { own, "BASED ON: layout", cylinders, byDials, rod, ownRunning, parts, "FRICTION BY PART:" + friction });
+-        holds("own", "engine.layout", { own, "BASED ON: layout", cylinders });
++        holds("own, refused", "engine.layout", { refusedRuns, refused, "BY HAND: =words" + hand.substr(8) });
++        everyField("own, refused");
++        set({ { "engine.cylinders", 2.0 }, { "engine.pin[1]", 180.0 } });
++        holds("own", "", { ownRuns, own, hand, byDials, rod, ownRunning, parts, "FRICTION BY PART:" + friction });
++        holds("own", "engine.layout", { ownRuns, own, hand });
+         holds("own", "engine.bore", { byDials, rod });
+-        holds("own", "engine.cylinder[2]", { "CYLINDER 3: bank[2] pin[2] fireRev[2] place[2]" });
++        holds("own", "engine.cylinder[1]", { "CYLINDER 2: bank[1] pin[1] fireRev[1] place[1]" });
+         everyField("own");
+         set({ { "engine.bore", 0.086 }, { "engine.stroke", 0.086 } });
+-        holds("own, by its bore", "", { own, "BASED ON: layout", cylinders, byBore, rod, ownRunning, parts, "FRICTION BY PART:" + friction });
++        holds("own, by its bore", "", { ownRuns, own, hand, byBore, rod, ownRunning, parts, "FRICTION BY PART:" + friction });
+         holds("own, by its bore", "engine.bore", { byBore, rod });
+         everyField("own, by its bore");
+ 
+         // one's own two-stroke
+         set({ { "engine.cycle", 1.0 } });
+-        const std::string tsCylinders = "CYLINDERS: =words cycle rotors tsCylinders tsFiring", tsSize = "SIZE: =words bore stroke =Displacement =The cylinder";
++        const std::string twos = "THE ENGINE: =Runs =words cycle tsCylinders tsFiring", tsSize = "SIZE: =words bore stroke =Displacement =The cylinder";
+         const auto twoStroke = [&](const std::string& sized) {
+-            return Lines{ own, "BASED ON: layout", tsCylinders, sized, rod,
++            return Lines{ twos, twoHand, sized, rod,
+                           ownRunning, parts, "FRICTION BY PART:" + friction,
+                           "PORTS: tsExhaustDur tsExhaustWidth tsExhaustRadius tsTransferDur tsTransferWidth tsTransferRadius tsPortCd",
+                           "POWER VALVE: tsValveDur tsValveFrom tsValveTo",
+@@ -105,14 +123,14 @@ namespace
+                           " tsConeSteps tsChamber tsSilencer tsSilencerLen tsSilencerDiam tsSilencerPack" };
+         };
+         holds("a two-stroke", "", twoStroke(tsSize));
+-        holds("a two-stroke", "engine.layout", { own, "BASED ON: layout", tsCylinders });
++        holds("a two-stroke", "engine.layout", { twos, twoHand });
+         holds("a two-stroke", "engine.bore", { tsSize, rod });
+         holds("a two-stroke", "engine.cylinder[0]", { "CYLINDER 1: =words" });
+         everyField("a two-stroke");
+         // one with no bore and stroke set has 71 fields: seven more than a page of text had room for
+         set({ { "engine.bore", 0.0 }, { "engine.stroke", 0.0 } });
+         Lines unset = twoStroke("SIZE: =words displacement boreStroke bore stroke =Runs as =The cylinder =Bore x stroke");
+-        unset.insert(unset.begin() + 4, "'A TWO-STROKE NEEDS ITS BORE AND STROKE SET'");
++        unset.insert(unset.begin() + 3, "'A TWO-STROKE NEEDS ITS BORE AND STROKE SET'");
+         holds("a two-stroke with no bore and stroke", "", unset);
+         everyField("a two-stroke with no bore and stroke");
+         CHECK_MSG(fieldsOf(outlineOfPage("")).size() == 71, std::to_string(fieldsOf(outlineOfPage("")).size()) + " fields");
+@@ -121,13 +139,14 @@ namespace
+         // a rotary: one's own, then the list's
+         const std::string rotarySize = "SIZE: displacement =Displacement =Counted as a four-stroke";
+         set({ { "engine.rotors", 2.0 }, { "engine.cylinders", 2.0 }, { "engine.pin[1]", 180.0 } });
+-        holds("one's own rotary", "", { own, "BASED ON: layout", "ROTORS: rotors bankAngle[0] [pin] [place]", rotarySize, "CYLINDER: compression", ownRunning,
++        const std::string rotary = rows(4, rotors, "");
++        holds("one's own rotary", "", { runs, rotary, rotaryHand, rotarySize, "CYLINDER: compression", ownRunning,
+                                         "FRICTION BY PART:" + friction, "ROTARY PORTS: portExOpen portExDur portInOpen portInDur" });
+-        holds("one's own rotary", "engine.layout", { own, "BASED ON: layout", "ROTORS: rotors bankAngle[0] [pin] [place]" });
++        holds("one's own rotary", "engine.layout", { runs, rotary, rotaryHand });
+         holds("one's own rotary", "engine.cylinder[1]", { "CYLINDER 2: =words" });
+         everyField("one's own rotary");
+         set({ { "engine.custom", 0.0 }, { "engine.layout", 16.0 } });
+-        holds("the list's rotary", "", { kinds, "LAYOUT: layout", rotarySize, "CYLINDER: compression", running + redline });
++        holds("the list's rotary", "", { runs, rotary + " =words", listedHand, rotarySize, "CYLINDER: compression", running + redline });
+         everyField("the list's rotary");
+         return 0;
+     }
+diff --git a/tests/ui/build/EngineSidebarTests.cpp b/tests/ui/build/EngineSidebarTests.cpp
+index b74c1578..ae7a0ce1 100644
+--- a/tests/ui/build/EngineSidebarTests.cpp
++++ b/tests/ui/build/EngineSidebarTests.cpp
+@@ -7,9 +7,8 @@
+ //                                  (Not a stand-in: the lead allowed 4 pi torque / BMEP until D2 adds
+ //                                  tel.engine.displacement; the instance's own vTotal is the model's figure itself, so
+ //                                  the case needs neither. The telemetry is still wanted for the application.)
+-//   ui.build.engine.tocustom       every one of the 17 layouts made MY OWN ENGINE: the same cylinders, firing order and
++//   ui.build.engine.tocustom       every one of the 17 layouts set as the build's own: the same cylinders, firing order and
+ //                                  intervals, displacement and redline (the model's), one undo step   (C3)
+-//   ui.build.engine.topreset       back to the list: the displacement kept, the custom fields kept, one undo step  (C4)
+ //   ui.build.engine.untouched      every shipped build opened on ENGINE, the block, a cylinder and the section selected
+ //                                  (its own pages and the sidebar's functions; one build in thirty through the frame's
+ //                                  inspector too): no field moves                             (C5)
+@@ -203,43 +202,7 @@ namespace
+             CHECK(rig.build->undo());
+             CHECK_MSG(firstDiff(doc, all, values(doc)).empty(), before.name + ": undo left " + firstDiff(doc, all, values(doc)));
+         }
+-        std::printf("  the 17 layouts made MY OWN ENGINE: the same cylinders, firing, displacement and redline in the model\n");
+-        return 0;
+-    }
+-
+-    // ---- C4 ------------------------------------------------------------------------------------------------------------
+-    BUILD_TEST(engineToPresetTest, "build.engine.topreset")
+-    {
+-        for (const char* file : { "first.json", "engines/two-stroke-road-twin.json", "engines/rotary-3.json", "archetypes/v12-65.json" })
+-        {
+-            if (!load(rig, file))   // (a whole build loaded over the last: every field the file's or its default)
+-                continue;
+-            tee::ui::FieldDoc& doc = *rig.doc;
+-            const en::EngineSize zb = en::sizeOf(doc);
+-            const std::vector<double> all = values(doc);
+-            const std::string words = en::toPresetWords(doc);
+-            CHECK_MSG(words.find("kept in the build") != std::string::npos, words);
+-            std::string why;
+-            CHECK_MSG(en::toPreset(doc, &why), why);
+-            const en::EngineSize za = en::sizeOf(doc);
+-            CHECK(!za.custom);
+-            // the size kept (a rotary of other than two rotors: the list's two chambers of the same chamber)
+-            if (zb.kind == en::SizeKind::rotary && za.kind == en::SizeKind::rotary)
+-                CHECK_MSG(near(za.swept, zb.swept, 1e-9), std::string(file) + ": the chamber moved");
+-            else
+-                CHECK_MSG(near(za.total, zb.total, 1e-6), std::string(file) + ": " + std::to_string(zb.total) + " to " + std::to_string(za.total));
+-            // every custom field kept as it was (only custom, displacement and boreStroke written)
+-            for (int i = 0; i < doc.count(); ++i)
+-            {
+-                const std::string& p = doc.info(i).path;
+-                if (p == "engine.custom" || p == "engine.displacement" || p == "engine.boreStroke")
+-                    continue;
+-                CHECK_MSG(doc.get(i) == all[static_cast<std::size_t>(i)] || (std::isnan(doc.get(i)) && std::isnan(all[static_cast<std::size_t>(i)])),
+-                          std::string(file) + ": " + p + " written");
+-            }
+-            CHECK(rig.build->undo());
+-            CHECK_MSG(firstDiff(doc, all, values(doc)).empty(), std::string(file) + ": undo left " + firstDiff(doc, all, values(doc)));
+-        }
++        std::printf("  the 17 layouts set as the build's own: the same cylinders, firing, displacement and redline in the model\n");
+         return 0;
+     }
+ 
+@@ -282,7 +245,6 @@ namespace
+                 (void)ws.drawKey();
+                 (void)en::liveFields(*rig.doc);
+                 (void)en::toCustomWords(*rig.doc);
+-                (void)en::toPresetWords(*rig.doc);
+                 if (whole)
+                 {
+                     rig.host->tick(2);
+@@ -358,7 +320,7 @@ namespace
+ 
+ namespace
+ {
+-    // MY OWN ENGINE over an own engine the build already holds (the lead's ruling, 29 Nov): the line under the button
++    // SET THIS CRANK HERE over an own engine the build already holds (the lead's ruling, 29 Nov): the line under the button
+     // says, in figures, that it will be replaced; the press replaces it; one undo brings every field back. A build that
+     // held a two-stroke says so; a build whose custom fields are the Spec's defaults says nothing of an earlier engine.
+     BUILD_TEST(engineReplacedTest, "build.engine.replaced")
+@@ -392,13 +354,13 @@ namespace
+         CHECK_MSG(en::toCustomWords(doc).find("earlier") == std::string::npos, en::toCustomWords(doc));
+         // the same engine already (pressed, back to the list, the dial unchanged): nothing to replace
+         CHECK(en::toCustom(doc));
+-        CHECK(en::toPreset(doc));
++        set("engine.custom", 0.0);
+         CHECK_MSG(en::toCustomWords(doc).find("earlier") == std::string::npos, en::toCustomWords(doc));
+         return 0;
+     }
+ 
+-    // C7, the press through the frame (U1's AppFrame::inspectorAction): MY OWN ENGINE on a listed layout is one step of
+-    // undo, the page lit on it after the frame's tick, every field back after one undo; the lit button again is refused:
++    // C7, the press through the frame (U1's AppFrame::inspectorAction): SET THIS CRANK HERE on a listed layout is one step of
++    // undo, the crank then the page's own after the frame's tick, every field back after one undo; pressed again it is refused:
+     // nothing written, no step, the reason on the page. Every engine field is on the page or declared not read.
+     // Fails under: inspectorAction not overridden (the press does nothing: the first CHECK); sidebarAction writing on the
+     // lit button (a step); the page's absent lines left out (engine.bore on no page in a listed layout).
+@@ -420,13 +382,13 @@ namespace
+         }
+         const std::vector<double> before = values(doc);
+         const std::uint64_t step0 = rig.build->undoStep();
+-        CHECK_MSG(f.inspectorAction("toCustom"), "MY OWN ENGINE did nothing");
++        CHECK_MSG(f.inspectorAction("toCustom"), "SET THIS CRANK HERE did nothing");
+         const std::uint64_t step1 = rig.build->undoStep();
+         CHECK(doc.get(doc.find("engine.custom")) == 1.0 && step1 != step0);
+         rig.host->tick(5);
+         const std::string page = f.workspace(f.shown()).inspectorPage();
+-        CHECK_MSG(page.find("action \"toCustom\" \"MY OWN ENGINE\" lit=1") != std::string::npos, page.substr(0, 400));
+-        // the lit one again: refused, nothing written, said on the page
++        CHECK_MSG(page.find("action \"toCustom\"") == std::string::npos && page.find("engine.pin") != std::string::npos, page.substr(0, 400));
++        // again: refused, nothing written, said on the page
+         CHECK(!f.inspectorAction("toCustom") && rig.build->undoStep() == step1);
+         rig.host->tick(5);
+         CHECK_MSG(f.workspace(f.shown()).inspectorPage().find("It is your own engine already") != std::string::npos,
+@@ -447,7 +409,7 @@ namespace
+             const bool declared = std::find(notRead.begin(), notRead.end(), i) != notRead.end();
+             CHECK_MSG(there != declared, info.path + (there ? " is on a page and declared not read" : " is on no page and read"));
+         }
+-        std::printf("  turbo-four: MY OWN ENGINE pressed in the frame, one step, undone; %zu engine fields not read\n", notRead.size());
++        std::printf("  turbo-four: SET THIS CRANK HERE pressed in the frame, one step, undone; %zu engine fields not read\n", notRead.size());
+         return 0;
+     }
+ 
+@@ -519,34 +481,6 @@ namespace
+         return 0;
+     }
+ 
+-    // The list's size in the words is the Layout field's own (the lead, 29 Nov: "17" was a figure nothing held): the
+-    // real Spec's fields with its list cut to five say five; a layout field with no list says no figure.
+-    // Fails under: the figure written in the words ("One of the 17 listed layouts.").
+-    BUILD_TEST(engineListedTest, "build.engine.listed")
+-    {
+-        std::vector<tee::ui::FieldInfo> fields;
+-        for (int i = 0; i < rig.doc->count(); ++i)
+-            fields.push_back(rig.doc->info(i));
+-        const int lf = rig.doc->find("engine.layout");
+-        CHECK(lf >= 0 && !fields[static_cast<std::size_t>(lf)].choices.empty());
+-        if (lf < 0)
+-            return 0;
+-        const std::size_t real = fields[static_cast<std::size_t>(lf)].choices.size();
+-        const auto words = [&](std::size_t keep) {
+-            std::vector<tee::ui::FieldInfo> f = fields;
+-            f[static_cast<std::size_t>(lf)].choices.resize(keep);
+-            tee::ui::MemoryDoc doc(f);
+-            doc.set(doc.find("engine.custom"), 0.0);
+-            return en::sidebarPage(doc, rig.units, en::SidebarPart::all);
+-        };
+-        const std::string all = words(real), five = words(5), none = words(0);
+-        CHECK_MSG(all.find("One of the " + std::to_string(real) + " listed layouts.") != std::string::npos, all.substr(0, 600));
+-        CHECK_MSG(five.find("One of the 5 listed layouts.") != std::string::npos, five.substr(0, 600));
+-        CHECK_MSG(none.find("One of the listed layouts.") != std::string::npos, none.substr(0, 600));
+-        std::printf("  the Spec's Layout list: %zu; the words follow it (5 of them: five; none: no figure)\n", real);
+-        return 0;
+-    }
+-
+     // R1, the redline as the model works it (docs/handoffs/u2-rev-limits.md): revLimitOf(doc).rpm against the model's
+     // own ecu.redRpm on every shipped build, and on edited states: ECU model 0 and 1 with a limiter speed, your own
+     // engine with and without its Redline, a trim that sinks it under the idle floor, a limiter under its floor; and a
+diff --git a/tests/ui/build/OwnPageTests.cpp b/tests/ui/build/OwnPageTests.cpp
+index 308e2a49..d8ed1322 100644
+--- a/tests/ui/build/OwnPageTests.cpp
++++ b/tests/ui/build/OwnPageTests.cpp
+@@ -69,7 +69,7 @@ namespace
+         set("engine.cylinders", 6.0);
+         // One's own engine: its cylinders with their four arrays, in order.
+         const std::vector<std::string> whole = pageOf(rig, "engine", "");
+-        const auto at = std::find(whole.begin(), whole.end(), "CYLINDERS");
++        const auto at = std::find(whole.begin(), whole.end(), "BY HAND");
+         const auto next = std::find(whole.begin(), whole.end(), "SIZE");
+         CHECK_MSG(at < next && next != whole.end(), words(whole));
+         if (at < next)
+diff --git a/tests/ui/build/PageHeldTests.cpp b/tests/ui/build/PageHeldTests.cpp
+index 9563f891..d827383a 100644
+--- a/tests/ui/build/PageHeldTests.cpp
++++ b/tests/ui/build/PageHeldTests.cpp
+@@ -118,6 +118,7 @@ namespace
+             }
+             tee::ui::AppFrame& f = *rig.frame;
+             f.show(f.find("engine"));
++            f.inspectorRows()->rows().fold("BY HAND", false);   // (the crank's own rows)
+             rig.host->tick(20);
+             CHECK_MSG(f.openInspectorValue(path) == tee::ui::AppFrame::Opened::typing, std::string(path) + " did not open");
+             PRESS_KEYS(*rig.host, "escape");
+diff --git a/tests/ui/build/PageStandsTests.cpp b/tests/ui/build/PageStandsTests.cpp
+index e571f055..d329ae27 100644
+--- a/tests/ui/build/PageStandsTests.cpp
++++ b/tests/ui/build/PageStandsTests.cpp
+@@ -48,6 +48,7 @@ namespace
+         std::string error;
+         CHECK_MSG(rig.build->loadFile(std::filesystem::path(TEE_UI_BUILDS_DIR) / "archetypes/twin-cam-roadster-18.json", tee::BuildPart::Whole, notes, error), error);
+         rig.frame->show(rig.frame->find("engine"));
++        rowsOf(rig).fold("BY HAND", false);   // (the crank's own rows)
+         rig.host->tick(10);
+     }
+     // The field's row wheeled to a height of the view (0 its top, 1 its foot), as a trackpad does beside the value boxes; its
+@@ -151,7 +152,7 @@ namespace
+                     // And the list is the one the person made: a search, CHANGED or a fold is not undone by a notch.
+                     const auto& rows = rowsOf(rig);
+                     CHECK_MSG(rows.changedOnly() == (setup == "CHANGED") && rows.filter() == (setup == "a search" ? "e" : "")
+-                                  && std::any_of(rows.rows().begin(), rows.rows().end(), [](const auto& r) { return r.folded; }) == (setup == "a fold"),
++                                  && rows.rows().front().folded == (setup == "a fold"),
+                               at + ": the list forgot " + setup);
+                     was = values(rig);
+                     notch(rig, v, -1.0f);
+@@ -292,6 +293,7 @@ namespace
+ 
+         // (a button of the page's keeps the keyboard's focus as well)
+         open(rig);
++        rowsOf(rig).fold("LAYOUT", false);   // (the page's buttons stand under it)
+         const auto& outline = rowsOf(rig).outline();
+         const auto button = std::find_if(outline.begin(), outline.end(), [](const auto& e) { return e.kind == tee::ui::OutlineEntry::Kind::action; });
+         CHECK(button != outline.end());
+@@ -564,7 +566,7 @@ namespace
+         struct Way { const char* what; std::function<void()> act, back; };
+         const std::vector<Way> ways{
+             { "a search typed", [&] { PRESS_KEYS(*rig.host, "cmd+f"); PRESS_KEYS(*rig.host, "s"); }, [&] { rowsOf(rig).setFilter(""); } },
+-            { "a fold", [&] { rowsOf(rig).fold(rowsOf(rig).sections().front(), true); }, [&] { rowsOf(rig).fold(rowsOf(rig).sections().front(), false); } },
++            { "a fold", [&] { rowsOf(rig).fold("BY HAND", true); }, [&] { rowsOf(rig).fold("BY HAND", false); } },
+             { "the focus brought into view", [&] { PRESS_KEYS(*rig.host, "down"); }, [&] {} },
+         };
+         for (const Way& way : ways)
+@@ -900,8 +902,8 @@ namespace
+             open(rig);
+             rig.frame->mountChat(std::make_unique<Chat>());
+             const bool anew = what == "another workspace";
+-            // (the list made anew stands at its top, where Bore is out of sight: the layout's row there)
+-            const char* const path = anew ? "engine.layout" : "engine.bore";
++            // (the list made anew stands at its top, where Bore is out of sight: the cycle's row there)
++            const char* const path = anew ? "engine.cycle" : "engine.bore";
+             const int field = rig.doc->find(path);
+             CHECK(!stand(rig, field, anew ? 0.4f : 0.5f).isEmpty());
+             const funkgui::Rect view = rowsOf(rig).viewRect();
+diff --git a/tests/ui/build/TableLeftTests.cpp b/tests/ui/build/TableLeftTests.cpp
+index 94fabb87..16100823 100644
+--- a/tests/ui/build/TableLeftTests.cpp
++++ b/tests/ui/build/TableLeftTests.cpp
+@@ -77,6 +77,7 @@ namespace
+                 else
+                     rig.doc->set(rig.doc->find("engine.custom"), 1.0);
+                 f.show(f.find("engine"));
++                f.inspectorRows()->rows().fold("BY HAND", false);   // (the crank's own rows)
+                 rig.host->tick(30);
+                 const int field = rig.doc->find(path);
+                 const auto opened = f.openInspectorValue(path);
+diff --git a/tests/ui/build/TableRowsTests.cpp b/tests/ui/build/TableRowsTests.cpp
+index 130bb83a..57e9ff9b 100644
+--- a/tests/ui/build/TableRowsTests.cpp
++++ b/tests/ui/build/TableRowsTests.cpp
+@@ -38,6 +38,7 @@ namespace
+                 f.showInspectorPage(p);
+                 if (f.inspectorRows() == nullptr)
+                     continue;
++                f.inspectorRows()->rows().fold("BY HAND", false);   // (ENGINE's four crank tables stand under it: a heading that starts folded)
+                 const std::vector<tee::ui::RowsPage::Table> tables = f.inspectorRows()->tables();
+                 for (const tee::ui::RowsPage::Table& t : tables)
+                 {
+diff --git a/tests/ui/views/EngineTests.cpp b/tests/ui/views/EngineTests.cpp
+index ef774a9f..abb158a5 100644
+--- a/tests/ui/views/EngineTests.cpp
++++ b/tests/ui/views/EngineTests.cpp
+@@ -212,16 +212,15 @@ namespace
+ namespace
+ {
+     // Each selection's inspector page (the sidebar, docs/handoffs/u2-engine-sidebar.md) opens with no note, names only
+-    // the fields the engine reads and keeps their order; nothing selected is the whole engine: the two kinds as two
+-    // buttons, the size as results.
++    // the fields the engine reads and keeps their order; nothing selected is the whole engine: what
++    // runs by its name, the size as results.
+     VIEW_TEST(testEngineInspector, "engine.inspector")
+     {
+         StageRig rig(tee::ui::makeEngineWorkspace, 1100, 700, 1.0f);
+         auto& sel = rig.demo.selection;
+         {
+             const std::string whole = rig.ws->inspectorPage();
+-            CHECK(whole.find("action \"toPreset\" \"FROM THE LAYOUT LIST\"") != std::string::npos);
+-            CHECK(whole.find("action \"toCustom\" \"MY OWN ENGINE\"") != std::string::npos);
++            CHECK_MSG(whole.find("result \"Runs\" \"V8, 5.73 L\"") != std::string::npos, whole);
+             CHECK_MSG(whole.find("result \"Displacement\" \"5.73 L . 5733 cc\"") != std::string::npos, whole);
+         }
+         const auto open = [&](const char* path, const char* picture) {
+@@ -698,7 +697,7 @@ namespace
+         base.engine.set(en::kTelLayoutReason, 3.0);
+         ctx.live.reset();
+         host.tick(1);
+-        CHECK(ws->inspectorPage().find("BANK IS OUTSIDE THE BANKS") != std::string::npos);
++        CHECK(ws->inspectorPage().find("BANK IS OUTSIDE") != std::string::npos);
+         // what runs as a two-stroke (D's configure): the cycle with a custom layout of pistons; without custom the
+         // cycle is ignored; a custom rotary runs as itself
+         doc.set(doc.find("engine.cycle"), 1.0);
+diff --git a/ui/kit/inspect/FieldInspector.cpp b/ui/kit/inspect/FieldInspector.cpp
+index 837e91b7..9842b104 100644
+--- a/ui/kit/inspect/FieldInspector.cpp
++++ b/ui/kit/inspect/FieldInspector.cpp
+@@ -179,8 +179,8 @@ namespace tee::ui
+     void FieldInspector::fold(const std::string& heading, bool folded)
+     {
+         std::erase(folded_, heading);
+-        if (folded)
+-            folded_.push_back(heading);
++        std::erase(opened_, heading);
++        (folded ? folded_ : opened_).push_back(heading);
+         layout();
+     }
+ 
+@@ -420,7 +420,8 @@ namespace tee::ui
+             {
+                 case OutlineEntry::Kind::heading:
+                 {
+-                    folded = std::find(folded_.begin(), folded_.end(), e.text) != folded_.end() && filter_.buffer.empty();
++                    const auto in = [&](const std::vector<std::string>& of) { return std::find(of.begin(), of.end(), e.text) != of.end(); };
++                    folded = (in(folded_) || (e.folded && !in(opened_))) && filter_.buffer.empty();
+                     r.kind = Row::Kind::heading;
+                     r.folded = folded;
+                     const float h = compact ? 26.0f : 30.0f;
+@@ -636,6 +637,7 @@ namespace tee::ui
+         s.filter = filter_;
+         s.changedOnly = changedOnly_;
+         s.folded = folded_;
++        s.opened = opened_;
+         s.focus = focusedField();
+         s.action = focusedAction();
+         s.pointer = pointer_;
+@@ -662,6 +664,7 @@ namespace tee::ui
+         filter_ = was.filter;
+         changedOnly_ = was.changedOnly;
+         folded_ = was.folded;
++        opened_ = was.opened;
+         rebuild();
+         const auto rowOf = [&](int field) {
+             const auto it = std::find_if(rows_.begin(), rows_.end(), [&](const Row& r) { return field >= 0 && r.field == field; });
+diff --git a/ui/kit/inspect/FieldInspector.h b/ui/kit/inspect/FieldInspector.h
+index a801feec..29f151f0 100644
+--- a/ui/kit/inspect/FieldInspector.h
++++ b/ui/kit/inspect/FieldInspector.h
+@@ -88,7 +88,7 @@ namespace tee::ui
+ 
+         void setFilter(std::string text);
+         void setChangedOnly(bool on);
+-        void fold(const std::string& heading, bool folded);
++        void fold(const std::string& heading, bool folded);   // (a heading may start folded: OutlineEntry::folded)
+         const std::string& filter() const noexcept { return filter_.buffer; }
+         bool changedOnly() const noexcept { return changedOnly_; }
+ 
+@@ -105,7 +105,7 @@ namespace tee::ui
+         {
+             funkgui::text::LineEdit filter;                 // the search, its caret too
+             bool changedOnly = false;
+-            std::vector<std::string> folded;
++            std::vector<std::string> folded, opened;
+             int focus = -1;                                 // the focused field, -1: none
+             std::string action;                             // or the focused action's id
+             funkgui::Point pointer{ -1.0f, -1.0f };         // where it was last
+@@ -268,6 +268,7 @@ namespace tee::ui
+         Outline outline_, filtered_;
+         std::vector<int> searchable_;
+         std::vector<std::string> folded_;
++        std::vector<std::string> opened_;    // the headings opened that start folded (OutlineEntry::folded)
+         std::vector<Row> rows_;
+         std::string cardTitle_, cardMore_;
+         bool card_ = false;
+diff --git a/ui/kit/inspect/Outline.cpp b/ui/kit/inspect/Outline.cpp
+index 05684d4d..a0fbc9c2 100644
+--- a/ui/kit/inspect/Outline.cpp
++++ b/ui/kit/inspect/Outline.cpp
+@@ -171,7 +171,12 @@ namespace tee::ui
+             }
+         }
+ 
+-        OutlineEntry heading(const std::string& title) { return entry(Kind::heading, read(title, kMaxSectionTitle)); }
++        OutlineEntry heading(const std::string& title, bool folded)
++        {
++            OutlineEntry e = entry(Kind::heading, read(title, kMaxSectionTitle));
++            e.folded = folded;
++            return e;
++        }
+         OutlineEntry note(const std::string& line) { return entry(Kind::note, read(line, kMaxGuiText)); }
+ 
+         OutlineEntry field(int f)
+diff --git a/ui/kit/inspect/Outline.h b/ui/kit/inspect/Outline.h
+index c18f6a79..c5a2657d 100644
+--- a/ui/kit/inspect/Outline.h
++++ b/ui/kit/inspect/Outline.h
+@@ -28,6 +28,8 @@ namespace tee::ui
+         std::string value;           // a result's value; an action's id; an absent field's path
+         std::string help;            // an action's hover help
+         bool lit = false;            // an action in force
++        bool folded = false;         // a heading that starts folded, until a person opens it. The list's alone: a page's .gui
++                                     // text has no word for it, and reads back open
+     };
+     using Outline = std::vector<OutlineEntry>;
+ 
+@@ -46,7 +48,7 @@ namespace tee::ui
+     // Outline these are put into, in order, then page() of it.
+     namespace outline
+     {
+-        OutlineEntry heading(const std::string& title);          // 24 characters at most; "" is no heading (page())
++        OutlineEntry heading(const std::string& title, bool folded = false);   // 24 characters at most; "" is no heading (page())
+         OutlineEntry note(const std::string& line);              // one line, 48 characters at most
+         OutlineEntry field(int f);
+         OutlineEntry table(const FieldDoc& doc, int f);          // a map or a curve, titled by its label, else its path
+diff --git a/ui/views/engine/EngineChoice.cpp b/ui/views/engine/EngineChoice.cpp
+new file mode 100644
+index 00000000..1b17f22a
+--- /dev/null
++++ b/ui/views/engine/EngineChoice.cpp
+@@ -0,0 +1,354 @@
++// ui/views/engine/EngineChoice.cpp: see EngineChoice.h.
++#include "views/engine/EngineChoice.h"
++
++#include "views/engine/EngineModel.h"
++#include "views/engine/EngineName.h"
++#include "views/engine/EngineSidebar.h"
++
++#include <algorithm>
++#include <cmath>
++#include <cstdlib>
++#include <utility>
++
++namespace tee::ui::engine
++{
++    const char* shapeName(Shape s)
++    {
++        static const char* const kNames[kShapes] = { "Inline", "V", "Flat", "W", "Rotary" };
++        return kNames[static_cast<int>(s)];
++    }
++
++    const std::vector<Choice>& choices()
++    {
++        // each from the build named after it
++        static const std::vector<Choice> all = {
++            { Shape::row, 1, "", 0, { 0 }, { 0 },
++              { 0 }, { 0 },
++              { 0 } },   // ref-00-single
++            { Shape::row, 2, "360 deg", 1, { 0 }, { 0, 0 },
++              { 0, 0 }, { 0, 1 },
++              { 0, 0.1 } },   // ref-01-twin-360
++            { Shape::row, 2, "270 deg", 2, { 0 }, { 0, 0 },
++              { 0, 90 }, { 0, 0 },
++              { 0, 0.1 } },   // ref-02-twin-270
++            { Shape::row, 2, "180 deg", 1, { 0 }, { 0, 0 },
++              { 0, 180 }, { 0, 0 },
++              { 0, 0.1 } },   // twin-180
++            { Shape::row, 3, "", 4, { 0 }, { 0, 0, 0 },
++              { 0, 120, 240 }, { 0, 0, 1 },
++              { 0, 0.1, 0.2 } },   // ref-04-inline-3
++            { Shape::row, 4, "Ordinary", 5, { 0 }, { 0, 0, 0, 0 },
++              { 0, 180, 180, 0 }, { 0, 1, 0, 1 },
++              { 0, 0.1, 0.2, 0.3 } },   // ref-05-inline-4
++            { Shape::row, 4, "Crossplane", 7, { 0 }, { 0, 0, 0, 0 },
++              { 0, 270, 90, 180 }, { 0, 1, 0, 1 },
++              { 0, 0.1, 0.2, 0.3 } },   // ref-07-xplane-i4
++            { Shape::row, 5, "", 8, { 0 }, { 0, 0, 0, 0, 0 },
++              { 0, 216, 144, 72, 288 }, { 0, 0, 1, 0, 1 },
++              { 0, 0.1, 0.2, 0.3, 0.4 } },   // ref-08-inline-5
++            { Shape::row, 6, "", 10, { 0 }, { 0, 0, 0, 0, 0, 0 },
++              { 0, 240, 120, 120, 240, 0 }, { 0, 1, 0, 1, 0, 1 },
++              { 0, 0.1, 0.2, 0.3, 0.4, 0.5 } },   // ref-10-inline-6
++            { Shape::row, 8, "", 10, { 0 }, { 0, 0, 0, 0, 0, 0, 0, 0 },
++              { 0, 180, 270, 90, 90, 270, 180, 0 }, { 0, 0, 1, 1, 0, 0, 1, 1 },
++              { 0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7 } },   // inline-8
++            { Shape::vee, 2, "45 deg", 3, { 22.5, -22.5 }, { 0, 1 },
++              { 22.5, 22.5 }, { 0, 0 },
++              { 0, 0.033 } },   // ref-03-vtwin-45
++            { Shape::vee, 2, "60 deg", 3, { 30, -30 }, { 0, 1 },
++              { 30, 30 }, { 0, 0 },
++              { 0, 0.033 } },   // vtwin-60
++            { Shape::vee, 2, "90 deg", 2, { 45, -45 }, { 0, 1 },
++              { 45, 45 }, { 0, 0 },
++              { 0, 0.033 } },   // vtwin-90
++            { Shape::vee, 4, "Even", 7, { 45, -45 }, { 0, 1, 0, 1 },
++              { 45, 135, 45, 135 }, { 0, 0, 1, 1 },
++              { 0, 0, 0.035, 0.035 } },   // bike-v4-screamer
++            { Shape::vee, 4, "Uneven", 7, { 45, -45 }, { 0, 1, 0, 1 },
++              { 45, 45, 225, 225 }, { 0, 0, 0, 1 },
++              { 0, 0.033, 0.1, 0.133 } },   // v4-90
++            { Shape::vee, 6, "60 deg", 9, { -30, 30 }, { 0, 1, 0, 1, 0, 1 },
++              { 330, 270, 90, 30, 210, 150 }, { 0, 0, 0, 1, 1, 1 },
++              { 0, 0.033, 0.1, 0.133, 0.2, 0.233 } },   // ref-09-v6-60
++            { Shape::vee, 6, "90 deg", 9, { 45, -45 }, { 0, 1, 0, 1, 0, 1 },
++              { 45, 75, 285, 315, 165, 195 }, { 0, 1, 1, 1, 0, 0 },
++              { 0, 0.033, 0.1, 0.133, 0.2, 0.233 } },   // v6-90-split
++            { Shape::vee, 6, "15 deg", 10, { 7.5, -7.5 }, { 0, 1, 0, 1, 0, 1 },
++              { 7.5, 232.5, 127.5, 112.5, 247.5, 352.5 }, { 0, 1, 0, 1, 0, 1 },
++              { 0, 0.05, 0.1, 0.15, 0.2, 0.25 } },   // vr6
++            { Shape::vee, 8, "Crossplane", 12, { 45, -45 }, { 0, 1, 0, 1, 0, 1, 0, 1 },
++              { 45, 45, 135, 135, 315, 315, 225, 225 }, { 0, 1, 0, 0, 1, 1, 1, 0 },
++              { 0, 0.033, 0.1, 0.133, 0.2, 0.233, 0.3, 0.333 } },   // ref-12-v8-cross
++            { Shape::vee, 8, "Flat-plane", 13, { -45, 45 }, { 0, 0, 0, 0, 1, 1, 1, 1 },
++              { 315, 135, 135, 315, 315, 135, 135, 315 }, { 0, 1, 0, 1, 0, 1, 0, 1 },
++              { 0, 0.1, 0.2, 0.3, 0.033, 0.133, 0.233, 0.333 } },   // ref-13-v8-flat
++            { Shape::vee, 10, "", 14, { -45, 45 }, { 0, 0, 0, 0, 0, 1, 1, 1, 1, 1 },
++              { 315, 27, 243, 99, 171, 333, 45, 261, 117, 189 }, { 0, 0, 1, 1, 0, 0, 1, 1, 1, 0 },
++              { 0, 0.1, 0.2, 0.3, 0.4, 0.033, 0.133, 0.233, 0.333, 0.433 } },   // v10-90
++            { Shape::vee, 12, "", 15, { -30, 30 }, { 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1 },
++              { 330, 210, 90, 90, 210, 330, 330, 210, 90, 90, 210, 330 }, { 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1 },
++              { 0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.033, 0.133, 0.233, 0.333, 0.433, 0.533 } },   // ref-15-v12-60
++            { Shape::vee, 16, "", 15, { -22.5, 22.5 }, { 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1 },
++              { 337.5, 157.5, 247.5, 67.5, 67.5, 247.5, 157.5, 337.5, 337.5, 157.5, 247.5, 67.5, 67.5, 247.5, 157.5, 337.5 }, { 0, 0, 1, 1, 0, 0, 1, 1, 0, 0, 1, 1, 0, 0, 1, 1 },
++              { 0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.033, 0.133, 0.233, 0.333, 0.433, 0.533, 0.633, 0.733 } },   // v16-45
++            { Shape::flat, 2, "", 1, { 90, -90 }, { 0, 1 },
++              { 90, 270 }, { 0, 1 },
++              { 0, 0 } },   // bike-boxer-twin
++            { Shape::flat, 4, "", 6, { 90, -90 }, { 0, 1, 0, 1 },
++              { 90, 270, 270, 90 }, { 0, 1, 0, 1 },
++              { 0, 0.1, 0.2, 0.3 } },   // ref-06-flat-4
++            { Shape::flat, 6, "", 11, { 90, -90 }, { 0, 0, 0, 1, 1, 1 },
++              { 90, 210, 330, 270, 30, 150 }, { 0, 0, 1, 1, 1, 0 },
++              { 0, 0.12, 0.24, 0.05, 0.17, 0.29 } },   // ref-11-flat-6
++            { Shape::w, 12, "", 15, { -43.5, -28.5, 28.5, 43.5 }, { 0, 1, 0, 1, 0, 1, 2, 3, 2, 3, 2, 3 },
++              { 316.5, 211.5, 76.5, 91.5, 196.5, 331.5, 328.5, 223.5, 88.5, 103.5, 208.5, 343.5 }, { 0, 1, 0, 1, 0, 1, 1, 0, 1, 0, 1, 0 },
++              { 0, 0.05, 0.1, 0.15, 0.2, 0.25, 0.3, 0.35, 0.4, 0.45, 0.5, 0.55 } },   // w12
++            { Shape::w, 16, "", 15, { -52.5, -37.5, 37.5, 52.5 }, { 0, 1, 0, 1, 0, 1, 0, 1, 2, 3, 2, 3, 2, 3, 2, 3 },
++              { 307.5, 97.5, 217.5, 187.5, 37.5, 7.5, 127.5, 187.5, 307.5, 7.5, 127.5, 97.5, 217.5, 7.5, 37.5, 187.5 }, { 0, 1, 1, 0, 1, 0, 0, 1, 0, 1, 0, 1, 1, 0, 1, 0 },
++              { 0, 0.05, 0.1, 0.15, 0.2, 0.25, 0.3, 0.35, 0.4, 0.45, 0.5, 0.55, 0.6, 0.65, 0.7, 0.75 } },   // w16
++            { Shape::rotary, 2, "", 16, { 0 }, { 0, 0 },
++              { 0, 180 }, { 0, 0 },
++              { 0, 0.1 } },   // ref-16-rotary-2
++            { Shape::rotary, 3, "", 16, { 0 }, { 0, 0, 0 },
++              { 0, 240, 120 }, { 0, 0, 0 },
++              { 0, 0.1, 0.2 } },   // rotary-3
++            { Shape::rotary, 4, "", 16, { 0 }, { 0, 0, 0, 0 },
++              { 0, 180, 270, 90 }, { 0, 0, 0, 0 },
++              { 0, 0.1, 0.2, 0.3 } },   // rotary-4
++        };
++        return all;
++    }
++
++    std::vector<int> countsOf(Shape s)
++    {
++        std::vector<int> out;
++        for (const Choice& c : choices())
++            if (c.shape == s && (out.empty() || out.back() != c.count))
++                out.push_back(c.count);
++        return out;
++    }
++
++    std::vector<const Choice*> kindsOf(Shape s, int count)
++    {
++        std::vector<const Choice*> out;
++        for (const Choice& c : choices())
++            if (c.shape == s && c.count == count)
++                out.push_back(&c);
++        return out;
++    }
++
++    namespace
++    {
++        double get(const FieldDoc& doc, const std::string& path)
++        {
++            const int i = doc.find(path);
++            return i < 0 ? kNaN : doc.get(i);
++        }
++        std::string at(const char* base, std::size_t i) { return std::string(base) + "[" + std::to_string(i) + "]"; }
++        bool apart(double a, double b, double cycle)
++        {
++            const double d = wrap(a - b, cycle);
++            return std::min(d, cycle - d) > 0.5;
++        }
++        std::size_t u(int i) { return static_cast<std::size_t>(i); }
++
++        // How an engine fires, in order: the degrees to the next firing, and the angle of the bank that fires.
++        using Beats = std::vector<std::pair<double, double>>;
++        Beats beatsOf(std::vector<std::pair<double, double>> fired, double cycle)   // (when, its bank's angle)
++        {
++            for (auto& [at, angle] : fired)
++                at = wrap(at, cycle);
++            std::sort(fired.begin(), fired.end());
++            Beats out;
++            for (std::size_t i = 0; i < fired.size(); ++i)
++            {
++                const bool last = i + 1 == fired.size();
++                out.emplace_back(fired[last ? 0 : i + 1].first + (last ? cycle : 0.0) - fired[i].first, fired[i].second);
++            }
++            return out;
++        }
++        // The same banks and the same firing. Which cylinder is called the first, how the banks are numbered, which way the
++        // whole engine leans and the order along the crank that gives one firing make no other layout.
++        bool isChoice(const Layout& l, const Choice& c)
++        {
++            const bool rotary = c.shape == Shape::rotary;
++            if (rotary != (l.rotors > 0) || c.count != (rotary ? l.rotors : l.n))
++                return false;
++            const double cycle = rotary ? 360.0 : 720.0;   // (a rotor's three faces a turn apart: one turn says it)
++            std::vector<std::pair<double, double>> has, wants;
++            for (int k = 0; k < c.count; ++k)
++            {
++                has.emplace_back(l.fire[u(rotary ? 3 * k : k)], l.bankAngle[u(l.bank[u(rotary ? 3 * k : k)])]);
++                const double angle = c.bankAngle[u(c.bank[u(k)])];
++                wants.emplace_back(wrap(angle - c.pin[u(k)], 360.0) + 360.0 * c.fireRev[u(k)], angle);
++            }
++            const Beats a = beatsOf(has, cycle), b = beatsOf(wants, cycle);
++            for (std::size_t from = 0; from < b.size(); ++from)
++            {
++                bool all = true;
++                for (std::size_t i = 0; i < a.size() && all; ++i)
++                {
++                    const auto& [gap, angle] = b[(from + i) % b.size()];
++                    all = std::fabs(a[i].first - gap) < 0.5 && !apart(a[i].second - a[0].second, angle - b[from].second, 360.0);
++                }
++                if (all)
++                    return true;
++            }
++            return false;
++        }
++
++        Shape shapeOf(const Layout& l)
++        {
++            if (l.rotors > 0)
++                return Shape::rotary;
++            std::vector<double> fire, angle;
++            for (int c = 0; c < l.n; ++c)
++            {
++                fire.push_back(l.fire[u(c)]);
++                angle.push_back(l.bankAngle[u(l.bank[u(c)])]);
++            }
++            switch (engine_name::firesOf(fire, angle, l.cyc).stand)
++            {
++                case engine_name::Stand::row: return Shape::row;
++                case engine_name::Stand::vr:
++                case engine_name::Stand::vee: return Shape::vee;
++                case engine_name::Stand::flat: return Shape::flat;
++                case engine_name::Stand::w: return Shape::w;
++            }
++            return Shape::row;
++        }
++    }
++
++    Chosen chosenOf(const FieldDoc& doc)
++    {
++        Chosen out;
++        Layout l = layoutOf(doc);
++        out.offered = std::isfinite(get(doc, "engine.custom")) && !l.twoStroke && doc.find("engine.layout") >= 0;
++        out.listed = !l.custom && !l.twoStroke;
++        if (l.custom && !l.ok)
++        {
++            out.refused = true;
++            l = dialLayoutOf(doc);
++        }
++        out.known = !l.empty();
++        if (!out.known)
++            return out;
++        out.shape = shapeOf(l);
++        out.count = l.rotors > 0 ? l.rotors : l.n;
++        const Layout dial = dialLayoutOf(doc);
++        out.likeDial = !dial.empty() && shapeOf(dial) == out.shape && (dial.rotors > 0 ? dial.rotors : dial.n) == out.count;
++        if (!l.twoStroke)
++            for (const Choice& c : choices())
++                if (isChoice(l, c))
++                {
++                    out.choice = &c;
++                    break;
++                }
++        return out;
++    }
++
++    bool choose(FieldDoc& doc, const Choice& to, std::string* why)
++    {
++        const Chosen now = chosenOf(doc);
++        const auto no = [&](const char* w) {
++            if (why != nullptr)
++                *why = w;
++            return false;
++        };
++        if (!now.offered)
++            return no("A two-stroke's cylinders stand in a row: set Cycle to four-stroke to choose a layout.");
++        if (now.choice == &to && !now.refused)
++            return true;
++        const EngineSize size = sizeOf(doc);
++        if (!size.known())
++            return no("This build does not say how large its cylinders are.");
++        const bool rotary = to.shape == Shape::rotary, was = size.kind == SizeKind::rotary;
++        const double dial = get(doc, "engine.layout");
++        // a listed engine's redline is its layout's: kept, as its cylinders are
++        const double redline = now.listed ? presetRedlineRpm(doc, static_cast<int>(std::lround(dial)), size.stroke) : kNaN;
++        double bore = size.bore, stroke = size.stroke;
++        if (was)
++        {
++            // a chamber's volume as a cylinder's, of the shape the build last had
++            const double b = get(doc, "engine.bore"), s = get(doc, "engine.stroke"), d = get(doc, "engine.boreStroke");
++            const double over = b > 0.0 && s > 0.0 ? b / s : d > 0.0 ? d : 1.0;
++            stroke = std::cbrt(4.0 * size.swept / (kPi * over * over));
++            bore = over * stroke;
++        }
++
++        doc.beginGesture();
++        const auto put = [&](const std::string& path, double v) {
++            if (const int i = doc.find(path); i >= 0)
++                doc.set(i, v);
++        };
++        put("engine.custom", 1.0);
++        put("engine.cycle", 0.0);   // what the rows are for runs as a four-stroke: a listed engine and a rotary never read it
++        put("engine.layout", to.listed);
++        put("engine.rotors", rotary ? to.count : 0.0);
++        put("engine.cylinders", to.count);
++        for (std::size_t b = 0; b < u(kMaxBanks); ++b)
++            put(at("engine.bankAngle", b), b < to.bankAngle.size() ? to.bankAngle[b] : 0.0);
++        for (std::size_t c = 0; c < u(kMaxCyl); ++c)
++        {
++            const bool in = c < u(to.count);
++            put(at("engine.bank", c), in ? to.bank[c] : 0.0);
++            put(at("engine.pin", c), in ? to.pin[c] : 0.0);
++            put(at("engine.fireRev", c), in ? to.fireRev[c] : 0.0);
++            put(at("engine.place", c), in ? to.place[c] : 0.0);
++        }
++        if (!rotary)
++        {
++            put("engine.bore", bore);
++            put("engine.stroke", stroke);
++        }
++        // (the simulator sizes a chamber as the dial over two, whatever the rotors)
++        put("engine.displacement", std::clamp((rotary ? 2 : to.count) * size.swept, 0.00005, 0.03));
++        if (std::isfinite(redline))
++            put("engine.redlineSpeed", redline * kPi / 30.0);
++        // the headers as the layout has them: joins set for other cylinders leave some of these with no pipe
++        put("exhaust.sides", 0.0);
++        for (std::size_t p = 0; doc.find(at("exhaust.primaryTo", p)) >= 0; ++p)
++            put(at("exhaust.primaryTo", p), -2.0);
++        for (std::size_t p = 0; doc.find(at("exhaust.collectorTo", p)) >= 0; ++p)
++            put(at("exhaust.collectorTo", p), -1.0);
++        doc.endGesture();
++        return true;
++    }
++
++    bool chooseById(FieldDoc& doc, const std::string& id, std::string* why)
++    {
++        const Chosen now = chosenOf(doc);
++        const std::size_t dot = id.find('.');
++        const std::string row = id.substr(0, dot);
++        const int n = dot == std::string::npos ? -1 : std::atoi(id.c_str() + dot + 1);
++        std::vector<const Choice*> kinds;
++        std::size_t k = 0;
++        if (row == "shape" && n >= 0 && n < kShapes)
++        {
++            const Shape shape = static_cast<Shape>(n);
++            if (shape == now.shape && now.choice != nullptr)
++                return choose(doc, *now.choice, why);
++            int count = 0;   // the nearest, the larger of two as near
++            for (const int c : countsOf(shape))
++                if (count == 0 || std::abs(c - now.count) <= std::abs(count - now.count))
++                    count = c;
++            kinds = kindsOf(shape, count);
++        }
++        else if (row == "count")
++        {
++            if (n == now.count && now.choice != nullptr)
++                return choose(doc, *now.choice, why);
++            kinds = kindsOf(now.shape, n);
++        }
++        else if (row == "kind" && n >= 0)
++        {
++            kinds = kindsOf(now.shape, now.count);
++            k = static_cast<std::size_t>(n);
++        }
++        if (k < kinds.size())
++            return choose(doc, *kinds[k], why);
++        if (why != nullptr)
++            *why = "No such layout: " + id;
++        return false;
++    }
++}
+diff --git a/ui/views/engine/EngineChoice.h b/ui/views/engine/EngineChoice.h
+new file mode 100644
+index 00000000..ad45aed3
+--- /dev/null
++++ b/ui/views/engine/EngineChoice.h
+@@ -0,0 +1,56 @@
++// ui/views/engine/EngineChoice.h: the engine's layout as one choice (docs/handoffs/ie3-engine-layout.md): a shape, then how many
++// cylinders, then its crank or its angle where that shape and count have more than one.
++//
++// Each choice is a shipped build's own crank (content/builds/engines), so none can be one the simulator refuses; a count that has
++// none (a V5) is not offered. A choice writes a whole engine: its banks, pins and firing, the nearest listed layout for what
++// the simulator takes from there (its headers, its idle), and each cylinder's size as it was.
++#pragma once
++
++#include "kit/bind/Fields.h"
++
++#include <string>
++#include <vector>
++
++namespace tee::ui::engine
++{
++    enum class Shape { row, vee, flat, w, rotary };
++    inline constexpr int kShapes = 5;
++    const char* shapeName(Shape s);   // "Inline", "V", "Flat", "W", "Rotary"
++
++    struct Choice
++    {
++        Shape shape = Shape::row;
++        int count = 1;                  // cylinders, or a rotary's rotors
++        const char* kind = "";          // "60 deg", "Crossplane": "" where this shape and count have one crank
++        int listed = 0;                 // engine.layout: the nearest of the simulator's seventeen
++        std::vector<double> bankAngle;  // degrees, a bank each
++        std::vector<int> bank;          // and for each cylinder (a rotary: each rotor): its bank,
++        std::vector<double> pin;        // its pin, degrees,
++        std::vector<int> fireRev;       // the turn it fires in,
++        std::vector<double> place;      // and its place along the crank
++    };
++    // In the order they are offered: a shape's together, its counts rising, a count's own first the one a count alone means.
++    const std::vector<Choice>& choices();
++    std::vector<int> countsOf(Shape s);
++    std::vector<const Choice*> kindsOf(Shape s, int count);
++
++    // What runs, as a choice. A crank the simulator refuses is not what runs: the listed engine is (`refused`).
++    struct Chosen
++    {
++        const Choice* choice = nullptr;   // the choice it is, by its banks' angles and how they fire; none: set by hand
++        Shape shape = Shape::row;         // how it stands, and how many, whether it is a choice or not
++        int count = 0;
++        bool known = false;     // false: a document that says no engine
++        bool offered = false;   // the rows are for it: not a two-stroke, nor a document that has no engine of its own to set
++        bool refused = false;
++        bool likeDial = false;  // the build's listed layout stands and counts as it does: a crank set by hand is from that one
++        bool listed = false;    // it is the simulator's own list that gives it, not the build
++    };
++    Chosen chosenOf(const FieldDoc& doc);
++
++    // The choice made the build's own engine in one gesture. Each cylinder is kept: a new count is a new displacement. Nothing is
++    // written, and true returned, where that choice runs already.
++    bool choose(FieldDoc& doc, const Choice& to, std::string* why = nullptr);
++    // The rows' buttons: "shape.<0..4>" (the count kept, or the nearest that shape has), "count.<n>", "kind.<0..>" of this count.
++    bool chooseById(FieldDoc& doc, const std::string& id, std::string* why = nullptr);
++}
+diff --git a/ui/views/engine/EngineSidebar.cpp b/ui/views/engine/EngineSidebar.cpp
+index 653cc09f..a1abdf52 100644
+--- a/ui/views/engine/EngineSidebar.cpp
++++ b/ui/views/engine/EngineSidebar.cpp
+@@ -2,6 +2,8 @@
+ // from sim/ (the table in docs/handoffs/u2-engine-sidebar.md section 1), not from the fields' labels.
+ #include "views/engine/EngineSidebar.h"
+ 
++#include "views/engine/EngineChoice.h"
++#include "views/engine/EngineOf.h"
+ #include "views/engine/PageText.h"
+ #include "views/engine/TwoStroke.h"
+ 
+@@ -220,13 +222,13 @@ namespace tee::ui::engine
+                 return b;
+             }
+         if (path == "engine.custom")
+-            return "Set by the two buttons at the top: FROM THE LAYOUT LIST and MY OWN ENGINE.";
++            return "Set by the layout chosen at the top: the engine is this build's own once another is.";
+         if (path.rfind("engine.ts", 0) == 0)
+             return s.rotary ? "A rotary stays a four-stroke: the two-stroke's settings are not used."
+-                 : !s.custom ? "The two-stroke is a kind of your own engine: press MY OWN ENGINE, then set Cycle."
++                 : !s.custom ? "A two-stroke starts from this build's own crank: under BY HAND press SET THIS CRANK HERE, then set Cycle."
+                              : "Used when Cycle is Two-stroke.";
+         if (!s.custom)
+-            return "Part of your own engine: press MY OWN ENGINE to set it. A layout from the list has its own.";
++            return "This layout has its own. To set it: choose another layout, or press SET THIS CRANK HERE, under BY HAND.";
+         if (s.rotary)
+         {
+             if (is({ "engine.bore", "engine.stroke", "engine.rodLength", "engine.boreStroke", "engine.pistonMass",
+@@ -280,7 +282,7 @@ namespace tee::ui::engine
+ 
+     namespace
+     {
+-        // What MY OWN ENGINE writes, in order (path, value): the dial's layout as a custom engine of the same cylinders,
++        // What SET THIS CRANK HERE writes, in order (path, value): the dial's layout as a custom engine of the same cylinders,
+         // banks, crank pins and firing, the same bore and stroke and redline, four-stroke.
+         std::vector<std::pair<std::string, double>> toCustomWrites(const FieldDoc& doc)
+         {
+@@ -336,7 +338,8 @@ namespace tee::ui::engine
+         // it with another: its count, a pin, a bank, a firing revolution, its bore or stroke unlike what is written.
+         // "" when the custom fields hold nothing of a person's (the Spec's defaults: 8 cylinders, every pin 0, no bore)
+         // or the same engine.
+-        std::string earlierOwnEngine(const FieldDoc& doc, const std::vector<std::pair<std::string, double>>& writes)
++        // (no writes given: whatever it holds, which any other layout replaces)
++        std::string earlierOwnEngine(const FieldDoc& doc, const std::vector<std::pair<std::string, double>>& writes = {})
+         {
+             const double cyl = get(doc, "engine.cylinders"), rotors = get(doc, "engine.rotors");
+             const double bore = get(doc, "engine.bore"), stroke = get(doc, "engine.stroke");
+@@ -353,7 +356,7 @@ namespace tee::ui::engine
+                 return {};
+             // would the press change it? (the count, the crank, the cylinder: not custom, cycle and redline, which the
+             // words say on their own)
+-            bool differs = false;
++            bool differs = writes.empty();
+             for (const auto& [path, v] : writes)
+             {
+                 if (path == "engine.custom" || path == "engine.cycle" || path == "engine.redlineSpeed")
+@@ -433,70 +436,6 @@ namespace tee::ui::engine
+         return true;
+     }
+ 
+-    static std::string presetWords(const FieldDoc& doc, Said said)
+-    {
+-        const State s = stateOf(doc);
+-        if (!s.custom)
+-            return {};
+-        const int k = dialPreset(doc);
+-        if (k < 0)
+-            return "This build has no layout dial to go back to.";
+-        const Layout p = presetLayout(k);
+-        std::string w = "The engine becomes the " + p.name + " from the list: your ";
+-        if (s.rotary)
+-            w += std::to_string(s.size.count) + " " + noun(s.size.count, true) + ", their pins";
+-        else if (s.two)
+-            w += "two-stroke's " + std::to_string(s.size.count) + " " + noun(s.size.count, false) + ", its ports";
+-        else
+-            w += std::to_string(s.n) + " " + noun(s.n, false) + ", their banks and crank";
+-        w += ", the rod, the weights, the redline and the friction by part are kept in the build but not used.";
+-        std::string warn;
+-        if (s.size.known())
+-        {
+-            const int n = p.rotors > 0 ? p.rotors : p.n;
+-            const double each = s.size.total / n;
+-            const bool moved = !s.rotary && std::isfinite(s.size.swept) && std::fabs(each - s.size.swept) > 0.5e-6;
+-            std::string z = " Its size stays " + litres(s.size.total) + " (" + cc(each) + " a " + (p.rotors > 0 ? "chamber" : "cylinder");
+-            if (moved)
+-                z += " instead of " + cc(s.size.swept);
+-            z += ").";
+-            (moved ? warn : w) += z;
+-        }
+-        if (s.two)
+-            warn += " It stops being a two-stroke.";
+-        if (s.rotary && p.rotors == 0)
+-            warn += " It stops being a rotary.";
+-        else if (s.rotary && s.size.count != 2)
+-            warn += " The list's rotary has two rotors.";
+-        return said == Said::does ? w : said == Said::warns ? (warn.empty() ? warn : warn.substr(1)) : w + warn;
+-    }
+-    std::string toPresetWords(const FieldDoc& doc) { return presetWords(doc, Said::all); }
+-
+-    bool toPreset(FieldDoc& doc, std::string* why)
+-    {
+-        const State s = stateOf(doc);
+-        if (!s.custom)
+-        {
+-            if (why != nullptr)
+-                *why = "It is a layout from the list already.";
+-            return false;
+-        }
+-        const int k = dialPreset(doc);
+-        const Layout p = k >= 0 ? presetLayout(k) : Layout{};
+-        doc.beginGesture();
+-        put(doc, "engine.custom", 0.0);
+-        if (s.size.known())
+-        {
+-            // the size kept: the list's rotary's two chambers, or the total over the list's cylinders
+-            const double total = p.rotors > 0 && s.rotary ? 2.0 * s.size.swept : s.size.total;
+-            put(doc, "engine.displacement", std::clamp(total, 0.00005, 0.03));
+-            if (std::isfinite(s.size.bore) && std::isfinite(s.size.stroke) && s.size.stroke > 0.0)
+-                put(doc, "engine.boreStroke", std::clamp(s.size.bore / s.size.stroke, 0.5, 2.0));
+-        }
+-        doc.endGesture();
+-        return true;
+-    }
+-
+     bool sizeByDisplacement(FieldDoc& doc, std::string* why)
+     {
+         const State s = stateOf(doc);
+@@ -656,6 +595,93 @@ namespace tee::ui::engine
+                                    "engine.benchLoad", "engine.wallHeat" };
+     }
+ 
++    namespace
++    {
++        // the words of a button's hover help, cut at a word
++        std::string help(std::string t)
++        {
++            if (t.size() > 240)   // kMaxGuiHelp
++                t = t.substr(0, t.rfind(' ', 237)) + "...";
++            return t;
++        }
++
++        // The rows that set the crank by hand (the arrays beside them).
++        std::vector<std::string> handFields()
++        {
++            std::vector<std::string> out{ "engine.layout", "engine.rotors", "engine.cylinders" };
++            for (int b = 0; b < kMaxBanks; ++b)
++                out.push_back(at("engine.bankAngle", b));
++            return out;
++        }
++
++        // Why the crank set by hand does not run, and what does.
++        std::string refusedWords(const FieldDoc& doc, const std::string& runs)
++        {
++            const Layout asked = layoutOf(doc);
++            const int n = asked.rotors > 0 ? asked.rotors : asked.n;
++            const std::string set = std::to_string(n) + " " + noun(n, asked.rotors > 0);
++            bool banks = true;   // each has a bank
++            for (int c = 0; c < asked.n; ++c)
++            {
++                const int b = asked.bank[static_cast<std::size_t>(c)];
++                banks = banks && b >= 0 && b < kMaxBanks;
++            }
++            const char* why = banks ? "two of them fire together" : "one has no bank";
++            return "The " + set + " set here cannot run: " + why + ". The " + runs + " runs.";
++        }
++
++        // Of a crank set by hand, what it is from (in sight whether the rows are folded or not); of a choice, nothing.
++        Outline handLine(const FieldDoc& doc, const Chosen& now)
++        {
++            Outline out;
++            if (now.choice == nullptr || now.refused)
++            {
++                const double dial = get(doc, "engine.layout");
++                const int k = std::isfinite(dial) ? std::clamp(static_cast<int>(std::lround(dial)), 0, kPresetCount - 1) : 0;
++                out.push_back(outline::result("Layout", now.refused    ? std::string("By hand, refused")
++                                                        : now.likeDial ? std::string("By hand, from ") + presetName(k)
++                                                                       : std::string("By hand")));
++            }
++            return out;
++        }
++        // The engine that runs, and what tells it from others of its shape and count where its name does not: "V6, 60 deg".
++        std::string runsWords(const EngineNamed& runs, const Chosen& now)
++        {
++            const std::string kind = now.offered && now.choice != nullptr ? now.choice->kind : "";
++            const std::string word = kind.substr(0, kind.find(' '));
++            if (word.empty() || word == "Ordinary" || upper(runs.name).find(upper(word)) != std::string::npos)
++                return runs.name;
++            return runs.name + ", " + (word == "Even" ? "even firing" : word == "Uneven" ? "uneven firing" : kind);
++        }
++
++        Outline layoutRows(const FieldDoc& doc, const Chosen& now)
++        {
++            Outline out;
++            // what another press does, beside another layout
++            std::string does = "Each cylinder keeps its size; the headers go back to the layout's.";
++            if (now.listed)
++                does += " The engine becomes this build's own: friction is worked out part by part, expect a few percent off the torque.";
++            for (int i = 0; i < kShapes; ++i)
++                out.push_back(outline::action("shape." + std::to_string(i), shapeName(static_cast<Shape>(i)), i == static_cast<int>(now.shape), does));
++            const bool rotary = now.shape == Shape::rotary;
++            out.push_back(outline::result(rotary ? "Rotors" : "Cylinders", std::to_string(now.count)));
++            for (const int n : countsOf(now.shape))
++                out.push_back(outline::action("count." + std::to_string(n), std::to_string(n), n == now.count, does));
++            if (const std::vector<const Choice*> kinds = kindsOf(now.shape, now.count); kinds.size() > 1)
++            {
++                const std::string first = kinds.front()->kind;
++                const bool angle = first.ends_with("deg") && now.shape == Shape::vee;
++                out.push_back(outline::result(angle ? "Angle" : now.shape == Shape::vee && now.count == 4 ? "Firing" : "Crank",
++                                              now.choice != nullptr ? now.choice->kind : "By hand"));
++                for (std::size_t i = 0; i < kinds.size(); ++i)
++                    out.push_back(outline::action("kind." + std::to_string(i), kinds[i]->kind, kinds[i] == now.choice, does));
++            }
++            if (const std::string earlier = now.listed ? earlierOwnEngine(doc) : std::string(); !earlier.empty())
++                pages::add(out, pages::words("Another layout replaces the build's earlier own engine, " + earlier + " (Undo brings it back)."));
++            return out;
++        }
++    }
++
+     std::string sidebarPage(const FieldDoc& doc, const Units& units, SidebarPart part, int cylinder)
+     {
+         return pages::page(doc, sidebar(doc, units, part, cylinder));
+@@ -676,47 +702,47 @@ namespace tee::ui::engine
+         std::vector<pages::Section> secs;
+         const bool all = part == SidebarPart::all;
+ 
+-        // THE ENGINE: the two kinds as two buttons, the one in force lit, and the words of both
++        // THE ENGINE: what runs, by its name; its layout as rows (a shape, its counts, its cranks); its crank by hand, folded
++        const Chosen now = chosenOf(doc);
+         if (all || part == SidebarPart::layout)
+         {
++            const EngineNamed runs = engineOf(doc);
+             pages::Section e;
+             e.title = "THE ENGINE";
+-            // how many layouts the list has: the Layout field's own choices (a document with none: no figure)
+-            const int lf = doc.find("engine.layout");
+-            const std::size_t nListed = lf >= 0 ? doc.info(lf).choices.size() : 0;
+-            const std::string listed = nListed > 0 ? std::to_string(nListed) + " " : std::string();
+-            
+-            // the press's words are its hover help; what it would replace or end is said on the page, before it
+-            const auto help = [](std::string t) {
+-                if (t.size() > 240)   // kMaxGuiHelp
+-                    t = t.substr(0, t.rfind(' ', 237)) + "...";
+-                return t;
+-            };
+-            e.before.push_back(outline::action("toPreset", "FROM THE LAYOUT LIST", !s.custom,
+-                                             help(s.custom ? presetWords(doc, Said::does)
+-                                                           : "One of the " + listed + "tested layouts, sized by its displacement.")));
+-            e.before.push_back(outline::action("toCustom", "MY OWN ENGINE", s.custom,
+-                                             help(s.custom ? "Your own cylinders, banks and crank, its bore and stroke."
+-                                                           : customWords(doc, Said::does))));
+-            // one line at the small frame (the lead, 29 Nov: a wrapped note pushed SIZE's results under the fold)
+-            pages::add(e.before, pages::words(s.custom ? "Your own, on the layout below." : "One of the " + listed + "listed layouts."));
+-            if (const std::string warn = s.custom ? presetWords(doc, Said::warns) : customWords(doc, Said::warns); !warn.empty())
+-                pages::add(e.before, pages::words((s.custom ? "FROM THE LAYOUT LIST: " : "MY OWN ENGINE: ") + warn));
++            if (!runs.name.empty())
++                e.before.push_back(outline::result("Runs", runsWords(runs, now) + (std::isfinite(runs.litres) ? ", " + litres(runs.litres) : std::string())));
++            const bool rows = now.offered && now.known;
++            pages::Section y;
++            y.title = "LAYOUT";
++            y.folded = true;
++            if (rows)
++            {
++                pages::add(e.before, handLine(doc, now));
++                pages::add(y.before, layoutRows(doc, now));
++            }
++            else if (s.two)
++                pages::add(e.before, pages::words("A two-stroke's cylinders stand in a row: these say how many and how they fire."));
++            e.paths = only({ "engine.cycle", "engine.tsCylinders", "engine.tsFiring" });
+             secs.push_back(e);
+-            secs.push_back({ s.custom ? "BASED ON" : "LAYOUT", only({ "engine.layout" }), { s.custom ? "Based on" : "Layout" } });
+-            if (s.custom)
++            if (rows)
++                secs.push_back(y);
+             {
+                 pages::Section c;
+-                c.title = s.rotary ? "ROTORS" : "CYLINDERS";
+-                c.paths = only({ "engine.cycle", "engine.rotors", "engine.cylinders", "engine.tsCylinders", "engine.tsFiring",
+-                                 "engine.bankAngle[0]", "engine.bankAngle[1]", "engine.bankAngle[2]", "engine.bankAngle[3]" });
+-                if (s.rotary)
++                c.title = has(doc, "engine.custom") ? "BY HAND" : "LAYOUT";
++                c.folded = has(doc, "engine.custom");
++                if (now.refused)
++                    pages::add(c.before, pages::words(refusedWords(doc, runs.name)));
++                if (!s.custom && has(doc, "engine.custom"))
++                {
++                    c.before.push_back(outline::action("toCustom", "SET THIS CRANK HERE", false, help(customWords(doc, Said::does))));
++                    if (const std::string warn = customWords(doc, Said::warns); !warn.empty())
++                        pages::add(c.before, pages::words(warn));
++                }
++                c.paths = only(handFields());
++                if (s.custom && s.rotary && !now.refused)
+                     c.tables = { "engine.pin", "engine.place" };
+-                else if (!s.two)
++                else if (s.custom && !s.two)
+                     c.tables = { "engine.bank", "engine.pin", "engine.fireRev", "engine.place" };
+-                if (s.two)
+-                    pages::add(c.before, pages::words("A two-stroke's cylinders stand in a row: these say how many and how "
+-                                                    "they fire."));
+                 secs.push_back(c);
+             }
+         }
+@@ -753,8 +779,8 @@ namespace tee::ui::engine
+                 c.paths = only({ at("engine.bank", cylinder), at("engine.pin", cylinder), at("engine.fireRev", cylinder),
+                                  at("engine.place", cylinder) });
+             if (c.paths.empty())
+-                pages::add(c.before, pages::words(!s.custom ? "In a layout from the list the cylinders are the layout's: press "
+-                                                            "MY OWN ENGINE to place them one by one."
++                pages::add(c.before, pages::words(!s.custom ? "The cylinders are the layout's: on the whole page, under BY HAND, "
++                                                            "SET THIS CRANK HERE lets you place them one by one."
+                                                 : s.rotary ? "A rotary's rotors: each one's pin and place are on the whole page."
+                                                            : "A two-stroke's cylinders stand in a row: its Cylinders and Firing "
+                                                              "say how they fire."));
+@@ -850,6 +876,14 @@ namespace tee::ui::engine
+         mix(s.size.bore);
+         mix(s.size.stroke);
+         mix(get(doc, "engine.layout"));
++        for (int b = 0; b < kMaxBanks; ++b)
++            mix(get(doc, at("engine.bankAngle", b)));
++        {
++            const Chosen now = chosenOf(doc);
++            mix(now.choice != nullptr ? static_cast<double>(now.choice - choices().data()) : -1.0);
++            mix(now.refused);
++            mix(get(doc, "engine.rotors"));
++        }
+         mix(get(doc, "engine.cycle"));
+         mix(get(doc, "fuel.model"));
+         mix(get(doc, "fuel.kind"));
+@@ -870,8 +904,8 @@ namespace tee::ui::engine
+     {
+         if (id == "toCustom")
+             return toCustom(doc, why);
+-        if (id == "toPreset")
+-            return toPreset(doc, why);
++        if (id.starts_with("shape.") || id.starts_with("count.") || id.starts_with("kind."))
++            return chooseById(doc, id, why);
+         if (id == "sizeByDisplacement")
+             return sizeByDisplacement(doc, why);
+         if (id == "sizeByBoreStroke")
+diff --git a/ui/views/engine/EngineSidebar.h b/ui/views/engine/EngineSidebar.h
+index dfcac8a9..7d761264 100644
+--- a/ui/views/engine/EngineSidebar.h
++++ b/ui/views/engine/EngineSidebar.h
+@@ -5,9 +5,9 @@
+ //                  and stroke or by the dials, a rotary, a two-stroke): the sidebar's rows, none else
+ //   hiddenReason   for a field of the engine that is not shown, the one line why ("" : it is shown): what a search for
+ //                  it answers
+-//   toCustom ...   the four actions, each one edit (one undo step), each with the words that say beforehand exactly
+-//                  what it will write: MY OWN ENGINE (toCustom), FROM THE LAYOUT LIST (toPreset), SIZE BY
+-//                  DISPLACEMENT INSTEAD (sizeByDisplacement), SET BORE AND STROKE INSTEAD (sizeByBoreStroke)
++//   the layout     a shape, its counts, its cranks, as rows of buttons (EngineChoice.h): one press, one edit
++//   toCustom ...   the other actions, each one edit (one undo step): SET THIS CRANK HERE (toCustom), SIZE BY DISPLACEMENT
++//                  INSTEAD (sizeByDisplacement), SET BORE AND STROKE INSTEAD (sizeByBoreStroke)
+ //
+ // Nothing here writes on its own: an action writes only when called. The assistant's tools (card A) may call the
+ // actions or mirror them, so that a switch made there meets the same engine.
+@@ -32,14 +32,10 @@ namespace tee::ui::engine
+     // ---- the actions ---------------------------------------------------------------------------------------------------
+     // Each returns false, writing nothing, when it does not apply (and `why` says why); else writes inside one gesture.
+ 
+-    // MY OWN ENGINE: from the layout dial's preset, a custom engine of the same cylinders, banks, crank pins and firing,
++    // SET THIS CRANK HERE (under BY HAND, a listed layout's): from the layout dial's preset, a custom engine of the same cylinders, banks, crank pins and firing,
+     // the same bore and stroke, the same redline (the preset's table's), four-stroke.
+     bool toCustom(FieldDoc& doc, std::string* why = nullptr);
+     std::string toCustomWords(const FieldDoc& doc);   // "Starts from this Inline 4: 4 cylinders, ..."
+-    // FROM THE LAYOUT LIST: the layout dial's engine again, at the custom engine's displacement and bore over stroke;
+-    // the custom fields kept in the build, unread.
+-    bool toPreset(FieldDoc& doc, std::string* why = nullptr);
+-    std::string toPresetWords(const FieldDoc& doc);
+     // A custom piston engine sized by its bore and stroke, sized by the dials instead (the same engine), and back.
+     bool sizeByDisplacement(FieldDoc& doc, std::string* why = nullptr);
+     bool sizeByBoreStroke(FieldDoc& doc, std::string* why = nullptr);
+@@ -56,11 +52,12 @@ namespace tee::ui::engine
+         cylinder,
+     };
+     pages::Page sidebar(const FieldDoc& doc, const Units& units, SidebarPart part = SidebarPart::all, int cylinder = 0);
++    // The crank's own rows stand under BY HAND, a heading that starts folded (the list's search finds them there).
+     // The same as a .gui text.
+     std::string sidebarPage(const FieldDoc& doc, const Units& units, SidebarPart part = SidebarPart::all, int cylinder = 0);
+     // What the page shows changes with this (the frame makes the page again when it moves: Workspace::inspectorKey).
+     std::uint64_t sidebarKey(const FieldDoc& doc);
+-    // An action of the page by its id (toCustom, toPreset, sizeByDisplacement, sizeByBoreStroke): false, writing
++    // An action of the page by its id (the layout's rows, toCustom, sizeByDisplacement, sizeByBoreStroke): false, writing
+     // nothing, for an id it does not know or an action that does not apply. Its gesture nests in the frame's (one Build
+     // undo step either way).
+     bool sidebarAction(FieldDoc& doc, const std::string& id, std::string* why = nullptr);
+diff --git a/ui/views/engine/EngineWorkspace.cpp b/ui/views/engine/EngineWorkspace.cpp
+index b6b90c78..60e6d3d5 100644
+--- a/ui/views/engine/EngineWorkspace.cpp
++++ b/ui/views/engine/EngineWorkspace.cpp
+@@ -257,12 +257,12 @@ namespace tee::ui
+             frameDoc_.lookAgain();
+             const std::string& s = ctx_.selection.path();
+             // the sidebar (EngineSidebar.h; docs/handoffs/u2-engine-sidebar.md): only what the engine reads, the size as
+-            // a result, the two kinds of engine as two buttons; the build's oddities in amber under it
++            // a result, its layout as rows of buttons; the build's oddities in amber under it
+             const Model& md = model();
+             std::vector<std::string> amber;
+             if (md.refused)
+                 amber.push_back(std::string(md.rotaryKept ? "THIS TWO-STROKE WAS REFUSED: THE ROTARY RUNS AS ITSELF, A FOUR-STROKE-EQUIVALENT ROTARY"
+-                                                          : "THIS CUSTOM LAYOUT WAS REFUSED: THE ENGINE IS RUNNING THE LAYOUT DIAL'S INSTEAD")
++                                                          : "THIS CUSTOM LAYOUT WAS REFUSED: THE " + upper(md.layout.name) + " RUNS INSTEAD")
+                                 + (md.why.empty() ? std::string() : " (" + md.why + ")"));
+             std::vector<std::string> geometry;
+             for (const Warning& w : geometryWarnings(ctx_.doc, md.layout, md.cyl, md.derived))
+@@ -783,7 +783,7 @@ namespace tee::ui
+             if (m.refused)
+             {
+                 // the simulator refused the custom layout: the block shows the dial's, which is what runs
+-                put(c, m.rotaryKept ? "TWO-STROKE REFUSED: THE ROTARY RUNS" : "CUSTOM LAYOUT REFUSED: THE DIAL'S RUNS", in.x, in.y + 14.0f,
++                put(c, m.rotaryKept ? std::string("TWO-STROKE REFUSED: THE ROTARY RUNS") : "CUSTOM LAYOUT REFUSED: THE " + upper(m.layout.name) + " RUNS", in.x, in.y + 14.0f,
+                     lk::kCaps, p.warning);
+                 if (!m.why.empty())
+                     put(c, m.why, in.x, in.y + 27.0f, lk::kCaps, p.warning);
+diff --git a/ui/views/engine/PageText.h b/ui/views/engine/PageText.h
+index 24a02f3f..67967c11 100644
+--- a/ui/views/engine/PageText.h
++++ b/ui/views/engine/PageText.h
+@@ -28,6 +28,7 @@ namespace tee::ui::pages
+         std::vector<std::string> warnings;   // amber lines in words under the section's fields (the build's oddities)
+         Outline before;                      // entries before its fields (results, actions, words: J2's, 29 Nov)
+         Outline after;                       // and after them
++        bool folded = false;                 // its heading starts folded (OutlineEntry::folded)
+         std::vector<std::string> tables;     // arrays shown as one row of cells each (`array <path>`), after the fields
+     };
+ 
+@@ -102,7 +103,7 @@ namespace tee::ui::pages
+             if (!shownOf(doc, s, seen, shown))
+                 continue;
+             any = true;
+-            out.push_back(outline::heading(s.title));
++            out.push_back(outline::heading(s.title, s.folded));
+             add(out, s.before);
+             for (const auto& [f, label] : shown.fields)
+                 out.push_back(outline::field(f));

@@ -1,0 +1,938 @@
+From ca1bccfd68be7d4ebdc5a7d20bd3f3def8474ccc Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Fri, 1 Jan 2027 00:18:05 +0000
+Subject: [PATCH 1/2] ui/engine: a bank's angle or a crank pin moved by hand
+ takes its cylinders' revolutions along
+
+The simulator reads a cylinder's top centre from 0 to 360 degrees and a turn more by its fireRev. So a cylinder at the turn moved
+by -5 read as 355 on the same revolution, and fired 5 degrees from another where a real crank keeps them 85 apart. A hand on a row
+(dragged, wheeled, typed, stepped) now carries the revolution over with it, in the same step of undo; a default, a file and the
+assistant state both fields as written. Under "By hand" the page says how far apart the cylinders fire, and in amber where two
+fire within 20 degrees.
+
+The inspector tells its page of a value moved (FieldInspector::setOnMoved, Workspace::inspectorMoved); build.page.stands.roll now
+holds a moved value to exactly the companions the page names. A pin in the CRANK PIN table follows in a file of its own.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgQkLw99QkXUH6tkp9L
+---
+ tests/ui/CMakeLists.txt             |   2 +-
+ tests/ui/InspectTests.inc           |  67 +++++
+ tests/ui/build/BankDragTests.cpp    | 414 ++++++++++++++++++++++++++++
+ tests/ui/build/PageStandsTests.cpp  |  44 ++-
+ ui/app/AppFrame.cpp                 |   2 +
+ ui/app/Workspace.h                  |   3 +
+ ui/kit/inspect/FieldInspector.cpp   |  18 +-
+ ui/kit/inspect/FieldInspector.h     |   6 +
+ ui/kit/inspect/RowsPage.h           |   2 +
+ ui/views/engine/CrankTurn.h         |  34 +++
+ ui/views/engine/EngineSidebar.cpp   |  74 +++++
+ ui/views/engine/EngineSidebar.h     |   7 +
+ ui/views/engine/EngineWorkspace.cpp |   2 +
+ 13 files changed, 668 insertions(+), 7 deletions(-)
+ create mode 100644 tests/ui/build/BankDragTests.cpp
+ create mode 100644 ui/views/engine/CrankTurn.h
+
+diff --git a/tests/ui/CMakeLists.txt b/tests/ui/CMakeLists.txt
+index 571d0325..665df169 100644
+--- a/tests/ui/CMakeLists.txt
++++ b/tests/ui/CMakeLists.txt
+@@ -51,7 +51,7 @@ set(TEE_UI_TESTS
+   fieldport fieldparams page.generated gui.auto gui.widgets page.split
+   display.tail
+   gui.element page.array
+-  table.edit inspect.type inspect.scrub inspect.owner inspect.filter inspect.keys inspect.wheel inspect.edit inspect.refusal.wraps inspect.card inspect.page inspect.partcard inspect.result inspect.action inspect.absent inspect.absent.a11y inspect.stored inspect.reset inspect.units inspect.selectall inspect.tab inspect.find inspect.sections inspect.startsfolded inspect.listhelp inspect.pinned
++  table.edit inspect.type inspect.scrub inspect.owner inspect.filter inspect.keys inspect.wheel inspect.edit inspect.refusal.wraps inspect.card inspect.page inspect.partcard inspect.result inspect.action inspect.absent inspect.absent.a11y inspect.stored inspect.reset inspect.units inspect.selectall inspect.tab inspect.find inspect.sections inspect.startsfolded inspect.moved inspect.listhelp inspect.pinned
+   textfield.draft look.error page.array.narrow
+   # IE-2
+   handle.drag handle.shift handle.press handle.release handle.inputs handle.refused handle.owner handle.tabways handle.inks handle.busy handle.pair handle.fixed handle.escape handle.type handle.keys handle.stops handle.derived handle.ways handle.a11y handle.rest handle.picture
+diff --git a/tests/ui/InspectTests.inc b/tests/ui/InspectTests.inc
+index 4b56b3a2..b9d9dc72 100644
+--- a/tests/ui/InspectTests.inc
++++ b/tests/ui/InspectTests.inc
+@@ -1688,6 +1688,73 @@
+         return 0;
+     }
+ 
++    // A VALUE MOVED FROM WHERE IT STOOD says so, with what it was, and what is written there goes with it in one step of undo (IE-3,
++    // 31 Dec: a bank's angle and its cylinders' revolutions): dragged, wheeled, typed, stepped by the keys. One set to its default is
++    // stated and says nothing; nor does a move that moved nothing. Fails under: move() without its gesture; commit(), toDefault(), a11yAction()
++    // or the drag on the other of the two roads.
++    TEST(testInspectMoved, "inspect.moved")
++    {
++        InspectRig rig(tee::ui::FieldInspector::Style::rows);
++        tee::ui::FieldInspector& col = *rig.col;
++        const int level = rig.f("boost.level"), along = rig.f("engine.compression");
++        std::vector<double> was;
++        const double other = rig.doc.get(along);
++        col.setOnMoved([&](int field, double from) {
++            CHECK(field == level && rig.doc.get(level) != from);
++            was.push_back(from);
++            rig.doc.set(along, other + 0.1 * static_cast<double>(was.size()));
++        });
++        const double start = rig.doc.get(level);
++        const auto undone = [&](const char* what) {
++            CHECK_MSG(!was.empty() && was.front() == start && rig.doc.get(along) != other, std::string(what) + " did not say so");
++            rig.host.tick(60);
++            rig.doc.undo();
++            CHECK_MSG(rig.doc.get(level) == start && rig.doc.get(along) == other, std::string(what) + ": not one step of undo");
++            was.clear();
++            rig.host.tick(5);
++        };
++        const funkgui::Rect b = rig.valueBox("boost.level");
++        rig.host.moveTo(b.centreX(), b.centreY());
++        rig.host.wheel(b.centreX(), b.centreY(), 1.0f);
++        undone("the wheel");
++        rig.host.press(b.centreX(), b.centreY());
++        rig.host.moveTo(b.centreX() + 30.0f, b.centreY(), 5);
++        rig.host.release();
++        CHECK_MSG(was.size() == 5 || was.size() == 4, std::to_string(was.size()) + " moves of a drag");
++        undone("a drag");
++        rig.host.click(b.centreX(), b.centreY());
++        CHECK(col.typing());
++        PRESS_KEYS(rig.host, "9,0,return");
++        CHECK_MSG(was.size() == 1, std::to_string(was.size()) + " moves of a number typed");
++        undone("a number typed");
++        // the accessibility: a step, and a place of the travel
++        std::vector<funkgui::A11yItem> items;
++        col.accessibility(items);
++        const auto it = std::find_if(items.begin(), items.end(), [&](const funkgui::A11yItem& i) { return i.title.find(rig.doc.info(level).label) != std::string::npos; });
++        CHECK(it != items.end());
++        if (it != items.end())
++            for (const auto& [action, to] : { std::pair{ funkgui::A11yAction::increment, 0.0 }, std::pair{ funkgui::A11yAction::setValue, 0.9 } })
++            {
++                rig.board.a11yAction(it->id, action, to);
++                CHECK_MSG(was.size() == 1, std::to_string(was.size()) + " moves told of one by the accessibility");
++                undone(action == funkgui::A11yAction::increment ? "a step of the accessibility" : "a value set by the accessibility");
++            }
++        // stated: its default
++        col.setOnMoved({});
++        rig.host.click(b.centreX(), b.centreY());
++        PRESS_KEYS(rig.host, "9,0,return");
++        CHECK(rig.doc.get(level) != start);
++        col.setOnMoved([&](int, double from) { was.push_back(from); });
++        funkgui::Rect dot;
++        rig.host.tick(5);
++        CHECK(col.changedDotRect(level, dot));
++        rig.host.click(dot.centreX(), dot.centreY());
++        rig.host.tick(5);
++        CHECK(rig.doc.get(level) == rig.doc.info(level).def);
++        CHECK_MSG(was.empty() && rig.doc.get(along) == other, "a value set to its default said it was moved");
++        return 0;
++    }
++
+     // A HEADING THAT STARTS FOLDED (IE-3, 31 Dec: ENGINE's BY HAND; OutlineEntry::folded): its rows are away until a press opens it, as
+     // any fold's; a search finds them all the same, and leaves it folded; opened, it is so on the page that takes this one's place, and
+     // folds again. Another heading is not touched. Fails under: the flag not read in layout(); fold() without `opened_`; a
+diff --git a/tests/ui/build/BankDragTests.cpp b/tests/ui/build/BankDragTests.cpp
+new file mode 100644
+index 00000000..a21ffcee
+--- /dev/null
++++ b/tests/ui/build/BankDragTests.cpp
+@@ -0,0 +1,414 @@
++// tests/ui/build/BankDragTests.cpp: a bank's angle or a crank pin dragged by hand (ui/views/engine/CrankTurn.h;
++// docs/handoffs/ie3-bank-drag.md).
++//
++//   ui.build.bank.turn    every layout with banks, every bank and pin moved by a hand's uneven steps both ways and back: each cylinder's
++//                         firing moves by as much and no more, in the simulator's own precision, and the fields come back
++//   ui.build.bank.drag    through the frame: wheeled, dragged and typed, the revolution goes along, one step of undo; set to its default
++//                         it does not, nor does one a person set move without the turn; the simulator fires as the page says
++//   ui.build.bank.typed   every bank and pin of every layout with banks: dragged by the pointer, then the first number typed back:
++//                         the revolutions as they were before the drag
++//   ui.build.bank.card    the card over the drawing: a pin wheeled there carries too
++//   ui.build.bank.says    how far apart a crank by hand fires, over the fold; two all but together, in amber, and no shipped engine
++#include "build/BuildKit.h"
++#include "build/EngineRig.h"
++
++#include "views/engine/CrankTurn.h"
++#include "views/engine/EngineChoice.h"
++#include "views/engine/EngineModel.h"
++#include "views/engine/EngineSidebar.h"
++
++#include <algorithm>
++#include <cmath>
++#include <string>
++#include <vector>
++
++namespace
++{
++    using tee::test::build::Rig;
++    namespace en = tee::ui::engine;
++
++    bool load(Rig& rig, const std::string& file)
++    {
++        std::vector<std::string> warnings;
++        std::string error;
++        const bool ok = rig.build->loadFile(std::filesystem::path(TEE_UI_BUILDS_DIR) / file, tee::BuildPart::Whole, warnings, error);
++        CHECK_MSG(ok, file + ": " + error);
++        return ok;
++    }
++    std::string at(const char* base, int i) { return std::string(base) + "[" + std::to_string(i) + "]"; }
++    double get(Rig& rig, const std::string& path) { return rig.doc->get(rig.doc->find(path)); }
++    // Where cylinder c fires, as the simulator takes the fields.
++    double fires(Rig& rig, int c)
++    {
++        const int b = static_cast<int>(get(rig, at("engine.bank", c)));
++        return en::topCentre(get(rig, at("engine.bankAngle", b)), get(rig, at("engine.pin", c))) + 360.0 * get(rig, at("engine.fireRev", c));
++    }
++    double off(double a, double b)
++    {
++        const double d = std::fabs(std::remainder(a - b, 720.0));
++        return d;
++    }
++    double least(Rig& rig, int n)
++    {
++        std::vector<double> f;
++        for (int c = 0; c < n; ++c)
++            f.push_back(fires(rig, c));
++        std::sort(f.begin(), f.end());
++        double g = f.front() + 720.0 - f.back();
++        for (std::size_t i = 1; i < f.size(); ++i)
++            g = std::min(g, f[i] - f[i - 1]);
++        return g;
++    }
++
++    BUILD_TEST(bankTurnTest, "build.bank.turn")
++    {
++        if (!load(rig, "archetypes/v6-35-na.json"))
++            return 0;
++        tee::ui::FieldDoc& doc = *rig.doc;
++        int steps = 0, over = 0, layouts = 0;
++        for (const en::Choice& c : en::choices())
++        {
++            if (c.shape == en::Shape::row || c.shape == en::Shape::rotary)
++                continue;
++            ++layouts;
++            CHECK(en::choose(doc, c));
++            const std::string saved = rig.build->save();
++            std::vector<double> first;
++            for (int k = 0; k < c.count; ++k)
++                first.push_back(fires(rig, k));
++            const int banks = static_cast<int>(c.bankAngle.size());
++            for (int d = 0; d < banks + c.count; ++d)
++                for (const double way : { -1.0, 1.0 })
++                {
++                    const bool bank = d < banks;
++                    const int who = bank ? d : d - banks, field = doc.find(at(bank ? "engine.bankAngle" : "engine.pin", who));
++                    const double from = doc.get(field);
++                    // out by steps no two alike, and back by the same, as a hand's pixels fall; ending where it began
++                    std::vector<double> path;
++                    for (double x = 0.37; x < 60.0; x *= 1.61)
++                        path.push_back(from + way * x);
++                    for (std::size_t i = path.size(); i-- > 1;)
++                        path.push_back(path[i - 1]);
++                    path.push_back(from);
++                    for (const double to : path)
++                    {
++                        const double was = doc.get(field);
++                        doc.set(field, to);   // (a pin stops at 0 and 360: what the document took is what moved)
++                        en::carryRevolutions(doc, field, was);
++                        ++steps;
++                        const double moved = doc.get(field) - from;
++                        for (int k = 0; k < c.count; ++k)
++                        {
++                            const bool with = bank ? c.bank[static_cast<std::size_t>(k)] == who : k == who;
++                            const double wants = first[static_cast<std::size_t>(k)] + (with ? (bank ? moved : -moved) : 0.0);
++                            CHECK_MSG(off(fires(rig, k), wants) < 0.001, std::string(en::shapeName(c.shape)) + " " + std::to_string(c.count) + " " + c.kind + ", " + doc.info(field).path + " moved by "
++                                                                             + std::to_string(moved) + ": cylinder " + std::to_string(k + 1) + " fires at " + std::to_string(fires(rig, k)) + ", wants " + std::to_string(wants));
++                        }
++                    }
++                    over += 1;
++                    for (int k = 0; k < c.count; ++k)
++                        CHECK_MSG(off(fires(rig, k), first[static_cast<std::size_t>(k)]) < 0.001, "back, cylinder " + std::to_string(k + 1) + " fires elsewhere");
++                }
++            CHECK(en::choose(doc, c));
++        }
++        // at the turn itself the simulator's own precision decides: a hair under 45 is 45 to it, and the cylinder stands at 0
++        CHECK(en::topCentre(44.99999999, 45.0) == 0.0 && en::topCentre(44.99, 45.0) > 359.9);
++        CHECK(en::carriedRevolution(44.0, 45.0, 1, 44.99999999, 45.0) == 0 && en::carriedRevolution(44.99999999, 45.0, 0, 44.0, 45.0) == 1);
++        CHECK_MSG(layouts == 18, std::to_string(layouts) + " layouts with banks");
++        std::printf("  %d layouts, %d drags, %d steps\n", layouts, over, steps);
++        return 0;
++    }
++
++    BUILD_TEST(bankDragTest, "build.bank.drag")
++    {
++        if (!load(rig, "archetypes/v6-35-na.json"))
++            return 0;
++        tee::ui::FieldDoc& doc = *rig.doc;
++        tee::ui::AppFrame& f = *rig.frame;
++        CHECK(en::choose(doc, *en::kindsOf(en::Shape::vee, 8).front()));
++        f.show(f.find("engine"));
++        rig.host->tick(10);
++        f.inspectorRows()->rows().fold("BY HAND", false);
++        rig.host->tick(5);
++        const char* angle = "engine.bankAngle[0]";
++        const auto box = [&] {
++            CHECK_MSG(f.openInspectorValue(angle) == tee::ui::AppFrame::Opened::typing, "the bank's angle does not open");
++            PRESS_KEYS(*rig.host, "escape");
++            rig.host->tick(40);
++            const funkgui::Rect v = f.inspectorValueRect(angle);
++            CHECK(!v.isEmpty());
++            rig.host->moveTo(v.centreX(), v.centreY());
++            return v;
++        };
++        const std::string saved = rig.build->save();
++        const double was = get(rig, angle);
++        // wheeled down a notch at a time
++        funkgui::Rect v = box();
++        const std::uint64_t step = rig.build->undoStep();
++        rig.host->wheel(v.centreX(), v.centreY(), -1.0f);
++        rig.host->tick(60);
++        const double moved = get(rig, angle) - was;
++        CHECK_MSG(moved < 0.0, "a notch down moved it by " + std::to_string(moved));
++        CHECK_MSG(std::fabs(least(rig, 8) - (90.0 + moved)) < 0.01, "wheeled by " + std::to_string(moved) + ": two fire " + std::to_string(least(rig, 8)) + " apart");
++        // the simulator, of the build as it is
++        tee::test::build::PlayedEngine played(rig);
++        CHECK_MSG(played.player != nullptr && played.follow(*rig.build, "the V8, a bank moved"), played.error);
++        if (played.player)
++        {
++            played.run(8);
++            std::vector<double> told;
++            for (int c = 0; c < 8; ++c)
++            {
++                double x = std::nan("");
++                CHECK_MSG(played.player->read("lay.fire[" + std::to_string(c) + "]", x, played.error), played.error);
++                told.push_back(x);
++            }
++            std::sort(told.begin(), told.end());
++            double g = told.front() + 720.0 - told.back();
++            for (std::size_t i = 1; i < told.size(); ++i)
++                g = std::min(g, told[i] - told[i - 1]);
++            CHECK_MSG(std::fabs(g - (90.0 + moved)) < 0.01, "the simulator fires two " + std::to_string(g) + " apart");
++        }
++        CHECK(rig.build->undo());
++        CHECK_MSG(rig.build->save() == saved && rig.build->undoStep() == step, "one undo does not bring the angle and the revolution back");
++        rig.host->tick(5);
++        // dragged through the turn and back past it, then let go: the same
++        v = box();
++        rig.host->press(v.centreX(), v.centreY());
++        for (const float dx : { -3.0f, -9.0f, -20.0f, 6.0f, 14.0f, -11.0f })
++        {
++            rig.host->moveTo(v.centreX() + dx, v.centreY());
++            rig.host->tick(1);
++            const double by = get(rig, angle) - was;
++            CHECK_MSG(std::fabs(least(rig, 8) - (90.0 - std::fabs(by))) < 0.01, "dragged by " + std::to_string(by) + ": two fire " + std::to_string(least(rig, 8)) + " apart");
++        }
++        rig.host->release();
++        rig.host->tick(5);
++        CHECK(get(rig, angle) < was && rig.build->undo() && rig.build->save() == saved);
++        rig.host->tick(5);
++        // typed: a hand on the row too
++        CHECK(f.openInspectorValue(angle) == tee::ui::AppFrame::Opened::typing);
++        PRESS_KEYS(*rig.host, "4,0,return");
++        rig.host->tick(5);
++        CHECK_MSG(std::fabs(get(rig, angle) - 40.0) < 1e-6 && std::fabs(least(rig, 8) - 85.0) < 0.01, "typed 40: two fire " + std::to_string(least(rig, 8)) + " apart");
++        CHECK_MSG(rig.build->undo() && rig.build->save() == saved, "one undo does not take a typed number back");
++        rig.host->tick(5);
++        // dragged from 45 to 30, then 45 typed back: the V8 it was, to the byte, by the simulator's own firing too
++        v = box();
++        rig.host->press(v.centreX(), v.centreY());
++        for (float dx = -1.0f; dx > -200.0f && get(rig, angle) > 30.0; dx -= 1.0f)
++        {
++            rig.host->moveTo(v.centreX() + dx, v.centreY());
++            rig.host->tick(1);
++        }
++        rig.host->release();
++        rig.host->tick(5);
++        CHECK_MSG(was == 45.0 && get(rig, angle) <= 30.0 && get(rig, angle) > 25.0, "dragged to " + std::to_string(get(rig, angle)));
++        CHECK(f.openInspectorValue(angle) == tee::ui::AppFrame::Opened::typing);
++        PRESS_KEYS(*rig.host, "4,5,return");
++        rig.host->tick(5);
++        CHECK_MSG(rig.build->save() == saved, "45 typed back: two fire " + std::to_string(least(rig, 8)) + " apart");
++        tee::test::build::PlayedEngine again(rig);
++        CHECK_MSG(again.player != nullptr && again.follow(*rig.build, "the V8, 45 typed back"), again.error);
++        if (again.player)
++        {
++            again.run(8);
++            std::vector<double> told;
++            for (int c = 0; c < 8; ++c)
++            {
++                double x = std::nan("");
++                CHECK_MSG(again.player->read("lay.fire[" + std::to_string(c) + "]", x, again.error), again.error);
++                told.push_back(x);
++            }
++            std::sort(told.begin(), told.end());
++            for (std::size_t i = 0; i < told.size(); ++i)
++                CHECK_MSG(std::fabs(told[i] - told[0] - 90.0 * static_cast<double>(i)) < 0.01, "the simulator fires " + std::to_string(told[i]));
++        }
++        rig.host->tick(5);
++        std::vector<double> revs;
++        // a revolution a person set stays theirs where no turn is crossed (up: none is)
++        doc.set(doc.find("engine.fireRev[2]"), 1.0 - get(rig, "engine.fireRev[2]"));
++        revs.clear();
++        for (int c = 0; c < 16; ++c)
++            revs.push_back(get(rig, at("engine.fireRev", c)));
++        rig.host->tick(5);
++        v = box();
++        rig.host->wheel(v.centreX(), v.centreY(), 1.0f);
++        rig.host->tick(60);
++        CHECK(get(rig, angle) > was);
++        for (int c = 0; c < 16; ++c)
++            CHECK_MSG(get(rig, at("engine.fireRev", c)) == revs[static_cast<std::size_t>(c)], "cylinder " + std::to_string(c + 1) + "'s revolution moved with no turn crossed");
++        // another field moved, a listed engine: nothing
++        CHECK(load(rig, "boost/turbo-four.json"));
++        const std::string listed = rig.build->save();
++        en::carryRevolutions(doc, doc.find("engine.bankAngle[0]"), 10.0);
++        en::carryRevolutions(doc, doc.find("engine.displacement"), 0.001);
++        CHECK(rig.build->save() == listed);
++        return 0;
++    }
++
++    BUILD_TEST(bankTypedTest, "build.bank.typed")
++    {
++        if (!load(rig, "archetypes/v6-35-na.json"))
++            return 0;
++        tee::ui::FieldDoc& doc = *rig.doc;
++        tee::ui::AppFrame& f = *rig.frame;
++        f.show(f.find("engine"));
++        rig.host->tick(10);
++        int tried = 0, carried = 0;
++        for (const en::Choice& c : en::choices())
++        {
++            if (c.shape == en::Shape::row || c.shape == en::Shape::rotary)
++                continue;
++            CHECK(en::choose(doc, c));
++            const int banks = static_cast<int>(c.bankAngle.size());
++            for (int d = 0; d < banks + c.count; ++d)
++                for (const float way : { -1.0f, 1.0f })
++                {
++                    const bool bank = d < banks;
++                    const std::string path = at(bank ? "engine.bankAngle" : "engine.pin", bank ? d : d - banks);
++                    const std::string what = std::string(en::shapeName(c.shape)) + " " + std::to_string(c.count) + " " + c.kind + ", " + path + (way < 0.0f ? " down" : " up");
++                    f.select(bank ? std::string() : at("engine.cylinder", d - banks));
++                    rig.host->tick(3);
++                    if (bank)
++                        f.inspectorRows()->rows().fold("BY HAND", false);
++                    rig.host->tick(2);
++                    CHECK_MSG(f.openInspectorValue(path) == tee::ui::AppFrame::Opened::typing, what + ": does not open");
++                    PRESS_KEYS(*rig.host, "escape");
++                    rig.host->tick(40);
++                    std::vector<double> revs;
++                    for (int k = 0; k < c.count; ++k)
++                        revs.push_back(get(rig, at("engine.fireRev", k)));
++                    const double was = get(rig, path);
++                    const funkgui::Rect v = f.inspectorValueRect(path);
++                    CHECK_MSG(!v.isEmpty(), what);
++                    rig.host->press(v.centreX(), v.centreY());
++                    rig.host->moveTo(v.centreX() + 12.0f * way, v.centreY(), 4);
++                    rig.host->release();
++                    rig.host->tick(5);
++                    if (get(rig, path) == was)
++                        continue;            // (a pin at 0 or 360 goes one way)
++                    ++tried;
++                    bool over = false;
++                    for (int k = 0; k < c.count; ++k)
++                        over = over || get(rig, at("engine.fireRev", k)) != revs[static_cast<std::size_t>(k)];
++                    carried += over ? 1 : 0;
++                    char text[32];
++                    std::snprintf(text, sizeof text, "%.10g", was);
++                    CHECK_MSG(f.openInspectorValue(path) == tee::ui::AppFrame::Opened::typing, what + ": does not open again");
++                    TYPE_TEXT(*rig.host, text);
++                    PRESS_KEYS(*rig.host, "return");
++                    rig.host->tick(3);
++                    CHECK_MSG(std::fabs(get(rig, path) - was) < 1e-6, what + ": typed " + text + ", is " + std::to_string(get(rig, path)));
++                    for (int k = 0; k < c.count; ++k)
++                        CHECK_MSG(get(rig, at("engine.fireRev", k)) == revs[static_cast<std::size_t>(k)], what + ", then " + text + " typed back: cylinder " + std::to_string(k + 1) + "'s revolution is another");
++                }
++        }
++        std::printf("  %d drags typed back, %d of them over the turn\n", tried, carried);
++        CHECK_MSG(carried > 40, std::to_string(carried) + " drags over the turn");
++        return 0;
++    }
++
++    BUILD_TEST(bankCardTest, "build.bank.card")
++    {
++        if (!load(rig, "archetypes/v6-35-na.json"))
++            return 0;
++        tee::ui::AppFrame& f = *rig.frame;
++        CHECK(en::choose(*rig.doc, *en::kindsOf(en::Shape::vee, 8).front()));
++        f.show(f.find("engine"));
++        rig.host->tick(10);
++        // a cylinder of the drawing pressed, wherever it stands: its card
++        const funkgui::Rect stage = f.stageRect();
++        const std::string pre = "engine.cylinder[";
++        for (float y = stage.y + 20.0f; y < stage.bottom() && !f.partCard().isOpen(); y += 24.0f)
++            for (float x = stage.x + 20.0f; x < stage.right() && !f.partCard().isOpen(); x += 24.0f)
++            {
++                rig.host->moveTo(x, y);
++                if (!f.selection().hovered().starts_with(pre))
++                    continue;
++                rig.host->click(x, y);
++                rig.host->tick(30);
++            }
++        CHECK_MSG(f.partCard().isOpen() && f.selection().path().starts_with(pre), "no cylinder's card opens");
++        const int k = std::atoi(f.selection().path().c_str() + pre.size()), pin = rig.doc->find(at("engine.pin", k));
++        funkgui::Rect row, value;
++        CHECK_MSG(f.partCardItem().fieldRect(pin, row, value), "the card has no pin");
++        // to where a notch crosses the turn: its own bank's angle
++        const double angle = get(rig, at("engine.bankAngle", static_cast<int>(get(rig, at("engine.bank", k)))));
++        rig.doc->set(pin, angle < 0.0 ? angle + 360.0 : angle);
++        CHECK(en::topCentre(angle, rig.doc->get(pin)) == 0.0);
++        rig.host->tick(3);
++        const double before = fires(rig, k), was = rig.doc->get(pin), rev = get(rig, at("engine.fireRev", k));
++        rig.host->moveTo(value.centreX(), value.centreY());
++        rig.host->wheel(value.centreX(), value.centreY(), 1.0f);
++        rig.host->tick(60);
++        const double moved = rig.doc->get(pin) - was;
++        CHECK_MSG(moved > 0.0 && get(rig, at("engine.fireRev", k)) != rev && off(fires(rig, k), before - moved) < 0.001, "the card's pin moved by " + std::to_string(moved) + ": fires at " + std::to_string(fires(rig, k)) + ", was " + std::to_string(before));
++        return 0;
++    }
++
++    BUILD_TEST(bankSaysTest, "build.bank.says")
++    {
++        const auto page = [&] { return tee::ui::pages::outline(*rig.doc, en::sidebar(*rig.doc, rig.units, en::SidebarPart::layout)); };   // (what the block clicked shows)
++        const auto beside = [&](const std::string& label) {
++            for (const tee::ui::OutlineEntry& e : page())
++                if (e.kind == tee::ui::OutlineEntry::Kind::result && e.text == label)
++                    return e.value;
++            return std::string();
++        };
++        const auto amber = [&] {
++            for (const tee::ui::OutlineEntry& e : page())
++                if (e.kind == tee::ui::OutlineEntry::Kind::note && e.text.starts_with("CYLINDERS "))
++                    return e.text;
++            return std::string();
++        };
++        if (!load(rig, "archetypes/v6-35-na.json"))
++            return 0;
++        tee::ui::FieldDoc& doc = *rig.doc;
++        CHECK(en::choose(doc, *en::kindsOf(en::Shape::vee, 8).front()));
++        CHECK_MSG(beside("Fires").empty() && amber().empty(), "a layout of the rows says " + beside("Fires") + amber());
++        // moved as a hand moves it, then as a file might state it
++        const int angle = doc.find("engine.bankAngle[0]");
++        const double was = doc.get(angle);
++        doc.set(angle, was - 5.0);
++        CHECK_MSG(beside("Fires").starts_with("5 to "), beside("Fires"));
++        CHECK_MSG(amber() == "CYLINDERS 1 AND 6 FIRE 5 DEG APART", amber());
++        en::carryRevolutions(doc, angle, was);
++        CHECK_MSG(beside("Fires") == "85, 90 and 95 deg apart" && amber().empty(), beside("Fires") + amber());
++        // the least that is said and the first that is not; and the pair that is the last to fire and the first
++        CHECK(en::choose(doc, *en::kindsOf(en::Shape::vee, 8).front()));
++        for (const double close : { 19.0, 21.0 })
++        {
++            doc.set(angle, was - close);
++            CHECK_MSG(std::fabs(least(rig, 8) - close) < 0.01 && amber().empty() == (close > 20.0), std::to_string(close) + " apart: " + amber());
++        }
++        CHECK(en::choose(doc, *en::kindsOf(en::Shape::vee, 8).front()));
++        int last = 0;
++        for (int c = 1; c < 8; ++c)
++            last = fires(rig, c) > fires(rig, last) ? c : last;
++        const double to = get(rig, at("engine.bankAngle", static_cast<int>(get(rig, at("engine.bank", last))))) + 5.0;   // its top centre at 355
++        doc.set(doc.find(at("engine.pin", last)), to < 0.0 ? to + 360.0 : to);
++        doc.set(doc.find(at("engine.fireRev", last)), 1.0);
++        CHECK(fires(rig, 0) == 0.0 && std::fabs(fires(rig, last) - 715.0) < 0.01);
++        CHECK_MSG(amber() == "CYLINDERS 1 AND " + std::to_string(last + 1) + " FIRE 5 DEG APART", "the last and the first: " + amber());
++        // no shipped engine that runs is said to
++        int hand = 0;
++        for (const auto& e : std::filesystem::recursive_directory_iterator(TEE_UI_BUILDS_DIR))
++        {
++            std::vector<std::string> w;
++            std::string error;
++            if (e.path().extension() != ".json" || e.path().parent_path().string().find("/combo") != std::string::npos || !rig.build->loadFile(e.path(), tee::BuildPart::Whole, w, error))
++                continue;
++            CHECK_MSG(amber().empty(), e.path().filename().string() + ": " + amber());
++            const std::string said = beside("Layout");
++            CHECK_MSG(beside("Fires").empty() != (said.starts_with("By hand") && said != "By hand, refused"), e.path().filename().string() + ": " + said + ", fires " + beside("Fires"));
++            if (!beside("Fires").empty())
++            {
++                ++hand;
++                std::printf("  %s: %s, %s\n", e.path().filename().string().c_str(), said.c_str(), beside("Fires").c_str());
++            }
++        }
++        CHECK_MSG(hand >= 5, std::to_string(hand));
++        return 0;
++    }
++}
+diff --git a/tests/ui/build/PageStandsTests.cpp b/tests/ui/build/PageStandsTests.cpp
+index d329ae27..4912a34d 100644
+--- a/tests/ui/build/PageStandsTests.cpp
++++ b/tests/ui/build/PageStandsTests.cpp
+@@ -4,6 +4,8 @@
+ // pointer (VER-E's find; IE-1). The rule: A NOTCH NEVER CHANGES A ROW THE HAND DID NOT GO TO.
+ #include "build/BuildKit.h"
+ 
++#include "views/engine/EngineSidebar.h"
++
+ #include <funkgui/widgets/Scroll.h>
+ 
+ #include <algorithm>
+@@ -666,7 +668,28 @@ namespace
+             rest(rig);   // and the wheel has rested
+         };
+         toTop();
+-        int beside = 0, on = 0;
++        int beside = 0, on = 0, along = 0, typed = 0;
++        // That value alone, and exactly what the page says goes along with this move: nothing, but for a crank's angle that carries a
++        // cylinder over the turn (engine::goesAlong, asked of the document as it was)
++        const auto asItGoes = [&](int at, const std::vector<double>& was, const std::string& from) {
++            const std::vector<double> now = values(rig);
++            rest(rig);   // (the roll is closed: a step of undo)
++            while (!changed(rig, was).empty() && rig.build->undo())
++                ;
++            CHECK_MSG(changed(rig, was).empty(), from + ": undo left " + changed(rig, was));
++            std::vector<double> wants = was;
++            wants[static_cast<std::size_t>(at)] = now[static_cast<std::size_t>(at)];
++            for (const auto& [goes, to] : tee::ui::engine::goesAlong(*rig.doc, at, was[static_cast<std::size_t>(at)], now[static_cast<std::size_t>(at)]))
++            {
++                wants[static_cast<std::size_t>(goes)] = to;
++                ++along;
++            }
++            std::string wrong;
++            for (std::size_t i = 0; i < wants.size(); ++i)
++                if (wants[i] != now[i] && !(std::isnan(wants[i]) && std::isnan(now[i])))
++                    wrong += " " + rig.doc->info(static_cast<int>(i)).path;
++            CHECK_MSG(wrong.empty(), from + ", on " + rig.doc->info(at).path + ", not as it goes:" + wrong);
++        };
+         for (int k = 0; k < 20; ++k)
+         {
+             const float x = v.centreX(), y = view.y + 30.0f + (view.h - 40.0f) * static_cast<float>(k) / 20.0f;
+@@ -682,12 +705,29 @@ namespace
+             else
+             {
+                 on += changed(rig, was).empty() ? 0 : 1;   // (a value at its least stays)
+-                CHECK_MSG(changed(rig, was).empty() || changed(rig, was) == rig.doc->info(at).path, from + ", on " + rig.doc->info(at).path + ", changed " + changed(rig, was));
++                asItGoes(at, was, from);
+             }
+             toTop();
+             while (!changed(rig, was).empty() && rig.build->undo())
+                 ;
+         }
++        CHECK_MSG(along > 0, "no roll of an angle carried a cylinder over the turn: that is not tried here");
++        // A number typed is held to the same: on a bank's angle it takes them along, on a bore nothing.
++        for (const auto& [path, text] : { std::pair<const char*, const char*>{ "engine.bankAngle[0]", "7" }, { "engine.bankAngle[0]", "-7" }, { "engine.bore", "80" } })
++        {
++            const int at = rig.doc->find(path), before = along;
++            const auto opened = rig.frame->openInspectorValue(path);
++            CHECK_MSG(opened == tee::ui::AppFrame::Opened::typing, std::string(path) + ": " + tee::ui::AppFrame::openedWords(opened));
++            const std::vector<double> was = values(rig);
++            TYPE_TEXT(*rig.host, text);
++            PRESS_KEYS(*rig.host, "return");
++            rig.host->tick(3);
++            CHECK_MSG(rig.doc->get(at) != was[static_cast<std::size_t>(at)], std::string(path) + ": nothing was typed");
++            asItGoes(at, was, std::string("typed ") + text);
++            typed += along - before;
++        }
++        CHECK_MSG(typed > 0, "no angle typed carried a cylinder over the turn: that is not tried here");
++        toTop();
+         CHECK_MSG(beside > 3 && on > 3, std::to_string(beside) + " rolls begun beside the values, " + std::to_string(on) + " wrote to theirs");
+         // Begun on Bore: every notch is its own.
+         const int bore = rig.doc->find("engine.bore");
+diff --git a/ui/app/AppFrame.cpp b/ui/app/AppFrame.cpp
+index 62d976ed..03eff0ab 100644
+--- a/ui/app/AppFrame.cpp
++++ b/ui/app/AppFrame.cpp
+@@ -380,6 +380,7 @@ namespace tee::ui
+         // The card on the picture (over the stage), then the chat's place (mountChat fills it), then the key dialog
+         // and the assistant's question over everything.
+         cardItem_ = &make<FieldInspector>(doc_, units_, FieldInspector::Style::list);
++        cardItem_->setOnMoved([this](int field, double was) { current().inspectorMoved(field, was); });
+         card_ = std::make_unique<PartCard>(*cardItem_);
+         {
+             auto slot = std::make_unique<ChatSlot>();
+@@ -1016,6 +1017,7 @@ namespace tee::ui
+                 page.rows->place(width(), height(), room);
+                 page.rows->setOnTable([this](const RowsPage::Table& t) { openTable(t); });
+                 page.rows->setOnAction([this](const std::string& id) { inspectorAction(id); });
++                page.rows->setOnMoved([this](int field, double was) { current().inspectorMoved(field, was); });
+                 if (host() != nullptr)
+                     page.rows->attach(*host());
+             }
+diff --git a/ui/app/Workspace.h b/ui/app/Workspace.h
+index f869680a..5d6c7079 100644
+--- a/ui/app/Workspace.h
++++ b/ui/app/Workspace.h
+@@ -550,6 +550,9 @@ namespace tee::ui
+         // refuse, write nothing (no step) and say why in the page's own text (moving inspectorKey()). The frame then makes
+         // the inspector again on the same page. True: done. Default: no actions.
+         virtual bool inspectorAction(const std::string& /*id*/) { return false; }
++        // A value of the inspector was moved from `was` by hand (dragged, wheeled, typed, stepped; not set to its default): write
++        // what goes along with it. Inside the move's gesture: one step of undo. Default: nothing.
++        virtual void inspectorMoved(int /*field*/, double /*was*/) {}
+         // Moves when what inspectorPage(), sectionNotes() or sectionOmits() give would change though the selection did not
+         // (a value elsewhere decides them: VALVES' valve.model): the frame makes the inspector again, on the same page
+         // where it still has it. Default: never.
+diff --git a/ui/kit/inspect/FieldInspector.cpp b/ui/kit/inspect/FieldInspector.cpp
+index 9842b104..becfb99a 100644
+--- a/ui/kit/inspect/FieldInspector.cpp
++++ b/ui/kit/inspect/FieldInspector.cpp
+@@ -953,10 +953,20 @@ namespace tee::ui
+             refusal_.clear();
+             refusedField_ = -1;
+         }
+-        doc_.set(field, to);
++        move(field, to);
+         return true;
+     }
+ 
++    void FieldInspector::move(int field, double to)
++    {
++        const double was = doc_.get(field);
++        doc_.beginGesture();                 // (nests in the move's own: one step with what goes along)
++        doc_.set(field, to);
++        if (onMoved_ && doc_.get(field) != was)
++            onMoved_(field, was);
++        doc_.endGesture();
++    }
++
+     bool FieldInspector::beginTyping(int field)
+     {
+         const FieldInfo& f = doc_.info(field);
+@@ -996,7 +1006,7 @@ namespace tee::ui
+                 refusedField_ = field;
+                 return;
+             }
+-            setValue(field, si);
++            move(field, si);
+         }
+         editing_ = -1;
+         refusal_.clear();
+@@ -1240,7 +1250,7 @@ namespace tee::ui
+             return;
+         }
+         scrubMoved_ = true;
+-        doc_.set(r.field, plainOf01(f, std::clamp(v01, 0.0f, 1.0f)));
++        move(r.field, plainOf01(f, std::clamp(v01, 0.0f, 1.0f)));
+     }
+ 
+     void FieldInspector::keysLost()
+@@ -2205,7 +2215,7 @@ namespace tee::ui
+                     nudge(r.field, a == funkgui::A11yAction::increment ? 1 : -1, false);
+                     doc_.endGesture();
+                     return true;
+-                case funkgui::A11yAction::setValue: setValue(r.field, plainOf01(f, static_cast<float>(v))); return true;
++                case funkgui::A11yAction::setValue: move(r.field, plainOf01(f, static_cast<float>(v))); return true;
+                 case funkgui::A11yAction::toggle:
+                 case funkgui::A11yAction::press:
+                     if (f.kind == FieldKind::toggle)
+diff --git a/ui/kit/inspect/FieldInspector.h b/ui/kit/inspect/FieldInspector.h
+index 29f151f0..bd18f1af 100644
+--- a/ui/kit/inspect/FieldInspector.h
++++ b/ui/kit/inspect/FieldInspector.h
+@@ -85,6 +85,10 @@ namespace tee::ui
+         // Fields the workspace's other pages leave out in this state (their absent entries), for the search's answer;
+         // the page's own are always searched.
+         void setAbsent(Outline absent) { absent_ = std::move(absent); }
++        // Called after a hand has moved a row's value from where it stood (dragged, wheeled, typed, stepped by the keys, a controller or
++        // the accessibility), inside the move's own gesture, with the value it had: what goes along with it is written there, one step
++        // of undo. Not after its default is set (IE-3: a bank's angle and its cylinders' revolutions).
++        void setOnMoved(std::function<void(int field, double was)> f) { onMoved_ = std::move(f); }
+ 
+         void setFilter(std::string text);
+         void setChangedOnly(bool on);
+@@ -267,6 +271,8 @@ namespace tee::ui
+         Style style_;
+         Outline outline_, filtered_;
+         std::vector<int> searchable_;
++        std::function<void(int, double)> onMoved_;
++        void move(int field, double to);     // sets it, then says so (setOnMoved)
+         std::vector<std::string> folded_;
+         std::vector<std::string> opened_;    // the headings opened that start folded (OutlineEntry::folded)
+         std::vector<Row> rows_;
+diff --git a/ui/kit/inspect/RowsPage.h b/ui/kit/inspect/RowsPage.h
+index 7ad9d4ab..6ae67c79 100644
+--- a/ui/kit/inspect/RowsPage.h
++++ b/ui/kit/inspect/RowsPage.h
+@@ -59,6 +59,8 @@ namespace tee::ui
+         bool focusSearch();
+         // The workspace's other pages' absent fields, for the search's answer (the page's own are always searched).
+         void setAbsent(Outline absent) { rows_->setAbsent(std::move(absent)); }
++        // A value moved from where it stood (FieldInspector::setOnMoved).
++        void setOnMoved(std::function<void(int field, double was)> f) { rows_->setOnMoved(std::move(f)); }
+         // Its fields (the tables' among them), and its tables. Its absent entries (fields left out in this state).
+         const std::vector<int>& fields() const noexcept { return fields_; }
+         const std::vector<Table>& tables() const noexcept { return tables_; }
+diff --git a/ui/views/engine/CrankTurn.h b/ui/views/engine/CrankTurn.h
+new file mode 100644
+index 00000000..959703bb
+--- /dev/null
++++ b/ui/views/engine/CrankTurn.h
+@@ -0,0 +1,34 @@
++// ui/views/engine/CrankTurn.h: a bank's angle or a crank pin moved by hand, and the revolution a cylinder fires on
++// (docs/handoffs/ie3-bank-drag.md).
++//
++// The simulator takes a cylinder's top centre from 0 to 360 degrees (its bank's angle less its pin: sim/core/layout.fm derive()) and
++// a turn more where its fireRev is 1. So a cylinder at 0 moved by -1 reads as 359 on the same revolution, where the crank moved it by
++// -1: it has changed places with another, and the two fire all but together. Where a move carries a cylinder over the turn, its
++// revolution goes over with it: that is all this says. For a hand on a row; a default, a file and the assistant state both.
++#pragma once
++
++#include <cmath>
++
++namespace tee::ui::engine
++{
++    // As the simulator has it (layout.fm wrap()): in its own precision, for at the turn itself the last bit decides.
++    inline double topCentre(double bankAngle, double pin)
++    {
++        const float x = static_cast<float>(bankAngle) - static_cast<float>(pin);
++        float r = x - 360.0f * std::floor(x / 360.0f);
++        if (r >= 360.0f)
++            r -= 360.0f;
++        if (r < 0.0f)
++            r = 0.0f;
++        return static_cast<double>(r);
++    }
++
++    // The revolution of a cylinder that fired on `rev`, its bank's angle and its pin moved from (angle, pin) to (toAngle, toPin):
++    // the one that leaves its firing moved by as much, and no more.
++    inline int carriedRevolution(double angle, double pin, int rev, double toAngle, double toPin)
++    {
++        const double fires = topCentre(angle, pin) + (rev != 0 ? 360.0 : 0.0) + (toAngle - toPin) - (angle - pin);
++        const long turns = std::lround((fires - topCentre(toAngle, toPin)) / 360.0);
++        return static_cast<int>(((turns % 2) + 2) % 2);
++    }
++}
+diff --git a/ui/views/engine/EngineSidebar.cpp b/ui/views/engine/EngineSidebar.cpp
+index a1abdf52..9fbf0765 100644
+--- a/ui/views/engine/EngineSidebar.cpp
++++ b/ui/views/engine/EngineSidebar.cpp
+@@ -2,6 +2,7 @@
+ // from sim/ (the table in docs/handoffs/u2-engine-sidebar.md section 1), not from the fields' labels.
+ #include "views/engine/EngineSidebar.h"
+ 
++#include "views/engine/CrankTurn.h"
+ #include "views/engine/EngineChoice.h"
+ #include "views/engine/EngineOf.h"
+ #include "views/engine/PageText.h"
+@@ -10,6 +11,8 @@
+ #include <algorithm>
+ #include <cmath>
+ #include <cstdio>
++#include <cstdlib>
++#include <utility>
+ 
+ namespace tee::ui::engine
+ {
+@@ -614,6 +617,44 @@ namespace tee::ui::engine
+             return out;
+         }
+ 
++        // How far apart a crank set by hand fires, in order: "evenly, 90 deg apart", "85, 90 and 95 deg apart", "45 to 135 deg apart".
++        std::string firesWords(const Layout& l)
++        {
++            std::vector<double> gaps;
++            for (int i = 0; i < l.n; ++i)
++            {
++                const double g = std::round(l.interval[static_cast<std::size_t>(i)] * 10.0) / 10.0;
++                if (std::none_of(gaps.begin(), gaps.end(), [&](double x) { return std::fabs(x - g) < 0.15; }))
++                    gaps.push_back(g);
++            }
++            std::sort(gaps.begin(), gaps.end());
++            const auto text = [](double g) {
++                char b[24];
++                std::snprintf(b, sizeof b, std::fabs(g - std::round(g)) < 0.05 ? "%.0f" : "%.1f", g);
++                return std::string(b);
++            };
++            if (gaps.empty())
++                return {};
++            const std::string first = gaps.size() == 1 ? "evenly, " : text(gaps.front()) + (gaps.size() == 2 ? " and " : gaps.size() == 3 ? ", " + text(gaps[1]) + " and " : " to ");
++            return first + text(gaps.back()) + " deg apart";
++        }
++        // Two that fire all but together, in amber: a word, never a refusal (racing engines have done it on purpose). 20 is judgement:
++        // of the shipped engines that run, the closest fire 45 apart (docs/handoffs/ie3-bank-drag.md).
++        constexpr double kCloseFiring = 20.0;
++        std::string closeWords(const Layout& l)
++        {
++            int at = -1;
++            for (int i = 0; i < l.n; ++i)
++                if (at < 0 || l.interval[static_cast<std::size_t>(i)] < l.interval[static_cast<std::size_t>(at)])
++                    at = i;
++            if (l.n < 2 || l.interval[static_cast<std::size_t>(at)] >= kCloseFiring)
++                return {};
++            const int a = l.order[static_cast<std::size_t>(at)], b = l.order[static_cast<std::size_t>((at + 1) % l.n)];
++            char t[96];
++            std::snprintf(t, sizeof t, "CYLINDERS %d AND %d FIRE %.0f DEG APART", std::min(a, b) + 1, std::max(a, b) + 1, l.interval[static_cast<std::size_t>(at)]);
++            return t;
++        }
++
+         // Why the crank set by hand does not run, and what does.
+         std::string refusedWords(const FieldDoc& doc, const std::string& runs)
+         {
+@@ -641,6 +682,8 @@ namespace tee::ui::engine
+                 out.push_back(outline::result("Layout", now.refused    ? std::string("By hand, refused")
+                                                         : now.likeDial ? std::string("By hand, from ") + presetName(k)
+                                                                        : std::string("By hand")));
++                if (!now.refused)
++                    out.push_back(outline::result("Fires", firesWords(layoutOf(doc))));
+             }
+             return out;
+         }
+@@ -723,6 +766,9 @@ namespace tee::ui::engine
+             else if (s.two)
+                 pages::add(e.before, pages::words("A two-stroke's cylinders stand in a row: these say how many and how they fire."));
+             e.paths = only({ "engine.cycle", "engine.tsCylinders", "engine.tsFiring" });
++            if (rows && s.custom && !s.rotary && !now.refused)
++                if (const std::string close = closeWords(layoutOf(doc)); !close.empty())
++                    e.warnings.push_back(close);
+             secs.push_back(e);
+             if (rows)
+                 secs.push_back(y);
+@@ -900,6 +946,34 @@ namespace tee::ui::engine
+         return k;
+     }
+ 
++    std::vector<std::pair<int, double>> goesAlong(const FieldDoc& doc, int field, double from, double to)
++    {
++        std::vector<std::pair<int, double>> along;
++        const std::string& path = doc.info(field).path;
++        const bool bank = path.rfind("engine.bankAngle[", 0) == 0, pin = path.rfind("engine.pin[", 0) == 0;
++        const State s = stateOf(doc);
++        if ((!bank && !pin) || !s.custom || s.two || get(doc, "engine.rotors") >= 0.5)
++            return along;
++        const int moved = std::atoi(path.c_str() + path.find('[') + 1);
++        for (int c = 0; c < s.n; ++c)
++        {
++            const int b = static_cast<int>(std::lround(get(doc, at("engine.bank", c)))), rev = get(doc, at("engine.fireRev", c)) >= 0.5 ? 1 : 0;
++            if ((bank ? b : c) != moved)
++                continue;
++            const double angle = get(doc, at("engine.bankAngle", b)), p = get(doc, at("engine.pin", c));
++            const int now = carriedRevolution(bank ? from : angle, pin ? from : p, rev, bank ? to : angle, pin ? to : p);
++            if (now != rev)
++                along.emplace_back(doc.find(at("engine.fireRev", c)), now);
++        }
++        return along;
++    }
++
++    void carryRevolutions(FieldDoc& doc, int field, double was)
++    {
++        for (const auto& [f, v] : goesAlong(doc, field, was, doc.get(field)))
++            doc.set(f, v);
++    }
++
+     bool sidebarAction(FieldDoc& doc, const std::string& id, std::string* why)
+     {
+         if (id == "toCustom")
+diff --git a/ui/views/engine/EngineSidebar.h b/ui/views/engine/EngineSidebar.h
+index 7d761264..006d5956 100644
+--- a/ui/views/engine/EngineSidebar.h
++++ b/ui/views/engine/EngineSidebar.h
+@@ -62,6 +62,13 @@ namespace tee::ui::engine
+     // undo step either way).
+     bool sidebarAction(FieldDoc& doc, const std::string& id, std::string* why = nullptr);
+ 
++    // A bank's angle or a cylinder's pin moved by hand from `was`: the cylinders it carried over the turn fire on their other revolution
++    // (CrankTurn.h). Nothing for any other field, nor where the build's own crank is not read. The caller's gesture is open.
++    void carryRevolutions(FieldDoc& doc, int field, double was);
++    // What that is, and nothing written: the fields that go along with `field` moved from `from` to `to`, each with its value there.
++    // None for a move that carries no cylinder over the turn.
++    std::vector<std::pair<int, double>> goesAlong(const FieldDoc& doc, int field, double from, double to);
++
+     // The preset's redline as the simulator takes it (core/layouts.fm's table; a diesel's: six tenths of it at most, and
+     // what keeps its pistons under 13.5 m/s), rpm; NaN for no preset.
+     double presetRedlineRpm(const FieldDoc& doc, int preset, double stroke);
+diff --git a/ui/views/engine/EngineWorkspace.cpp b/ui/views/engine/EngineWorkspace.cpp
+index 60e6d3d5..eb2434f3 100644
+--- a/ui/views/engine/EngineWorkspace.cpp
++++ b/ui/views/engine/EngineWorkspace.cpp
+@@ -306,6 +306,8 @@ namespace tee::ui
+             return done;
+         }
+ 
++        void inspectorMoved(int field, double was) override { carryRevolutions(ctx_.doc, field, was); }
++
+         // The selected cylinder (0-based), -1: none.
+         int selectedCylinder() const
+         {
+-- 
+2.43.0
+

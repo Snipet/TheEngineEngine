@@ -7,8 +7,10 @@
 #include <catch2/catch_approx.hpp>
 #include <catch2/catch_test_macros.hpp>
 
+#include <algorithm>
 #include <cstdint>
 #include <initializer_list>
+#include <limits>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -849,4 +851,219 @@ TEST_CASE("shell: Claude's start key: a stop's hold is stopping, a second press 
         CHECK(controls.status().find("started the engine") == std::string::npos);
         CHECK(controls.pressOutcome(start) == "done");
     }
+}
+
+// The simulator tests for a stall only in a vehicle (sim/ecu/ecu.fm, as the reference does): on the BENCH an engine that
+// has stopped goes on saying it runs, and its start key does nothing until the ignition has been off (N3, 23 Dec). Seen
+// here, by its crank standing still, and switched off. An engine of that kind: it says 2 until it is switched off.
+namespace
+{
+    struct BenchEngine final : ControlSink, TelemetrySource
+    {
+        double state = 0.0, speed = 0.0, idle = 0.0;
+        int cranked = 0;            // starts from rest
+        int late = 0;               // frames the engine takes to hear the key (the audio's blocks)
+        std::vector<int> keys;      // the ignition of every frame
+        void setControls(const ControlsFrame& f) override
+        {
+            keys.push_back(f.ignition);
+            const int heard = keys.size() > static_cast<std::size_t>(late) ? keys[keys.size() - 1 - static_cast<std::size_t>(late)] : 1;
+            if (heard == 0)
+                state = speed = 0.0;
+            else if (heard == 2 && state == 0.0)
+            {
+                state = 2.0;
+                speed = 80.0;
+                ++cranked;
+            }
+        }
+        int findValue(std::string_view name) const override
+        {
+            return name == telemetry::kState ? 0 : name == telemetry::kSpeed ? 1 : name == telemetry::kIdle ? 2 : -1;
+        }
+        double value(int handle) const override { return handle == 0 ? state : handle == 1 ? speed : handle == 2 ? idle : 0.0; }
+        float outputPeak() const override { return 0.0f; }
+    };
+
+    struct BenchRig
+    {
+        BenchEngine engine;
+        Controls controls{ engine, engine };
+        void frames(int n)
+        {
+            for (int i = 0; i < n; ++i)
+                controls.tick(1.0f / 60.0f);
+        }
+        void tap()
+        {
+            controls.key(key::kReturn, true);
+            frames(6);
+            controls.key(key::kReturn, false);
+            frames(30);
+        }
+        void running()
+        {
+            tap();
+            REQUIRE(engine.state == 2.0);
+            REQUIRE(engine.cranked == 1);
+        }
+    };
+}
+
+TEST_CASE("shell: an engine that says it runs and stands still has stalled: it is switched off, and a tap starts it again",
+          "[shell][input][stall]")
+{
+    for (const int late : { 0, 12 })                        // (12 frames: a fifth of a second of audio in between)
+    {
+        INFO("the engine hears the key " << late << " frames late");
+        BenchRig rig;
+        rig.running();
+        rig.engine.late = late;
+        rig.engine.speed = 0.0;                             // stalled, and it goes on saying 2
+        rig.frames(30);
+        CHECK(rig.engine.state == 0.0);
+        CHECK(rig.controls.engineState() == "stopped");
+        rig.tap();
+        CHECK(rig.engine.state == 2.0);
+        CHECK(rig.engine.cranked == 2);
+        CHECK(rig.controls.engineState() == "running");
+    }
+}
+
+TEST_CASE("shell: a stalled engine's start key: pressed before it is off it cranks it; down since before the stall it does not",
+          "[shell][input][stall]")
+{
+    SECTION("a tap while the engine has not heard it is off yet")
+    {
+        BenchRig rig;
+        rig.running();
+        rig.engine.late = 30;
+        rig.engine.speed = 0.0;
+        rig.frames(10);                                     // seen, and the engine has not heard
+        REQUIRE(rig.engine.state == 2.0);
+        rig.controls.key(key::kReturn, true);
+        rig.frames(3);
+        rig.controls.key(key::kReturn, false);
+        rig.frames(90);
+        CHECK(rig.engine.cranked == 2);
+        CHECK(rig.engine.state == 2.0);
+    }
+    SECTION("held to stop it, and it stalls under the hold")
+    {
+        BenchRig rig;
+        rig.running();
+        rig.controls.key(key::kReturn, true);
+        rig.frames(20);
+        rig.engine.speed = 0.0;
+        rig.frames(60);                                     // still held
+        CHECK(rig.engine.state == 0.0);
+        rig.controls.key(key::kReturn, false);
+        rig.frames(60);
+        CHECK(rig.engine.state == 0.0);
+        CHECK(rig.engine.cranked == 1);
+        rig.tap();                                          // and the next press is a press
+        CHECK(rig.engine.cranked == 2);
+    }
+}
+
+TEST_CASE("shell: an engine that turns is never switched off for a stall: slow, for a moment at rest, or its speed unknown",
+          "[shell][input][stall]")
+{
+    BenchRig rig;
+    rig.running();
+    const auto neverOff = [&] { return std::count(rig.engine.keys.begin(), rig.engine.keys.end(), 0) == 0; };
+    rig.engine.speed = 2.5;                                 // slow, and turning
+    rig.frames(120);
+    rig.engine.speed = -2.5;
+    rig.frames(120);
+    for (int i = 0; i < 20; ++i)                            // through rest for less than a tenth of a second, again and again
+    {
+        rig.engine.speed = 0.0;
+        rig.frames(5);
+        rig.engine.speed = 30.0;
+        rig.frames(1);
+    }
+    rig.engine.speed = std::numeric_limits<double>::quiet_NaN();
+    rig.frames(60);
+    CHECK(neverOff());
+    CHECK(rig.engine.state == 2.0);
+}
+
+TEST_CASE("shell: a stalled engine is stopped to the assistant too, and its start is a press", "[shell][input][stall][assistant]")
+{
+    BenchRig rig;
+    rig.running();
+    rig.engine.late = 60;                                   // the engine not off yet: the shell's own word
+    rig.engine.speed = 0.0;
+    rig.frames(10);
+    REQUIRE(rig.engine.state == 2.0);
+    CHECK(rig.controls.engineState() == "stopped");
+    std::string why;
+    CHECK(rig.controls.assistantPress(false, why) == 0);
+    CHECK(why == "already stopped");
+    CHECK(rig.controls.assistantPress(true, why) != 0);
+    rig.frames(150);
+    CHECK(rig.engine.cranked == 2);
+    CHECK(rig.controls.engineState() == "running");
+}
+
+// The mode button's DYNO sent no speed for the dyno to hold, so it held 0: a running engine was dragged to rest at the
+// click, on the button's way from BENCH back to DRIVE (H2, 23 Dec). It holds the speed the engine has as it is pressed.
+TEST_CASE("shell: DYNO holds the speed the engine has as the mode is asked, never under its idle", "[shell][input][dyno]")
+{
+    Driver d;
+    EngineSeen seen;
+    seen.running = true;
+    seen.speed = 310.0f;
+    seen.idle = 80.0f;
+    CHECK(run(d, 0.1, seen).dynoSpeed == 0.0f);             // DRIVE: nothing to hold, and no new frame at each ripple
+    d.setMode(0);
+    CHECK(run(d, 0.1, seen).dynoSpeed == 0.0f);
+    d.setMode(kModeDyno);
+    CHECK(d.advance(1.0f / 60.0f, seen).mode == kModeDyno);
+    CHECK(d.frame().dynoSpeed == Approx(310.0));            // in the frame that says DYNO, not a frame later
+    seen.speed = 330.0f;                                    // the crank's own ripple, a load coming: the hold stays
+    CHECK(run(d, 1.0, seen).dynoSpeed == Approx(310.0));
+    // round again at another speed: that one
+    d.setMode(1);
+    CHECK(run(d, 0.1, seen).dynoSpeed == 0.0f);
+    d.setMode(kModeDyno);
+    CHECK(run(d, 0.1, seen).dynoSpeed == Approx(330.0));
+    // slower than its idle at the press (a dip, an idle hunting): the idle
+    d.setMode(0);
+    seen.speed = 60.0f;
+    run(d, 0.1, seen);
+    d.setMode(kModeDyno);
+    CHECK(run(d, 0.1, seen).dynoSpeed == Approx(80.0));
+    // stopped in DYNO, and started again there: at the idle it now has
+    seen.running = false;
+    seen.speed = 0.0f;
+    seen.idle = 95.0f;
+    CHECK(run(d, 0.1, seen).dynoSpeed == Approx(95.0));
+    seen.running = true;
+    seen.speed = 58.0f;                                     // as it catches
+    seen.idle = 90.0f;
+    CHECK(run(d, 0.5, seen).dynoSpeed == Approx(95.0));
+    // an engine whose idle was not known until it ran
+    Driver late;
+    late.setMode(kModeDyno);
+    CHECK(run(late, 0.1).dynoSpeed == 0.0f);
+    CHECK(run(late, 0.1, seen).dynoSpeed == Approx(90.0));
+}
+
+TEST_CASE("shell: the Controls read the crank's speed and the idle's for DYNO", "[shell][input][dyno]")
+{
+    BenchRig rig;
+    rig.running();                                          // at 80 rad/s
+    rig.engine.idle = 90.0;
+    rig.frames(2);
+    rig.controls.driver().setMode(kModeDyno);
+    rig.frames(2);
+    CHECK(rig.controls.frame().dynoSpeed == Approx(90.0));
+    rig.controls.driver().setMode(0);
+    rig.engine.speed = 250.0;
+    rig.frames(2);
+    rig.controls.driver().setMode(kModeDyno);
+    rig.frames(2);
+    CHECK(rig.controls.frame().dynoSpeed == Approx(250.0));
 }

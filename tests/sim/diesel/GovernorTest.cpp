@@ -6,6 +6,7 @@
 #include <cstdio>
 #include <functional>
 #include <string>
+#include <vector>
 
 using d2::Engine;
 
@@ -223,26 +224,23 @@ TEST_CASE("diesel governor: below the ECU's idle + 450 rpm at full pedal on the 
     CHECK(books < 1.05 * told);
 }
 
-TEST_CASE("diesel governor: an electronic governor's torque ceiling holds a plateau, and power above it", "[diesel][governor]")
+namespace
 {
-    // ecu.torqueMax / powerMax (heavy.fm control16): the full-load fuel under a share an integral moves on the engine's
-    // torque against the ceiling, 2 a second (judgement). The 2.0 common rail with VW's 320 N m: on the plateau it reads
-    // the ceiling; a step of the pedal to full overshoots it by at most a few percent in the first second; held, it
-    // ripples by little. Its stated value holds the row by construction: this tests the mechanism, not a validation
-    // (and at 2500 rpm, where the plateau begins: the ceiling's integral and the vanes' boost loop meet there, and must
-    // not hunt against each other)
-    const double ceiling = 320.0;
-    for (const double rpm : {2500.0, 3000.0})
+    // The 2.0 common rail held warm on the dyno: part load, then the pedal to full: the first second's most torque, its
+    // mean once settled, and the least and the most over the sixth second. `air` K
+    struct Step
     {
-    double steady[2] = {0.0, 0.0};
-    for (int k = 0; k < 2; ++k)
+        double most = 0.0, settled = 0.0, lo = 1.0e9, hi = 0.0;
+    };
+
+    Step ceilingStep(double rpm, double ceiling, double air)
     {
         Engine e("archetypes/diesel-20-common-rail");
-        e.spec("env.temperature", 300.0);
+        e.spec("env.temperature", air);
         e.spec("env.pressure", 101325.0);
-        // (both arms set explicitly: the "none" arm is none whatever the build states, so the case tests the
+        // (set explicitly, 0 for none: none is none whatever the build states, so the case tests the
         // mechanism even once an archetype states its ceiling (P's 2.0 states VW's 320))
-        e.spec("ecu.torqueMax", k == 1 ? ceiling : 0.0);
+        e.spec("ecu.torqueMax", ceiling);
         e.spec("ecu.powerMax", 0.0);
         e.start();
         // (held warm, as the dyno's rows are (host/include/tee/Warm.h), 512 samples a step)
@@ -262,30 +260,64 @@ TEST_CASE("diesel governor: an electronic governor's torque ceiling holds a plat
         e.spec("boost.heatSettle", 1);
         play(6.0);
         e.dyno(rpm, 1.0f);
-        double most = 0.0, lo = 1.0e9, hi = 0.0;
+        Step s;
         for (int q = 0; q < 120; ++q)
         {
             play(0.05);
             const double tq = e.tel("engine.torque");
             if (q < 20)
-                most = std::max(most, tq);
+                s.most = std::max(s.most, tq);
             if (q >= 100)
             {
-                lo = std::min(lo, tq);
-                hi = std::max(hi, tq);
+                s.lo = std::min(s.lo, tq);
+                s.hi = std::max(s.hi, tq);
             }
         }
-        steady[k] = e.mean("engine.torque", 1.0);
-        std::printf("2.0 at %.0f rpm, ceiling %s: the first second's most %.0f N m, settled %.0f (%.0f to %.0f over its sixth second)\n",
-                    rpm, k == 1 ? "320 N m" : "none", most, steady[k], lo, hi);
-        if (k == 1)
-        {
-            CHECK(most < 1.05 * ceiling);
-            CHECK(std::fabs(steady[k] - ceiling) < 0.02 * ceiling);
-            CHECK(hi - lo < 0.03 * ceiling);
-        }
+        s.settled = e.mean("engine.torque", 1.0);
+        std::printf("2.0 at %.0f rpm, ceiling %.0f N m (0: none), air %.2f K: the first second's most %.0f N m, settled %.0f (%.0f to "
+                    "%.0f over its sixth second)\n", rpm, ceiling, air, s.most, s.settled, s.lo, s.hi);
+        return s;
     }
-    CHECK(steady[0] > steady[1]);   // (without it the pump's line gives more: 329 N m at 3000, 25 Nov)
+} // namespace
+
+TEST_CASE("diesel governor: an electronic governor's torque ceiling holds a plateau, and power above it", "[diesel][governor]")
+{
+    // ecu.torqueMax / powerMax (heavy.fm control16): the full-load fuel under a share an integral moves on the engine's
+    // torque against the ceiling, 2 a second (judgement). The 2.0 common rail with VW's 320 N m: on the plateau it reads
+    // the ceiling; a step of the pedal to full overshoots it by at most a few percent in the first second. Its stated value
+    // holds the row by construction: this tests the mechanism, not a validation.
+    // NO RIPPLE CHECK HERE, on purpose: a ripple judged on one copy is a coin (3 of 17 nudged copies over its bound, 24 Dec;
+    // the lead's ruling). Do not put a single-copy check back: the ripple is the [nightly] case's below, on five
+    const double ceiling = 320.0;
+    for (const double rpm : {2500.0, 3000.0})
+    {
+        const Step none = ceilingStep(rpm, 0.0, 300.0), held = ceilingStep(rpm, ceiling, 300.0);
+        CHECK(held.most < 1.05 * ceiling);
+        CHECK(std::fabs(held.settled - ceiling) < 0.02 * ceiling);
+        CHECK(none.settled > held.settled);   // (without it the pump's line gives more: 329 N m at 3000, 25 Nov)
+    }
+}
+
+TEST_CASE("diesel governor: on its torque ceiling the engine ripples by little, the median of five copies", "[diesel][governor][nightly]")
+{
+    // At 2500 rpm the plateau begins: the ceiling's integral and the vanes' boost loop meet there, and must not hunt against
+    // each other. The ripple is the most less the least of twenty readings over the sixth second. One copy's scatters from 5
+    // to 10 N m when the air is nudged by hundredths of a kelvin (17 copies on each of two simulators, 24 Dec: medians 6.4
+    // and 6.7, the most 9.3 and 10.4), so it is the median of five, at the combination judge's own nudges (combo's
+    // kBoundNudges, K). The bound is the one the single copy had, not moved
+    const double ceiling = 320.0;
+    for (const double rpm : {2500.0, 3000.0})
+    {
+        std::vector<double> ripple;
+        for (const double nudge : {0.0, -0.07, -0.03, 0.03, 0.07})
+        {
+            const Step s = ceilingStep(rpm, ceiling, 300.0 + nudge);
+            CHECK(std::fabs(s.settled - ceiling) < 0.02 * ceiling);
+            ripple.push_back(s.hi - s.lo);
+        }
+        std::sort(ripple.begin(), ripple.end());
+        std::printf("2.0 at %.0f rpm: the ripple's median of five %.1f N m (%.1f to %.1f)\n", rpm, ripple[2], ripple.front(), ripple.back());
+        CHECK(ripple[2] < 0.03 * ceiling);
     }
 }
 

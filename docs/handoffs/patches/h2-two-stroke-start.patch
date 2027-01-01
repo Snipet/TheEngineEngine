@@ -1,0 +1,149 @@
+From f722957abd6d86f52ae9dd78bf1758f4d2f7d093 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 31 Dec 2026 09:50:32 +0000
+Subject: [PATCH] ecu: the starter's help after the catch reaches a two-stroke
+ too
+
+A kart two-stroke, warm on the bench, stopped and started again, stood dead
+14 times of 16, "running" at 0 rpm: the first charge it compresses has
+nothing burnt, springs the light crank to 644 rpm 0.03 s after the key, the
+ECU takes that for running and the starter lets go. The same as a light
+twin's, whose cure (the starter helps again under 550 rpm for half a second)
+asked for ownGeometry, the four-strokes' idle's flag.
+
+The help has a flag of its own, ownCrank: any engine on its own geometry, on
+petrol. The Maps ECU, a diesel, a reference layout, an engine in gear and
+the starter's dial off are as they were.
+
+Cases: the kart's second start; a two-stroke is helped, a diesel is not.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgPeYuNm1DBm6zZhAPk
+---
+ sim/ecu/ecu.fm                 |  6 ++++--
+ sim/engine.fm                  |  2 ++
+ tests/sim/core/EngineTest.cpp  |  2 ++
+ tests/sim/core/OwnIdleTest.cpp | 31 ++++++++++++++++++++++++++++++-
+ 4 files changed, 38 insertions(+), 3 deletions(-)
+
+diff --git a/sim/ecu/ecu.fm b/sim/ecu/ecu.fm
+index c55b1f1e..fbdeed21 100644
+--- a/sim/ecu/ecu.fm
++++ b/sim/ecu/ecu.fm
+@@ -111,6 +111,7 @@ module Ecu
+     int bakeSeen;
+     float lastFuel;     // the fuel of the last firing, kg (the injectors' duty)
+     int cylinders;
++    int ownCrank;       // 1: an engine on its own geometry, two-stroke or four (spec.engine.custom; Engine sets it): the starter's help
+     int ownGeometry;    // 1: a four-stroke on its own geometry (spec.engine.custom; Engine sets it): the idle loop's own gain
+     float fireGap;      // and the longest gap between two of its firings, crank degrees
+     float blow[2];      // each bank's blowdown gas, K (Combustion writes it at each exhaust valve's opening)
+@@ -351,9 +352,10 @@ module Ecu
+         // (it lets go at 550 rpm, and a light twin passes that with nothing burnt: the first charge it compresses was drawn in before
+         // the key and has no fuel, and springing back it throws the crank to 740 rpm; the next compression then stops it. So for
+         // STARTER_BACK after, it helps again under that speed. Not in gear with the clutch up, where it
+-        // would drive the car (VER-F). An engine of its own geometry on this ECU; the reference's layouts keep the reference's)
++        // would drive the car (VER-F). An engine of its own geometry on this ECU, a two-stroke too (a kart warm on the bench fired once,
++        // was let go of at 640 rpm and stood dead, "running": HEAT); the reference's layouts keep the reference's)
+         else
+-            starterOn = own && !model1() && state == 2 && ran < STARTER_BACK && rpm < 550.0f && heldBy(drive, gear, clutch) == IDLE_FREE && spec->starter ? 1.0f : 0.0f;
++            starterOn = ownCrank != 0 && fuelUse == 0 && !model1() && state == 2 && ran < STARTER_BACK && rpm < 550.0f && heldBy(drive, gear, clutch) == IDLE_FREE && spec->starter ? 1.0f : 0.0f;
+         sinceStart = state == 1 ? 0.0f : fminf(sinceStart + d16, 10.0f);
+         if (state == 2 && keyCount == 0 && drive == 0)
+         {
+diff --git a/sim/engine.fm b/sim/engine.fm
+index 80751a03..215216ba 100644
+--- a/sim/engine.fm
++++ b/sim/engine.fm
+@@ -428,6 +428,7 @@ module Engine
+         two.setup(rate);
+         cycleUse = 0;
+         ecu.ownGeometry = 0;
++        ecu.ownCrank = 0;
+         ecu.fireGap = 0.0f;
+         cycleRefused = 0;
+         tsSig = 0.0f;
+@@ -755,6 +756,7 @@ module Engine
+         pipes();
+         cycleUse = spec.engine.cycle != 0 && customUse != 0 && lay.rotary == 0 ? 1 : 0;    // (card T's, set before the mechanics)
+         ecu.ownGeometry = customUse != 0 && cycleUse == 0 ? 1 : 0;   // (a two-stroke idles by its slide)
++        ecu.ownCrank = customUse;
+         ecu.fireGap = longestGap();
+         // (a two-stroke rotary is no engine any model defines: refused, the rotary run as itself; X-025)
+         cycleRefused = spec.engine.cycle != 0 && customUse != 0 && lay.rotary != 0 ? 1 : 0;
+diff --git a/tests/sim/core/EngineTest.cpp b/tests/sim/core/EngineTest.cpp
+index 361f56e9..a042d3e2 100644
+--- a/tests/sim/core/EngineTest.cpp
++++ b/tests/sim/core/EngineTest.cpp
+@@ -740,7 +740,9 @@ TEST_CASE("a custom engine written from its table configures as its table does (
+             // both: what is compared is the configuration, as before)
+             b.play(double(Bench::kBlock) / Bench::kRate);
+             CHECK(b.field("ecu.ownGeometry") == double(custom));
++            CHECK(b.field("ecu.ownCrank") == double(custom));       // (and the starter's help after the catch, 31 Dec)
+             REQUIRE(b.player().instance().write(b.player().schema(), "ecu.ownGeometry", 0.0, e));
++            REQUIRE(b.player().instance().write(b.player().schema(), "ecu.ownCrank", 0.0, e));
+             b.start();
+             if (custom == 0)
+             {
+diff --git a/tests/sim/core/OwnIdleTest.cpp b/tests/sim/core/OwnIdleTest.cpp
+index 4082191c..649ff64a 100644
+--- a/tests/sim/core/OwnIdleTest.cpp
++++ b/tests/sim/core/OwnIdleTest.cpp
+@@ -667,15 +667,42 @@ TEST_CASE("a small twin starts from wherever its crank rests", "[core][engine][i
+     CHECK(dead == 0);
+ }
+ 
++// A two-stroke too: a kart warm on the bench, stopped and started again, sprang to 640 rpm on a charge that never burnt, was taken as
++// running, and stood dead, 14 times of 16 (HEAT)
++TEST_CASE("a warm kart two-stroke starts a second time", "[core][engine][idle]")
++{
++    Bench b("engines/two-stroke-kart");
++    std::string error;
++    for (const tee::HeldValue& h : tee::warmEngine())
++        b.player().instance().write(b.player().schema(), h.path, h.value, error);
++    b.ctl().mode = 0;
++    b.start(2.4);
++    int dead = 0;
++    for (const double ran : {0.0, 0.3, 0.7, 1.1})
++    {
++        if (dead != 0)
++            break;
++        b.play(ran);
++        b.ctl().ignition = tee::EnginePlayer::kIgnitionOff;
++        b.play(3.0);
++        b.start(1.5);
++        const double rpm = b.field("ecu.rpmAvg");
++        std::printf("two-stroke-kart started again: %4.0f rpm\n", rpm);
++        dead += rpm < 600.0;
++    }
++    CHECK(dead == 0);
++}
++
+ // It helps only there: under 550 rpm, for the half second, on the reference's ECU, with nothing holding the engine
+ TEST_CASE("the starter helps again only a light start on its own", "[core][engine][idle]")
+ {
+     enum { Bay, First, Neutral };                       // the bench; driving, first gear; driving, neutral
+     // the share of a time `from` to `to` s after it is taken as running that the starter is on, the crank held at `rpm` (0: left alone)
+-    const auto helps = [](const char* build, double rpm, double from, double to, int way, bool starter = true) {
++    const auto helps = [](const char* build, double rpm, double from, double to, int way, bool starter = true, bool diesel = false) {
+         Bench b(build);
+         std::string error;
+         REQUIRE(b.player().setSpec("ecu.starter", starter ? 1.0 : 0.0, error));
++        REQUIRE(b.player().setSpec("fuel.kind", diesel ? 1.0 : 0.0, error));
+         for (const tee::HeldValue& h : tee::warmEngine())
+             b.player().instance().write(b.player().schema(), h.path, h.value, error);
+         b.ctl().mode = way != Bay ? 1 : 0;
+@@ -709,8 +736,10 @@ TEST_CASE("the starter helps again only a light start on its own", "[core][engin
+     for (const char* build : {"engines/ref-12-v8-cross", "engines/inline-8"})
+         CHECK(helps(build, 0.0, 0.0, 0.5, First) == 0.0);            // (first gear, the clutch dropped at the catch: it drove the car, VER-F)
+     CHECK(helps("archetypes/kei-660-triple-turbo", 350.0, 0.1, 0.4, Bay) == 0.0); // (the Maps ECU)
++    CHECK(helps("engines/two-stroke-road-twin", 350.0, 0.1, 0.4, Bay) > 0.6);
+     CHECK(helps("v8", 350.0, 0.1, 0.4, Bay) == 0.0);                              // (a reference layout)
+     CHECK(helps("engines/ref-01-twin-360", 350.0, 0.1, 0.4, Bay, false) == 0.0); // (the starter's dial off)
++    CHECK(helps("engines/ref-01-twin-360", 350.0, 0.1, 0.4, Bay, true, true) == 0.0); // (a diesel)
+ }
+ 
+ // The stall's clock waits for the help and no longer: driving, an engine dragged under its stall speed is taken as stopped once the
+-- 
+2.43.0
+

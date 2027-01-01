@@ -1,0 +1,158 @@
+base both ALONE engines/rotary-3                       60 s: 766 to 968 rpm, mean 824, sd 26.0, runs
+base intake ALONE engines/rotary-3                       60 s: 540 to 1002 rpm, mean 791, sd 57.1, runs
+base both ALONE engines/rotary-4                       60 s: 355 to 1396 rpm, mean 832, sd 252.4, runs
+base intake ALONE engines/rotary-4                       60 s: 184 to 1746 rpm, mean 847, sd 383.5, runs
+base plain ALONE parts/engines/rotary-twin-13           60 s: 1045 to 1182 rpm, mean 1117, sd 38.0, runs
+base plain ALONE parts/engines/rotary-twin-na-side-port 60 s: 914 to 1089 rpm, mean 997, sd 44.0, runs
+base plain ALONE combo/findings/x025-two-stroke-rotary-silent 60 s: 632 to 1225 rpm, mean 921, sd 177.4, runs
+base plain ALONE combo/findings/x029-rotary-tiny-primary 60 s: 728 to 929 rpm, mean 834, sd 40.0, runs
+base plain HELD parts/engines/rotary-twin-13            3000 rpm ( 2999):   285.1 N m,   89.5 kW, plenum 170.5 kPa, boost 70 kPa, level -30.1 dB, swept 654 cc x 6
+base plain HELD parts/engines/rotary-twin-13            5000 rpm ( 5000):   271.7 N m,  142.3 kW, plenum 142.6 kPa, boost 43 kPa, level -27.4 dB, swept 654 cc x 6
+base plain HELD parts/engines/rotary-twin-na-side-port  3000 rpm ( 3000):   181.9 N m,   57.2 kW, plenum 98.3 kPa, boost 0 kPa, level -16.1 dB, swept 654 cc x 6
+base plain HELD parts/engines/rotary-twin-na-side-port  5000 rpm ( 5000):   201.7 N m,  105.6 kW, plenum 95.6 kPa, boost 0 kPa, level -15.8 dB, swept 654 cc x 6
+base plain HELD combo/findings/x025-two-stroke-rotary-silent  3000 rpm ( 3000):   472.9 N m,  148.5 kW, plenum 101.8 kPa, boost 0 kPa, level -12.1 dB, swept 2880 cc x 3
+base plain HELD combo/findings/x025-two-stroke-rotary-silent  5000 rpm ( 5000):   447.4 N m,  234.2 kW, plenum 100.9 kPa, boost 0 kPa, level -13.1 dB, swept 2880 cc x 3
+base plain HELD combo/findings/x029-rotary-tiny-primary  3000 rpm ( 3000):   457.1 N m,  143.6 kW, plenum 101.9 kPa, boost 0 kPa, level -12.8 dB, swept 2880 cc x 3
+base plain HELD combo/findings/x029-rotary-tiny-primary  5000 rpm ( 5000):   435.6 N m,  228.1 kW, plenum 101.5 kPa, boost 0 kPa, level -12.6 dB, swept 2880 cc x 3
+joint both ALONE engines/rotary-3                       60 s: 433 to 1247 rpm, mean 832, sd 129.8, runs
+joint intake ALONE engines/rotary-3                       60 s: 58 to 1609 rpm, mean 875, sd 305.1, STOPS after 32.0 s
+joint both ALONE engines/rotary-4                       60 s: 1000000000 to 0 rpm, mean -nan, sd 0.0, STOPS after 0.0 s
+joint intake ALONE engines/rotary-4                       60 s: 1000000000 to 0 rpm, mean -nan, sd 0.0, STOPS after 0.0 s
+joint plain ALONE parts/engines/rotary-twin-13           60 s: 1044 to 1179 rpm, mean 1116, sd 37.5, runs
+joint plain ALONE parts/engines/rotary-twin-na-side-port 60 s: 910 to 1087 rpm, mean 997, sd 44.1, runs
+joint plain ALONE combo/findings/x025-two-stroke-rotary-silent 60 s: 1023 to 1239 rpm, mean 1125, sd 54.0, runs
+joint plain ALONE combo/findings/x029-rotary-tiny-primary 60 s: 1082 to 1329 rpm, mean 1231, sd 42.1, runs
+joint both HELD engines/rotary-3                        2000 rpm ( 2000):   948.5 N m,  198.6 kW, plenum 98.5 kPa, boost 0 kPa, level -11.2 dB, swept 2880 cc x 9
+joint both HELD engines/rotary-3                        3000 rpm ( 3000):   937.4 N m,  294.5 kW, plenum 95.7 kPa, boost 0 kPa, level -11.9 dB, swept 2880 cc x 9
+joint both HELD engines/rotary-3                        5000 rpm ( 5000):  1168.5 N m,  611.9 kW, plenum 86.9 kPa, boost 0 kPa, level -12.6 dB, swept 2880 cc x 9
+joint both HELD engines/rotary-3                        6500 rpm ( 6500):  -251.1 N m, -170.9 kW, plenum 70.3 kPa, boost 0 kPa, level -16.9 dB, swept 2880 cc x 9
+joint both HELD engines/rotary-3                        8000 rpm ( 8000):  -294.2 N m, -246.5 kW, plenum 72.7 kPa, boost 0 kPa, level -14.4 dB, swept 2880 cc x 9
+joint intake HELD engines/rotary-3                        2000 rpm ( 2001):  1336.9 N m,  280.1 kW, plenum 97.2 kPa, boost 0 kPa, level -13.4 dB, swept 2880 cc x 9
+joint intake HELD engines/rotary-3                        3000 rpm ( 3000):  1274.1 N m,  400.3 kW, plenum 93.4 kPa, boost 0 kPa, level -11.5 dB, swept 2880 cc x 9
+joint intake HELD engines/rotary-3                        5000 rpm ( 5000):  1442.4 N m,  755.2 kW, plenum 82.2 kPa, boost 0 kPa, level -12.6 dB, swept 2880 cc x 9
+joint intake HELD engines/rotary-3                        6500 rpm ( 6500):  -235.0 N m, -160.0 kW, plenum 72.3 kPa, boost 0 kPa, level -16.8 dB, swept 2880 cc x 9
+joint intake HELD engines/rotary-3                        8000 rpm ( 8000):  -285.3 N m, -239.0 kW, plenum 72.9 kPa, boost 0 kPa, level -15.0 dB, swept 2880 cc x 9
+joint both HELD engines/rotary-4                        3000 rpm ( 3000):  1263.0 N m,  396.8 kW, plenum 93.7 kPa, boost 0 kPa, level -10.6 dB, swept 2880 cc x 12
+joint both HELD engines/rotary-4                        5000 rpm ( 5000):  1469.7 N m,  769.5 kW, plenum 80.4 kPa, boost 0 kPa, level -12.3 dB, swept 2880 cc x 12
+joint both HELD engines/rotary-4                        6500 rpm ( 6500):  -343.9 N m, -234.1 kW, plenum 53.5 kPa, boost 0 kPa, level -15.8 dB, swept 2880 cc x 12
+joint both HELD engines/rotary-4                        8000 rpm ( 8000):  -359.6 N m, -301.3 kW, plenum 67.1 kPa, boost 0 kPa, level -12.5 dB, swept 2880 cc x 12
+joint both HELD engines/rotary-4                        9000 rpm ( 9000):  -358.5 N m, -337.8 kW, plenum 72.0 kPa, boost 0 kPa, level -12.6 dB, swept 2880 cc x 12
+joint intake HELD engines/rotary-4                        3000 rpm ( 3000):  1668.8 N m,  524.2 kW, plenum 90.8 kPa, boost 0 kPa, level -11.8 dB, swept 2880 cc x 12
+joint intake HELD engines/rotary-4                        5000 rpm ( 5000):  1701.1 N m,  890.7 kW, plenum 70.9 kPa, boost 0 kPa, level -12.5 dB, swept 2880 cc x 12
+joint intake HELD engines/rotary-4                        6500 rpm ( 6500):  -333.8 N m, -227.2 kW, plenum 54.8 kPa, boost 0 kPa, level -16.2 dB, swept 2880 cc x 12
+joint intake HELD engines/rotary-4                        8000 rpm ( 8000):  -353.2 N m, -295.9 kW, plenum 66.9 kPa, boost 0 kPa, level -13.0 dB, swept 2880 cc x 12
+joint intake HELD engines/rotary-4                        9000 rpm ( 9000):  -360.9 N m, -340.2 kW, plenum 71.9 kPa, boost 0 kPa, level -12.3 dB, swept 2880 cc x 12
+joint plain HELD parts/engines/rotary-twin-13            3000 rpm ( 3000):   285.7 N m,   89.8 kW, plenum 170.6 kPa, boost 70 kPa, level -29.9 dB, swept 654 cc x 6
+joint plain HELD parts/engines/rotary-twin-13            5000 rpm ( 5000):   271.8 N m,  142.3 kW, plenum 142.5 kPa, boost 43 kPa, level -27.4 dB, swept 654 cc x 6
+joint plain HELD parts/engines/rotary-twin-na-side-port  3000 rpm ( 3000):   182.3 N m,   57.3 kW, plenum 98.3 kPa, boost 0 kPa, level -15.9 dB, swept 654 cc x 6
+joint plain HELD parts/engines/rotary-twin-na-side-port  5000 rpm ( 5000):   201.8 N m,  105.7 kW, plenum 95.6 kPa, boost 0 kPa, level -15.7 dB, swept 654 cc x 6
+joint plain HELD combo/findings/x025-two-stroke-rotary-silent  3000 rpm ( 3000):   534.5 N m,  167.9 kW, plenum 102.2 kPa, boost 0 kPa, level -14.9 dB, swept 2880 cc x 3
+joint plain HELD combo/findings/x025-two-stroke-rotary-silent  5000 rpm ( 5000):   552.7 N m,  289.4 kW, plenum 101.2 kPa, boost 0 kPa, level -14.2 dB, swept 2880 cc x 3
+joint plain HELD combo/findings/x029-rotary-tiny-primary  3000 rpm ( 3000):   519.7 N m,  163.2 kW, plenum 102.5 kPa, boost 0 kPa, level -15.5 dB, swept 2880 cc x 3
+joint plain HELD combo/findings/x029-rotary-tiny-primary  5000 rpm ( 5000):   528.7 N m,  276.8 kW, plenum 101.2 kPa, boost 0 kPa, level -13.8 dB, swept 2880 cc x 3
+joint both LIFT engines/rotary-3                       full 505 N m, plenum 99.9 kPa; lifted: -113 (21.6) -113 (21.4) -113 (21.3) -112 (21.4); at 11 s -113 (21.2)
+joint both    books, g/s: through the throttle 9.81, in at the intake valves 9.98, out at the exhaust valves 9.73; bypass 0.193, plate 0.0000, 1097 rpm
+joint intake LIFT engines/rotary-3                       full 596 N m, plenum 99.7 kPa; lifted: -140 (19.8) -138 (20.1) -138 (20.0) -139 (20.0); at 11 s -139 (20.1)
+joint intake    books, g/s: through the throttle 9.23, in at the intake valves 9.44, out at the exhaust valves 9.72; bypass 0.180, plate 0.0000, 1102 rpm
+joint both LIFT engines/rotary-4                       full 695 N m, plenum 99.0 kPa; lifted: -154 (23.1) -137 (22.4) -141 (22.5) -142 (22.8); at 11 s -142 (22.3)
+joint both    books, g/s: through the throttle 11.97, in at the intake valves 12.45, out at the exhaust valves 12.73; bypass 0.238, plate 0.0000, 1096 rpm
+joint intake LIFT engines/rotary-4                       full 785 N m, plenum 98.8 kPa; lifted: -82 (35.9) -83 (36.1) -83 (36.3) -83 (36.1); at 11 s -83 (36.2)
+joint intake    books, g/s: through the throttle 34.71, in at the intake valves 34.84, out at the exhaust valves 34.85; bypass 0.712, plate 0.0000, 1100 rpm
+--- rotary-3 and -4, intake.model 1 and walls, from the key: today
+TRACE engines/rotary-3    1.25 s:   862 rpm, state 2, plenum  19.1 kPa, bypass 0.18, throttle  15.77 g/s, valves  15.90, burned share 0.72
+TRACE engines/rotary-3    1.50 s:   878 rpm, state 2, plenum  18.2 kPa, bypass 0.35, throttle  14.85 g/s, valves  13.61, burned share 0.83
+TRACE engines/rotary-3    1.75 s:   926 rpm, state 2, plenum  19.0 kPa, bypass 0.29, throttle  10.64 g/s, valves  12.16, burned share 0.67
+TRACE engines/rotary-3    2.00 s:   843 rpm, state 2, plenum  21.7 kPa, bypass 0.16, throttle  15.96 g/s, valves  14.92, burned share 0.73
+TRACE engines/rotary-3    2.25 s:   845 rpm, state 2, plenum  19.1 kPa, bypass 0.23, throttle  15.42 g/s, valves  15.08, burned share 0.67
+TRACE engines/rotary-3    2.50 s:   905 rpm, state 2, plenum  18.6 kPa, bypass 0.49, throttle  11.58 g/s, valves  12.53, burned share 0.83
+TRACE engines/rotary-3    2.75 s:   874 rpm, state 2, plenum  22.3 kPa, bypass 0.17, throttle  15.03 g/s, valves  14.83, burned share 0.73
+TRACE engines/rotary-3    3.00 s:   847 rpm, state 2, plenum  18.0 kPa, bypass 0.21, throttle  14.57 g/s, valves  15.28, burned share 0.77
+TRACE engines/rotary-3    3.25 s:   844 rpm, state 2, plenum  18.9 kPa, bypass 0.46, throttle  14.71 g/s, valves  12.92, burned share 0.68
+TRACE engines/rotary-3    3.50 s:   906 rpm, state 2, plenum  21.2 kPa, bypass 0.22, throttle  11.84 g/s, valves  13.13, burned share 0.79
+TRACE engines/rotary-3    3.75 s:   838 rpm, state 2, plenum  18.5 kPa, bypass 0.20, throttle  14.43 g/s, valves  14.63, burned share 0.73
+TRACE engines/rotary-3    4.00 s:   819 rpm, state 2, plenum  19.4 kPa, bypass 0.25, throttle  14.85 g/s, valves  14.15, burned share 0.72
+TRACE engines/rotary-3    4.25 s:   888 rpm, state 2, plenum  18.4 kPa, bypass 0.40, throttle  11.88 g/s, valves  12.80, burned share 0.82
+TRACE engines/rotary-3    4.50 s:   853 rpm, state 2, plenum  21.5 kPa, bypass 0.19, throttle  15.13 g/s, valves  14.69, burned share 0.69
+TRACE engines/rotary-3    4.75 s:   835 rpm, state 2, plenum  19.5 kPa, bypass 0.23, throttle  15.53 g/s, valves  15.16, burned share 0.71
+TRACE engines/rotary-3    5.00 s:   887 rpm, state 2, plenum  19.0 kPa, bypass 0.44, throttle  13.38 g/s, valves  13.37, burned share 0.65
+TRACE engines/rotary-3    5.25 s:   892 rpm, state 2, plenum  20.0 kPa, bypass 0.23, throttle  13.20 g/s, valves  13.42, burned share 0.83
+TRACE engines/rotary-3    5.50 s:   830 rpm, state 2, plenum  19.9 kPa, bypass 0.21, throttle  15.43 g/s, valves  15.31, burned share 0.74
+TRACE engines/rotary-3    5.75 s:   853 rpm, state 2, plenum  19.4 kPa, bypass 0.30, throttle  14.90 g/s, valves  14.85, burned share 0.82
+TRACE engines/rotary-3    6.00 s:   895 rpm, state 2, plenum  18.6 kPa, bypass 0.34, throttle  12.39 g/s, valves  13.34, burned share 0.65
+TRACE engines/rotary-3    6.25 s:   864 rpm, state 2, plenum  19.9 kPa, bypass 0.22, throttle  14.37 g/s, valves  13.41, burned share 0.74
+TRACE engines/rotary-3    6.50 s:   830 rpm, state 2, plenum  18.7 kPa, bypass 0.23, throttle  14.73 g/s, valves  15.55, burned share 0.69
+TRACE engines/rotary-3    6.75 s:   854 rpm, state 2, plenum  18.1 kPa, bypass 0.28, throttle  13.94 g/s, valves  13.54, burned share 0.75
+TRACE engines/rotary-3    7.00 s:   869 rpm, state 2, plenum  18.3 kPa, bypass 0.32, throttle  12.83 g/s, valves  13.53, burned share 0.83
+TRACE engines/rotary-4    1.25 s:   827 rpm, state 2, plenum  24.3 kPa, bypass 0.12, throttle  24.33 g/s, valves  23.75, burned share 0.62
+TRACE engines/rotary-4    1.50 s:   951 rpm, state 2, plenum  15.4 kPa, bypass 0.74, throttle  17.14 g/s, valves  15.77, burned share 0.83
+TRACE engines/rotary-4    1.75 s:   951 rpm, state 2, plenum  23.5 kPa, bypass 0.16, throttle  14.94 g/s, valves  17.30, burned share 0.66
+TRACE engines/rotary-4    2.00 s:   744 rpm, state 2, plenum  22.1 kPa, bypass 0.28, throttle  26.31 g/s, valves  22.35, burned share 0.67
+TRACE engines/rotary-4    2.25 s:  1056 rpm, state 2, plenum  18.2 kPa, bypass 0.45, throttle   9.45 g/s, valves  13.13, burned share 0.80
+TRACE engines/rotary-4    2.50 s:   786 rpm, state 2, plenum  26.3 kPa, bypass 0.12, throttle  25.06 g/s, valves  25.00, burned share 0.66
+TRACE engines/rotary-4    2.75 s:   944 rpm, state 2, plenum  16.2 kPa, bypass 0.79, throttle  16.94 g/s, valves  14.54, burned share 0.84
+TRACE engines/rotary-4    3.00 s:   934 rpm, state 2, plenum  26.4 kPa, bypass 0.14, throttle  16.58 g/s, valves  19.39, burned share 0.72
+TRACE engines/rotary-4    3.25 s:   778 rpm, state 2, plenum  21.3 kPa, bypass 0.45, throttle  25.00 g/s, valves  21.42, burned share 0.68
+TRACE engines/rotary-4    3.50 s:  1032 rpm, state 2, plenum  19.5 kPa, bypass 0.31, throttle   9.63 g/s, valves  13.20, burned share 0.97
+TRACE engines/rotary-4    3.75 s:   751 rpm, state 2, plenum  27.6 kPa, bypass 0.16, throttle  25.68 g/s, valves  24.45, burned share 0.68
+TRACE engines/rotary-4    4.00 s:   978 rpm, state 2, plenum  16.9 kPa, bypass 0.77, throttle  14.52 g/s, valves  13.87, burned share 0.83
+TRACE engines/rotary-4    4.25 s:   895 rpm, state 2, plenum  26.8 kPa, bypass 0.12, throttle  18.58 g/s, valves  20.46, burned share 0.75
+TRACE engines/rotary-4    4.50 s:   806 rpm, state 2, plenum  20.0 kPa, bypass 0.53, throttle  23.17 g/s, valves  19.88, burned share 0.70
+TRACE engines/rotary-4    4.75 s:  1004 rpm, state 2, plenum  20.7 kPa, bypass 0.25, throttle  10.40 g/s, valves  14.02, burned share 0.91
+TRACE engines/rotary-4    5.00 s:   744 rpm, state 2, plenum  26.3 kPa, bypass 0.17, throttle  25.18 g/s, valves  23.41, burned share 0.70
+TRACE engines/rotary-4    5.25 s:   977 rpm, state 2, plenum  17.3 kPa, bypass 0.74, throttle  13.93 g/s, valves  13.27, burned share 0.77
+TRACE engines/rotary-4    5.50 s:   886 rpm, state 2, plenum  27.1 kPa, bypass 0.13, throttle  18.59 g/s, valves  20.58, burned share 0.75
+TRACE engines/rotary-4    5.75 s:   792 rpm, state 2, plenum  21.1 kPa, bypass 0.48, throttle  23.35 g/s, valves  20.44, burned share 0.65
+TRACE engines/rotary-4    6.00 s:  1006 rpm, state 2, plenum  20.1 kPa, bypass 0.29, throttle  10.15 g/s, valves  13.51, burned share 0.87
+TRACE engines/rotary-4    6.25 s:   751 rpm, state 2, plenum  27.2 kPa, bypass 0.17, throttle  24.78 g/s, valves  22.70, burned share 0.71
+TRACE engines/rotary-4    6.50 s:   957 rpm, state 2, plenum  17.3 kPa, bypass 0.76, throttle  14.87 g/s, valves  14.35, burned share 0.76
+TRACE engines/rotary-4    6.75 s:   891 rpm, state 2, plenum  27.6 kPa, bypass 0.13, throttle  18.63 g/s, valves  21.01, burned share 0.74
+TRACE engines/rotary-4    7.00 s:   804 rpm, state 2, plenum  21.3 kPa, bypass 0.47, throttle  22.93 g/s, valves  19.65, burned share 0.68
+--- with the patch
+TRACE engines/rotary-3    1.25 s:   780 rpm, state 2, plenum  30.6 kPa, bypass 0.26, throttle  18.41 g/s, valves  16.00, burned share 0.70
+TRACE engines/rotary-3    1.50 s:   927 rpm, state 2, plenum  30.8 kPa, bypass 0.26, throttle  10.69 g/s, valves  11.89, burned share 0.74
+TRACE engines/rotary-3    1.75 s:   800 rpm, state 2, plenum  34.8 kPa, bypass 0.21, throttle  15.28 g/s, valves  14.81, burned share 0.74
+TRACE engines/rotary-3    2.00 s:   870 rpm, state 2, plenum  32.0 kPa, bypass 0.31, throttle  11.86 g/s, valves  11.25, burned share 0.79
+TRACE engines/rotary-3    2.25 s:   756 rpm, state 2, plenum  36.4 kPa, bypass 0.21, throttle  17.43 g/s, valves  18.82, burned share 0.90
+TRACE engines/rotary-3    2.50 s:   881 rpm, state 2, plenum  28.8 kPa, bypass 0.48, throttle  13.70 g/s, valves  14.97, burned share 0.86
+TRACE engines/rotary-3    2.75 s:   929 rpm, state 2, plenum  33.1 kPa, bypass 0.28, throttle  12.61 g/s, valves  12.32, burned share 0.78
+TRACE engines/rotary-3    3.00 s:   824 rpm, state 2, plenum  33.9 kPa, bypass 0.25, throttle  15.48 g/s, valves  16.10, burned share 0.76
+TRACE engines/rotary-3    3.25 s:   865 rpm, state 2, plenum  32.8 kPa, bypass 0.25, throttle  12.89 g/s, valves  13.04, burned share 0.72
+TRACE engines/rotary-3    3.50 s:   819 rpm, state 2, plenum  41.1 kPa, bypass 0.14, throttle  19.75 g/s, valves  19.84, burned share 0.82
+TRACE engines/rotary-3    3.75 s:  1011 rpm, state 2, plenum  23.1 kPa, bypass 0.24, throttle  11.95 g/s, valves  16.60, burned share 0.72
+TRACE engines/rotary-3    4.00 s:   794 rpm, state 2, plenum  29.3 kPa, bypass 0.69, throttle  19.30 g/s, valves  13.54, burned share 0.96
+TRACE engines/rotary-3    4.25 s:   967 rpm, state 2, plenum  41.1 kPa, bypass 0.21, throttle  13.85 g/s, valves  18.80, burned share 0.84
+TRACE engines/rotary-3    4.50 s:   915 rpm, state 2, plenum  27.7 kPa, bypass 0.27, throttle  13.80 g/s, valves  11.99, burned share 0.76
+TRACE engines/rotary-3    4.75 s:   803 rpm, state 2, plenum  43.7 kPa, bypass 0.16, throttle  20.82 g/s, valves  20.91, burned share 0.75
+TRACE engines/rotary-3    5.00 s:   990 rpm, state 2, plenum  25.1 kPa, bypass 0.25, throttle  12.59 g/s, valves  15.34, burned share 0.74
+TRACE engines/rotary-3    5.25 s:   782 rpm, state 2, plenum  34.6 kPa, bypass 0.25, throttle  18.31 g/s, valves  13.94, burned share 0.76
+TRACE engines/rotary-3    5.50 s:   948 rpm, state 2, plenum  36.3 kPa, bypass 0.42, throttle  12.07 g/s, valves  16.50, burned share 0.83
+TRACE engines/rotary-3    5.75 s:   909 rpm, state 2, plenum  34.3 kPa, bypass 0.35, throttle  14.27 g/s, valves  14.64, burned share 0.76
+TRACE engines/rotary-3    6.00 s:   902 rpm, state 2, plenum  31.6 kPa, bypass 0.23, throttle  14.44 g/s, valves  14.52, burned share 0.87
+TRACE engines/rotary-3    6.25 s:   871 rpm, state 2, plenum  35.9 kPa, bypass 0.20, throttle  15.01 g/s, valves  15.66, burned share 0.74
+TRACE engines/rotary-3    6.50 s:   818 rpm, state 2, plenum  39.4 kPa, bypass 0.32, throttle  18.21 g/s, valves  16.42, burned share 0.80
+TRACE engines/rotary-3    6.75 s:  1015 rpm, state 2, plenum  32.6 kPa, bypass 0.28, throttle  10.65 g/s, valves  15.50, burned share 0.77
+TRACE engines/rotary-3    7.00 s:   805 rpm, state 2, plenum  31.4 kPa, bypass 0.35, throttle  17.59 g/s, valves  12.83, burned share 0.80
+TRACE engines/rotary-4    1.25 s:   922 rpm, state 2, plenum  21.9 kPa, bypass 0.83, throttle  22.47 g/s, valves  17.52, burned share 0.62
+TRACE engines/rotary-4    1.50 s:   781 rpm, state 2, plenum  41.5 kPa, bypass 0.29, throttle  17.93 g/s, valves  19.49, burned share 0.72
+TRACE engines/rotary-4    1.75 s:   749 rpm, state 2, plenum  37.7 kPa, bypass 0.31, throttle  17.18 g/s, valves  15.09, burned share 0.92
+TRACE engines/rotary-4    2.00 s:   933 rpm, state 2, plenum  34.0 kPa, bypass 0.26, throttle  12.31 g/s, valves  15.15, burned share 0.83
+TRACE engines/rotary-4    2.25 s:   907 rpm, state 2, plenum  30.4 kPa, bypass 0.32, throttle  13.52 g/s, valves  13.71, burned share 0.78
+TRACE engines/rotary-4    2.50 s:   632 rpm, state 2, plenum  44.7 kPa, bypass 1.00, throttle  28.21 g/s, valves  17.78, burned share 0.75
+TRACE engines/rotary-4    2.75 s:   407 rpm, state 2, plenum  85.2 kPa, bypass 0.21, throttle  29.84 g/s, valves  29.61, burned share 0.89
+TRACE engines/rotary-4    3.00 s:  1188 rpm, state 2, plenum  31.5 kPa, bypass 0.34, throttle  11.76 g/s, valves  24.40, burned share 0.81
+TRACE engines/rotary-4    3.25 s:   969 rpm, state 2, plenum  31.1 kPa, bypass 0.29, throttle  17.85 g/s, valves  16.71, burned share 0.67
+TRACE engines/rotary-4    3.50 s:   883 rpm, state 2, plenum  32.4 kPa, bypass 0.68, throttle  18.16 g/s, valves  16.01, burned share 0.72
+TRACE engines/rotary-4    3.75 s:   470 rpm, state 2, plenum  71.0 kPa, bypass 0.46, throttle  42.30 g/s, valves  30.18, burned share 0.82
+TRACE engines/rotary-4    4.00 s:  1234 rpm, state 2, plenum  40.8 kPa, bypass 0.27, throttle  12.21 g/s, valves  31.92, burned share 0.68
+TRACE engines/rotary-4    4.25 s:   949 rpm, state 2, plenum  25.9 kPa, bypass 0.50, throttle  22.72 g/s, valves  17.38, burned share 0.73
+TRACE engines/rotary-4    4.50 s:   826 rpm, state 2, plenum  42.0 kPa, bypass 0.41, throttle  19.81 g/s, valves  19.97, burned share 0.63
+TRACE engines/rotary-4    4.75 s:   858 rpm, state 2, plenum  39.5 kPa, bypass 0.34, throttle  17.39 g/s, valves  19.08, burned share 0.74
+TRACE engines/rotary-4    5.00 s:   794 rpm, state 2, plenum  37.9 kPa, bypass 0.44, throttle  20.42 g/s, valves  17.29, burned share 0.90
+TRACE engines/rotary-4    5.25 s:  1031 rpm, state 2, plenum  36.9 kPa, bypass 0.29, throttle  15.22 g/s, valves  21.54, burned share 0.82
+TRACE engines/rotary-4    5.50 s:   971 rpm, state 2, plenum  30.9 kPa, bypass 0.37, throttle  17.01 g/s, valves  14.93, burned share 0.72
+TRACE engines/rotary-4    5.75 s:   583 rpm, state 2, plenum  52.1 kPa, bypass 1.00, throttle  34.91 g/s, valves  20.08, burned share 0.79
+TRACE engines/rotary-4    6.00 s:    17 rpm, state 2, plenum  99.6 kPa, bypass 1.00, throttle   8.28 g/s, valves   2.21, burned share 0.41
+TRACE engines/rotary-4    6.25 s:     0 rpm, state 2, plenum 101.3 kPa, bypass 1.00, throttle   0.12 g/s, valves   0.10, burned share 0.40
+TRACE engines/rotary-4    6.50 s:     0 rpm, state 2, plenum 101.3 kPa, bypass 1.00, throttle   0.11 g/s, valves   0.11, burned share 0.40
+TRACE engines/rotary-4    6.75 s:     0 rpm, state 2, plenum 101.3 kPa, bypass 1.00, throttle   0.11 g/s, valves   0.11, burned share 0.40
+TRACE engines/rotary-4    7.00 s:     0 rpm, state 2, plenum 101.3 kPa, bypass 1.00, throttle   0.13 g/s, valves   0.13, burned share 0.40

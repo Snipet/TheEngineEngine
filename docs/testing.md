@@ -92,6 +92,12 @@ nightly near the bound", which were both refused.
 - **The soak's wall is read scaled by a gauge, never bare** (the lead's ruling, 29 Nov 14:03). The runners differ
   in speed by nearly a factor of two, and that swamps any change the code makes.
   - The gauge is host.sim.nightly, which has nothing of combo in it.
+  - From the sim window's long run on (the push of 1 Jan with `k-host-night-split-v2`), host.sim.nightly is 25
+    cases: C's two Economy-bake cases of 31 Dec ran inside it that one night (53049823445) and are
+    host.sim.nightly.workers since. Its seconds from then on are not the table's below, which were read on older
+    contents. The reference for the 25 is the window's own soak: its part's host.sim.nightly seconds and the
+    bench's CPU line, said here when it ends. Until then, the one figure by measure: 1972 s on 53049823445 part 2's
+    runner (the whole 27 took 2335.69 s there; the 25's share by K's split run, 1197.09 of 1418.39 s).
   - The scaled wall is the soak job's wall x 620.57 / host.sim.nightly's time in that run. 620.57 s is its time in
     run 46190870701, the reference runner.
   - To read the gauge from a run's LastTest.log (tests-linux-x64-soak), take the "Test time =" line that follows
@@ -253,6 +259,14 @@ The first such log (run 46155625398, 73924cf3):
   acts first. Past `s` seconds it fails with the value last read and the wait; held, it prints its wait.
 - `expect` stays for a state that holds whenever it is read (the oil warm, the stage at idle), and is read before any
   later line acts. A bound is a few times the slowest wait on a loaded container. tee-headless refuses `await`.
+- **A wait must be able to fail: read first that the thing is NOT so.** A check the engine satisfies without the edit proves
+  nothing (31 Dec: `valve.inPhase < 0.5` after "range 0" was read where the cam map asks for no phase at all; `valve.stage
+  == 1` after "pedal down" was read with the stage still in from the floor before). Read the other state just before the
+  edit, at the same speed. And read a figure that depends on the speed with the speed HELD, not as the engine passes: a rev
+  limiter set by the script holds a floored engine (tests/shell/scripts/valve-edits.txt). "Sent" alone proves the way to the
+  host, not that the engine heard: hold it where the edited figure and the file's own give different answers.
+- **What undoes a check comes at a later time than the check.** Lines of one time act in one frame, before the frame's checks
+  are read: a `set` at the check's own time has the engine on its way when it is read, and only on a late frame.
 
 ## A script runs whole, or its run fails (M3, 22 Dec)
 
@@ -380,3 +394,58 @@ The first such log (run 46155625398, 73924cf3):
 - **Why (24 Dec):** a016acf6's long run went red on #222 and #224 (six fuzz rows, the guard stopping engines that were
   not diverging); c8c2b694, the guard's own commit, fails them alone. The tier and the nightlies of the valves, core,
   ECU and boost were run on the window, but no one ran the long fuzz, and those two entries would have shown it.
+
+## An entry's room under its limit, whose time a nightly line is, and a break that reaches its program (the lead's rules, 30 Dec; K)
+
+- **Room under a limit:** an entry fits when its time on the slowest runner class a long run has drawn, carried there
+  by the gauge (host.sim.nightly's seconds, class against class), is under two thirds of its ctest `TIMEOUT`. "Past
+  half, look again" stays as the trigger to review. (30 Dec: "core: the engine's cases' full forms, one process", 1800 s,
+  was some 528 s on an EPYC 7763 by the gauge, from 407.45 s on a Xeon 8573C and 292.26 s on a Xeon 6975P-C.)
+- **A nightly line is the entry's:** a filing's line for a nightly set comes from `ctest` running the entry (its name,
+  its limit, its time), never from the test program run by hand. A program run by hand has no limit and proves no fit
+  (30 Dec: an entry that would have timed out in the window's long run was reported "22 of 22" three times).
+- **A break in `sim/` must reach the program that runs it, and a break harness proves itself first (the lead's rule,
+  30 Dec; VER3's finding).** `build-<preset>/bin/sim` is a COPY of the tree's `sim/`, not a link. The target
+  `tee_app_data` makes it (`app/CMakeLists.txt`, `copy_directory_if_different`). It is an `ALL` target and
+  `tee-headless` depends on it, so the copy is refreshed by a build of the whole tree or of `tee-headless`, and at no
+  other time. It only adds and replaces: a file deleted from `sim/` stays in the copy. A macOS bundle has a second copy
+  of its own, `Contents/Resources/sim`, made when `TheEngineEngine` links.
+  - **Who reads which `sim/`:**
+    - The application's programs read the copy, unless given `--sim` or `TEE_SIM_DIR`. These are the programs on
+      `tee_app`'s `findSim` (`app/Engine.cpp`): `tee-headless`, `TheEngineEngine`, and `tee-shell-tests`' cases that
+      load an engine without naming a `sim/`.
+    - Three kinds of program read the tree's `sim/` itself:
+      - `tee-tests-core` reads `TEE_CORE_SIM`, else the source tree's `sim/` (`tests/sim/core/Engine.h`).
+      - The simulator packages' tests on `Tee::test` read the checkout's, unless given `TEE_SIM_DIR`
+        (`host/test/CMakeLists.txt`).
+      - The tools read `--sim`, else `TEE_SIM_DIR`, else the checkout's (`tools/CMakeLists.txt`). So do the `shell.`
+        entries that pass `--sim ${PROJECT_SOURCE_DIR}/sim`.
+  - **The trap:** a break made by editing the tree's `sim/` without a build, or by binding a broken tree over `sim/`
+    alone, never reaches a program that reads the copy. That case then reads GREEN: a false "this break is not caught".
+  - **The rule:** make a break in `sim/` in one of three ways:
+    - by a build, which refreshes the copy;
+    - by the variable the program reads: `TEE_CORE_SIM` for `tee-tests-core`; `TEE_SIM_DIR` (or `--sim`) for
+      `tee_app`'s programs, the tools and `Tee::test`'s tests;
+    - by binding over BOTH the tree's `sim/` and the build's copy.
+  - **EVERY BREAK HARNESS PROVES ITSELF FIRST WITH A CONTROL:** one break known to go red, run the same way before the
+    breaks under test. VER3's control: a cam's phase read by the load of the moment turns "a cam's phase rests at a held
+    speed" red (`EventsTest.cpp:190`, `tee-tests-core`). If the control stays green, the harness is not reaching the
+    program, and none of its greens count.
+
+## The long run in two parts (k-soak-two-parts, on the owner's word)
+
+- Linux's long run is two jobs, `linux-x64-soak-1` and `linux-x64-soak-2`. Each runs the nightly entries of its
+  own list, `tests/night-parts/part-1.txt` or `part-2.txt`, with `ctest --preset nightly --tests-from-file`. The
+  window's nine and the bench are part 1's. Each part's artifact is `tests-linux-x64-soak-1` or `-2`.
+- The two lists together must be the night's entries exactly: `scripts/night-parts.py check` runs first in each part
+  and is red on an entry in neither list or in both, or a name the night has not got. A patch that brings a nightly
+  entry puts it in one list. When the night changes much, `scripts/night-parts.py deal` deals the lists again from
+  `tests/night-parts/weights.tsv` (each weight with its source).
+- Each part keeps the single job's `timeout-minutes` of 350. Two thirds of it is 233 min; the Test step prints each
+  part's minutes of tests and warns past 224 (233 less the job's other steps, some 9 min). At that warning a third
+  part is put to the owner before the next window adds to the night (the lead's ruling, 31 Dec).
+- The night counts a commit as had only when both parts have ended, neither cancelled. A red part counts as had, as a
+  red single job did: nobody runs a red one again (the lead, 23 Dec and 31 Dec).
+- **Nobody asks for `[soak-all]` until the Mac's and Windows' long runs are dealt with.** Each is still one job, and
+  with X's judge v4 a night there would run past any job's limit (the Mac has three cores). `[soak]`, Linux's alone, is
+  the only long run asked for by a push (the lead's ruling, 31 Dec).

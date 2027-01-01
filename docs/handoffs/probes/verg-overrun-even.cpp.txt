@@ -1,0 +1,28 @@
+#include "Bench.h"
+#include "tee/EnginePlayer.h"
+#include "tee/Fields.h"
+#include "tee/Build.h"
+#include <catch2/catch_test_macros.hpp>
+#include <cstdio>
+#include <cstdlib>
+#include <sstream>
+// The overrun's sound (docs/handoffs/ver-g.md, section 66). VG_JOBS lines: name build(a path without .json) camera nudge(of the bore) level(0: as built).
+// Warm; written: 4 s of idle (part 0); four blips of 0.25 s, 1.5 s apart (1); on the dyno, floored 4 s and then the pedal off for 4 s, at 2500 (2) and at 4500 (3): 1 s before the lift and the 4 after.
+TEST_CASE("vg o", "[.vgo]")
+{
+    std::string e, w; tee::Sim::Options o; auto s = tee::Sim::compile(std::filesystem::path(std::getenv("VG_SIM")) / "sim", o, e); INFO(e); REQUIRE(s != nullptr); auto p = tee::EnginePlayer::create(s, 48000.0, e); REQUIRE(p != nullptr);
+    std::FILE* jf = std::fopen(std::getenv("VG_JOBS"), "r"); REQUIRE(jf); char line[600]; const std::string out = std::getenv("VG_OUT");
+    while (std::fgets(line, sizeof line, jf))
+    {
+        std::istringstream in(line); std::string name, file; int cam = 0; double nudge = 0, level = 0; if (!(in >> name >> file >> cam >> nudge >> level)) continue;
+        tee::EngineBuild eb; INFO(e); REQUIRE(tee::loadBuild(*p, file + ".json", eb, e, w, false)); eb.values["engine.bore"][0] *= 1 + nudge;
+        p->reset(48000.0); tee::applyBuild(*p, eb); for (const tee::HeldValue& h : tee::warmEngine()) p->instance().write(p->schema(), h.path, h.value, w);
+        const auto rd = [&](const char* q) { double x = -1; p->instance().read(p->schema(), q, x, w); return x; }; const auto wr = [&](const char* q, double x) { REQUIRE(p->instance().write(p->schema(), q, x, w)); };
+        wr("spec.sound.camera", cam); wr("spec.sound.autoLevel", 0); if (level != 0) wr("spec.sound.level", level); wr("spec.sound.rev", rd("spec.sound.rev") + 1);
+        std::FILE* f = std::fopen((out + name + ".raw").c_str(), "wb"); std::FILE* g = std::fopen((out + name + ".log").c_str(), "w"); REQUIRE((f && g)); auto& c = p->controls(); c = {}; float l[480], r[480]; const double R = 0.10471976;
+        const auto play = [&](double sec, int part) { for (int k = 0; k < int(sec * 100 + .5); ++k) { p->process(l, r, 480); if (part < 0) continue; std::fwrite(l, 4, 480, f); std::fwrite(r, 4, 480, f); std::fprintf(g, "%d %.2f %.3f\n", part, rd("crank.omega") / R, c.throttle); } };
+        play(.25, -1); c.ignition = 2; play(1.75, -1); c.ignition = 1; play(7, -1); play(4, 0); for (int k = 0; k < 4; ++k) { c.throttle = 1; play(.25, 1); c.throttle = 0; play(1.25, 1); }
+        c.mode = 2; for (const double v : { 2500.0, 4500.0 }) { const int q = v < 3000 ? 2 : 3; c.dynoSpeed = float(v * R); c.throttle = 1; play(4, -1); play(1, q); c.throttle = 0; play(4, q); }
+        std::fclose(f); std::fclose(g); std::printf("J %s\n", name.c_str()); std::fflush(stdout);
+    }
+}

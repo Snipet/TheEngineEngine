@@ -1,0 +1,286 @@
+From d85aca6ecac4e7eb8ab1298696bfc91322f4537f Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Fri, 1 Jan 2027 00:18:05 +0000
+Subject: [PATCH 2/2] ui/engine: a crank pin moved in its table takes its
+ cylinder's revolution along, as in a row
+
+The table wrote its cells past the inspector's call, so a pin dragged, typed or stepped there left two cylinders all but firing
+together. fieldWidget() takes an optional word of a cell written by hand, with the value it had, inside the table's own edit; the
+frame gives it the page's. With none given nothing else is done. The kit learns nothing of cranks.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgQkLw99QkXUH6tkp9L
+---
+ tests/ui/BindTests.inc           | 66 ++++++++++++++++++++++++++++++++
+ tests/ui/CMakeLists.txt          |  2 +-
+ tests/ui/build/BankDragTests.cpp | 58 ++++++++++++++++++++++++++++
+ ui/app/AppFrame.cpp              |  1 +
+ ui/kit/bind/Binding.cpp          | 19 +++++----
+ ui/kit/bind/Binding.h            |  7 +++-
+ 6 files changed, 143 insertions(+), 10 deletions(-)
+
+diff --git a/tests/ui/BindTests.inc b/tests/ui/BindTests.inc
+index f1ca66b2..7cd5ee87 100644
+--- a/tests/ui/BindTests.inc
++++ b/tests/ui/BindTests.inc
+@@ -382,6 +382,72 @@
+         return 0;
+     }
+ 
++    // A cell of an array's table WRITTEN BY HAND is told, with the value it had, inside the table's own edit (fieldWidget's `moved`;
++    // IE-3: a crank pin in its table and the revolution that goes along): dragged, typed, stepped by a controller; what is written
++    // there is in the same step of undo. A cell that did not change is not told, nor is any cell of a map. With none given the same
++    // hand leaves the same values. Fails under: setMap() not telling, or telling every cell; told before it is written.
++    TEST(testPageArrayMoved, "page.array.moved")
++    {
++        using C = tee::ui::EditCommand;
++        std::vector<std::vector<double>> left;
++        for (const bool told : { false, true })
++        {
++            tee::ui::MemoryDoc doc(mockArrayFields());
++            tee::ui::Units units;
++            MockPlayer player;
++            const std::vector<int> cells = tee::ui::arrayElements(doc, "cyl.fireRev");
++            const int along = doc.find("cyl.trim[0]");
++            const double trim = doc.get(along);
++            std::vector<std::pair<int, double>> said;
++            tee::ui::FieldMoved moved;
++            if (told)
++                moved = [&](int field, double was) {
++                    CHECK(doc.get(field) != was);
++                    said.emplace_back(field, was);
++                    doc.set(along, trim + 0.5);
++                };
++            GuiPanel::Options o;
++            o.width = 1400;
++            o.height = 900;
++            o.widget = [&](const GuiNode& n, uint32_t id) { return tee::ui::fieldWidget(n, id, doc, units, player, moved); };
++            tee::ui::FieldPage page(doc, units, player, Sources{ { "page.gui", tee::ui::pageGui(doc, tee::ui::sectionFields(doc, "cyl"), "cyl") } }, o);
++            funkgui::HeadlessHost host(page, 0, 2.0f);
++            host.tick(2);
++            auto& table = static_cast<tee::ui::MapEdit&>(*page.items()[static_cast<std::size_t>(page.widgets()[0].item)]);
++            const auto undone = [&](int cell, const char* how) {
++                const int f = cells[static_cast<std::size_t>(cell)];
++                CHECK_MSG(doc.get(f) == 1.0, how);
++                if (!told)
++                    return;
++                CHECK_MSG(said.size() == 1 && said[0] == std::make_pair(f, 0.0) && doc.get(along) == trim + 0.5, std::string(how) + ": told " + std::to_string(said.size()) + " times");
++                doc.undo();
++                CHECK_MSG(doc.get(f) == 0.0 && doc.get(along) == trim, std::string(how) + ": not one step of undo");
++                doc.redo();
++                doc.set(along, trim);
++                said.clear();
++            };
++            const funkgui::Rect c5 = table.cellRect(5, 0), c3 = table.cellRect(3, 0);
++            host.drag(c5.centreX(), c5.centreY(), c5.centreX(), c5.centreY() - 150.0f, 10);
++            undone(5, "a drag");
++            host.click(c3.centreX(), c3.centreY());
++            TYPE_TEXT(host, "1\n");
++            undone(3, "typed");
++            host.click(c3.centreX(), c3.centreY());
++            TYPE_TEXT(host, "1\n");                       // the same again
++            CHECK_MSG(said.empty(), "a cell that did not change was told");
++            table.select(7, 0);
++            CHECK(table.edit(C::valueUp, false));
++            host.tick(60);
++            undone(7, "a controller's step");
++            std::vector<double> now;
++            for (int i = 0; i < doc.count(); ++i)
++                now.push_back(doc.info(i).table() ? 0.0 : doc.get(i));
++            left.push_back(now);
++        }
++        CHECK_MSG(left[0] == left[1], "told, the same hand leaves other values");
++        return 0;
++    }
++
+     // The same page in the inspector's column (340 px): nothing is wider than the column (no sideways scroll), and the
+     // table's 12 cells wrap onto two lines inside it, each cell still reached and typed into.
+     TEST(testPageArrayNarrow, "page.array.narrow")
+diff --git a/tests/ui/CMakeLists.txt b/tests/ui/CMakeLists.txt
+index 665df169..ea93f315 100644
+--- a/tests/ui/CMakeLists.txt
++++ b/tests/ui/CMakeLists.txt
+@@ -50,7 +50,7 @@ set(TEE_UI_TESTS
+   widgets.gallery
+   fieldport fieldparams page.generated gui.auto gui.widgets page.split
+   display.tail
+-  gui.element page.array
++  gui.element page.array page.array.moved
+   table.edit inspect.type inspect.scrub inspect.owner inspect.filter inspect.keys inspect.wheel inspect.edit inspect.refusal.wraps inspect.card inspect.page inspect.partcard inspect.result inspect.action inspect.absent inspect.absent.a11y inspect.stored inspect.reset inspect.units inspect.selectall inspect.tab inspect.find inspect.sections inspect.startsfolded inspect.moved inspect.listhelp inspect.pinned
+   textfield.draft look.error page.array.narrow
+   # IE-2
+diff --git a/tests/ui/build/BankDragTests.cpp b/tests/ui/build/BankDragTests.cpp
+index a21ffcee..ea2ed918 100644
+--- a/tests/ui/build/BankDragTests.cpp
++++ b/tests/ui/build/BankDragTests.cpp
+@@ -8,6 +8,7 @@
+ //   ui.build.bank.typed   every bank and pin of every layout with banks: dragged by the pointer, then the first number typed back:
+ //                         the revolutions as they were before the drag
+ //   ui.build.bank.card    the card over the drawing: a pin wheeled there carries too
++//   ui.build.bank.table   the pins' own table: dragged, typed, stepped by a controller, the same
+ //   ui.build.bank.says    how far apart a crank by hand fires, over the fold; two all but together, in amber, and no shipped engine
+ #include "build/BuildKit.h"
+ #include "build/EngineRig.h"
+@@ -347,6 +348,63 @@ namespace
+         return 0;
+     }
+ 
++    // The pins' own table (CRANK PIN, a page of cells): dragged, typed and stepped by a controller, the revolution goes along as in a
++    // row, one step of undo. Fails under: the frame giving the table no `moved`; the table writing past it.
++    BUILD_TEST(bankTableTest, "build.bank.table")
++    {
++        if (!load(rig, "archetypes/v6-35-na.json"))
++            return 0;
++        using C = tee::ui::EditCommand;
++        tee::ui::AppFrame& f = *rig.frame;
++        CHECK(en::choose(*rig.doc, *en::kindsOf(en::Shape::vee, 8).front()));
++        f.show(f.find("engine"));
++        rig.host->tick(10);
++        const int pin = rig.doc->find("engine.pin[0]");
++        const double was = rig.doc->get(pin), rev = get(rig, "engine.fireRev[0]"), fired = fires(rig, 0);
++        CHECK_MSG(en::topCentre(get(rig, at("engine.bankAngle", static_cast<int>(get(rig, "engine.bank[0]")))), was) == 0.0, "cylinder 1 does not stand at the turn");
++        const std::string saved = rig.build->save();
++        const auto table = [&]() -> tee::ui::MapEdit* {   // the table's page open, its first cell chosen
++            rig.host->tick(3);
++            if (f.inspectorRows() != nullptr)
++            {
++                f.inspectorRows()->rows().fold("BY HAND", false);
++                rig.host->tick(3);
++                CHECK(f.inspectorRows()->focusTable(pin) && f.edit(C::activate));
++                rig.host->tick(3);
++            }
++            CHECK(f.inspectorRows() == nullptr && f.inspector() != nullptr);
++            for (const auto& item : f.inspector()->items())
++                if (auto* t = dynamic_cast<tee::ui::MapEdit*>(item.get()); t != nullptr && t->shown())
++                    return t;
++            return nullptr;
++        };
++        const auto carried = [&](const char* how) {
++            const double moved = rig.doc->get(pin) - was;
++            CHECK_MSG(moved > 0.0, std::string(how) + " moved the pin by " + std::to_string(moved));
++            CHECK_MSG(get(rig, "engine.fireRev[0]") != rev && off(fires(rig, 0), fired - moved) < 0.001,
++                      std::string(how) + ", by " + std::to_string(moved) + ": fires at " + std::to_string(fires(rig, 0)) + ", was " + std::to_string(fired));
++            rig.host->tick(60);
++            CHECK_MSG(rig.build->undo() && rig.build->save() == saved, std::string(how) + ": not one step of undo");
++        };
++        tee::ui::MapEdit* t = table();
++        CHECK(t != nullptr);
++        if (t == nullptr)
++            return 0;
++        const funkgui::Rect c = t->cellRect(0, 0);
++        rig.host->drag(c.centreX(), c.centreY(), c.centreX(), c.centreY() - 6.0f, 3);
++        carried("dragged");
++        t = table();
++        CHECK(t != nullptr && t->focusFirstCell() && f.edit(C::valueUp));
++        carried("a controller's step");
++        t = table();
++        const funkgui::Rect c2 = t->cellRect(0, 0);
++        rig.host->click(c2.centreX(), c2.centreY());
++        TYPE_TEXT(*rig.host, "52\n");
++        CHECK(std::fabs(rig.doc->get(pin) - 52.0) < 1e-6);
++        carried("typed");
++        return 0;
++    }
++
+     BUILD_TEST(bankSaysTest, "build.bank.says")
+     {
+         const auto page = [&] { return tee::ui::pages::outline(*rig.doc, en::sidebar(*rig.doc, rig.units, en::SidebarPart::layout)); };   // (what the block clicked shows)
+diff --git a/ui/app/AppFrame.cpp b/ui/app/AppFrame.cpp
+index 03eff0ab..8add5e96 100644
+--- a/ui/app/AppFrame.cpp
++++ b/ui/app/AppFrame.cpp
+@@ -831,6 +831,7 @@ namespace tee::ui
+         o.insetTop = static_cast<int>(room.y) + 2;
+         o.insetRight = std::max(0, width() - static_cast<int>(room.right()) + 4);
+         o.insetBottom = std::max(0, height() - static_cast<int>(room.bottom()));
++        o.widget = [this](const GuiNode& n, std::uint32_t id) { return fieldWidget(n, id, doc_, units_, telemetry_, [this](int f, double was) { current().inspectorMoved(f, was); }); };
+         page.panel = std::make_unique<FieldPage>(doc_, units_, telemetry_, Sources{ { std::string(current().id()) + ".gui", textOf(page) } },
+                                                  std::move(o));
+         if (host() != nullptr)
+diff --git a/ui/kit/bind/Binding.cpp b/ui/kit/bind/Binding.cpp
+index 2668a6a0..89853108 100644
+--- a/ui/kit/bind/Binding.cpp
++++ b/ui/kit/bind/Binding.cpp
+@@ -82,7 +82,8 @@ namespace tee::ui
+         {
+             FieldDoc& doc;
+             std::vector<int> elements;
+-            ArraySource(FieldDoc& d, std::vector<int> e) : doc(d), elements(std::move(e)) {}
++            FieldMoved moved;
++            ArraySource(FieldDoc& d, std::vector<int> e, FieldMoved m) : doc(d), elements(std::move(e)), moved(std::move(m)) {}
+             Map16 map() const override
+             {
+                 Map16 m;
+@@ -100,8 +101,12 @@ namespace tee::ui
+                 for (int i = 0; i < m.nx && i < static_cast<int>(elements.size()); ++i)
+                 {
+                     const int f = elements[static_cast<std::size_t>(i)];
+-                    if (doc.get(f) != m.z[0][static_cast<std::size_t>(i)])
+-                        doc.set(f, m.z[0][static_cast<std::size_t>(i)]);
++                    const double was = doc.get(f);
++                    if (was == m.z[0][static_cast<std::size_t>(i)])
++                        continue;
++                    doc.set(f, m.z[0][static_cast<std::size_t>(i)]);
++                    if (moved && doc.get(f) != was)
++                        moved(f, was);       // (inside the table's own edit: one step)
+                 }
+             }
+             void beginEdit() override { doc.beginGesture(); }
+@@ -117,8 +122,8 @@ namespace tee::ui
+         {
+         public:
+             FieldArrayEdit(uint32_t id, std::string title, FieldDoc& doc, std::vector<int> elements, MapEdit::Axis x,
+-                           MapEdit::Axis y, MapEdit::Axis z)
+-                : ArrayHolder{ ArraySource(doc, std::move(elements)) },
++                           MapEdit::Axis y, MapEdit::Axis z, FieldMoved moved)
++                : ArrayHolder{ ArraySource(doc, std::move(elements), std::move(moved)) },
+                   MapEdit(id, std::move(title), source, std::move(x), std::move(y), std::move(z))
+             {
+             }
+@@ -622,7 +627,7 @@ namespace tee::ui
+     }
+ 
+     std::unique_ptr<Item> fieldWidget(const GuiNode& node, uint32_t id, FieldDoc& doc, const Units& units,
+-                                      TelemetrySource& telemetry)
++                                      TelemetrySource& telemetry, FieldMoved moved)
+     {
+         const std::string& w = node.widget;
+         if (w == "array")
+@@ -672,7 +677,7 @@ namespace tee::ui
+             MapEdit::Axis z{ unit.empty() ? std::string("value") : unit, first.min, first.max, std::move(values) };
+             if (first.kind == FieldKind::choice || first.kind == FieldKind::integer)
+                 z.step = 1.0;                // a controller's nudge: the next choice, the next whole number
+-            return std::make_unique<FieldArrayEdit>(id, title, doc, elements, std::move(x), std::move(y), std::move(z));
++            return std::make_unique<FieldArrayEdit>(id, title, doc, elements, std::move(x), std::move(y), std::move(z), std::move(moved));
+         }
+         if (w == "map" || w == "curve")
+         {
+diff --git a/ui/kit/bind/Binding.h b/ui/kit/bind/Binding.h
+index 8e9b55ea..b004dce2 100644
+--- a/ui/kit/bind/Binding.h
++++ b/ui/kit/bind/Binding.h
+@@ -26,6 +26,7 @@
+ #include <funkgui/params/ParamPort.h>
+ #include <tee/app/Sources.h>
+ 
++#include <functional>
+ #include <memory>
+ #include <string>
+ #include <string_view>
+@@ -124,9 +125,11 @@ namespace tee::ui
+     TelemetryLook telemetryLook(std::string_view name);
+ 
+     // The item of a .gui widget element (GuiPanel::Options::widget), bound to `doc` and `telemetry`; nullptr when its
+-    // name is nothing of theirs.
++    // name is nothing of theirs. `moved`: told after a cell of an `array` is written by hand, with the value it had, inside the table's
++    // own edit (as FieldInspector::setOnMoved for a row); none: nothing else is done. The other widgets never call it.
++    using FieldMoved = std::function<void(int field, double was)>;
+     std::unique_ptr<Item> fieldWidget(const GuiNode& node, uint32_t id, FieldDoc& doc, const Units& units,
+-                                      TelemetrySource& telemetry);
++                                      TelemetrySource& telemetry, FieldMoved moved = {});
+ 
+     namespace detail
+     {
+-- 
+2.43.0
+

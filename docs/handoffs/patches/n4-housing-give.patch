@@ -1,0 +1,204 @@
+From 2bc16f125746d730ff7b4127384d6894203991bd Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Wed, 30 Dec 2026 12:47:51 +0000
+Subject: [PATCH] sim/boost: a steady flow stands the turbine's housing at one
+ pressure whatever the sample rate
+
+The flow out of a turbine's housing is solved with the housing's own give over the sample. It started from the
+housing's pressure and counted what leaves in the sample but not what comes in, so a steady flow saw the housing sag by
+a sample's outflow, twice as much at 48 kHz as at 96. It starts from the pressure with the sample's gas come in and none
+gone out: a steady flow then sees no sag, and at rest the give still damps it.
+
+Left as it was: the flow between two of the model's own housings (a compound's or a sequential pair's), which has a
+give at both ends. docs/handoffs/n4.md.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgP54mXF3QfFQFKQhdz
+---
+ sim/boost/machine.fm           | 16 +++++++-------
+ sim/boost/turbine.fm           |  8 +++++++
+ tests/sim/boost/SafetyTest.cpp | 28 +++++++++++++++++++++++++
+ tests/sim/boost/rig.fm         | 38 ++++++++++++++++++++++++++++++++++
+ 4 files changed, 82 insertions(+), 8 deletions(-)
+
+diff --git a/sim/boost/machine.fm b/sim/boost/machine.fm
+index 0b4d0b8..31526ea 100644
+--- a/sim/boost/machine.fm
++++ b/sim/boost/machine.fm
+@@ -769,12 +769,12 @@ module BoostMachine
+                     continue;
+                 const int h = 2 * t;
+                 const float area = turb[t].nozzle() + (turb[t].gateExt == 0 ? turb[t].aGate * turb[t].liftAt : 0.0f);
+-                float pc = house[h].p;
++                float pc = house[h].pFill;
+                 float tc = house[h].t;
+                 float vh = house[h].vol;
+                 if (scrolls == 2)
+                 {
+-                    pc = 0.5f * (house[h].p + house[h + 1].p);
++                    pc = 0.5f * (house[h].pFill + house[h + 1].pFill);
+                     tc = 0.5f * (house[h].t + house[h + 1].t);
+                     vh += house[h + 1].vol;
+                 }
+@@ -801,8 +801,8 @@ module BoostMachine
+             ms[1] = 0.0f;
+             if (scrolls == 2)
+             {
+-                ms[0] = boostOrificeStep(house[h0].p, house[h0].t, pp, dpTemp[s], area, 1, boostStiff(house[h0].vol, house[h0].t, 1.3333333f, dt));
+-                ms[1] = boostOrificeStep(house[h0 + 1].p, house[h0 + 1].t, pp, dpTemp[s], area, 1, boostStiff(house[h0 + 1].vol, house[h0 + 1].t, 1.3333333f, dt));
++                ms[0] = boostOrificeStep(house[h0].pFill, house[h0].t, pp, dpTemp[s], area, 1, boostStiff(house[h0].vol, house[h0].t, 1.3333333f, dt));
++                ms[1] = boostOrificeStep(house[h0 + 1].pFill, house[h0 + 1].t, pp, dpTemp[s], area, 1, boostStiff(house[h0 + 1].vol, house[h0 + 1].t, 1.3333333f, dt));
+                 const float rest = 0.5f * (mt - ms[0] - ms[1]);
+                 ms[0] += rest;
+                 ms[1] += rest;
+@@ -847,12 +847,12 @@ module BoostMachine
+         const float pq = pOut + 2.0f * a;
+         const float area = turb[t].aGate * turb[t].liftAt;
+         const int h0 = 2 * t;
+-        float pc = house[h0].p;
++        float pc = house[h0].pFill;
+         float tc = house[h0].t;
+         float vh = house[h0].vol;
+         if (scrolls == 2)
+         {
+-            pc = 0.5f * (house[h0].p + house[h0 + 1].p);
++            pc = 0.5f * (house[h0].pFill + house[h0 + 1].pFill);
+             tc = 0.5f * (house[h0].t + house[h0 + 1].t);
+             vh += house[h0 + 1].vol;
+         }
+@@ -865,8 +865,8 @@ module BoostMachine
+         ms[1] = 0.0f;
+         if (scrolls == 2)
+         {
+-            ms[0] = boostOrificeStep(house[h0].p, house[h0].t, pp, tOut, 0.5f * area, 1, boostStiff(house[h0].vol, house[h0].t, 1.3333333f, dt));
+-            ms[1] = boostOrificeStep(house[h0 + 1].p, house[h0 + 1].t, pp, tOut, 0.5f * area, 1, boostStiff(house[h0 + 1].vol, house[h0 + 1].t, 1.3333333f, dt));
++            ms[0] = boostOrificeStep(house[h0].pFill, house[h0].t, pp, tOut, 0.5f * area, 1, boostStiff(house[h0].vol, house[h0].t, 1.3333333f, dt));
++            ms[1] = boostOrificeStep(house[h0 + 1].pFill, house[h0 + 1].t, pp, tOut, 0.5f * area, 1, boostStiff(house[h0 + 1].vol, house[h0 + 1].t, 1.3333333f, dt));
+             const float rest = 0.5f * (mt - ms[0] - ms[1]);
+             ms[0] += rest;
+             ms[1] += rest;
+diff --git a/sim/boost/turbine.fm b/sim/boost/turbine.fm
+index f26c47f..dde580a 100644
+--- a/sim/boost/turbine.fm
++++ b/sim/boost/turbine.fm
+@@ -44,6 +44,11 @@ module BoostHousing
+     float hIn;          // and its enthalpy, W
+     float heatIn;       // W: anti-lag's burning
+     float qPipes;       // m^3/s in from the pipes, at the last solve
++    float pFill;        // Pa: its pressure had this sample's gas come in and none gone out. A flow out that is solved
++                        // with the housing's own give over the sample (BoostEnd's zc, boostOrificeStep's kk) starts
++                        // from it, not from p: from p, what leaves in a sample was counted against the drive and what
++                        // comes in was not, so a steady flow saw the housing sag by a sample's outflow, twice as much
++                        // at 48 kHz as at 96 (docs/handoffs/n4.md)
+     int stepped;        // solved this sample (by the exhaust's call)
+ 
+     void setup(float v, float pOut, float tOut)
+@@ -60,6 +65,7 @@ module BoostHousing
+         hIn = 0.0f;
+         heatIn = 0.0f;
+         qPipes = 0.0f;
++        pFill = pOut;
+         stepped = 0;
+     }
+ 
+@@ -80,6 +86,8 @@ module BoostHousing
+         double pn = (ps + kv * g * ps * ((double)drive + (double)admit * (double)pOut) + kv * (g - 1.0) * h)
+                     / (1.0 + kv * g * ps * (double)admit);
+         pn = fmax(pn, 0.2 * (double)pOut);
++        const double gone = kv * (g - 1.0) * (double)(kBoostCpE * mOut * t) / (1.0 + kv * g * ps * (double)admit);
++        pFill = fmaxf((float)(pn + (pn - ps) + gone), 0.2f * pOut);
+         const float q = drive - admit * (float)(pn - (double)pOut);
+         const float tq = q >= 0.0f ? tGas : t;
+         m = fmax(m + (double)dt * ((double)(q * (float)pn / (kBoostR * tq)) + (double)(mIn - mOut)), 1.0e-10);
+diff --git a/tests/sim/boost/SafetyTest.cpp b/tests/sim/boost/SafetyTest.cpp
+index 4f400d9..812e958 100644
+--- a/tests/sim/boost/SafetyTest.cpp
++++ b/tests/sim/boost/SafetyTest.cpp
+@@ -3,6 +3,7 @@
+ // chops on random sizes stay finite and bounded. Also what the machine costs a sample.
+ #include "Rig.h"
+ 
++#include <catch2/catch_approx.hpp>
+ #include <catch2/catch_test_macros.hpp>
+ 
+ #include <chrono>
+@@ -199,3 +200,30 @@ TEST_CASE("boost: what the machine costs a sample", "[boost][cost]")
+         std::printf("  %-24s %7.1f%s\n", builds[i].name, i == 0 ? best[0] : best[i] - best[0], i == 0 ? " (the rig)" : "");
+     CHECK(best[3] - best[0] < 2000.0);
+ }
++
++TEST_CASE("boost: a steady flow stands the turbine's housing at one pressure whatever the sample rate", "[boost][house-rate]")
++{
++    for (double flow : {0.03, 0.06, 0.10})
++    {
++        double p[3] = {0.0, 0.0, 0.0};
++        const double rates[3] = {48000.0, 96000.0, 768000.0};
++        for (int i = 0; i < 3; ++i)
++        {
++            Module rig("HouseRig");
++            rig.defaults("spec");
++            rig.set("spec.kind", 1);
++            rig.set("spec.model", 1);
++            rig.set("spec.housingVolume", 0.0002);
++            rig.set("flowIn", flow);
++            rig.set("tGas", 900.0);
++            const tee::ScopedFlushDenormals flush;
++            rig.method<void(void*, float)>("start")(rig.data(), static_cast<float>(rates[i]));
++            rig.method<void(void*, int, int)>("run")(rig.data(), static_cast<int>(rates[i]), static_cast<int>(0.9 * rates[i]));
++            p[i] = rig.get("sum") / rig.get("n");
++        }
++        std::printf("%.2f m^3/s in: %.2f kPa at 48 kHz, %.2f at 96, %.2f at 768\n", flow, p[0] / 1000.0, p[1] / 1000.0, p[2] / 1000.0);
++        INFO("flow " << flow);
++        CHECK(p[0] == Catch::Approx(p[1]).epsilon(0.005));
++        CHECK(p[1] == Catch::Approx(p[2]).epsilon(0.005));
++    }
++}
+diff --git a/tests/sim/boost/rig.fm b/tests/sim/boost/rig.fm
+index c9763c4..1057344 100644
+--- a/tests/sim/boost/rig.fm
++++ b/tests/sim/boost/rig.fm
+@@ -342,3 +342,41 @@ module PassRig
+         }
+     }
+ };
++
++// A turbine's housing fed a steady flow from a stiff pipe and emptying through its nozzle into a stiff one, at any
++// sample rate: the pressure it settles at (the housing's give over a sample must not show in it).
++module HouseRig
++{
++    BoostSpec spec;
++    BoostMachine boost;
++    float flowIn;       // m^3/s
++    float tGas;
++    double sum;
++    int n;
++
++    void start(float rate)
++    {
++        boost.setup(rate, 0.002f, 7000.0f);
++        boost.apply(&spec);
++        boost.reset();
++        boost.shaft[0].locked = 1;
++        sum = 0.0;
++        n = 0;
++    }
++
++    void run(int count, int settle) [[clang::nonblocking]]
++    {
++        for (int i = 0; i < count; ++i)
++        {
++            boost.housing(0, flowIn, 1.0e-9f, tGas);
++            boost.turb[0].begin();
++            boost.downpipe(0, 0.0f, 100.0f);
++            boost.tick(0.0f, 101325.0f);
++            if (i >= settle)
++            {
++                sum += (double)boost.house[0].p;
++                n += 1;
++            }
++        }
++    }
++};
+-- 
+2.43.0
+

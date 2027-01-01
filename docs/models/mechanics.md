@@ -113,21 +113,37 @@ the reference V8's on this machine); sixteen: 117 ns. Budget: 0.06 R.
 
 ## The coolant, the warm-up and the radiator's fan (sim/core/heat.fm)
 
-The burns give the coolant some 40 % of their heat and the rubbing 60 % of its; the block and its coolant hold some
-9 kJ/K a litre, as the size's 0.9th power; the thermostat opens from 363 K. All of these are **judgement**.
+**Under the physical walls** (`engine.wallHeat` 1 or `fuel.model` 1; Heat's `fanGate`), since 24 Dec:
 
-Measured from them (`EngineTest`, "a 2 L engine warms from 20 to 90 C in some 5 minutes at idle", [nightly]): the
-2 L turbo four warms from 20 to 90 C in 289 s (4.8 min) at idle, the same with the reference's walls. The case's band,
-3.5 to 8 minutes, is **judgement** about that measurement. heat.fm first said "some 8 minutes": that was never measured
-and had no source, so 4.8 is not a regression. A published idle warm-up time would replace the band.
+- **The heat in** is what the engine's own cylinder walls take (each one's hA (T - Tw), read every 16 samples: within 1 % of
+  a two-stroke's books kept every sample), what the exhaust ports' walls give the coolant, and 0.6 of the rubbing's
+  (**judgement**). At full load that is 0.52 to 0.68 of the brake power on the three builds measured. **Published**: 0.55
+  to 0.9 without a turbo (Fernando, thesis, Durham 1986, fig. 2.7), 0.33 to 0.45 on a 1.5 L turbocharged direct-injection
+  engine (Duan et al., Thermal Science 24, 2020, figs 9 and 17).
+- **The capacity** is 22 kJ/K a litre, as the size's 0.9th power, from **published** masses of a 1.0, a 1.25 and a 2.5 L
+  engine (Bech, fig. 23; Morgan, fig. 3.6: theses, Nottingham): 28, 22 and 19. Their split into iron and aluminium is
+  **judgement**.
+- **The radiator** passes 0.6 of the engine's rated power over 58 K at 20 m/s (**published**: Fernando, pp. 16-17); a standing
+  fan 0.53 of that (fig. 4.15); still air 0.02 (**judgement**, below); the road's air in proportion to the speed
+  (**judgement**). On the engine dyno the cell cools it, the whole, as a test cell's tower does (EPA, SAE 2018-01-0319).
+- **The rated power** is `Engine::ratedPower`, from the build at rest: 12 bar of BMEP, 0.74 of that more for each bar of
+  boost target, a diesel 0.6 of it, a rotary or a two-stroke at twice its size, at 0.9 of the redline (all **judgement**).
+
+**Under the reference's walls** the reference's, to the bit: 40 % of the burns' heat and 60 % of the rubbing's, 9 kJ/K a
+litre, a radiator by the size alone (all **judgement**).
+
+The thermostat opens from 363 K and is wide at 375. 420 K is a stop, not boiling.
+
+Measured: every one of the 31 archetypes stays at 373 K or under at full pedal in its car (it was 397 to 420 K). The 2 L turbo
+four warms from 20 to 90 C in 579 s (9.7 min) at idle (`EngineTest`, [nightly]; its band is **judgement**; no published idle
+warm-up curve was found). Standing at full pedal with the fan working it does not overheat; with no fan the V6 pickup passes
+383 K, the dash's COOLANT HOT, in some 15 s: 230 kW on the brakes and 15 K to go.
 
 The radiator's fan (the lead's ruling, 24 Nov): Heat holds its physical state, an electric fan's thermoswitch
-(`voices.fanOn`, off 5 K lower, only with the key on) or a viscous clutch's lock, and package M's FanVoice reads it.
-Under the physical switches (engine.wallHeat 1 or fuel.model 1) the radiator has `still` 0.05 of a full fan's air
-with its fan off, the fan or the road (15 m/s full, driven under car.model 1) the rest; otherwise the reference's full
-air, to the bit. `still` is **judgement** from "[.fan]": the default idling warm in still air for 600 s cycles 367 to
-373 K, 8 switchings, the fan on 2.1 % (0.02: 20 switchings; 0.1: never reaches its switch), the same to the bit with
-voices on and off. Checked by "a warm idle in still air cycles the radiator's fan, and the voices leave it as it was".
+(`voices.fanOn`, off 5 K lower, only with the key on) or a viscous clutch's lock, and package M's FanVoice reads it. `still`
+is **judgement** from "[.fan]": the default idling warm in still air for 600 s cycles 367.7 to 373 K, 8 switchings, the fan on
+5.2 % (0.01: 10 switchings; 0.05: never reaches its switch), the same to the bit with voices on and off. Checked by "a warm
+idle in still air cycles the radiator's fan, and the voices leave it as it was".
 
 ## Wall heat (spec.engine.wallHeat)
 

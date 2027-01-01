@@ -490,13 +490,9 @@ namespace tee::assistant
 
     // ---- reading -----------------------------------------------------------------------------------------------------
 
-    // The words of an engine its own faults stopped (SimHost's restart policy), "" while it is not: the program's own, but
-    // for a last reason that names a path.
-    static std::string faultStop(SimHost* host)
+    std::string faultStopWords(const std::string& reason)
     {
-        if (host == nullptr || !host->faultStopped())
-            return {};
-        std::string words = fileText(host->stopReason());
+        std::string words = fileText(reason);
         if (words.rfind("stopped:", 0) != 0)
             words = "stopped: the engine faulted several times in a row: press start";   // (its words a moment behind it)
         const std::size_t from = words.find(" ("), to = words.rfind("): ");
@@ -505,21 +501,27 @@ namespace tee::assistant
         return words;
     }
 
-    // The host's restarts since load (HostStats::restarts): the owner's START after a faults' stop is one.
-    static std::uint32_t restartsOf(SimHost* host)
+    // The words of an engine its own faults stopped (SimHost's restart policy), "" while it is not
+    static std::string faultStop(SimHost* host)
     {
-        TelemetryFrame t;
-        return host != nullptr && host->telemetry(t) ? t.host.restarts : 0;
+        if (host == nullptr || !host->faultStopped())
+            return {};
+        return faultStopWords(host->stopReason());
     }
 
-    // The faults the restart policy counts, since load: the guard's trips (with the checks' stops) and the simulator's
-    // own FLAG_FAULT. A stop is a new one only when these have grown: no audio, no fault, whatever the clock says.
-    static std::uint64_t faultsOf(SimHost* host)
+    // One read of the host's newest telemetry: its counts and its own word on the faults' stop, in one copy. (The flag,
+    // SimHost::faultStopped, is set within the audio block; the copy is published at its end: FP, 24 Dec.)
+    Tools::HostCount Tools::countsOf(SimHost* host) const
     {
+        HostCount c;
         TelemetryFrame t;
-        return host != nullptr && host->telemetry(t)
-                   ? static_cast<std::uint64_t>(t.host.guardTrips) + t.host.engineFaults
-                   : 0;
+        if (host == nullptr || !(hostRead_ ? hostRead_(*host, t) : host->telemetry(t)))
+            return c;
+        c.read = true;
+        c.stopped = t.host.faultStopped != 0;
+        c.faults = static_cast<std::uint64_t>(t.host.guardTrips) + t.host.engineFaults;
+        c.restarts = t.host.restarts;
+        return c;
     }
 
     Result Tools::status(const json& a, const std::atomic<bool>* cancel)
@@ -1243,7 +1245,8 @@ namespace tee::assistant
             std::atomic<bool> released{false};
             double since = 0.0;
             std::string stoppedBefore;    // the faults' stop there was at the press ("": none)
-            std::uint64_t faultsAt = 0;   // the host's faults at the press (faultsOf)
+            std::uint64_t faultsAt = 0;   // the host's faults at the press (countsOf)
+            double waitSince = -1.0;      // when the press first waited for a copy with the stop in it (-1: it has not)
             double runningSince = -1.0;   // when it was first seen running, without a break (-1: it is not)
         };
         auto p = std::make_shared<Press>();
@@ -1268,12 +1271,25 @@ namespace tee::assistant
                 const std::string fault = faultStop(sh);
                 if (token == 0)
                 {
+                    // the host's counts at the press, from a copy that has the stop the flag says (VER-S, FP, 24 Dec): a
+                    // read that failed (the audio thread writing just then), or a copy a block behind the stop, would
+                    // take the old stop's faults for new ones. Nothing is pressed: looked at again next frame
+                    const HostCount at = countsOf(sh);
+                    if (!fault.empty() && (!at.read || !at.stopped))
+                    {
+                        if (p->waitSince < 0.0)
+                            p->waitSince = this->now();
+                        else if (this->now() - p->waitSince >= limit)
+                            return Reply::failed("the engine's state could not be read; nothing was pressed",
+                                                 said(state, {{"pressed", false}, {"stoppedByFaults", fault}}));
+                        return std::nullopt;
+                    }
                     // Claude's start that its faults stopped again is not made again on the same build: refused, nothing
                     // pressed, until the build's values change or the engine has been started since (the owner's START).
                     // (A set and a set back is the same build.) The owner asking in chat lifts nothing: their own press does
                     FaultBound& bound = faultBound_;
                     if (bound.armed
-                        && (fault.empty() || host_.document.build().hash() != bound.hash || restartsOf(sh) != bound.restarts))
+                        && (fault.empty() || host_.document.build().hash() != bound.hash || at.restarts != bound.restarts))
                         bound = FaultBound{};
                     if (start && bound.armed)
                         return Reply::failed("not started: Claude's last start ran into the engine's own faults, which "
@@ -1282,7 +1298,7 @@ namespace tee::assistant
                                              "asking in chat does not",
                                              said("stopped", {{"pressed", false}, {"refused", true}, {"stoppedByFaults", fault}}));
                     p->stoppedBefore = fault;   // (what a start that is pressed now is told it started again after)
-                    p->faultsAt = faultsOf(sh);
+                    p->faultsAt = at.faults;
                     if (!start && !fault.empty())
                         return Reply::of(said("stopped", {{"pressed", false},
                                                           {"stoppedByFaults", fault},
@@ -1327,10 +1343,11 @@ namespace tee::assistant
                 // stopped by its faults again: said now, not when the time runs out. A stop is a new one only when the
                 // host has faulted since the press (VER-S, 24 Dec): with no audio running nothing started, and the old stop
                 // still there is not said to be new; the call then runs to its limit
-                if (start && !fault.empty() && faultsOf(sh) > p->faultsAt)
+                const HostCount seen = countsOf(sh);
+                if (start && !fault.empty() && seen.faults > p->faultsAt)
                 {
                     letGo();
-                    faultBound_ = FaultBound{true, host_.document.build().hash(), restartsOf(sh)};
+                    faultBound_ = FaultBound{true, host_.document.build().hash(), seen.restarts};
                     return Reply::failed("the engine was started and its faults stopped it again; another start of "
                                          "Claude's is refused until the build is changed or the owner presses START",
                                          said("stopped", {{"pressed", true}, {"stoppedByFaults", fault}}));

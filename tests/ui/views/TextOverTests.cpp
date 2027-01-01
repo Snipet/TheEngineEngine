@@ -105,6 +105,97 @@ namespace
         return 0;
     }
 
+    // The clutch's slip on the tachometer (the owner's, 31 Dec): the revs it loses hatched and in words, beside the unit, the
+    // lights and LIMITER or SHIFT, on every bar and in every window; not there unless the simulator says "slipping".
+    // Fails under: RpmBar::draw always writing the number, or never; the words left out where there is little room; LIMITER's
+    // place judged by the unit alone; no hatching; the bar not drawn again when the slip alone moves; the state not asked, or asked for more than 0; the overrun's slip left out, or drawn from 0.
+    VIEW_TEST(testClutchOver, "over.clutch")
+    {
+        constexpr double kRpm = 3.14159265358979323846 / 30.0;
+        FrameOver f("drive");
+        std::set<std::string> forms;
+        std::set<std::uint32_t> amber;
+        for (const bool truck : { true, false })
+        {
+            f.demo.doc.set(f.demo.doc.find("car.kind"), truck ? 1.0 : 0.0);
+            f.demo.engine.set("ecu.brakeCylinders", 0.0);
+            for (const double red : { 1800.0, 6800.0, 14000.0 })
+                for (const int over : { 0, 1, 2 })   // nothing beside it; LIMITER; SHIFT
+                {
+                    const double speed = over == 2 ? red : 0.5 * red;
+                    f.demo.engine.set("engine.redline", red * kRpm);
+                    f.demo.engine.set("engine.speed", speed * kRpm);
+                    f.demo.engine.set("engine.flags", over == 1 ? 1.0 : 0.0);
+                    f.demo.engine.set("car.clutchState", 3.0);
+                    f.demo.engine.set("car.clutchSlip", 0.3 * red * kRpm);
+                    f.sizes([&](const std::string& size) {
+                        const std::string why = tee::test::inkOverInk(TEE_DRAW(*f.host), f.frame->rpmBar().bounds());
+                        const std::string at = size + (truck ? ", truck" : ", car") + ", redline " + std::to_string(static_cast<int>(red)) + ", " + std::to_string(over) + ": ";
+                        CHECK_MSG(why.empty(), at + why);
+                        const auto words = f.words(f.frame->cockpitRect());
+                        std::string said;
+                        for (const std::string& w : { "CLUTCH SLIPS " + std::to_string(std::lround(0.3 * red)) + " RPM", std::string("CLUTCH SLIPS"), std::string("CLUTCH") })
+                            if (const tee::test::InkWord* const word = FrameOver::named(words, w); word != nullptr)
+                            {
+                                said = w, forms.insert(w.starts_with("CLUTCH SLIPS ") ? "whole" : w), amber.insert(word->colour);
+                                CHECK_MSG(word->x1 < f.frame->rpmBar().bounds().right() - 102.0f - 77.0f, at + "the words run into the lights");
+                            }
+                        CHECK_MSG(!said.empty(), at + "the slip has no word");
+                        // (a truck's in the smallest windows: the words are in the unit's place, never both gone)
+                        if (FrameOver::named(words, red < 4000.0 ? "X100 RPM" : "X1000 RPM") == nullptr)
+                        {
+                            CHECK_MSG(truck && f.frame->rpmBar().bounds().w < 300.0f,
+                                      at + "the scale has no unit, on a bar " + std::to_string(f.frame->rpmBar().bounds().w) + " wide");
+                            forms.insert(said + ", in the unit's place");
+                        }
+                        if (over != 0)
+                            CHECK_MSG(FrameOver::named(words, over == 1 ? "LIMITER" : "SHIFT") != nullptr, at + "LIMITER or SHIFT gone");
+                    });
+                }
+        }
+        CHECK_MSG(forms.contains("whole"), "the number is said nowhere");
+        for (const std::string& w : forms)
+            std::printf("  said: %s\n", w.c_str());
+        // Where the hatching is: from the gearbox's speed to the engine's, and on the overrun from the engine's to the road's.
+        const tee::ui::RpmBar& bar = f.frame->rpmBar();
+        const auto slips = [&](double state, double slip) {
+            const std::uint64_t key = bar.drawKey();
+            const bool was = std::isfinite(bar.heldRpm());
+            f.demo.engine.set("car.clutchState", state);
+            f.demo.engine.set("car.clutchSlip", slip * kRpm);
+            f.host->tick(3);
+            CHECK_MSG((bar.drawKey() != key) == (was || std::isfinite(bar.heldRpm())), "the slip moved and the bar is not drawn again, or for nothing");
+            // the hatching's strokes, in the words' amber, and where they begin and end on the scale
+            const funkgui::PrimList& drawn = TEE_DRAW(*f.host);
+            const funkgui::Rect b = bar.bounds();
+            float from = 1e9f, to = -1e9f;
+            for (const funkgui::Prim& p : drawn.prims)
+                if (tee::test::primKind(p) == static_cast<int>(funkgui::PrimKind::segment) && p.d0[2] > 1.5f && amber.contains(p.c0) && b.contains({ p.x0, p.y0 }))
+                    from = std::min(from, p.x0), to = std::max(to, p.x1);
+            if (const double held = bar.heldRpm(); std::isfinite(held))
+            {
+                const auto xOf = [&](double rpm) { return b.x + (b.w - 102.0f) * static_cast<float>(rpm / bar.scaleTop()); };
+                const float x0 = xOf(std::min(held, 6000.0)), x1 = xOf(std::max(held, 6000.0));
+                CHECK_MSG(std::fabs(from - x0) < 8.0f && std::fabs(to - x1) < 8.0f, "hatched from " + std::to_string(from) + " to " + std::to_string(to)
+                                                                                         + ", not " + std::to_string(x0) + " to " + std::to_string(x1));
+            }
+            else
+                CHECK_MSG(to < from, "hatched, and the clutch holds");
+            const bool said = std::ranges::any_of(f.words(f.frame->cockpitRect()), [](const tee::test::InkWord& w) { return w.text.find("CLUTCH") != std::string::npos; });
+            CHECK_MSG(said == std::isfinite(bar.heldRpm()), "the words and the hatching are not of one mind");
+            return bar.heldRpm();
+        };
+        f.demo.engine.set("engine.redline", 6800.0 * kRpm);
+        f.demo.engine.set("engine.speed", 6000.0 * kRpm);
+        f.host->tick(60);   // (the needle eases to it)
+        CHECK(std::fabs(slips(3.0, 4000.0) - 2000.0) < 0.5);
+        CHECK(std::fabs(slips(3.0, -900.0) - 6900.0) < 0.5);
+        // Open (a converter's slip among it), closing, shut: nothing, however much it slips.
+        for (const double state : { 0.0, 1.0, 2.0 })
+            CHECK_MSG(std::isnan(slips(state, 4000.0)), std::to_string(state));
+        return 0;
+    }
+
     // T3: the two axles' torques of an all-wheel drive; every other layout too. And no box over another's words: the centre
     // differential's lay over the rear one's in every window from about 1340 wide.
     // Fails under: CarWorkspace.cpp's one wording for the titles, the longest or the shortest; no titles; its centre box

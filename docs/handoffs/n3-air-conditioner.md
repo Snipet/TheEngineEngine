@@ -223,3 +223,83 @@ still 3 rpm or more under it, the furthest `diesel-20-common-rail` (763 on 800),
 (832 on 850) and the 6.7 diesel (733 on 750); by 8 s all are within some 1 %. Of the other top-level builds read, `large-diesel` climbs to 1259 at 5 s, then falls to 1056 by 15 s on 1034.
 Not under their targets but settled above: `v10` 1236 on 964 and `combo/turbo-v8-dual` 1198 on 1050, valves shut, the V8's reason.
 `diesel-marine-v12` holds 745 to 763 on 669. The bikes and the other diesels start high and come down in 5 to 15 s.
+
+## 8. H2's cure read: `h2-air-conditioner.patch` (c2aa53e6, filed 30 Dec, 14:07 UTC)
+30 Dec, 14:15 UTC to 31 Dec, 01:06 UTC. **Agree on the piston engines, once it is refiled: it does not apply over the window** (`sim/engine.fm`, the hunk at 1673: a context line,
+`fabsf(car.v)`, is `fabsf((float)car.v)` there since `d-car-speed`). It does what section 3 asked: 18 N·m at every speed, the valve opened by the air that torque needs, the clutch closed 0.2 s after.
+
+**Two trees.** "The law's": H2's idle law on the tip, where the patch applies plainly. "The window's": the filed 24 (`sim` c28f1300) with that one context line changed by hand.
+
+| Row | Runs | Stops | |
+|---|---|---|---|
+| Switched on at a warm idle, 43 own piston geometries, four instants (the law's tree; bench) | 172 | **0** (today 59) | the least 0.84 of the idle, `bike-triple` |
+| The same on the window's tree, two instants on the bench, one driving | 129 | **0** | the least 0.85; driving 0.86 |
+| The 31 archetypes (the law's), the 31 (the window's), driving | 62 | **0** | the least 0.83, the kei |
+| 16 of section 1's builds, three other engines each, two instants (the law's) | 96 | **0** | |
+| **Cold, 253 K, on from the key, off, on again,** 77 builds (the law's) | 77 | **0** | pistons no lower than 0.85, `bike-single` |
+| **In a gear, rolling at idle,** five cars; D on the brake, the pickup (the law's) | 6 | **0** | the roadster runs 102 rpm faster in first with it on |
+| On and off eight times in 4 s (the law's) | | none newly dead | |
+| Started with it on, stopped and started, ten archetypes (the window's) | | **0; the kei 660 too,** which dies of it on today's code | |
+
+- **As it goes off** the idle flares by 338 rpm at most (`bike-i4-600`), and is back within the 8 s read.
+- **Two engines too small for it stay low while it runs, as section 3 said:** `bike-i4-600` 72 to 85 rpm under its idle, `bike-single` 48 to 70. They live on the spark. Its size is the owner's question still.
+- **The own rotaries are no measure of it:** rotary-4 dies without it; rotary-3 dies in some runs and not in others; `ref-16-rotary-2` lives.
+- **Four builds did not start again in the on-and-off row** (`ref-00` to `ref-03`): the light engines' restart on the bench (`n3-idle-law.md`, section 11), with and without this patch. With it on, two of them failed
+  more often (6 of 18 for 1, and 6 for 3); I take that for another resting angle and have not shown it.
+- **Not read:** a diesel beyond its place among the 31, 253 K and a gear on the window's tree, a listening.
+
+## 9. H2's sized form read: `h2-air-conditioner-v2.patch` (df753b30)
+31 Dec, 19:33 to 20:05 UTC. **Agree.** Laid by my own hands over `h2-redline-at-rest-v2`: `sim` 3b0e299f, `tests` 58baf453, `ui` f9836603, as H2 states.
+Warm, 288 K, 96 kHz; 10 s of idle, on for 8 s, off for 6 s; one run each. Its tests, tier and panel were read, not run.
+
+| Row | Runs | Stops | |
+|---|---|---|---|
+| The 43 own piston geometries, four instants, bench | 172 | **0** | the least 0.87 of the idle (`bike-i4-600`, `bike-triple`); 0.84 under the one size |
+| The 31 archetypes, two instants, driving, neutral | 62 | **0** | the least 0.94, the kei; the mean within 1 rpm of the idle |
+| The own rotaries, four instants, without `h2-rotary-idle` | 12 | no new one | rotary-4 had stopped before the switch in all four; rotary-3 fell to 0.20 of its idle and lived |
+
+- **The law is what the page says:** 13.3 N m times litres to the 0.184 on all 77 builds; another displacement written while it runs moves it at once (18.4 to 15.1 for 5.76 to 2 litres).
+- **None on a two-stroke and none on a motorcycle:** no torque, no valve, also when `car.kind` is written while it runs, and it comes back with it. After a key off and on, asked for throughout, the clutch was open at 1 s and closed at 6 s.
+- **The smallest two sit a little low:** `bike-i4-600` 33 to 38 rpm under its idle (72 to 85 before), `bike-single` up to 29 (48 to 70 before).
+
+**The limit found: thin air, on the two smallest engines.** `spec.env.pressure` lowered, two instants each:
+
+| | 101 kPa | 95 | 90 | 85 (some 1450 m) | 75 (some 2450 m) |
+|---|---|---|---|---|---|
+| `bike-single`, 373 cc, 11.1 N m | lives | 2 of 2 live | 2 of 2 live | **1 of 2 stops,** the other falls to 0.71 | **2 of 2 stop** |
+| `bike-i4-600`, 12.1 N m | lives | 2 of 2 | 2 of 2 | 2 of 2 live, 88 rpm low | **2 of 2 stop** |
+| the eleven other bike engines | live | – | – | 22 of 22 live | 22 of 22 live, the least 0.79 |
+| the kei 660, the 1.0 triple, the 1.5 and 1.6 fours (driving) | live | – | – | 8 of 8 live | 8 of 8 live, the least 0.94 |
+
+Without it both idle at 75 kPa (one run each). The valve's reserve falls with the air and the compressor's torque does not. Both are motorcycle engines in files without a vehicle; put in a motorcycle they have none. No small car's engine read here is near it. **I would not hold the file for it.**
+
+**On the sources (READ, a search's extracts, not whole):** something was found under 125 cc. Sanden's scroll family TRSA has 53.9, 85.7 and 120 cc (its own table), and its replacement guide has a TRS090 on 1.5 to 2.0 litre
+Hondas of 1994 to 2001; that the TRS090 is the 85.7 cc one is my inference from its number. The law gives a 1.5 litre 128 cc. So its small end may be heavy by about a third: the safe side for a stall test. No kei car's compressor was found.
+The law's own spread: with the compact car at 1.0 or 1.6 litres for 1.3, the 373 cc single gets 12.0 or 10.3 N m for 11.1. The pulleys' 1.2 is under both owners' figures (1.27 and 1.9).
+
+**One comment misquotes section 1** (`sim/ecu/ecu.fm`, at `AIR_CON_LEAD`): "stepped together four engines still stopped, 0.2 s before none of 18". At a constant 18 N m it was **one** stepped together (`ref-16-rotary-2`, 1 of 2), and none 0.2 s before.
+The four are of the old load, with the valve 0.2 s early. The 0.2 s itself stands.
+
+**Not read here:** a cold engine, a gear, a diesel beyond the archetypes', a listening (section 8 has the first two for the one size).
+
+## 10. The third form, the difference alone: `h2-air-conditioner-v3.patch` (486bb492)
+1 Jan 2027, 05:28 to 05:43 UTC. **Agree.**
+Laid by my own hands from ce7e9cf2: the window's 25 files (`sim` faccf7a1, P's), `h2-opened-parts-v2` (15af241d), `heat-switch-keeps-v2` (283084f0), then this: `sim` 67510b5a, `tests` 9d2a7033, `ui` 34850da7, as H2 states.
+
+**What differs from v2, READ line by line:** the added lines are v2's but for `Ecu::handOver()`, three lines, and one day case. The law, the 0.2 s and who has none are untouched. **The new line is right:** the valve and the compressor's share of it are written in one step of the ECU, by both models, and it takes off the share that step put on.
+
+**MEASURED:** twelve builds, `ecu.model` flipped both ways at a warm idle on the bench, against a copy with the new line alone undone; one run a cell, 6 s after the flip. The most over the speed before, rpm:
+
+| the flip comes | this form | the line undone | the same flip, no air conditioner |
+|---|---|---|---|
+| 6 s after it came on (24 flips) | **-24 to +103** | -24 to +184 | -29 to +116 |
+| 6.4 s after (24) | -28 to +101 | -28 to +175 | |
+| 0.1 s after, its clutch still open (24) | -34 to +112 | -34 to +185 | |
+| in the call that turns it off (24) | the same as undone, to the digit | | |
+
+- **No engine stopped in 144 runs of this form, nor in the 96 of the copy.** With it a flip under the air conditioner does what a flip does without: within 21 rpm on eleven builds, some 40 more on `bike-single`, which swings so under the load.
+- **The +100 on the turbo four and the 1.0 triple is no flare:** the two ECUs hold another idle on them, and the flip goes to it, air conditioner or none.
+- **Lowest:** `bike-i4-600` flipped 0.1 s after it came on falls 211 rpm, to 0.84 of its idle, and lives.
+- **The new case can see the fault:** its bound is 50 rpm up; with the line undone its two builds rise 75 to 88 here.
+
+**Not run:** the tier, the nights, the new case itself (H2's figures); a flip while driving; thin air; a cold engine.

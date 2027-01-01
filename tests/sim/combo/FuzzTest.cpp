@@ -56,6 +56,7 @@ namespace
             }
             const std::string name = std::string(corners ? "corners " : "random ") + std::to_string(seed);
             report(v, name, "fuzz", corners ? "corners" : "random");
+            costWarning(v, name);
         }
     }
 
@@ -88,7 +89,9 @@ namespace
         Times tm;
         tee::test::Scenario sc = fuzzScenario(spec, drive, seconds, tm);
         const tee::test::Run r = sc.run(tm.end);
-        report(judgeFuzz(r, tm), name + ", drive " + std::to_string(drive), "fuzz", "corners");
+        const Verdict v = judgeFuzz(r, tm);
+        report(v, name + ", drive " + std::to_string(drive), "fuzz", "corners");
+        costWarning(v, name + ", drive " + std::to_string(drive));
     }
 
     // The lead's eight-field reduction of corners 200 (docs/handoffs/patches/x-089-reduced-build.json): 50 cc on the

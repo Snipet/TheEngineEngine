@@ -1,0 +1,67 @@
+From 62fe40cf6451d7d68152493c799c8c01e7741914 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 31 Dec 2026 10:01:47 +0000
+Subject: [PATCH] tests: ecu: a row of the cam's map between the two speeds its
+ lobes change at is not read
+
+VER3's break: the second lobe's row looked for from the lower of the two
+speeds on stayed green, for no case's map had a row between them. One at
+2950 rpm holds both edges, and writes down that such a row is neither
+lobe's. The low change's case states its whole map for itself.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgPeYuNm1DBm6zZhAPk
+---
+ tests/sim/ecu/CamRestEcuTest.cpp | 28 ++++++++++++++++++++++++++--
+ 1 file changed, 26 insertions(+), 2 deletions(-)
+
+diff --git a/tests/sim/ecu/CamRestEcuTest.cpp b/tests/sim/ecu/CamRestEcuTest.cpp
+index 63f22ce9..69f87e4a 100644
+--- a/tests/sim/ecu/CamRestEcuTest.cpp
++++ b/tests/sim/ecu/CamRestEcuTest.cpp
+@@ -130,16 +130,40 @@ TEST_CASE("between the two speeds its lobes change at, each lobe is asked its ow
+         CHECK(asked(1886.0, stage) == Catch::Approx(57.5).margin(1e-2));
+         CHECK(asked(4815.5, stage) == Catch::Approx(7.5).margin(1e-2));
+     }
++    // A row drawn strictly between the two speeds is neither lobe's: it is not read (VER3: the second's row looked for from the
++    // lower speed on went unseen)
++    for (const char* m : {"camIn", "camEx"})
++    {
++        const std::string map = std::string("set.maps.") + m + ".";
++        fm.set(map + "nx", 5);
++        const double at[3] = {2950.0, 3131.0, 6500.0};
++        const double asks[3] = {80.0, 15.0, 0.0};
++        for (int i = 0; i < 3; ++i)
++        {
++            fm.set(map + "x[" + std::to_string(i + 2) + "]", at[i] * 0.10471976);
++            for (int j = 0; j < 4; ++j)
++                fm.set(map + "z[" + std::to_string(i + 2) + "][" + std::to_string(j) + "]", asks[i]);
++        }
++    }
++    for (const double rpm : {2850.0, 2950.0, 3050.0})
++    {
++        INFO("a row at 2950, asked at " << rpm << " rpm");
++        CHECK(asked(rpm, 0) == Catch::Approx(55.0).margin(1e-3));
++        CHECK(asked(rpm, 1) == Catch::Approx(15.0).margin(1e-3));
++    }
+     // The change set down by the idle, an intake that closes too late and the pedal up: what it is brought forward by is bounded
+     // by the row of the lobe that is in, too
+     const auto low = [&](int stage) {
++        fm.set("set.maps.camIn.nx", 4);
++        fm.set("set.maps.camEx.nx", 4);
+         for (const char* m : {"camIn", "camEx"})
+             for (int i = 0; i < 4; ++i)
+             {
+                 const double at[4] = {500.0, 750.0, 1050.0, 6500.0};
+                 fm.set(std::string("set.maps.") + m + ".x[" + std::to_string(i) + "]", at[i] * 0.10471976);
+-                for (int j = 0; j < 2; ++j)
+-                    fm.set(std::string("set.maps.") + m + ".z[" + std::to_string(i) + "][" + std::to_string(j) + "]", 0.0);
++                const double full[4] = {60.0, 55.0, 15.0, 0.0};
++                for (int j = 0; j < 4; ++j)
++                    fm.set(std::string("set.maps.") + m + ".z[" + std::to_string(i) + "][" + std::to_string(j) + "]", j < 2 ? 0.0 : full[i]);
+             }
+         fm.set("in.stageUp", 1000.0 * 0.10471976);
+         fm.set("in.stageDown", 800.0 * 0.10471976);
+-- 
+2.43.0
+

@@ -1,0 +1,50 @@
+
+#include <algorithm>
+#include <array>
+#include <atomic>
+#include <chrono>
+#include <cmath>
+#include <condition_variable>
+#include <cstdio>
+#include <cstring>
+#include <filesystem>
+#include <fstream>
+#include <functional>
+#include <map>
+#include <memory>
+#include <mutex>
+#include <optional>
+#include <sstream>
+#include <string>
+#include <thread>
+#include <unordered_map>
+#include <variant>
+#include <vector>
+#include "tee/Build.h"
+#include "tee/Sim.h"
+#define private public
+#include "tee/SimHost.h"
+#include "SimHost.cpp"
+#undef private
+extern std::function<void(tee::SimHost&, double)> n3Hook;
+static std::map<std::string,double> heldV;
+static void n3Hold(tee::SimHost& h,double t){
+    const char* e=std::getenv("N3HOLD"); if(!e||t<10.5) return;
+    auto& sc=h.live_->sim->schema(); std::istringstream in(e); std::string kv,er;
+    while(std::getline(in,kv,',')){ auto q=kv.find('='); std::string f=kv.substr(0,q),v=kv.substr(q+1); tee::Schema::Handle k; if(!sc.find(f,k,er)){ std::printf("NOFIELD %s\n",f.c_str()); std::exit(3);} if(!heldV.count(f)) heldV[f]= v=="now"?h.live_->instance->read(k):std::stod(v); h.live_->instance->write(k,heldV[f]); }
+}
+static FILE* o=nullptr;
+void n3Rec(const char* file, const char* fields, double from, double to)
+{
+    o=std::fopen(file,"wb"); std::string list=fields;
+    heldV.clear();
+    n3Hook=[list,from,to](tee::SimHost& h,double t){
+        n3Hold(h,t);
+        if(t<from||t>to) return;
+        auto& sc=h.live_->sim->schema(); std::vector<double> row{t}; std::istringstream in(list); std::string q,e;
+        static std::map<std::pair<const void*,std::string>,tee::Schema::Handle> memo;
+        while(std::getline(in,q,',')){ auto key=std::make_pair((const void*)&sc,q); auto it=memo.find(key); if(it==memo.end()){ tee::Schema::Handle k; if(!sc.find(q,k,e)){ std::printf("NOFIELD %s\n",q.c_str()); std::exit(3);} it=memo.emplace(key,k).first; } row.push_back(h.live_->instance->read(it->second)); }
+        std::fwrite(row.data(),8,row.size(),o);
+    };
+}
+void n3Stop(){ n3Hook=nullptr; if(o) std::fclose(o); o=nullptr; }

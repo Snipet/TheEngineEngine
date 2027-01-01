@@ -1,0 +1,76 @@
+From a723c45d799fc6c9533a08111cac9271557ba7ae Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 31 Dec 2026 10:54:14 +0000
+Subject: [PATCH] tests: two marked cases that pass speak again; H6 and H7 say
+ their figures beside their marks
+
+The vanes' back-pressure limit and the diesels' redlines: twenty runs of each on 1d41b0ad, all green, one result.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgP54mXF3QfFQFKQhdz
+---
+ tests/sim/boost/LayoutTest.cpp          | 4 +++-
+ tests/sim/combustion/IntegratedTest.cpp | 2 ++
+ tests/sim/diesel/RedlineTest.cpp        | 4 +++-
+ 3 files changed, 8 insertions(+), 2 deletions(-)
+
+diff --git a/tests/sim/boost/LayoutTest.cpp b/tests/sim/boost/LayoutTest.cpp
+index 37f18b23..e3c32e10 100644
+--- a/tests/sim/boost/LayoutTest.cpp
++++ b/tests/sim/boost/LayoutTest.cpp
+@@ -138,8 +138,10 @@ TEST_CASE("boost: electric assist spools the shaft sooner", "[boost][layout]")
+ // the limit): the limit opens all it can and the fully open nozzle cannot pass that flow lower. The smaller nozzle is what
+ // moved it: the case passed on the corrected map with the sizing before the design flow took the charge's temperature.
+ // It goes with the vane loop's work; to the lead)
++// (the mark came off on 31 Dec 2026: the limit holds the inlet at 1.40 of the boost for the case's 1.55, without it 3.23
++// for its 1.5; twenty runs, one result: N4, docs/handoffs/n4.md section 48)
+ TEST_CASE("boost: a variable nozzle's back-pressure limit holds the turbine's inlet and leaves a loop that holds its target alone",
+-          "[boost][layout][!mayfail]")
++          "[boost][layout]")
+ {
+     // (card N2) At a target the turbo can make the vanes are the boost loop's: the limit (spec.backPressure, p3 over p2,
+     // absolute) changes nothing. Asked for more than the compressor gives, the loop shuts the vanes and the housing's
+diff --git a/tests/sim/combustion/IntegratedTest.cpp b/tests/sim/combustion/IntegratedTest.cpp
+index 97efe6c0..62a9dab3 100644
+--- a/tests/sim/combustion/IntegratedTest.cpp
++++ b/tests/sim/combustion/IntegratedTest.cpp
+@@ -93,6 +93,7 @@ TEST_CASE("H6: half burned 6 to 12 degrees after the top at the best torque", "[
+     // Expected to fail: the cylinder (core/cylinder.fm, the reference's single zone with little wall loss) has its best
+     // torque with half the charge burned about at the top, as a single zone does (tests/sim/combustion/trace.fm showed
+     // the same); engines show 6 to 12 degrees after it. The cylinder's heat loss is card D's.
++    // KNOWN FINDING, its figure on 31 Dec 2026: 5.78 degrees, for over 6. Another figure here is news.
+     const Sweep w = sparkSweep();
+     CHECK(w.half[w.best] > 6.0);
+     CHECK(w.half[w.best] < 12.0);
+@@ -134,6 +135,7 @@ TEST_CASE("H7: the exhaust temperature peaks at lambda 1.0 to 1.05", "[combustio
+     // cylinder's gas has air's properties whatever burned in it, so the gas is hottest there too (measured: 0.90).
+     // Engines' exhaust is hottest a little lean of stoichiometric: the burned gas's own composition, which the
+     // cylinder does not keep, moves it.
++    // KNOWN FINDING, its figure on 31 Dec 2026: the hottest at lambda 0.90, for 0.975 to 1.075. Another figure here is news.
+     Sim s = bench(RACE, 0.35, false);
+     double bestE = 0.0, bestEl = 0.0;
+     for (double l = 0.85; l <= 1.151; l += 0.025)
+diff --git a/tests/sim/diesel/RedlineTest.cpp b/tests/sim/diesel/RedlineTest.cpp
+index 1500f698..1361a8bc 100644
+--- a/tests/sim/diesel/RedlineTest.cpp
++++ b/tests/sim/diesel/RedlineTest.cpp
+@@ -127,13 +127,15 @@ TEST_CASE("diesel builds: every shipped governed build that shifts by its redlin
+     CHECK(n >= 2);   // (the pickup archetype and the tuned pickup, 27 Nov)
+ }
+ 
+-TEST_CASE("diesel builds, full: every shipped governed build's redline is at or under its governed high idle", "[diesel][builds][!mayfail]")
++TEST_CASE("diesel builds, full: every shipped governed build's redline is at or under its governed high idle", "[diesel][builds]")
+ {
+     // (marked [!mayfail], the lead's rule for a known finding: on the reference ECU (ecu.model 0) a redline is floored at
+     // idle + 1500 rpm (ecu.fm redlineFor), above the governed high idle of diesel-v8-truck (2014 rpm against some 2324),
+     // diesel-mechanical-classic (2268 against 2355) and diesel-marine-v12 (1890 against 2208): no build file can state
+     // theirs. They shift by hand or not at all, so nothing is stuck; the cure is the window's item 19 (a governed engine's
+     // redline is its governed high idle, in redlineFor, sim/), and with it this case goes plain)
++    // (the mark came off on 31 Dec 2026: redlineFor takes the lesser of the two, and all nine builds hold: 2014, 2268 and
++    // 1890 rpm on the three above, each its high idle; twenty runs, one result: N4, docs/handoffs/n4.md section 48)
+     for (const std::string& name : governedBuilds())
+     {
+         double red = 0.0, high = 0.0;
+-- 
+2.43.0
+

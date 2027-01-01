@@ -1,0 +1,57 @@
+--- gF/sim/engine.fm
++++ f-GLA/engine.fm
+@@ -2101,7 +2101,11 @@
+         float iShare[MAX_PORTS];
+         float qE0[MAX_CYL];
+         float qI0[MAX_CYL];
+-        for (int c = 0; c < lay.n; ++c) cyl[c].vE.pMean = exh.portMean[lay.port[c]];   // (G's lent line: g-pipe-mean)
++        for (int c = 0; c < lay.n; ++c)
++        {
++            cyl[c].vE.pMean = exh.portMean[lay.port[c]];   // (G's lent line: g-pipe-mean)
++            cyl[c].vE.conv = exh.faceK != 0 || cyl[c].vE.pMean > 0.0f ? 1 : 0;   // (converged where there is a mean)
++        }
+         if (np < lay.n)
+         {
+             for (int i = 0; i < np; ++i)
+--- gF/sim/exhaust/exhaust.fm
++++ f-GLA/exhaust/exhaust.fm
+@@ -1143,8 +1143,9 @@
+         float qc[MAX_PORTS];
+         for (int i = 0; i < np; ++i)
+         {
++            b.vLaw.pMean = portMean[i];
+             if (qeLet[i] < 0.0f)
+-                backBlk += qeLet[i] * (faceK != 0 ? b.vLaw.faceP(outside() + 2.0f * prim[i].near + prim[i].z * qe[i]) : fmaxf(outside() + 2.0f * prim[i].near + prim[i].z * qe[i], 8000.0f)) / rtBack / rate;
++                backBlk += qeLet[i] * (faceK != 0 || portMean[i] > 0.0f ? b.vLaw.faceP(outside() + 2.0f * prim[i].near + prim[i].z * qe[i]) : fmaxf(outside() + 2.0f * prim[i].near + prim[i].z * qe[i], 8000.0f)) / rtBack / rate;
+             qSur[i] += (qe[i] - qeLet[i] * r - qSur[i]) * kSur;
+             qc[i] = qe[i] - qSur[i];
+             blkGiven += qc[i];
+--- gF/sim/exhaust/slots.fm
++++ f-GLA/exhaust/slots.fm
+@@ -1077,9 +1077,9 @@
+             const float pPre = turbo != 0 ? outside() + fmaxf(pTurb, 0.0f) : 0.0f;
+             // (and the shock by equal areas, on with the mean: g-steepening-high; off, the floor, to the bit)
+             for (int i = 0; i < XN_DUCTS; ++i)
+-                if (net.d[i].cutOn != 2 * turbo)   // (SCRATCH (iv): 2, the key's pipes linear, the steepening off)
++                if (net.d[i].cutOn != 0 * turbo)   // (SCRATCH (iv): 2, the key's pipes linear, the steepening off)
+                 {
+-                    net.d[i].cutOn = 2 * turbo;
++                    net.d[i].cutOn = 0 * turbo;
+                     if (net.d[i].ready != 0)
+                         net.d[i].cutReset();
+                 }
+--- gF/sim/exhaust/duct.fm
++++ f-GLA/exhaust/duct.fm
+@@ -1029,6 +1029,12 @@
+     float faceP(float pl)
+     {
+         const float po = outside();
++        if (pMean > 0.0f)
++        {
++            if (pl >= pMean)
++                return pl;
++            return fmaxf(pMean * expf(7.7143f * logf(fmaxf(1.0f + 0.1296f * (pl - pMean) / pMean, 0.05f))), 1000.0f);
++        }
+         if (pl >= 0.5f * po)
+             return pl;
+         return fmaxf(0.5f * po * expf(2.0f * (pl / po - 0.5f)), 1000.0f);

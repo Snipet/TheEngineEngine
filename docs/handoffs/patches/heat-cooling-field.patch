@@ -1,0 +1,1532 @@
+From 5ac5280fae300681f9edb7b6417036e97cb5f20e Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 31 Dec 2026 14:49:24 +0000
+Subject: [PATCH] engine: the coolant's own physics for a build on the
+ reference's walls, by a field
+
+The reference's coolant climbs to 420 K under a long full pedal and stays there; the corrected cooling (heat.fanGate: the
+engine's own heat, a radiator sized by its power) was only for the engines with Woschni's walls or the physical burn. A new
+field, engine.cooling, Reference by default so that a file without it plays as it did to the bit; 86 library builds on the
+reference's walls say Physical, the Default among them. The three car-only files are left as they are: they say nothing of an
+engine. The row stands on ENGINE's page where the choice is the build's, and the search says why where it is not.
+
+The null's test asks for Reference by name. Coolant under a long full pedal: the Default 369 K for 420, the superbike 370.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgSLu6F6S88BzyErb2B
+---
+ content/builds/bike-adventure-twin.json       |  1 +
+ content/builds/bike-cruiser.json              |  1 +
+ content/builds/bike-naked-twin.json           |  1 +
+ content/builds/bike-small-single.json         |  1 +
+ content/builds/bike-superbike.json            |  1 +
+ content/builds/bike-supersport-600.json       |  1 +
+ content/builds/boost/roots-v8.json            |  3 +
+ content/builds/boost/turbo-four.json          |  1 +
+ content/builds/boost/twin-turbo-v8.json       |  3 +
+ content/builds/cams/continuous-lift.json      |  2 +-
+ .../builds/cams/cylinder-deactivation.json    |  2 +-
+ content/builds/cams/dohc-vvt.json             |  2 +-
+ content/builds/cams/early-intake-closing.json |  2 +-
+ content/builds/cams/hot-street.json           |  2 +-
+ content/builds/cams/late-intake-closing.json  |  2 +-
+ content/builds/cams/race.json                 |  2 +-
+ content/builds/cams/stock-v8.json             |  2 +-
+ content/builds/cams/two-stage.json            |  2 +-
+ content/builds/default.json                   |  3 +-
+ content/builds/diesel-marine-v12.json         |  1 +
+ content/builds/engines/bike-boxer-twin.json   |  1 +
+ content/builds/engines/bike-i4-600.json       |  1 +
+ .../builds/engines/bike-i4-crossplane.json    |  1 +
+ content/builds/engines/bike-i4-screamer.json  |  1 +
+ content/builds/engines/bike-single.json       |  1 +
+ content/builds/engines/bike-triple.json       |  1 +
+ content/builds/engines/bike-twin-180.json     |  1 +
+ content/builds/engines/bike-twin-270.json     |  1 +
+ content/builds/engines/bike-twin-360.json     |  1 +
+ content/builds/engines/bike-v4-bigbang.json   |  1 +
+ content/builds/engines/bike-v4-screamer.json  |  1 +
+ content/builds/engines/bike-vtwin-45.json     |  1 +
+ content/builds/engines/bike-vtwin-90.json     |  1 +
+ content/builds/engines/inline-8.json          |  1 +
+ content/builds/engines/ref-00-single.json     |  1 +
+ content/builds/engines/ref-01-twin-360.json   |  1 +
+ content/builds/engines/ref-02-twin-270.json   |  1 +
+ content/builds/engines/ref-03-vtwin-45.json   |  1 +
+ content/builds/engines/ref-04-inline-3.json   |  1 +
+ content/builds/engines/ref-05-inline-4.json   |  1 +
+ content/builds/engines/ref-06-flat-4.json     |  1 +
+ content/builds/engines/ref-07-xplane-i4.json  |  1 +
+ content/builds/engines/ref-08-inline-5.json   |  1 +
+ content/builds/engines/ref-09-v6-60.json      |  1 +
+ content/builds/engines/ref-10-inline-6.json   |  1 +
+ content/builds/engines/ref-11-flat-6.json     |  1 +
+ content/builds/engines/ref-12-v8-cross.json   |  1 +
+ content/builds/engines/ref-13-v8-flat.json    |  1 +
+ content/builds/engines/ref-14-v10-72.json     |  1 +
+ content/builds/engines/ref-15-v12-60.json     |  1 +
+ content/builds/engines/ref-16-rotary-2.json   |  1 +
+ content/builds/engines/rotary-3.json          |  1 +
+ content/builds/engines/rotary-4.json          |  1 +
+ content/builds/engines/triple-tplane.json     |  1 +
+ content/builds/engines/twin-180.json          |  1 +
+ content/builds/engines/two-stroke-kart.json   |  1 +
+ content/builds/engines/two-stroke-mx125.json  |  1 +
+ .../builds/engines/two-stroke-road-twin.json  |  1 +
+ content/builds/engines/two-stroke-triple.json |  1 +
+ .../builds/engines/two-stroke-utility.json    |  1 +
+ content/builds/engines/v10-90.json            |  1 +
+ content/builds/engines/v16-45.json            |  1 +
+ content/builds/engines/v4-65.json             |  1 +
+ content/builds/engines/v4-90.json             |  1 +
+ content/builds/engines/v6-90-common.json      |  1 +
+ content/builds/engines/v6-90-split.json       |  1 +
+ content/builds/engines/vr6.json               |  1 +
+ content/builds/engines/vtwin-60.json          |  1 +
+ content/builds/engines/vtwin-90.json          |  1 +
+ content/builds/engines/w12.json               |  1 +
+ content/builds/engines/w16.json               |  1 +
+ .../exhausts/dual-x-resonated-valved.json     |  3 +
+ content/builds/exhausts/four-4-2-1.json       |  3 +
+ .../exhausts/glasspack-straight-through.json  |  3 +
+ content/builds/exhausts/log-manifold.json     |  3 +
+ .../builds/exhausts/reference-topology.json   |  3 +
+ content/builds/exhausts/straight-pipes.json   |  3 +
+ content/builds/exhausts/v8-180-degree.json    |  3 +
+ content/builds/exhausts/zoomies.json          |  3 +
+ content/builds/large-diesel.json              |  1 +
+ content/builds/listeners/v8-driver.json       |  1 +
+ content/builds/listeners/v8-tailpipe.json     |  1 +
+ content/builds/listeners/v8-trackside.json    |  1 +
+ content/builds/listeners/v8-tunnel-chase.json |  1 +
+ content/builds/v10.json                       |  1 +
+ content/builds/v8.json                        |  1 +
+ docs/manual/help.tsv                          |  1 +
+ docs/manual/models/mechanics.md               |  4 ++
+ docs/manual/parameters.md                     |  1 +
+ docs/parameters.md                            |  1 +
+ sim/core/heat.fm                              |  6 +-
+ sim/engine.fm                                 |  4 +-
+ sim/spec/engine.fm                            |  5 ++
+ tests/sim/ContractTest.cpp                    |  8 ++-
+ tests/sim/NullTest.cpp                        |  1 +
+ tests/sim/core/CoolingTest.cpp                | 63 +++++++++++++++++++
+ tests/ui/build/EnginePagesTests.cpp           |  8 +--
+ tests/ui/build/OutlineTests.cpp               |  6 +-
+ ui/views/engine/EngineSidebar.cpp             | 16 +++--
+ 99 files changed, 213 insertions(+), 28 deletions(-)
+ create mode 100644 tests/sim/core/CoolingTest.cpp
+
+diff --git a/content/builds/bike-adventure-twin.json b/content/builds/bike-adventure-twin.json
+index c77b6ce3..4c5b8e48 100644
+--- a/content/builds/bike-adventure-twin.json
++++ b/content/builds/bike-adventure-twin.json
+@@ -5,6 +5,7 @@
+   "notes": "A big adventure bike: 249 kg wet, 1.52 m, an 80 kg rider sitting up, dual-sport tyres, a 1254 cc boxer twin; a shaft in the real one, a chain's numbers here. A quickshifter both ways.",
+   "spec": {
+     "engine": {
++      "cooling": "Physical",
+       "layout": "Twin 360",
+       "displacement": 0.0012542,
+       "compression": 12.5,
+diff --git a/content/builds/bike-cruiser.json b/content/builds/bike-cruiser.json
+index a2a36451..ec0be879 100644
+--- a/content/builds/bike-cruiser.json
++++ b/content/builds/bike-cruiser.json
+@@ -5,6 +5,7 @@
+   "notes": "A big cruiser: 320 kg wet, 1.67 m, an 80 kg rider sitting up, cruiser tyres, a 1863 cc 45-degree twin, a belt of 30 to 70 teeth. No quickshifter, no slipper.",
+   "spec": {
+     "engine": {
++      "cooling": "Physical",
+       "layout": "V-twin 45",
+       "displacement": 0.0018631,
+       "compression": 10.0,
+diff --git a/content/builds/bike-naked-twin.json b/content/builds/bike-naked-twin.json
+index 7af0f3fc..d6091d9f 100644
+--- a/content/builds/bike-naked-twin.json
++++ b/content/builds/bike-naked-twin.json
+@@ -5,6 +5,7 @@
+   "notes": "A middleweight naked: 184 kg wet, 1.40 m, an 80 kg rider sitting up, sport tyres, a 270-degree parallel twin of 689 cc. No quickshifter, no slipper.",
+   "spec": {
+     "engine": {
++      "cooling": "Physical",
+       "layout": "Twin 270",
+       "displacement": 0.0006896,
+       "compression": 11.5,
+diff --git a/content/builds/bike-small-single.json b/content/builds/bike-small-single.json
+index cb6485e0..b8e9ec5c 100644
+--- a/content/builds/bike-small-single.json
++++ b/content/builds/bike-small-single.json
+@@ -5,6 +5,7 @@
+   "notes": "A light naked single: 172 kg wet, 1.36 m, an 80 kg rider sitting up, sport tyres, 373 cc. A slipper clutch.",
+   "spec": {
+     "engine": {
++      "cooling": "Physical",
+       "layout": "Single",
+       "displacement": 0.0003733,
+       "compression": 12.6,
+diff --git a/content/builds/bike-superbike.json b/content/builds/bike-superbike.json
+index 2bf0907c..124527b6 100644
+--- a/content/builds/bike-superbike.json
++++ b/content/builds/bike-superbike.json
+@@ -5,6 +5,7 @@
+   "notes": "A litre superbike: 201 kg wet, 1.41 m, an 80 kg rider, hypersport tyres, a quickshifter and an auto-blipper, a slipper clutch, wheelie control. The crossplane four. A class's numbers in round figures, not one model's.",
+   "spec": {
+     "engine": {
++      "cooling": "Physical",
+       "layout": "Crossplane I4",
+       "displacement": 0.000998,
+       "compression": 13.0,
+diff --git a/content/builds/bike-supersport-600.json b/content/builds/bike-supersport-600.json
+index c15ff00b..c72c9824 100644
+--- a/content/builds/bike-supersport-600.json
++++ b/content/builds/bike-supersport-600.json
+@@ -5,6 +5,7 @@
+   "notes": "A 600 cc supersport: 190 kg wet, 1.38 m, an 80 kg rider, sport tyres, a quickshifter, a slipper clutch. Its four screams to 16,000 rpm.",
+   "spec": {
+     "engine": {
++      "cooling": "Physical",
+       "layout": "Crossplane I4",
+       "displacement": 0.0005994,
+       "compression": 13.1,
+diff --git a/content/builds/boost/roots-v8.json b/content/builds/boost/roots-v8.json
+index ae2bc9c1..0045e55d 100644
+--- a/content/builds/boost/roots-v8.json
++++ b/content/builds/boost/roots-v8.json
+@@ -4,6 +4,9 @@
+   "name": "V8, Roots blower (the machine)",
+   "notes": "The default V8 with a Roots blower as card F's machine (boost.model 1), its displacement matched to the engine.",
+   "spec": {
++    "engine": {
++      "cooling": "Physical"
++    },
+     "boost": {
+       "kind": "Supercharger",
+       "model": "Machine",
+diff --git a/content/builds/boost/turbo-four.json b/content/builds/boost/turbo-four.json
+index d5eff6b0..2192d5b5 100644
+--- a/content/builds/boost/turbo-four.json
++++ b/content/builds/boost/turbo-four.json
+@@ -5,6 +5,7 @@
+   "notes": "A 2 L four with one turbo as card F's machine (boost.model 1), its sizes matched to the engine.",
+   "spec": {
+     "engine": {
++      "cooling": "Physical",
+       "layout": "Inline 4",
+       "displacement": 0.002
+     },
+diff --git a/content/builds/boost/twin-turbo-v8.json b/content/builds/boost/twin-turbo-v8.json
+index 6be56fa7..727b4e01 100644
+--- a/content/builds/boost/twin-turbo-v8.json
++++ b/content/builds/boost/twin-turbo-v8.json
+@@ -4,6 +4,9 @@
+   "name": "V8, twin turbos (the machine)",
+   "notes": "The default V8 with two turbos, a bank each, as card F's machine (boost.model 1): sizes matched to the engine.",
+   "spec": {
++    "engine": {
++      "cooling": "Physical"
++    },
+     "boost": {
+       "kind": "Twin turbos",
+       "model": "Machine"
+diff --git a/content/builds/cams/continuous-lift.json b/content/builds/cams/continuous-lift.json
+index d5a9e9aa..0c6032b5 100644
+--- a/content/builds/cams/continuous-lift.json
++++ b/content/builds/cams/continuous-lift.json
+@@ -2,7 +2,7 @@
+   "format": "tee-build", "version": 1,
+   "name": "Continuous lift as the load control",
+   "notes": "The intake's lift and duration follow the pedal from 3 % of full lift up (0.29 mm), the throttle plate left open, as BMW's Valvetronic (0.3 to 9.85 mm on the N62, BMW's technical training): less pumping at part load. Warm it idles as asked; cold, 3 % is too little air: at 273 K it idles some 330 rpm under what is asked, at 253 K it starts only on a long crank.",
+-  "spec": { "valve": {
++  "spec": { "engine": {"cooling": "Physical"}, "valve": {
+     "model": "Lab", "valves": 4, "train": "Finger",
+     "inDurSeat": 255, "inDur1mm": 226, "inLift": 0.0097, "inCentre": 115,
+     "liftControl": 1, "liftMin": 0.03, "liftThrottle": 1,
+diff --git a/content/builds/cams/cylinder-deactivation.json b/content/builds/cams/cylinder-deactivation.json
+index 421a6772..4deb4c01 100644
+--- a/content/builds/cams/cylinder-deactivation.json
++++ b/content/builds/cams/cylinder-deactivation.json
+@@ -2,7 +2,7 @@
+   "format": "tee-build", "version": 1,
+   "name": "Cylinder deactivation on a V8",
+   "notes": "The reference's cross-plane V8 rests every other cylinder in its firing order (cylinders 1, 4, 6 and 7 of its layout's order: bits 0, 3, 5, 6) between 1100 and 3250 rpm under 35 % load, as GM's Active Fuel Management.",
+-  "spec": { "valve": {
++  "spec": { "engine": {"cooling": "Physical"}, "valve": {
+     "model": "Lab", "valves": 2, "train": "Pushrod",
+     "deacMask": 105, "deacLow": 115, "deacHigh": 340, "deacLoad": 0.35
+   } }
+diff --git a/content/builds/cams/dohc-vvt.json b/content/builds/cams/dohc-vvt.json
+index b0541b5e..4bce2dda 100644
+--- a/content/builds/cams/dohc-vvt.json
++++ b/content/builds/cams/dohc-vvt.json
+@@ -2,7 +2,7 @@
+   "format": "tee-build", "version": 1,
+   "name": "Four-valve head with two phasers",
+   "notes": "A modern four-valve head (buckets) with an intake phaser of 50 crank degrees of advance and an exhaust phaser of 40 of retard, on the lab's own schedule until the ECU drives them.",
+-  "spec": { "valve": {
++  "spec": { "engine": {"cooling": "Physical"}, "valve": {
+     "model": "Lab", "valves": 4, "train": "Bucket",
+     "inDurSeat": 250, "inDur1mm": 222, "inLift": 0.0105, "inCentre": 120, "inFat": 0.5,
+     "exDurSeat": 248, "exDur1mm": 220, "exLift": 0.0095, "exCentre": 105, "exFat": 0.5,
+diff --git a/content/builds/cams/early-intake-closing.json b/content/builds/cams/early-intake-closing.json
+index e9c59772..eac77c7f 100644
+--- a/content/builds/cams/early-intake-closing.json
++++ b/content/builds/cams/early-intake-closing.json
+@@ -2,7 +2,7 @@
+   "format": "tee-build", "version": 1,
+   "name": "Early intake closing (Miller)",
+   "notes": "A free intake valve shut 30 degrees before the bottom (510 in the cycle): the charge expands before it is compressed, as Miller's cycle with a free valve (Fiat's MultiAir can).",
+-  "spec": { "valve": {
++  "spec": { "engine": {"cooling": "Physical"}, "valve": {
+     "model": "Lab", "inKind": "Free valve", "freeInOpen": 352, "freeInClose": 510, "freeFlank": 35, "inLift": 0.0095
+   } }
+ }
+diff --git a/content/builds/cams/hot-street.json b/content/builds/cams/hot-street.json
+index 7970034e..3155e094 100644
+--- a/content/builds/cams/hot-street.json
++++ b/content/builds/cams/hot-street.json
+@@ -2,7 +2,7 @@
+   "format": "tee-build", "version": 1,
+   "name": "Hot street cam",
+   "notes": "A pushrod V8's big street cam: 280 at the seat, 245 at 1 mm, 0.54 in lift, 108 lobe separation: the lope at idle. Springs for some 6500 rpm.",
+-  "spec": { "valve": {
++  "spec": { "engine": {"cooling": "Physical"}, "valve": {
+     "model": "Lab", "valves": 2, "train": "Pushrod",
+     "inDurSeat": 280, "inDur1mm": 245, "inLift": 0.0137, "inCentre": 106, "inFat": 0.55,
+     "exDurSeat": 288, "exDur1mm": 252, "exLift": 0.0137, "exCentre": 110, "exFat": 0.55,
+diff --git a/content/builds/cams/late-intake-closing.json b/content/builds/cams/late-intake-closing.json
+index 37d3e69a..dbff9771 100644
+--- a/content/builds/cams/late-intake-closing.json
++++ b/content/builds/cams/late-intake-closing.json
+@@ -2,7 +2,7 @@
+   "format": "tee-build", "version": 1,
+   "name": "Late intake closing (Atkinson)",
+   "notes": "A free intake valve shut 100 degrees after the bottom (640 in the cycle), pushing part of each charge back: a shorter compression than expansion, as a hybrid's Atkinson engine.",
+-  "spec": { "valve": {
++  "spec": { "engine": {"cooling": "Physical"}, "valve": {
+     "model": "Lab", "inKind": "Free valve", "freeInOpen": 352, "freeInClose": 640, "freeFlank": 40, "inLift": 0.0095
+   } }
+ }
+diff --git a/content/builds/cams/race.json b/content/builds/cams/race.json
+index a8e4c639..63a20cd7 100644
+--- a/content/builds/cams/race.json
++++ b/content/builds/cams/race.json
+@@ -2,7 +2,7 @@
+   "format": "tee-build", "version": 1,
+   "name": "Race cam",
+   "notes": "A race pushrod V8's: 310 at the seat, 270 at 1 mm, 0.60 in lift, 106 lobe separation, a fat lobe; stiff springs and a titanium-light valve.",
+-  "spec": { "valve": {
++  "spec": { "engine": {"cooling": "Physical"}, "valve": {
+     "model": "Lab", "valves": 2, "train": "Pushrod", "portIn": 1.6, "portEx": 1.7,
+     "inDurSeat": 310, "inDur1mm": 270, "inLift": 0.0152, "inCentre": 104, "inFat": 0.65,
+     "exDurSeat": 316, "exDur1mm": 276, "exLift": 0.0150, "exCentre": 108, "exFat": 0.65,
+diff --git a/content/builds/cams/stock-v8.json b/content/builds/cams/stock-v8.json
+index 5d8c6786..6d1e5672 100644
+--- a/content/builds/cams/stock-v8.json
++++ b/content/builds/cams/stock-v8.json
+@@ -2,7 +2,7 @@
+   "format": "tee-build", "version": 1,
+   "name": "Stock V8 cam",
+   "notes": "Card E's valvetrain lab (valve.model 1) with a mild hydraulic-roller cam of the kind a stock pushrod V8 has: 240 at the seat, 210 at 1 mm, 0.45 in lift, 112 lobe separation. A part build: only spec.valve; every other field keeps its default.",
+-  "spec": { "valve": {
++  "spec": { "engine": {"cooling": "Physical"}, "valve": {
+     "model": "Lab", "valves": 2, "train": "Pushrod",
+     "inDurSeat": 240, "inDur1mm": 210, "inLift": 0.0114, "inCentre": 110, "inFat": 0.5,
+     "exDurSeat": 246, "exDur1mm": 214, "exLift": 0.0114, "exCentre": 114, "exFat": 0.5
+diff --git a/content/builds/cams/two-stage.json b/content/builds/cams/two-stage.json
+index cd714e3e..075798ee 100644
+--- a/content/builds/cams/two-stage.json
++++ b/content/builds/cams/two-stage.json
+@@ -2,7 +2,7 @@
+   "format": "tee-build", "version": 1,
+   "name": "Two-stage cams",
+   "notes": "A four-valve head with a mild lobe and a wild one, changed over at 5500 rpm (576 rad/s) with 300 rpm of hysteresis, as Honda's VTEC: each cylinder takes the wild lobe while its valve is shut.",
+-  "spec": { "valve": {
++  "spec": { "engine": {"cooling": "Physical"}, "valve": {
+     "model": "Lab", "valves": 4, "train": "Rocker",
+     "inDurSeat": 230, "inDur1mm": 205, "inLift": 0.0090, "inCentre": 112,
+     "exDurSeat": 232, "exDur1mm": 206, "exLift": 0.0085, "exCentre": 112,
+diff --git a/content/builds/default.json b/content/builds/default.json
+index 88a19b5b..cf126ebb 100644
+--- a/content/builds/default.json
++++ b/content/builds/default.json
+@@ -2,9 +2,10 @@
+   "format": "tee-build",
+   "version": 1,
+   "name": "Default",
+-  "notes": "Every field at its default: the reference's Init V8 (5.76 L crossplane V8).",
++  "notes": "Every field at its default but the cooling, which is Physical: the reference's Init V8 (5.76 L crossplane V8).",
+   "spec": {
+     "engine": {
++      "cooling": "Physical",
+       "layout": "V8 crossplane",
+       "displacement": 0.00576,
+       "boreStroke": 1.0,
+diff --git a/content/builds/diesel-marine-v12.json b/content/builds/diesel-marine-v12.json
+index 12111935..92fe153d 100644
+--- a/content/builds/diesel-marine-v12.json
++++ b/content/builds/diesel-marine-v12.json
+@@ -5,6 +5,7 @@
+   "notes": "Card D2. A medium-speed marine V12 within the model's limits: 27 L (137 x 152 mm, 15:1, a turbo a bank), a mechanical governor with 5 % droop, rated 1800 rpm. The model holds at most 30 L and 16 cylinders, a diesel's redline some 13.5 m/s of piston speed, an idle no lower than 350 rpm: a 1000 rpm locomotive's or ship's medium-speed engine of 100 to 200 L is past it. On the bench. Air at 300 K, 101325 Pa. Its valves (25 Nov): the tractor archetype's events, that archetype's judgement; no cam card found. Before, the reference's cam dial at 0.9999 (300 deg on a lobe separation of 106: 88 deg of overlap), which under a turbine's back pressure blows the exhaust back into the intake (card D2's truck fixture, N2's truck-valve-events.md). Its idle trim -400 -> -50: the ECU raised a 0.9999 cam's idle by 350 rpm (idle.fm), which the old trim took back.",
+   "spec": {
+     "engine": {
++      "cooling": "Physical",
+       "layout": "V12",
+       "displacement": 0.0269,
+       "boreStroke": 0.9,
+diff --git a/content/builds/engines/bike-boxer-twin.json b/content/builds/engines/bike-boxer-twin.json
+index bf2c5606..200b0aff 100644
+--- a/content/builds/engines/bike-boxer-twin.json
++++ b/content/builds/engines/bike-boxer-twin.json
+@@ -5,6 +5,7 @@
+   "notes": "Opposed cylinders on pins 180 apart: both at top dead centre together, firing alternately, 360-360. 102.5 x 76 mm (1254 cc), 12.5:1, redline 9,000.",
+   "spec": {
+     "engine": {
++      "cooling": "Physical",
+       "layout": "Twin 360",
+       "displacement": 0.0012542,
+       "compression": 12.5,
+diff --git a/content/builds/engines/bike-i4-600.json b/content/builds/engines/bike-i4-600.json
+index cf29fc6d..39a75418 100644
+--- a/content/builds/engines/bike-i4-600.json
++++ b/content/builds/engines/bike-i4-600.json
+@@ -5,6 +5,7 @@
+   "notes": "A supersport 600's four: 67 x 42.5 mm (599 cc), 13.1:1, redline 16,000 rpm: the highest-revving engine here.",
+   "spec": {
+     "engine": {
++      "cooling": "Physical",
+       "layout": "Crossplane I4",
+       "displacement": 0.0005994,
+       "compression": 13.1,
+diff --git a/content/builds/engines/bike-i4-crossplane.json b/content/builds/engines/bike-i4-crossplane.json
+index 0a8b0689..d401f837 100644
+--- a/content/builds/engines/bike-i4-crossplane.json
++++ b/content/builds/engines/bike-i4-crossplane.json
+@@ -5,6 +5,7 @@
+   "notes": "Pins at 0, 270, 90 and 180 degrees: 1-3-2-4 at 270-180-90-180, the uneven beat of a crossplane superbike four. 79 x 50.9 mm (998 cc), 13.0:1, redline 14,000.",
+   "spec": {
+     "engine": {
++      "cooling": "Physical",
+       "layout": "Crossplane I4",
+       "displacement": 0.000998,
+       "compression": 13.0,
+diff --git a/content/builds/engines/bike-i4-screamer.json b/content/builds/engines/bike-i4-screamer.json
+index 65dd82e2..66935e94 100644
+--- a/content/builds/engines/bike-i4-screamer.json
++++ b/content/builds/engines/bike-i4-screamer.json
+@@ -5,6 +5,7 @@
+   "notes": "A superbike's litre four, flat-plane: 1-2-4-3, a firing every 180 degrees. 76 x 55 mm (998 cc), 13.0:1, redline 14,500 rpm: a 2010s litre superbike's numbers in round figures, not one model's.",
+   "spec": {
+     "engine": {
++      "cooling": "Physical",
+       "layout": "Crossplane I4",
+       "displacement": 0.000998,
+       "compression": 13.0,
+diff --git a/content/builds/engines/bike-single.json b/content/builds/engines/bike-single.json
+index 294a900a..cf0cfc3f 100644
+--- a/content/builds/engines/bike-single.json
++++ b/content/builds/engines/bike-single.json
+@@ -5,6 +5,7 @@
+   "notes": "A road single: 89 x 60 mm (373 cc), 12.6:1, redline 10,500.",
+   "spec": {
+     "engine": {
++      "cooling": "Physical",
+       "layout": "Single",
+       "displacement": 0.0003733,
+       "compression": 12.6,
+diff --git a/content/builds/engines/bike-triple.json b/content/builds/engines/bike-triple.json
+index 70ae234a..192907bb 100644
+--- a/content/builds/engines/bike-triple.json
++++ b/content/builds/engines/bike-triple.json
+@@ -5,6 +5,7 @@
+   "notes": "Even firing every 240 degrees, 1-2-3: 78 x 53.4 mm (765 cc), 12.9:1, redline 13,000.",
+   "spec": {
+     "engine": {
++      "cooling": "Physical",
+       "layout": "Crossplane I4",
+       "displacement": 0.0007655,
+       "compression": 12.9,
+diff --git a/content/builds/engines/bike-twin-180.json b/content/builds/engines/bike-twin-180.json
+index ae6518c6..456fa6a5 100644
+--- a/content/builds/engines/bike-twin-180.json
++++ b/content/builds/engines/bike-twin-180.json
+@@ -5,6 +5,7 @@
+   "notes": "Pins opposed: 180-540. 83 x 68.6 mm (742 cc), 11.5:1, redline 10,500.",
+   "spec": {
+     "engine": {
++      "cooling": "Physical",
+       "layout": "Twin 270",
+       "displacement": 0.0007423,
+       "compression": 11.5,
+diff --git a/content/builds/engines/bike-twin-270.json b/content/builds/engines/bike-twin-270.json
+index 6ad1f775..5e1c0499 100644
+--- a/content/builds/engines/bike-twin-270.json
++++ b/content/builds/engines/bike-twin-270.json
+@@ -5,6 +5,7 @@
+   "notes": "A V-twin's beat from a parallel twin: 270-450. 80 x 68.6 mm (689 cc), 11.5:1, redline 10,000.",
+   "spec": {
+     "engine": {
++      "cooling": "Physical",
+       "layout": "Twin 270",
+       "displacement": 0.0006896,
+       "compression": 11.5,
+diff --git a/content/builds/engines/bike-twin-360.json b/content/builds/engines/bike-twin-360.json
+index 0278b27d..52a433f7 100644
+--- a/content/builds/engines/bike-twin-360.json
++++ b/content/builds/engines/bike-twin-360.json
+@@ -5,6 +5,7 @@
+   "notes": "Both pistons together, firing alternately: 360-360, the old British twin's beat. 76 x 71 mm (644 cc), 9.5:1, redline 8,000.",
+   "spec": {
+     "engine": {
++      "cooling": "Physical",
+       "layout": "Twin 360",
+       "displacement": 0.0006442,
+       "compression": 9.5,
+diff --git a/content/builds/engines/bike-v4-bigbang.json b/content/builds/engines/bike-v4-bigbang.json
+index 2dd7dc33..084a3c41 100644
+--- a/content/builds/engines/bike-v4-bigbang.json
++++ b/content/builds/engines/bike-v4-bigbang.json
+@@ -5,6 +5,7 @@
+   "notes": "Pins offset 70 degrees: 0-90-290-380, two pairs of firings close together, the race V4's twin pulse. 81 x 53.5 mm (1103 cc), 14.0:1, redline 13,000.",
+   "spec": {
+     "engine": {
++      "cooling": "Physical",
+       "layout": "Crossplane I4",
+       "displacement": 0.0011027,
+       "compression": 14.0,
+diff --git a/content/builds/engines/bike-v4-screamer.json b/content/builds/engines/bike-v4-screamer.json
+index 47200911..c0364088 100644
+--- a/content/builds/engines/bike-v4-screamer.json
++++ b/content/builds/engines/bike-v4-screamer.json
+@@ -5,6 +5,7 @@
+   "notes": "Pins at 45 and 135 degrees, each shared by a front and a rear cylinder: a firing every 180 degrees. 81 x 48.4 mm (998 cc), 13.6:1, redline 14,500.",
+   "spec": {
+     "engine": {
++      "cooling": "Physical",
+       "layout": "Crossplane I4",
+       "displacement": 0.0009976,
+       "compression": 13.6,
+diff --git a/content/builds/engines/bike-vtwin-45.json b/content/builds/engines/bike-vtwin-45.json
+index 33352934..e911db0e 100644
+--- a/content/builds/engines/bike-vtwin-45.json
++++ b/content/builds/engines/bike-vtwin-45.json
+@@ -5,6 +5,7 @@
+   "notes": "The big cruiser twin's 315-405 potato-potato: 102 x 114 mm (1863 cc), 10.0:1, redline 5,500, a heavy flywheel.",
+   "spec": {
+     "engine": {
++      "cooling": "Physical",
+       "layout": "V-twin 45",
+       "displacement": 0.0018631,
+       "compression": 10.0,
+diff --git a/content/builds/engines/bike-vtwin-90.json b/content/builds/engines/bike-vtwin-90.json
+index 4a7f087c..af7d2502 100644
+--- a/content/builds/engines/bike-vtwin-90.json
++++ b/content/builds/engines/bike-vtwin-90.json
+@@ -5,6 +5,7 @@
+   "notes": "An L-twin's 270-450 (a 90-degree V on one pin): 100 x 70 mm (1099 cc), 12.5:1, redline 11,000.",
+   "spec": {
+     "engine": {
++      "cooling": "Physical",
+       "layout": "Twin 270",
+       "displacement": 0.0010996,
+       "compression": 12.5,
+diff --git a/content/builds/engines/inline-8.json b/content/builds/engines/inline-8.json
+index 4af9ef2d..2012b45c 100644
+--- a/content/builds/engines/inline-8.json
++++ b/content/builds/engines/inline-8.json
+@@ -5,6 +5,7 @@
+   "notes": "1-6-2-5-8-3-7-4, even 90 (a split four-and-four crank).",
+   "spec": {
+     "engine": {
++      "cooling": "Physical",
+       "custom": true,
+       "cylinders": 8,
+       "bankAngle": [
+diff --git a/content/builds/engines/ref-00-single.json b/content/builds/engines/ref-00-single.json
+index 4297a6a4..c9fec955 100644
+--- a/content/builds/engines/ref-00-single.json
++++ b/content/builds/engines/ref-00-single.json
+@@ -5,6 +5,7 @@
+   "notes": "A thumper.",
+   "spec": {
+     "engine": {
++      "cooling": "Physical",
+       "custom": true,
+       "layout": 0,
+       "cylinders": 1,
+diff --git a/content/builds/engines/ref-01-twin-360.json b/content/builds/engines/ref-01-twin-360.json
+index 014b959b..cb11d8ae 100644
+--- a/content/builds/engines/ref-01-twin-360.json
++++ b/content/builds/engines/ref-01-twin-360.json
+@@ -5,6 +5,7 @@
+   "notes": "Both pins together; even firing.",
+   "spec": {
+     "engine": {
++      "cooling": "Physical",
+       "custom": true,
+       "layout": 1,
+       "cylinders": 2,
+diff --git a/content/builds/engines/ref-02-twin-270.json b/content/builds/engines/ref-02-twin-270.json
+index e64dd92d..99f40664 100644
+--- a/content/builds/engines/ref-02-twin-270.json
++++ b/content/builds/engines/ref-02-twin-270.json
+@@ -5,6 +5,7 @@
+   "notes": "Pins 90 degrees apart: a 90-degree V-twin's firing.",
+   "spec": {
+     "engine": {
++      "cooling": "Physical",
+       "custom": true,
+       "layout": 2,
+       "cylinders": 2,
+diff --git a/content/builds/engines/ref-03-vtwin-45.json b/content/builds/engines/ref-03-vtwin-45.json
+index b1154e5a..c1de9939 100644
+--- a/content/builds/engines/ref-03-vtwin-45.json
++++ b/content/builds/engines/ref-03-vtwin-45.json
+@@ -5,6 +5,7 @@
+   "notes": "The rear cylinder 45 degrees behind the front on a shared pin.",
+   "spec": {
+     "engine": {
++      "cooling": "Physical",
+       "custom": true,
+       "layout": 3,
+       "cylinders": 2,
+diff --git a/content/builds/engines/ref-04-inline-3.json b/content/builds/engines/ref-04-inline-3.json
+index 53978e6f..59bec844 100644
+--- a/content/builds/engines/ref-04-inline-3.json
++++ b/content/builds/engines/ref-04-inline-3.json
+@@ -5,6 +5,7 @@
+   "notes": "1-2-3, even.",
+   "spec": {
+     "engine": {
++      "cooling": "Physical",
+       "custom": true,
+       "layout": 4,
+       "cylinders": 3,
+diff --git a/content/builds/engines/ref-05-inline-4.json b/content/builds/engines/ref-05-inline-4.json
+index 845d0eec..3d949816 100644
+--- a/content/builds/engines/ref-05-inline-4.json
++++ b/content/builds/engines/ref-05-inline-4.json
+@@ -5,6 +5,7 @@
+   "notes": "1-3-4-2, even.",
+   "spec": {
+     "engine": {
++      "cooling": "Physical",
+       "custom": true,
+       "layout": 5,
+       "cylinders": 4,
+diff --git a/content/builds/engines/ref-06-flat-4.json b/content/builds/engines/ref-06-flat-4.json
+index cc0e61d7..b6fca631 100644
+--- a/content/builds/engines/ref-06-flat-4.json
++++ b/content/builds/engines/ref-06-flat-4.json
+@@ -5,6 +5,7 @@
+   "notes": "1-3-2-4: cylinders 1 and 3 on the right bank, 2 and 4 on the left; each its own throw.",
+   "spec": {
+     "engine": {
++      "cooling": "Physical",
+       "custom": true,
+       "layout": 6,
+       "cylinders": 4,
+diff --git a/content/builds/engines/ref-07-xplane-i4.json b/content/builds/engines/ref-07-xplane-i4.json
+index d3d9113d..f7688870 100644
+--- a/content/builds/engines/ref-07-xplane-i4.json
++++ b/content/builds/engines/ref-07-xplane-i4.json
+@@ -5,6 +5,7 @@
+   "notes": "1-3-2-4, pins 0, 270, 90, 180: 270-180-90-180.",
+   "spec": {
+     "engine": {
++      "cooling": "Physical",
+       "custom": true,
+       "layout": 7,
+       "cylinders": 4,
+diff --git a/content/builds/engines/ref-08-inline-5.json b/content/builds/engines/ref-08-inline-5.json
+index ed69c9b7..44f7e8d4 100644
+--- a/content/builds/engines/ref-08-inline-5.json
++++ b/content/builds/engines/ref-08-inline-5.json
+@@ -5,6 +5,7 @@
+   "notes": "1-2-4-5-3, even 144.",
+   "spec": {
+     "engine": {
++      "cooling": "Physical",
+       "custom": true,
+       "layout": 8,
+       "cylinders": 5,
+diff --git a/content/builds/engines/ref-09-v6-60.json b/content/builds/engines/ref-09-v6-60.json
+index 3f7ba008..94efed32 100644
+--- a/content/builds/engines/ref-09-v6-60.json
++++ b/content/builds/engines/ref-09-v6-60.json
+@@ -5,6 +5,7 @@
+   "notes": "1-2-3-4-5-6, odd cylinders left; six pins 60 degrees apart: even 120.",
+   "spec": {
+     "engine": {
++      "cooling": "Physical",
+       "custom": true,
+       "layout": 9,
+       "cylinders": 6,
+diff --git a/content/builds/engines/ref-10-inline-6.json b/content/builds/engines/ref-10-inline-6.json
+index 8bb3bbf6..b5226450 100644
+--- a/content/builds/engines/ref-10-inline-6.json
++++ b/content/builds/engines/ref-10-inline-6.json
+@@ -5,6 +5,7 @@
+   "notes": "1-5-3-6-2-4, even 120.",
+   "spec": {
+     "engine": {
++      "cooling": "Physical",
+       "custom": true,
+       "layout": 10,
+       "cylinders": 6,
+diff --git a/content/builds/engines/ref-11-flat-6.json b/content/builds/engines/ref-11-flat-6.json
+index f22ce4e2..f5d87530 100644
+--- a/content/builds/engines/ref-11-flat-6.json
++++ b/content/builds/engines/ref-11-flat-6.json
+@@ -5,6 +5,7 @@
+   "notes": "1-6-2-4-3-5; cylinders 1-3 right, 4-6 left; opposed pairs 180 degrees apart.",
+   "spec": {
+     "engine": {
++      "cooling": "Physical",
+       "custom": true,
+       "layout": 11,
+       "cylinders": 6,
+diff --git a/content/builds/engines/ref-12-v8-cross.json b/content/builds/engines/ref-12-v8-cross.json
+index a5536017..5fcee704 100644
+--- a/content/builds/engines/ref-12-v8-cross.json
++++ b/content/builds/engines/ref-12-v8-cross.json
+@@ -5,6 +5,7 @@
+   "notes": "1-8-4-3-6-5-7-2, odd cylinders left, pins shared 1-2, 3-4, 5-6, 7-8.",
+   "spec": {
+     "engine": {
++      "cooling": "Physical",
+       "custom": true,
+       "layout": 12,
+       "cylinders": 8,
+diff --git a/content/builds/engines/ref-13-v8-flat.json b/content/builds/engines/ref-13-v8-flat.json
+index 986c0293..21ef984c 100644
+--- a/content/builds/engines/ref-13-v8-flat.json
++++ b/content/builds/engines/ref-13-v8-flat.json
+@@ -5,6 +5,7 @@
+   "notes": "1-5-3-7-4-8-2-6, cylinders 1-4 one bank, 5-8 the other.",
+   "spec": {
+     "engine": {
++      "cooling": "Physical",
+       "custom": true,
+       "layout": 13,
+       "cylinders": 8,
+diff --git a/content/builds/engines/ref-14-v10-72.json b/content/builds/engines/ref-14-v10-72.json
+index a5cdeaf9..1a27372b 100644
+--- a/content/builds/engines/ref-14-v10-72.json
++++ b/content/builds/engines/ref-14-v10-72.json
+@@ -5,6 +5,7 @@
+   "notes": "1-6-5-10-2-7-3-8-4-9, even 72; cylinders 1-5 one bank.",
+   "spec": {
+     "engine": {
++      "cooling": "Physical",
+       "custom": true,
+       "layout": 14,
+       "cylinders": 10,
+diff --git a/content/builds/engines/ref-15-v12-60.json b/content/builds/engines/ref-15-v12-60.json
+index 6a791264..aecaf08b 100644
+--- a/content/builds/engines/ref-15-v12-60.json
++++ b/content/builds/engines/ref-15-v12-60.json
+@@ -5,6 +5,7 @@
+   "notes": "1-7-5-11-3-9-6-12-2-8-4-10, even 60; cylinders 1-6 one bank.",
+   "spec": {
+     "engine": {
++      "cooling": "Physical",
+       "custom": true,
+       "layout": 15,
+       "cylinders": 12,
+diff --git a/content/builds/engines/ref-16-rotary-2.json b/content/builds/engines/ref-16-rotary-2.json
+index 858b74c2..4b65551e 100644
+--- a/content/builds/engines/ref-16-rotary-2.json
++++ b/content/builds/engines/ref-16-rotary-2.json
+@@ -5,6 +5,7 @@
+   "notes": "Rotors 180 degrees apart on the eccentric shaft: a face fires each 180.",
+   "spec": {
+     "engine": {
++      "cooling": "Physical",
+       "custom": true,
+       "layout": 16,
+       "rotors": 2,
+diff --git a/content/builds/engines/rotary-3.json b/content/builds/engines/rotary-3.json
+index 3fde4ee1..27674022 100644
+--- a/content/builds/engines/rotary-3.json
++++ b/content/builds/engines/rotary-3.json
+@@ -5,6 +5,7 @@
+   "notes": "Rotors 120 degrees apart: a face fires each 120 degrees of the shaft.",
+   "spec": {
+     "engine": {
++      "cooling": "Physical",
+       "custom": true,
+       "rotors": 3,
+       "cylinders": 3,
+diff --git a/content/builds/engines/rotary-4.json b/content/builds/engines/rotary-4.json
+index 262c4e85..5f47e193 100644
+--- a/content/builds/engines/rotary-4.json
++++ b/content/builds/engines/rotary-4.json
+@@ -5,6 +5,7 @@
+   "notes": "Rotors 90 degrees apart (a racing four-rotor's): a face fires each 90.",
+   "spec": {
+     "engine": {
++      "cooling": "Physical",
+       "custom": true,
+       "rotors": 4,
+       "cylinders": 4,
+diff --git a/content/builds/engines/triple-tplane.json b/content/builds/engines/triple-tplane.json
+index 6af8b771..40360a7b 100644
+--- a/content/builds/engines/triple-tplane.json
++++ b/content/builds/engines/triple-tplane.json
+@@ -5,6 +5,7 @@
+   "notes": "The outer pins opposed, the middle at 90 degrees: 1-3-2, 180-270-270.",
+   "spec": {
+     "engine": {
++      "cooling": "Physical",
+       "custom": true,
+       "cylinders": 3,
+       "bankAngle": [
+diff --git a/content/builds/engines/twin-180.json b/content/builds/engines/twin-180.json
+index 7c5d9a8f..b544530f 100644
+--- a/content/builds/engines/twin-180.json
++++ b/content/builds/engines/twin-180.json
+@@ -5,6 +5,7 @@
+   "notes": "Pins opposed: 180-540.",
+   "spec": {
+     "engine": {
++      "cooling": "Physical",
+       "custom": true,
+       "cylinders": 2,
+       "bankAngle": [
+diff --git a/content/builds/engines/two-stroke-kart.json b/content/builds/engines/two-stroke-kart.json
+index 2f3bd0c4..2f15cbc2 100644
+--- a/content/builds/engines/two-stroke-kart.json
++++ b/content/builds/engines/two-stroke-kart.json
+@@ -5,6 +5,7 @@
+   "notes": "A 100 cc racing kart engine: 50.6 x 49.6 mm (99.7 cc), a rotary disc opening 145 degrees before top dead centre for 200, exhaust 196, transfers 132, an expansion chamber tuned near 14,500 rpm, a straight-through silencer. Redline 17,500. Published figures for the class: some 20 kW near 17,000 rpm. Ports and pipe are judgement for the class.",
+   "spec": {
+     "engine": {
++      "cooling": "Physical",
+       "layout": "Single",
+       "displacement": 9.97e-05,
+       "compression": 14.0,
+diff --git a/content/builds/engines/two-stroke-mx125.json b/content/builds/engines/two-stroke-mx125.json
+index 0d1505fb..d861f550 100644
+--- a/content/builds/engines/two-stroke-mx125.json
++++ b/content/builds/engines/two-stroke-mx125.json
+@@ -5,6 +5,7 @@
+   "notes": "A 125 cc motocross single: 54 x 54.5 mm (124.8 cc), a 38 mm carburettor and a reed block into the crankcase, an exhaust port with its auxiliaries 0.85 of the bore wide and five transfers 1.4, exhaust port open 192 degrees with a power valve (178 below 8,000 rpm, fully up by 9,500), transfers 130, an expansion chamber tuned near 10,500 rpm. Redline 12,500. Port timings and pipe from published tuning practice for the class (Jennings; Blair), not one maker's drawing.",
+   "spec": {
+     "engine": {
++      "cooling": "Physical",
+       "layout": "Single",
+       "displacement": 0.0001248,
+       "compression": 13.0,
+diff --git a/content/builds/engines/two-stroke-road-twin.json b/content/builds/engines/two-stroke-road-twin.json
+index 30d43c76..7a9367a6 100644
+--- a/content/builds/engines/two-stroke-road-twin.json
++++ b/content/builds/engines/two-stroke-road-twin.json
+@@ -5,6 +5,7 @@
+   "notes": "A 250 cc road twin of the late 1970s and 1980s kind: 54 x 54 mm (247 cc), crank pins 180 apart (one firing a half turn), reed valves into each crankcase, exhaust ports open 186 degrees with a power valve (174 below 6,500 rpm, up by 8,000), transfers 124, a chamber a cylinder tuned near 8,500 rpm, packed silencers. Redline 10,000. Published figures for the class: some 26 kW at 8,500 rpm (Yamaha RZ250: 35 PS at 8,500). Ports and pipes are judgement for the class, not the maker's drawings.",
+   "spec": {
+     "engine": {
++      "cooling": "Physical",
+       "layout": "Twin 270",
+       "displacement": 0.0002473,
+       "compression": 12.5,
+diff --git a/content/builds/engines/two-stroke-triple.json b/content/builds/engines/two-stroke-triple.json
+index c40038cb..b0f28c18 100644
+--- a/content/builds/engines/two-stroke-triple.json
++++ b/content/builds/engines/two-stroke-triple.json
+@@ -5,6 +5,7 @@
+   "notes": "A 500 cc road triple of the early 1970s kind: 60 x 58.8 mm (498 cc), pins 120 apart, piston-port inlets (140 degrees about top dead centre), exhaust 182, transfers 122, a mild chamber a cylinder tuned near 7,000 rpm. Redline 8,000. Published figures for the class: some 44 kW at 7,500 rpm (Kawasaki H1: 60 PS at 7,500). Ports and pipes are judgement, not the maker's.",
+   "spec": {
+     "engine": {
++      "cooling": "Physical",
+       "layout": "Inline 3",
+       "displacement": 0.0004988,
+       "compression": 11.5,
+diff --git a/content/builds/engines/two-stroke-utility.json b/content/builds/engines/two-stroke-utility.json
+index 25ca34a8..d0dc815d 100644
+--- a/content/builds/engines/two-stroke-utility.json
++++ b/content/builds/engines/two-stroke-utility.json
+@@ -5,6 +5,7 @@
+   "notes": "A small utility engine (a chainsaw's or a brush cutter's kind): 44 x 33 mm (50.2 cc), piston-port inlet (130 degrees), exhaust 150, transfers 118, a short straight pipe into a can, 8:1 geometric. Governed near 10,000 rpm, idling near 2,800. Published figures for the class: some 2.2 to 2.6 kW at 9,000 to 9,500 rpm. Ports are judgement for the class. No electric starter (a pull start): it starts at once.",
+   "spec": {
+     "engine": {
++      "cooling": "Physical",
+       "layout": "Single",
+       "displacement": 5.02e-05,
+       "compression": 8.0,
+diff --git a/content/builds/engines/v10-90.json b/content/builds/engines/v10-90.json
+index 31c5a3d5..fa353318 100644
+--- a/content/builds/engines/v10-90.json
++++ b/content/builds/engines/v10-90.json
+@@ -5,6 +5,7 @@
+   "notes": "1-6-5-10-2-7-3-8-4-9, even 72: each pin split by 18 degrees.",
+   "spec": {
+     "engine": {
++      "cooling": "Physical",
+       "custom": true,
+       "cylinders": 10,
+       "bankAngle": [
+diff --git a/content/builds/engines/v16-45.json b/content/builds/engines/v16-45.json
+index 35a637e5..3b652cb4 100644
+--- a/content/builds/engines/v16-45.json
++++ b/content/builds/engines/v16-45.json
+@@ -5,6 +5,7 @@
+   "notes": "Two straight eights on one eight-throw crank, 45 degrees apart: even 45.",
+   "spec": {
+     "engine": {
++      "cooling": "Physical",
+       "custom": true,
+       "cylinders": 16,
+       "bankAngle": [
+diff --git a/content/builds/engines/v4-65.json b/content/builds/engines/v4-65.json
+index 4adb187c..e7b46033 100644
+--- a/content/builds/engines/v4-65.json
++++ b/content/builds/engines/v4-65.json
+@@ -5,6 +5,7 @@
+   "notes": "Two pins 180 apart, each shared by a front and a rear cylinder.",
+   "spec": {
+     "engine": {
++      "cooling": "Physical",
+       "custom": true,
+       "cylinders": 4,
+       "bankAngle": [
+diff --git a/content/builds/engines/v4-90.json b/content/builds/engines/v4-90.json
+index dbfab58c..40e4572b 100644
+--- a/content/builds/engines/v4-90.json
++++ b/content/builds/engines/v4-90.json
+@@ -5,6 +5,7 @@
+   "notes": "Two pins 180 apart, each shared by a front and a rear cylinder (a sport-touring V4's): 180-90-180-270.",
+   "spec": {
+     "engine": {
++      "cooling": "Physical",
+       "custom": true,
+       "cylinders": 4,
+       "bankAngle": [
+diff --git a/content/builds/engines/v6-90-common.json b/content/builds/engines/v6-90-common.json
+index 97bd7765..b7aab762 100644
+--- a/content/builds/engines/v6-90-common.json
++++ b/content/builds/engines/v6-90-common.json
+@@ -5,6 +5,7 @@
+   "notes": "Three pins 120 apart, each shared: odd-firing 90-150, as the first 90-degree V6s cut from V8s.",
+   "spec": {
+     "engine": {
++      "cooling": "Physical",
+       "custom": true,
+       "cylinders": 6,
+       "bankAngle": [
+diff --git a/content/builds/engines/v6-90-split.json b/content/builds/engines/v6-90-split.json
+index 650a4183..56940486 100644
+--- a/content/builds/engines/v6-90-split.json
++++ b/content/builds/engines/v6-90-split.json
+@@ -5,6 +5,7 @@
+   "notes": "Each shared pin split by 30 degrees: even 120, 1-6-5-4-3-2.",
+   "spec": {
+     "engine": {
++      "cooling": "Physical",
+       "custom": true,
+       "cylinders": 6,
+       "bankAngle": [
+diff --git a/content/builds/engines/vr6.json b/content/builds/engines/vr6.json
+index 15896f55..4ca3bfb9 100644
+--- a/content/builds/engines/vr6.json
++++ b/content/builds/engines/vr6.json
+@@ -5,6 +5,7 @@
+   "notes": "One head, two staggered rows 15 degrees apart; six pins offset so it fires evenly, 1-5-3-6-2-4.",
+   "spec": {
+     "engine": {
++      "cooling": "Physical",
+       "custom": true,
+       "cylinders": 6,
+       "bankAngle": [
+diff --git a/content/builds/engines/vtwin-60.json b/content/builds/engines/vtwin-60.json
+index ae5bd22e..d747a13c 100644
+--- a/content/builds/engines/vtwin-60.json
++++ b/content/builds/engines/vtwin-60.json
+@@ -5,6 +5,7 @@
+   "notes": "The rear cylinder 60 degrees behind the front: 300-420.",
+   "spec": {
+     "engine": {
++      "cooling": "Physical",
+       "custom": true,
+       "cylinders": 2,
+       "bankAngle": [
+diff --git a/content/builds/engines/vtwin-90.json b/content/builds/engines/vtwin-90.json
+index 75624db0..1ceb544b 100644
+--- a/content/builds/engines/vtwin-90.json
++++ b/content/builds/engines/vtwin-90.json
+@@ -5,6 +5,7 @@
+   "notes": "An L-twin: 270-450.",
+   "spec": {
+     "engine": {
++      "cooling": "Physical",
+       "custom": true,
+       "cylinders": 2,
+       "bankAngle": [
+diff --git a/content/builds/engines/w12.json b/content/builds/engines/w12.json
+index 1f366676..72acb074 100644
+--- a/content/builds/engines/w12.json
++++ b/content/builds/engines/w12.json
+@@ -5,6 +5,7 @@
+   "notes": "Banks at -43.5, -28.5, 28.5 and 43.5 degrees; 1-12-5-8-3-10-6-7-2-11-4-9.",
+   "spec": {
+     "engine": {
++      "cooling": "Physical",
+       "custom": true,
+       "cylinders": 12,
+       "bankAngle": [
+diff --git a/content/builds/engines/w16.json b/content/builds/engines/w16.json
+index 2a77b122..8a6a7eb6 100644
+--- a/content/builds/engines/w16.json
++++ b/content/builds/engines/w16.json
+@@ -5,6 +5,7 @@
+   "notes": "Banks at -52.5, -37.5, 37.5 and 52.5 degrees; 1-14-9-4-7-16-11-6-15-10-3-8-13-2-5-12.",
+   "spec": {
+     "engine": {
++      "cooling": "Physical",
+       "custom": true,
+       "cylinders": 16,
+       "bankAngle": [
+diff --git a/content/builds/exhausts/dual-x-resonated-valved.json b/content/builds/exhausts/dual-x-resonated-valved.json
+index dd3c4d55..00b994d2 100644
+--- a/content/builds/exhausts/dual-x-resonated-valved.json
++++ b/content/builds/exhausts/dual-x-resonated-valved.json
+@@ -4,6 +4,9 @@
+   "name": "Dual, X, resonators, valved mufflers",
+   "notes": "Two sides, an X after the main pipes, a quarter-wave stub at 200 Hz on each side (a crossplane V8's firing order at 3000 rpm), chambered mufflers with a bypass valve each that opens above 3500 rpm and half load. The card's typical dual system (its cost: docs/models/exhaust.md). A part build: only spec.exhaust; every other field keeps its default.",
+   "spec": {
++    "engine": {
++      "cooling": "Physical"
++    },
+     "exhaust": {
+       "model": "Builder",
+       "sides": 2,
+diff --git a/content/builds/exhausts/four-4-2-1.json b/content/builds/exhausts/four-4-2-1.json
+index e32eb001..a397037c 100644
+--- a/content/builds/exhausts/four-4-2-1.json
++++ b/content/builds/exhausts/four-4-2-1.json
+@@ -4,6 +4,9 @@
+   "name": "4-2-1 (inline four)",
+   "notes": "For the inline four: cylinders 1 and 4, 2 and 3 paired into two collectors (2 and 3), which merge into collector 0, then one pipe. A part build: only spec.exhaust; every other field keeps its default.",
+   "spec": {
++    "engine": {
++      "cooling": "Physical"
++    },
+     "exhaust": {
+       "model": "Builder",
+       "primaryTo": [
+diff --git a/content/builds/exhausts/glasspack-straight-through.json b/content/builds/exhausts/glasspack-straight-through.json
+index 1db45ea4..75500bfa 100644
+--- a/content/builds/exhausts/glasspack-straight-through.json
++++ b/content/builds/exhausts/glasspack-straight-through.json
+@@ -4,6 +4,9 @@
+   "name": "Glasspacks and straight-throughs",
+   "notes": "A packed bottle in each pipe and straight-through mufflers, high-flow converters. A part build: only spec.exhaust; every other field keeps its default.",
+   "spec": {
++    "engine": {
++      "cooling": "Physical"
++    },
+     "exhaust": {
+       "model": "Builder",
+       "converter": [
+diff --git a/content/builds/exhausts/log-manifold.json b/content/builds/exhausts/log-manifold.json
+index a73f6eb4..e789239b 100644
+--- a/content/builds/exhausts/log-manifold.json
++++ b/content/builds/exhausts/log-manifold.json
+@@ -4,6 +4,9 @@
+   "name": "Log manifolds",
+   "notes": "Each collector a small volume (1.2 L), as a cast log manifold: a short wide chamber at the collector's node. A part build: only spec.exhaust; every other field keeps its default.",
+   "spec": {
++    "engine": {
++      "cooling": "Physical"
++    },
+     "exhaust": {
+       "model": "Builder",
+       "colVol": [
+diff --git a/content/builds/exhausts/reference-topology.json b/content/builds/exhausts/reference-topology.json
+index 2a5f26c3..1d167de2 100644
+--- a/content/builds/exhausts/reference-topology.json
++++ b/content/builds/exhausts/reference-topology.json
+@@ -4,6 +4,9 @@
+   "name": "Builder, the reference's topology",
+   "notes": "Card G's exhaust builder (exhaust.model 1) with every field at its default: the layout's own collectors, sides, converter, H and two-chamber muffler, built from the same pipes and junctions as the reference's (identical to the bit in the engine). A part build: only spec.exhaust; every other field keeps its default.",
+   "spec": {
++    "engine": {
++      "cooling": "Physical"
++    },
+     "exhaust": {
+       "model": "Builder"
+     }
+diff --git a/content/builds/exhausts/straight-pipes.json b/content/builds/exhausts/straight-pipes.json
+index 24582c12..dd80eac7 100644
+--- a/content/builds/exhausts/straight-pipes.json
++++ b/content/builds/exhausts/straight-pipes.json
+@@ -4,6 +4,9 @@
+   "name": "Straight pipes",
+   "notes": "No converter, no muffler: the main pipes straight into the tails. A part build: only spec.exhaust; every other field keeps its default.",
+   "spec": {
++    "engine": {
++      "cooling": "Physical"
++    },
+     "exhaust": {
+       "model": "Builder",
+       "converter": [
+diff --git a/content/builds/exhausts/v8-180-degree.json b/content/builds/exhausts/v8-180-degree.json
+index 3b068fdd..209a1329 100644
+--- a/content/builds/exhausts/v8-180-degree.json
++++ b/content/builds/exhausts/v8-180-degree.json
+@@ -4,6 +4,9 @@
+   "name": "180-degree headers (crossplane V8)",
+   "notes": "For the crossplane V8 (engine.layout V8 crossplane): each collector takes four cylinders that fire 180 degrees apart, pairs across the banks (cylinders 1 4 6 7 and 2 3 5 8 by the layout's numbering from 1), so each side's pulses come evenly: the bank collector's burble gone. Measured on made-up pulses: the off-order lines 24 to 27 dB down at each tail. A part build: only spec.exhaust; every other field keeps its default.",
+   "spec": {
++    "engine": {
++      "cooling": "Physical"
++    },
+     "exhaust": {
+       "model": "Builder",
+       "primaryTo": [
+diff --git a/content/builds/exhausts/zoomies.json b/content/builds/exhausts/zoomies.json
+index 1a96d403..6310e1c4 100644
+--- a/content/builds/exhausts/zoomies.json
++++ b/content/builds/exhausts/zoomies.json
+@@ -4,6 +4,9 @@
+   "name": "Zoomies",
+   "notes": "Every primary an open stack: no collectors, no chain; one radiating end a cylinder, tagged side left or right by bank. A part build: only spec.exhaust; every other field keeps its default.",
+   "spec": {
++    "engine": {
++      "cooling": "Physical"
++    },
+     "exhaust": {
+       "model": "Builder",
+       "primaryTo": [
+diff --git a/content/builds/large-diesel.json b/content/builds/large-diesel.json
+index aaa7b54b..dfec5499 100644
+--- a/content/builds/large-diesel.json
++++ b/content/builds/large-diesel.json
+@@ -5,6 +5,7 @@
+   "notes": "The reference's preset Large Diesel, converted (its DRIVE CAR as the vehicle Car; HOLD is no part of a build).",
+   "spec": {
+     "engine": {
++      "cooling": "Physical",
+       "layout": "Inline 6",
+       "displacement": 0.0148906,
+       "boreStroke": 0.8798,
+diff --git a/content/builds/listeners/v8-driver.json b/content/builds/listeners/v8-driver.json
+index 2b7c5c84..eb9a92b9 100644
+--- a/content/builds/listeners/v8-driver.json
++++ b/content/builds/listeners/v8-driver.json
+@@ -5,6 +5,7 @@
+   "notes": "The reference's V8 from the driver's seat, windows shut: the exhaust through the floor, the boom through the mounts.",
+   "spec": {
+     "engine": {
++      "cooling": "Physical",
+       "layout": "V8 crossplane",
+       "displacement": 0.0062099,
+       "boreStroke": 0.8798,
+diff --git a/content/builds/listeners/v8-tailpipe.json b/content/builds/listeners/v8-tailpipe.json
+index fa7f8eed..673cbada 100644
+--- a/content/builds/listeners/v8-tailpipe.json
++++ b/content/builds/listeners/v8-tailpipe.json
+@@ -5,6 +5,7 @@
+   "notes": "The reference's V8 heard by package L's listener at its default camera, behind the tailpipes (the reference's EXHAUST view as a place).",
+   "spec": {
+     "engine": {
++      "cooling": "Physical",
+       "layout": "V8 crossplane",
+       "displacement": 0.0062099,
+       "boreStroke": 0.8798,
+diff --git a/content/builds/listeners/v8-trackside.json b/content/builds/listeners/v8-trackside.json
+index 5510a942..6b20d378 100644
+--- a/content/builds/listeners/v8-trackside.json
++++ b/content/builds/listeners/v8-trackside.json
+@@ -5,6 +5,7 @@
+   "notes": "The reference's V8 heard from beside the road on open ground: drive it past (MODE_DRIVE).",
+   "spec": {
+     "engine": {
++      "cooling": "Physical",
+       "layout": "V8 crossplane",
+       "displacement": 0.0062099,
+       "boreStroke": 0.8798,
+diff --git a/content/builds/listeners/v8-tunnel-chase.json b/content/builds/listeners/v8-tunnel-chase.json
+index 77174d55..a7383f56 100644
+--- a/content/builds/listeners/v8-tunnel-chase.json
++++ b/content/builds/listeners/v8-tunnel-chase.json
+@@ -5,6 +5,7 @@
+   "notes": "The reference's V8 followed through a tunnel.",
+   "spec": {
+     "engine": {
++      "cooling": "Physical",
+       "layout": "V8 crossplane",
+       "displacement": 0.0062099,
+       "boreStroke": 0.8798,
+diff --git a/content/builds/v10.json b/content/builds/v10.json
+index 1a17dd20..6eb849d9 100644
+--- a/content/builds/v10.json
++++ b/content/builds/v10.json
+@@ -5,6 +5,7 @@
+   "notes": "The reference's preset V10, converted: its DRIVE PITCH, HOLD and the key are no part of a build.",
+   "spec": {
+     "engine": {
++      "cooling": "Physical",
+       "layout": "V10",
+       "displacement": 0.0062099,
+       "boreStroke": 0.8798,
+diff --git a/content/builds/v8.json b/content/builds/v8.json
+index 40758cba..cd59ec25 100644
+--- a/content/builds/v8.json
++++ b/content/builds/v8.json
+@@ -5,6 +5,7 @@
+   "notes": "The reference's preset V8, converted: its DRIVE PITCH, HOLD and the key are no part of a build.",
+   "spec": {
+     "engine": {
++      "cooling": "Physical",
+       "layout": "V8 crossplane",
+       "displacement": 0.0062099,
+       "boreStroke": 0.8798,
+diff --git a/docs/manual/help.tsv b/docs/manual/help.tsv
+index 6681bb41..9f20a537 100644
+--- a/docs/manual/help.tsv
++++ b/docs/manual/help.tsv
+@@ -42,6 +42,7 @@ spec.engine.tsChamber	A plain pipe, or a tuned expansion chamber that gives a st
+ spec.engine.tsSilencerLen	The silencer's length after the stinger
+ spec.engine.tsSilencerDiam	The silencer's inside diameter
+ spec.engine.wallHeat	Off means the reference: its fixed share of heat lost. Woschni: the heat to the walls from the gas's speed and temperature
++spec.engine.cooling	Reference: the original's coolant, which climbs to 147 C under a long full pedal. Physical: the coolant takes the engine's own heat, and a radiator sized by its power holds it
+ spec.valve.model	Reference: the one cam dial. Lab: real valves, cams, phasers, springs and stages
+ spec.valve.valves	Valves a cylinder: two, three, four or five; more valves flow more for the same bore
+ spec.valve.dEx	The exhaust valve's head diameter; 0: from the bore, as real heads are
+diff --git a/docs/manual/models/mechanics.md b/docs/manual/models/mechanics.md
+index fe634cf6..c9e53c92 100644
+--- a/docs/manual/models/mechanics.md
++++ b/docs/manual/models/mechanics.md
+@@ -26,6 +26,10 @@ engine is the original simulator's, the **Reference**, which is kept so the two
+   BMEP, volumetric efficiency, peak pressure.
+ - **Heat to the cylinder walls.** Wall heat (`engine.wallHeat`): Reference (one coefficient by speed) or Woschni (the
+   standard correlation, worked out for each cylinder from its own pressure and temperature).
++- **The coolant.** Cooling (`engine.cooling`): Reference (the original's: a share of the burn's heat and a radiator by the
++  engine's size, which lets the coolant climb to 147 C under a long full pedal) or Physical (the heat the engine's walls and
++  ports give, and a radiator sized by its power, which holds it at 92 to 100 C). The shipped builds are Physical. With
++  Woschni's walls or the physical burn it is Physical whatever this says.
+ - **The engine dyno**: an absorber that holds a set rpm or sweeps at a rate, letting the firing ripple through as a
+   real dyno does. It holds its speed within about 10 rpm at full throttle.
+ 
+diff --git a/docs/manual/parameters.md b/docs/manual/parameters.md
+index db646418..c3794896 100644
+--- a/docs/manual/parameters.md
++++ b/docs/manual/parameters.md
+@@ -88,6 +88,7 @@
+ | `tsSilencerDiam` | Silencer's bore | number | 0.012 to 0.12 | 0.026 | length | The silencer's inside diameter |
+ | `tsSilencerPack` | Silencer's packing | number | 0 to 30 | 6 | dB | What a pass through the silencer takes from the sound above some 400 Hz; half as much again above 2 kHz (the steady flow passes whole). |
+ | `wallHeat` | Wall heat | choice: Reference, Woschni | 0 to 1 | Reference |  | Off means the reference: its fixed share of heat lost. Woschni: the heat to the walls from the gas's speed and temperature |
++| `cooling` | Cooling | choice: Reference, Physical | 0 to 1 | Reference |  | Reference: the original's coolant, which climbs to 147 C under a long full pedal. Physical: the coolant takes the engine's own heat, and a radiator sized by its power holds it |
+ 
+ ## `spec.valve`
+ 
+diff --git a/docs/parameters.md b/docs/parameters.md
+index db646418..c3794896 100644
+--- a/docs/parameters.md
++++ b/docs/parameters.md
+@@ -88,6 +88,7 @@
+ | `tsSilencerDiam` | Silencer's bore | number | 0.012 to 0.12 | 0.026 | length | The silencer's inside diameter |
+ | `tsSilencerPack` | Silencer's packing | number | 0 to 30 | 6 | dB | What a pass through the silencer takes from the sound above some 400 Hz; half as much again above 2 kHz (the steady flow passes whole). |
+ | `wallHeat` | Wall heat | choice: Reference, Woschni | 0 to 1 | Reference |  | Off means the reference: its fixed share of heat lost. Woschni: the heat to the walls from the gas's speed and temperature |
++| `cooling` | Cooling | choice: Reference, Physical | 0 to 1 | Reference |  | Reference: the original's coolant, which climbs to 147 C under a long full pedal. Physical: the coolant takes the engine's own heat, and a radiator sized by its power holds it |
+ 
+ ## `spec.valve`
+ 
+diff --git a/sim/core/heat.fm b/sim/core/heat.fm
+index 92ecdf20..730cc495 100644
+--- a/sim/core/heat.fm
++++ b/sim/core/heat.fm
+@@ -6,9 +6,9 @@
+ // engine is (its fast idle, a cold diesel's hard start), the oil's thickness (its friction) and its pressure (the dash's).
+ // What it leaves out: the heater, an oil cooler; the heat a turbo adds to the coolant; boiling.
+ //
+-// Under the physical walls (fanGate: engine.wallHeat 1 or fuel.model 1) the coolant takes what the engine's own walls and
++// Under the physical walls or engine.cooling 1 (fanGate: engine.wallHeat 1, fuel.model 1 or cooling 1) the coolant takes what the engine's own walls and
+ // ports give it, its radiator is sized by the engine's power, and the block holds what published masses give. Under the
+-// reference's walls all of it stays the reference's, to the bit. Sources, each by its letter below:
++// reference's walls and cooling all of it stays the reference's, to the bit. Sources, each by its letter below:
+ //   [F] Fernando, thesis, Durham 1986: the heat to the coolant some 0.6 of the brake power at full load (p. 31; fig. 2.7:
+ //       0.55 to 0.9), the radiator for it at the most power in second gear, 20 m/s, over 58 K (pp. 16-17); its conductance
+ //       320 W/K at 0.3 m3/s of air, the target standing, 600 at 0.7, that at 20 m/s (fig. 4.15, p. 138)
+@@ -49,7 +49,7 @@ module Heat
+     float runT;
+     // ---- the radiator's fan (the lead's ruling, 24 Nov: its thermoswitch a physical state here, package M's FanVoice
+     // reads it; it cools the radiator only under the physical switches, fanGate, so the reference stays to the bit) ----
+-    int fanGate;        // 1: the physical walls (Engine sets it: engine.wallHeat 1 or fuel.model 1): the coolant takes the
++    int fanGate;        // 1: the physical walls or cooling (Engine sets it: engine.wallHeat, fuel.model or cooling 1): the coolant takes the
+                         // engine's own heat, and the fan's and the road's air set its radiator's
+     int fanSwitch;      // an electric fan's thermoswitch: on at its point, off 5 K below, and only with the key on
+     float fanLock;      // a viscous clutch's share, 0.25 cold to 0.9 at its point (its fluid's lag some 4 s)
+diff --git a/sim/engine.fm b/sim/engine.fm
+index 913149cf..992c3b84 100644
+--- a/sim/engine.fm
++++ b/sim/engine.fm
+@@ -1662,8 +1662,8 @@ module Engine
+         const float d16 = 16.0f * dt;
+         crank.sense();
+         // the radiator's fan, its switch and clutch Heat's (package M's FanVoice reads them); its air cools the radiator
+-        // only under the physical switches, the road's under car.model 1 (the lead's ruling, 24 Nov)
+-        heat.fanGate = woschniWalls() ? 1 : 0;
++        // only under the physical switches, the road's under car.model 1 (the lead's ruling, 24 Nov), engine.cooling one of them
++        heat.fanGate = woschniWalls() || spec.engine.cooling != 0 ? 1 : 0;
+         // (either car's: the reference car's radiator had no road air; card D, 24 Dec. Read under the gate alone)
+         heat.roadSpeed = set.drive != 0 ? fabsf(car.speedNow()) : 0.0f;
+         heat.wallW = wallsHeat();
+diff --git a/sim/spec/engine.fm b/sim/spec/engine.fm
+index 706ed6e4..806684e7 100644
+--- a/sim/spec/engine.fm
++++ b/sim/spec/engine.fm
+@@ -254,4 +254,9 @@ module EngineSpec
+     int wallHeat [[fminus::range(0, 1)]] [[fminus::default(0)]] [[ui::label("Wall heat")]]
+         [[ui::help("Off means the reference: its fixed share of heat lost. Woschni: the heat to the walls from the gas's speed and temperature")]]
+         [[ui::group("Cylinder heat")]] [[ui::choices("Reference", "Woschni")]];
++    // the coolant's heat and its radiator (core/heat.fm) under the reference's walls: the reference's own, or the engine's
++    // own heat and a radiator of its power. Under the physical walls it is always the second
++    int cooling [[fminus::range(0, 1)]] [[fminus::default(0)]] [[ui::label("Cooling")]]
++        [[ui::help("Reference: the original's coolant, which climbs to 147 C under a long full pedal. Physical: the coolant takes the engine's own heat, and a radiator sized by its power holds it")]]
++        [[ui::group("Cylinder heat")]] [[ui::choices("Reference", "Physical")]];
+ };
+diff --git a/tests/sim/ContractTest.cpp b/tests/sim/ContractTest.cpp
+index a64e3ea6..f37babba 100644
+--- a/tests/sim/ContractTest.cpp
++++ b/tests/sim/ContractTest.cpp
+@@ -126,10 +126,14 @@ TEST_CASE("sim: a build round-trips", "[sim][contract][build]")
+         }
+         CHECK(buildJson(player, held) == buildJson(player, currentBuild(player, loaded.name, loaded.notes)));
+     }
+-    // the defaults' build is every field at its default
++    // the defaults' build is every field at its default, but the cooling: the program's is the reference's, the build's the physical
+     applyBuild(player, test::engineBuild(player, "default"));
+     for (std::size_t k = 0; k < player.specFields().size(); ++k)
+-        CHECK(static_cast<float>(player.spec(k)) == static_cast<float>(player.specFields()[k].defaultValue));
++    {
++        const bool cooling = player.specFields()[k].path == "engine.cooling";
++        INFO(player.specFields()[k].path);
++        CHECK(static_cast<float>(player.spec(k)) == (cooling ? 1.0f : static_cast<float>(player.specFields()[k].defaultValue)));
++    }
+ }
+ 
+ TEST_CASE("sim: a build keeps what the Spec lacks, and names a choice", "[sim][contract][build]")
+diff --git a/tests/sim/NullTest.cpp b/tests/sim/NullTest.cpp
+index defb8542..cee48119 100644
+--- a/tests/sim/NullTest.cpp
++++ b/tests/sim/NullTest.cpp
+@@ -38,6 +38,7 @@ namespace
+     {
+         Players& p = players(rate);
+         EngineBuild b = test::engineBuild(*p.engine, build);
++        b.values["engine.cooling"] = {0.0};     // (the files say Physical: the reference's own coolant here)
+         for (const auto& [path, value] : over)
+             b.values[path] = {value};
+         const test::Null r = test::twin(*p.engine, *p.ref, b, test::engineScenario(scenario), block, seconds);
+diff --git a/tests/sim/core/CoolingTest.cpp b/tests/sim/core/CoolingTest.cpp
+new file mode 100644
+index 00000000..6dd99c64
+--- /dev/null
++++ b/tests/sim/core/CoolingTest.cpp
+@@ -0,0 +1,63 @@
++// tests/sim/core/CoolingTest.cpp: the coolant of an engine on the reference's walls (docs/handoffs/heat.md, section 14):
++// engine.cooling Reference is the original's, which climbs to its 420 K stop under a long full pedal; Physical holds it by a
++// radiator of the engine's power. The library's files say Physical; a file without the field is Reference.
++#include "Engine.h"
++
++#include "tee/Warm.h"
++
++#include <cstdio>
++#include <map>
++#include <string>
++
++using tee::test::core::Bench;
++
++namespace
++{
++    // The coolant after 40 s floored on the dyno at 0.85 of the redline, from a warm start, K
++    double floored(const char* build, const std::map<std::string, double>& set)
++    {
++        Bench b(build, set);
++        for (const tee::HeldValue& h : tee::warmEngine())   // (as the application starts one)
++            b.write(h.path, h.value);
++        b.start(1.5);
++        b.ctl().mode = 2;
++        b.ctl().dynoSpeed = float(0.85 * b.field("ecu.redRpm") * 0.10471976);
++        b.play(0.5);
++        b.ctl().throttle = 1.0f;
++        b.play(40.0);
++        CHECK(b.field("crank.rpm") > 0.7 * b.field("ecu.redRpm"));
++        return b.field("heat.tCool");
++    }
++}
++
++TEST_CASE("the cooling: Physical holds the coolant under a long full pedal, Reference lets it climb as the original does", "[core][engine][heat]")
++{
++    for (const char* build : {"default", "bike-superbike"})
++    {
++        const double physical = floored(build, {{"engine.cooling", 1.0}}), reference = floored(build, {{"engine.cooling", 0.0}});
++        std::printf("%-16s 40 s floored: the coolant %.0f K, by the reference's cooling %.0f\n", build, physical, reference);
++        INFO(build);
++        CHECK(physical > 360.0);
++        CHECK(physical < 378.0);
++        CHECK(reference > 405.0);
++    }
++}
++
++TEST_CASE("the cooling: the library's builds say Physical, and a file without the field is the original's", "[core][engine][heat]")
++{
++    for (const char* build : {"default", "v8", "v10", "bike-superbike", "large-diesel"})
++    {
++        INFO(build);
++        CHECK(Bench(build).field("spec.engine.cooling") == 1.0);
++    }
++    // a person's own, saved before the field was
++    Bench b("default");
++    tee::EngineBuild old;
++    std::string errors, warnings;
++    REQUIRE(tee::parseBuild(b.player(), R"({"format": "tee-build", "version": 1, "name": "Mine", "spec": {"engine": {"displacement": 0.005}}})",
++                            "mine", old, errors, warnings));
++    tee::applyBuild(b.player(), old);
++    b.play(0.05);
++    CHECK(b.field("spec.engine.cooling") == 0.0);
++    CHECK(b.field("heat.fanGate") == 0.0);
++}
+diff --git a/tests/ui/build/EnginePagesTests.cpp b/tests/ui/build/EnginePagesTests.cpp
+index 4f5279cb..6aad33e2 100644
+--- a/tests/ui/build/EnginePagesTests.cpp
++++ b/tests/ui/build/EnginePagesTests.cpp
+@@ -61,7 +61,7 @@ namespace
+         const std::string kinds = "THE ENGINE: >toPreset* >toCustom =words", own = "THE ENGINE: >toPreset >toCustom* =words";
+         const std::string parts = "MOVING PARTS: pistonMass rodMass rodRecip balance1 balance2";
+         const std::string friction = " fricConst fricPeak fricSpeed fricSpeed2 fricBearing frictionValvetrain alternator airCon";
+-        const std::string running = "RUNNING: flywheel idleTrim redlineTrim rough benchLoad wallHeat", redline = " =Redline =words";
++        const std::string runningPhysical = "RUNNING: flywheel idleTrim redlineTrim rough benchLoad wallHeat", running = runningPhysical + " cooling", redline = " =Redline =words";
+ 
+         // an engine of the layout list; its friction by part once the burn is the physical one
+         const std::string size = "SIZE: displacement boreStroke =In cc =A cylinder =Bore x stroke";
+@@ -71,7 +71,7 @@ namespace
+         holds("listed", "engine.cylinder[2]", { "CYLINDER 3: =words" });
+         everyField("listed");
+         set({ { "fuel.model", 1.0 } });
+-        holds("listed, the physical burn", "", { kinds, "LAYOUT: layout", size, "CYLINDER: compression", running + redline, "FRICTION BY PART: =words" + friction });
++        holds("listed, the physical burn", "", { kinds, "LAYOUT: layout", size, "CYLINDER: compression", runningPhysical + redline, "FRICTION BY PART: =words" + friction });
+         everyField("listed, the physical burn");
+         set({ { "fuel.model", 0.0 } });
+ 
+@@ -109,13 +109,13 @@ namespace
+         holds("a two-stroke", "engine.bore", { tsSize, rod });
+         holds("a two-stroke", "engine.cylinder[0]", { "CYLINDER 1: =words" });
+         everyField("a two-stroke");
+-        // one with no bore and stroke set has 71 fields: seven more than a page of text had room for
++        // one with no bore and stroke set has 72 fields: eight more than a page of text had room for
+         set({ { "engine.bore", 0.0 }, { "engine.stroke", 0.0 } });
+         Lines unset = twoStroke("SIZE: =words displacement boreStroke bore stroke =Runs as =The cylinder =Bore x stroke");
+         unset.insert(unset.begin() + 4, "'A TWO-STROKE NEEDS ITS BORE AND STROKE SET'");
+         holds("a two-stroke with no bore and stroke", "", unset);
+         everyField("a two-stroke with no bore and stroke");
+-        CHECK_MSG(fieldsOf(outlineOfPage("")).size() == 71, std::to_string(fieldsOf(outlineOfPage("")).size()) + " fields");
++        CHECK_MSG(fieldsOf(outlineOfPage("")).size() == 72, std::to_string(fieldsOf(outlineOfPage("")).size()) + " fields");
+         set({ { "engine.cycle", 0.0 } });
+ 
+         // a rotary: one's own, then the list's
+diff --git a/tests/ui/build/OutlineTests.cpp b/tests/ui/build/OutlineTests.cpp
+index 192714c4..f434b063 100644
+--- a/tests/ui/build/OutlineTests.cpp
++++ b/tests/ui/build/OutlineTests.cpp
+@@ -283,7 +283,7 @@ namespace
+         return 0;
+     }
+ 
+-    // ENGINE's page of a two-stroke has 69 fields. Read back from its text it had room for 64, and the five at the Spec's end
++    // ENGINE's page of a two-stroke has 70 fields. Read back from its text it had room for 64, and the five at the Spec's end
+     // had no row and no answer from the search, on each of the five shipped two-strokes (docs/handoffs/insp1.md, ruling 1).
+     // Every field the page names has its row, the five come into view and take a value, and the search finds them.
+     // Fails under: the 64 kept (each of the five without a row).
+@@ -311,7 +311,7 @@ namespace
+             const std::vector<int> shown = rows->fields();
+             for (const int i : named)
+                 CHECK_MSG(std::find(shown.begin(), shown.end(), i) != shown.end(), file + ": " + rig.doc->info(i).path + " has no row");
+-            CHECK_MSG(named.size() == 69, file + ": " + std::to_string(named.size()) + " fields named");
++            CHECK_MSG(named.size() == 70, file + ": " + std::to_string(named.size()) + " fields named");
+             for (const std::string& path : five)
+             {
+                 const tee::ui::AppFrame::Opened opened = f.openInspectorValue(path);
+@@ -328,7 +328,7 @@ namespace
+                 rig.host->tick(5);
+             }
+         }
+-        std::printf("  five two-strokes: 69 fields named, 69 with a row; the five in view, taken and found\n");
++        std::printf("  five two-strokes: 70 fields named, 70 with a row; the five in view, taken and found\n");
+         return 0;
+     }
+ 
+diff --git a/ui/views/engine/EngineSidebar.cpp b/ui/views/engine/EngineSidebar.cpp
+index 653cc09f..956c9ec3 100644
+--- a/ui/views/engine/EngineSidebar.cpp
++++ b/ui/views/engine/EngineSidebar.cpp
+@@ -61,7 +61,7 @@ namespace tee::ui::engine
+         const char* kFriction[] = { "engine.fricConst", "engine.fricPeak", "engine.fricSpeed", "engine.fricSpeed2",
+                                     "engine.fricBearing", "engine.frictionValvetrain", "engine.alternator", "engine.airCon" };
+         const char* kAlways[] = { "engine.compression", "engine.flywheel", "engine.idleTrim", "engine.redlineTrim",
+-                                  "engine.rough", "engine.benchLoad", "engine.wallHeat" };
++                                  "engine.rough", "engine.benchLoad", "engine.wallHeat", "engine.cooling" };
+         const char* kRotaryPorts[] = { "engine.portExOpen", "engine.portExDur", "engine.portInOpen", "engine.portInDur" };
+ 
+         std::string litres(double m3)
+@@ -94,7 +94,7 @@ namespace tee::ui::engine
+                 "engine.portExOpen", "engine.portExDur", "engine.portInOpen", "engine.portInDur", "engine.fricConst",
+                 "engine.fricPeak", "engine.fricSpeed", "engine.fricSpeed2", "engine.fricBearing", "engine.frictionValvetrain",
+                 "engine.alternator", "engine.airCon", "engine.compression", "engine.flywheel", "engine.idleTrim",
+-                "engine.redlineTrim", "engine.rough", "engine.benchLoad", "engine.wallHeat" };
++                "engine.redlineTrim", "engine.rough", "engine.benchLoad", "engine.wallHeat", "engine.cooling" };
+             if (path.rfind("engine.ts", 0) == 0)
+                 return true;
+             const std::string base = path.substr(0, path.find('['));
+@@ -106,6 +106,10 @@ namespace tee::ui::engine
+         const char* noun(int n, bool rotors) { return rotors ? (n == 1 ? "rotor" : "rotors") : (n == 1 ? "cylinder" : "cylinders"); }
+     }
+ 
++    // Under Woschni's walls or the physical burn the coolant takes the engine's own heat whatever engine.cooling says
++    // (sim/engine.fm, heat.fanGate)
++    static bool coolingIsPhysical(const FieldDoc& doc) { return get(doc, "engine.wallHeat") == 1.0 || get(doc, "fuel.model") == 1.0; }
++
+     // ---- what is shown ---------------------------------------------------------------------------------------------------
+     std::vector<std::string> liveFields(const FieldDoc& doc)
+     {
+@@ -174,7 +178,7 @@ namespace tee::ui::engine
+         // under ECU model Maps with a limiter speed, TUNE's limiter IS the redline: the trim and your Redline are not read
+         const bool limited = revLimitOf(doc).source == RevSource::limiter;
+         for (const char* p : kAlways)
+-            if (!(limited && std::string(p) == "engine.redlineTrim"))
++            if (!(limited && std::string(p) == "engine.redlineTrim") && !(coolingIsPhysical(doc) && std::string(p) == "engine.cooling"))
+                 add(p);
+         for (int i = 0; i < doc.count(); ++i)
+             if (doc.info(i).path.rfind("engine.", 0) == 0 && !known(doc.info(i).path))
+@@ -211,6 +215,9 @@ namespace tee::ui::engine
+                     return true;
+             return false;
+         };
++        if (path == "engine.cooling")
++            return get(doc, "fuel.model") == 1.0 ? "The burn is the physical one (fuel model 1): the cooling is Physical with it."
++                                                 : "Wall heat is Woschni's: the cooling is Physical with it.";
+         if (path == "engine.redlineTrim" || (path == "engine.redlineSpeed" && s.custom))
+             if (const RevLimit r = revLimitOf(doc); r.source == RevSource::limiter)
+             {
+@@ -653,7 +660,7 @@ namespace tee::ui::engine
+         }
+ 
+         const char* kRunning[] = { "engine.flywheel", "engine.idleTrim", "engine.redlineTrim", "engine.rough",
+-                                   "engine.benchLoad", "engine.wallHeat" };
++                                   "engine.benchLoad", "engine.wallHeat", "engine.cooling" };
+     }
+ 
+     std::string sidebarPage(const FieldDoc& doc, const Units& units, SidebarPart part, int cylinder)
+@@ -852,6 +859,7 @@ namespace tee::ui::engine
+         mix(get(doc, "engine.layout"));
+         mix(get(doc, "engine.cycle"));
+         mix(get(doc, "fuel.model"));
++        mix(get(doc, "engine.wallHeat"));
+         mix(get(doc, "fuel.kind"));
+         {
+             const RevLimit r = revLimitOf(doc);
+-- 
+2.43.0
+

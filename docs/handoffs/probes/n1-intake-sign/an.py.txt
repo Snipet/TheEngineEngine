@@ -1,0 +1,24 @@
+import numpy as np,sys,os
+from drive import B,TH,S
+c=int(sys.argv[1]); d=lambda x:10**(np.asarray(x)/10); L=lambda x:10*np.log10(x)
+def g(n,f,k):
+    p=f'{S}/out/{n}-c{c}-f{f}-k{k}.npz'; return np.load(p) if os.path.exists(p) else None
+names=[os.path.basename(b)[:-5] for b in B]; rows=[];nb=nf=0;worst6=[0,0];hi=0;under=[0,0]
+for n in names:
+    a,f=g(n,0,0),g(n,1,0)
+    if a is None or f is None: continue
+    dl=f['lu']-a['lu']; ks=[g(n,0,k) for k in (1,2,3,4)]
+    dt=f['th']-a['th']; hi=max(hi,abs(dt[:,TH>1000]).max()); low=dt[:,TH<250]
+    r=[n,dl,abs(dl).max(),low.min(),low.max(),str(a['eng'])==str(f['eng']),float(a['lim']),float(f['lim'])]
+    if all(k is not None for k in ks):
+        P=sum(d(k['th']) for k in ks); PU=sum(d(k['lu']) for k in ks)
+        loud=L(P)>L(P.max(1,keepdims=True))-25      # bands that are heard of the speed
+        q=[np.where(loud,x['th']-L(P),0) for x in (a,f)]
+        for i in (0,1): worst6[i]+=q[i].min()<-6; under[i]+=q[i][:,TH<250].min()<-3
+        r+=[a['lu']-L(PU),f['lu']-L(PU),[(round(x.min(),1),int(TH[np.unravel_index(x.argmin(),x.shape)[1]])) for x in q],
+            max(abs(L((d(a['lu'])+d(f['lu']))/2/PU*1)).max(),0), (ks[1]['lu']-ks[0]['lu']).round(1),(ks[2]['lu']-ks[0]['lu']).round(1)]
+    rows.append(r)
+for r in sorted(rows,key=lambda r:r[1].mean()):
+    print(f'{r[0]:28s} dLU {r[1].round(1)} low {r[3]:+.1f}..{r[4]:+.1f} eng={r[5]} lim {r[6]:.1f}/{r[7]:.1f}', *([f'vsP {r[8].round(1)} -> {r[9].round(1)} null {r[10][0]} -> {r[10][1]} mouth-tail {r[12]} mach-tail {r[13]}'] if len(r)>8 else []))
+M=np.array([r[1].mean() for r in rows]); A=np.array([r[2] for r in rows]); al=np.array([r[1] for r in rows])
+print(len(rows),'louder(mean)',(M>0).sum(),'median|mean|',np.median(abs(M)).round(2),'median worst|d|',np.median(A).round(2),'max',al.max().round(1),al.min().round(1),'|mean|<.5',(abs(M)<.5).sum(),'worst<.5',(A<.5).sum(),'worst<1',(A<1).sum(),'worst>2',(A>2).sum(),'>1k max',round(hi,1),'past-6',worst6,'under3low',under)

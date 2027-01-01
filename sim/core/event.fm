@@ -1,0 +1,39 @@
+// core/event.fm: an event of a cylinder's cycle at an angle that may itself move (a cam's phaser, a stage, a lift, a power
+// valve). Whether the crank passed the angle between two samples does not answer it: an angle that steps back past the
+// crank in that sample is before it at both ends (the event lost: a valve shut with no charge made), and one that steps
+// on past the crank just after its event is met again (the event twice). So the event is armed while the crank is a
+// quarter of a cycle or more short of it, and comes at the first sample at or past its angle, wherever that then is.
+// With an angle that holds still it comes at the same sample as the plain test, to the bit.
+#pragma once
+
+module CycleEvent
+{
+    int armed;          // 1: to come; 0: come, until the crank nears it again; -1: at rest (the first sample tells)
+
+    // How far the angle a is past ev, within half a cycle either way
+    float past(float a, float ev, float cyc)
+    {
+        float d = a - ev;
+        if (d < -0.5f * cyc)
+            d += cyc;
+        else if (d >= 0.5f * cyc)
+            d -= cyc;
+        return d;
+    }
+
+    // Does it come at this sample? before, now: the crank's angle (degrees in the cycle) at the last sample and this one
+    bool comes(float before, float now, float ev, float cyc)
+    {
+        if (armed < 0)
+            armed = past(before, ev, cyc) < 0.0f ? 1 : 0;
+        const float d = past(now, ev, cyc);
+        if (d < -0.25f * cyc)
+            armed = 1;
+        // (and no further on: half a cycle away the distance turns over, from behind the crank to ahead of it and, if the
+        // angle steps there, back)
+        if (armed == 0 || d < 0.0f || d >= 0.25f * cyc)
+            return false;
+        armed = 0;
+        return true;
+    }
+};

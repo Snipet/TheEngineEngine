@@ -1,0 +1,638 @@
+From c86931d1b09d155c1cb77c126b430ffb77b17762 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 31 Dec 2026 22:47:18 +0000
+Subject: [PATCH] ui: GARAGE's compare rings a point not settled and its cursor
+ says which way it went, never how far
+
+On N4's DynoTrace::kRising and kFalling (n4-predict-settled): DYNO's dashed ring on each build's
+torque curve at a point the predictor did not settle, and at the cursor "<name>: not settled: still
+rising", "...: still falling" or "...: not settled", a line a build inside the plot (the name cut to
+what the phrase leaves, never the phrase: VER-F's find) and whole in its accessibility; nothing at
+a settled point or a limiter's, never a figure (the lead's ruling, docs/handoffs/b-unsettled-point.md).
+The drawing in ui/views/garage/GarageWorkspace.cpp alone, by the lead's grant; its cases in
+tests/shell/app/, on the drawn frame: the words there and apart, the ring on the torque curve at its
+point, none at a limiter's, the words only within DYNO's reach (VER-F's).
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgPYzYByoQt6gue8ek5
+---
+ tests/shell/CMakeLists.txt              |   2 +-
+ tests/shell/app/GarageUnsettledTest.cpp | 442 ++++++++++++++++++++++++
+ ui/views/garage/GarageWorkspace.cpp     | 122 ++++++-
+ 3 files changed, 564 insertions(+), 2 deletions(-)
+ create mode 100644 tests/shell/app/GarageUnsettledTest.cpp
+
+diff --git a/tests/shell/CMakeLists.txt b/tests/shell/CMakeLists.txt
+index 79e42093f..2e5b63acf 100644
+--- a/tests/shell/CMakeLists.txt
++++ b/tests/shell/CMakeLists.txt
+@@ -166,7 +166,7 @@ if(TARGET tee_ui_build AND NOT TEE_PLACEHOLDER_PANEL AND COMMAND tee_app_gui)
+     "${CMAKE_CURRENT_SOURCE_DIR}/app/BakeUndoTest.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/app/WindowStateTest.cpp"
+     "${CMAKE_CURRENT_SOURCE_DIR}/app/DetachedKeysTest.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/app/DynoFailTest.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/app/GarageCurveTest.cpp"
+     "${CMAKE_CURRENT_SOURCE_DIR}/app/FaultStopTest.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/app/QualityBakeTest.cpp"
+-    "${CMAKE_CURRENT_SOURCE_DIR}/app/BakeLoweredTest.cpp")
++    "${CMAKE_CURRENT_SOURCE_DIR}/app/BakeLoweredTest.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/app/GarageUnsettledTest.cpp")
+   # SDL3 in every tree (the wake's case needs its events and timers only), not just through FunkGui::desktop below
+   target_link_libraries(tee-shell-app-tests PRIVATE FunkGui::core SDL3::SDL3 tee_shell_sdl Catch2::Catch2WithMain)
+   tee_app_gui(tee-shell-app-tests)
+diff --git a/tests/shell/app/GarageUnsettledTest.cpp b/tests/shell/app/GarageUnsettledTest.cpp
+new file mode 100644
+index 000000000..dae381dd3
+--- /dev/null
++++ b/tests/shell/app/GarageUnsettledTest.cpp
+@@ -0,0 +1,442 @@
++// tests/shell/app/GarageUnsettledTest.cpp: GARAGE's compare marks a point the predictor did not settle, with DYNO's
++// dashed ring, and its cursor says which way it was still going, never how far (the lead's ruling of 31 Dec,
++// docs/handoffs/b-unsettled-point.md, on N4's DynoTrace::kRising and kFalling). Over made-up curves in a library of
++// the case's own: no simulator, no prediction.
++//   WORDS   the cursor swept across the compare: "<name>: not settled: still rising", "...: still falling", "...: not
++//           settled" where each was flagged; nothing at a settled point; never a figure
++//   FITS    with shipped names (VER-F's: a turbo four's and a kei triple's, flagged at one speed), each build's words
++//           a line of their own inside the plot, the name cut and the phrase whole, at 1100 x 700 and 1440 x 900
++//   APART   both builds' words at one speed: two rows of text, the first ending before the second begins
++//   ON      three rings on one torque curve: their heights keep the torque's proportions at those points (not
++//           power's, nor the next points')
++//   LIMITER a point the limiter cut, flagged: no ring, no words
++//   REACH   the words only within 0.6 of a step either side of the point (DYNO's cursor's reach)
++//   RING    one ring a point not settled, on either build's curve: none drawn for curves with no flag
++//   PICTURES (hidden, by name only: [.pictures]) the compare at 1100 x 700 at density 2, the cursor at each flagged
++//           point, written under out/shell/garage-unsettled/ for VER-F: made-up curves from this case, not an engine
++#include "app/AppFrame.h"
++#include "app/Demo.h"
++#include "views/garage/GarageWorkspace.h"
++#include "views/garage/Library.h"
++
++#include "../../ui/Frames.h"   // TEE_DRAW: every frame drawn is checked (its frameFailed: GarageLoadTest.cpp)
++
++#include <funkgui/a11y/A11yItem.h>
++#include <funkgui/canvas/Prim.h>
++#include <funkgui/canvas/SoftRaster.h>
++#include <funkgui/text/FontService.h>
++#include <funkgui/panel/HeadlessHost.h>
++
++#include <catch2/catch_test_macros.hpp>
++
++#include <algorithm>
++#include <cmath>
++#include <filesystem>
++#include <memory>
++#include <set>
++#include <string>
++#include <vector>
++
++using namespace tee;
++
++namespace
++{
++    namespace garage = tee::ui::garage;
++    using tee::ui::DynoTrace;
++
++    constexpr double kRadPerRpm = 3.14159265358979323846 / 30.0;
++
++    // 1000 to 6000 rpm, a point each 500; `flags` at the points named
++    DynoTrace curve(double torque, const std::vector<std::pair<int, char>>& flags, int limitedAt = -1)
++    {
++        DynoTrace t;
++        t.name = "predicted";
++        for (int i = 0; i <= 10; ++i)
++        {
++            const double w = (1000.0 + 500.0 * i) * kRadPerRpm, tq = torque + 10.0 * i - (i > 6 ? 25.0 * (i - 6) : 0.0);
++            t.speed.push_back(w);
++            t.torque.push_back(tq);
++            t.power.push_back(tq * w);
++            t.limited.push_back(0);
++            t.pointFlags.push_back(0);
++        }
++        for (const auto& [i, f] : flags)
++            t.pointFlags[static_cast<std::size_t>(i)] = f;
++        if (limitedAt >= 0)
++            t.limited[static_cast<std::size_t>(limitedAt)] = 1;
++        return t;
++    }
++
++    class TwoBuilds final : public garage::Library
++    {
++    public:
++        std::vector<garage::BuildSummary> list;
++        const std::vector<garage::BuildSummary>& builds() const override { return list; }
++        std::uint64_t revision() const override { return 1; }
++        bool load(const std::string&, garage::Part, std::string&) override { return false; }
++        bool save(std::string&) override { return false; }
++        bool saveAs(const std::string&, std::string&) override { return false; }
++        bool duplicate(const std::string&, std::string&, std::string&) override { return false; }
++        bool remove(const std::string&, std::string&) override { return false; }
++        bool revert(std::string&) override { return false; }
++        bool unsaved() const override { return false; }
++        std::string notes() const override { return {}; }
++        void setNotes(const std::string&) override {}
++    };
++
++    struct Rig
++    {
++        tee::ui::DemoRig demo{ 4.6, tee::ui::DemoHooks::none() };
++        TwoBuilds lib;
++        std::unique_ptr<tee::ui::Workspace> ws;
++        std::unique_ptr<funkgui::HeadlessHost> host;
++
++        Rig(const DynoTrace& mine, const DynoTrace& theirs, const std::string& mineName = "This",
++            const std::string& theirName = "That", int w = 1100, int h = 700)
++        {
++            garage::BuildSummary a, b;
++            a.id = "a";
++            a.name = mineName;
++            a.current = true;
++            a.curve = mine;
++            b.id = "b";
++            b.name = theirName;
++            b.curve = theirs;
++            lib.list = { a, b };
++            demo.ctx.library = &lib;
++            ws = tee::ui::makeGarageWorkspace(demo.ctx);
++            host = std::make_unique<funkgui::HeadlessHost>(*ws, 0, 1.0f);
++            host->resize(w, h);
++            ws->place(tee::ui::AppFrame::stageFor(w, h));
++            garageWs().compareWith("b");
++            host->tick(90);
++        }
++        tee::ui::GarageWorkspace& garageWs() { return dynamic_cast<tee::ui::GarageWorkspace&>(*ws); }
++
++        funkgui::Rect plot() const
++        {
++            for (const funkgui::A11yItem& it : host->accessibility())
++                if (it.title.find("Torque and power") != std::string::npos)
++                    return it.bounds;
++            return {};
++        }
++        std::string wordsHere() const
++        {
++            for (const funkgui::A11yItem& it : host->accessibility())
++                if (it.title.find("not settled") != std::string::npos)
++                    return it.title;
++            return {};
++        }
++        // the cursor swept across the plot's middle, 2 px a step: every set of words met
++        std::set<std::string> sweep()
++        {
++            std::set<std::string> seen;
++            const funkgui::Rect r = plot();
++            REQUIRE(r.w > 100.0f);
++            for (float x = r.x + 2.0f; x < r.right() - 2.0f; x += 2.0f)
++            {
++                host->move(x, r.y + r.h * 0.5f);
++                host->tick(1);
++                seen.insert(wordsHere());
++            }
++            return seen;
++        }
++        std::size_t prims()
++        {
++            host->move(0.0f, 0.0f);   // the cursor off the plot
++            host->tick(2);
++            return TEE_DRAW(*host).prims.size();
++        }
++    };
++
++    const char kRising = DynoTrace::kNotSettled | DynoTrace::kRising;
++    const char kFalling = DynoTrace::kNotSettled | DynoTrace::kFalling;
++    const char kPlain = DynoTrace::kNotSettled;
++
++    bool samePrim(const funkgui::Prim& a, const funkgui::Prim& b)
++    {
++        return a.x0 == b.x0 && a.y0 == b.y0 && a.x1 == b.x1 && a.y1 == b.y1 && a.d2[2] == b.d2[2];
++    }
++    // The prims of `with` not in `without` (the cursor off in both): what the flags drew
++    std::vector<funkgui::Prim> drawnBy(const funkgui::PrimList& with, const funkgui::PrimList& without)
++    {
++        std::vector<funkgui::Prim> out;
++        for (const funkgui::Prim& q : with.prims)
++            if (std::none_of(without.prims.begin(), without.prims.end(), [&](const funkgui::Prim& o) { return samePrim(o, q); }))
++                out.push_back(q);
++        return out;
++    }
++    // The rings those prims make: their centres, the prims grouped by x within 12 px, left to right
++    std::vector<std::pair<float, float>> ringCentres(const std::vector<funkgui::Prim>& prims)
++    {
++        std::vector<std::pair<float, float>> mids;
++        for (const funkgui::Prim& q : prims)
++            mids.emplace_back((q.x0 + q.x1) * 0.5f, (q.y0 + q.y1) * 0.5f);
++        std::sort(mids.begin(), mids.end());
++        std::vector<std::pair<float, float>> centres;
++        std::size_t k = 0;
++        while (k < mids.size())
++        {
++            std::size_t e = k;
++            float sx = 0.0f, sy = 0.0f;
++            while (e < mids.size() && mids[e].first - mids[k].first < 24.0f)
++            {
++                sx += mids[e].first;
++                sy += mids[e].second;
++                ++e;
++            }
++            centres.emplace_back(sx / static_cast<float>(e - k), sy / static_cast<float>(e - k));
++            k = e;
++        }
++        return centres;
++    }
++}
++
++TEST_CASE("app: GARAGE's compare says a point not settled and which way it went, never how far", "[garage][unsettled]")
++{
++    Rig rig(curve(200.0, { { 3, kRising }, { 9, kPlain } }), curve(180.0, { { 6, kFalling } }));
++    REQUIRE(rig.garageWs().comparing());
++    const std::set<std::string> seen = rig.sweep();
++    for (const std::string& s : seen)
++        UNSCOPED_INFO("met: '" << s << "'");
++    CHECK(seen.count("This: not settled: still rising") == 1);
++    CHECK(seen.count("This: not settled") == 1);
++    CHECK(seen.count("That: not settled: still falling") == 1);
++    CHECK(seen.count("") == 1);   // settled points: nothing said
++    CHECK(seen.size() == 4);
++    for (const std::string& s : seen)
++        CHECK(std::none_of(s.begin(), s.end(), [](char c) { return c >= '0' && c <= '9'; }));   // never a figure
++}
++
++TEST_CASE("app: GARAGE's compare keeps its cursor words inside the plot, a line a build, with long names",
++          "[garage][unsettled]")
++{
++    for (const auto& [w, h] : { std::pair<int, int>{ 1100, 700 }, std::pair<int, int>{ 1440, 900 } })
++    {
++        Rig rig(curve(200.0, { { 6, kRising } }), curve(90.0, { { 6, kFalling } }), "2.0 L turbo four, direct injection",
++                "Kei 660 cc triple turbo", w, h);
++        const funkgui::Rect plot = rig.plot();
++        REQUIRE(plot.w > 100.0f);
++        // the cursor off, then at the flagged point (found by the sweep's words)
++        rig.host->move(0.0f, 0.0f);
++        rig.host->tick(2);
++        const funkgui::PrimList off = TEE_DRAW(*rig.host);
++        bool at = false;
++        for (float x = plot.x + 2.0f; x < plot.right() - 2.0f && !at; x += 2.0f)
++        {
++            rig.host->move(x, plot.y + plot.h * 0.5f);
++            rig.host->tick(1);
++            at = rig.wordsHere().find("; ") != std::string::npos;   // both builds' words at once
++        }
++        INFO("at " << w << " x " << h << ": " << rig.wordsHere());
++        REQUIRE(at);
++        CHECK(rig.wordsHere() == "2.0 L turbo four, direct injection: not settled: still rising; Kei 660 cc triple turbo: "
++                                 "not settled: still falling");   // the accessibility keeps the whole words
++        const funkgui::PrimList& on = TEE_DRAW(*rig.host);
++        // every text the cursor brought that is not in the frame without it: inside the plot
++        const auto same = [](const funkgui::Prim& a, const funkgui::Prim& b) {
++            return a.x0 == b.x0 && a.y0 == b.y0 && a.x1 == b.x1 && a.y1 == b.y1 && a.d2[2] == b.d2[2];
++        };
++        int brought = 0, outside = 0;
++        std::string where;
++        for (const funkgui::Prim& q : on.prims)
++        {
++            if (static_cast<int>(q.d2[2] + 0.5f) != static_cast<int>(funkgui::PrimKind::text))
++                continue;
++            if (std::any_of(off.prims.begin(), off.prims.end(), [&](const funkgui::Prim& o) { return same(o, q); }))
++                continue;
++            // below the title line (the plot's own readout of the figures is there, ScopePlot's, not this file's)
++            if (q.y0 < plot.y + 24.0f)
++                continue;
++            ++brought;
++            if (q.x1 > plot.right() + 0.5f)
++            {
++                ++outside;
++                where += "x " + std::to_string(q.x0) + " to " + std::to_string(q.x1) + ", y " + std::to_string(q.y0) + " to " +
++                         std::to_string(q.y1) + "; the plot x " + std::to_string(plot.x) + " to " +
++                         std::to_string(plot.right()) + ", y " + std::to_string(plot.y) + " to " +
++                         std::to_string(plot.bottom()) + "\n";
++            }
++        }
++        INFO("texts the cursor brought: " << brought << ", past the plot's right: " << outside);
++        CHECK(brought > 0);
++        INFO("past the plot: " << where);
++        CHECK(outside == 0);
++    }
++}
++
++TEST_CASE("app: GARAGE's compare rings each point not settled, on either build's curve, and none without a flag",
++          "[garage][unsettled]")
++{
++    const std::size_t none = Rig(curve(200.0, {}), curve(180.0, {})).prims();
++    const std::size_t one = Rig(curve(200.0, { { 3, kRising } }), curve(180.0, {})).prims();
++    const std::size_t theirs = Rig(curve(200.0, {}), curve(180.0, { { 6, kFalling } })).prims();
++    const std::size_t three = Rig(curve(200.0, { { 3, kRising }, { 9, kPlain } }), curve(180.0, { { 6, kFalling } })).prims();
++    INFO("prims: none " << none << ", one " << one << ", theirs " << theirs << ", three " << three);
++    REQUIRE(one > none);
++    CHECK(theirs - none == one - none);            // a ring on the compared build's curve as on this one's
++    CHECK(three - none == 3 * (one - none));      // one ring a point
++    // a flag the ring does not take (a ripple: said elsewhere, not distrusted) draws nothing
++    const std::size_t ripple = Rig(curve(200.0, { { 3, DynoTrace::kBoostRipple } }), curve(180.0, {})).prims();
++    CHECK(ripple == none);
++}
++
++TEST_CASE("app: GARAGE's compare draws each build's cursor words on a line of its own, the two apart", "[garage][unsettled]")
++{
++    Rig rig(curve(200.0, { { 6, kRising } }), curve(90.0, { { 6, kFalling } }));
++    const funkgui::Rect plot = rig.plot();
++    REQUIRE(plot.w > 100.0f);
++    rig.host->move(0.0f, 0.0f);
++    rig.host->tick(2);
++    const funkgui::PrimList off = TEE_DRAW(*rig.host);
++    bool at = false;
++    for (float x = plot.x + 2.0f; x < plot.right() - 2.0f && !at; x += 2.0f)
++    {
++        rig.host->move(x, plot.y + plot.h * 0.5f);
++        rig.host->tick(1);
++        at = rig.wordsHere().find("; ") != std::string::npos;
++    }
++    REQUIRE(at);
++    const funkgui::PrimList& on = TEE_DRAW(*rig.host);
++    // the texts the cursor brought below the title line, in rows by their tops
++    std::vector<std::pair<float, float>> rows;   // each row's top and bottom
++    for (const funkgui::Prim& q : drawnBy(on, off))
++    {
++        // inside the plot, below its title line (the plot's own readout) and above its bottom (the hover help under it)
++        if (static_cast<int>(q.d2[2] + 0.5f) != static_cast<int>(funkgui::PrimKind::text) || q.y0 < plot.y + 24.0f ||
++            q.y1 > plot.bottom())
++            continue;
++        bool placed = false;
++        for (auto& r : rows)
++            if (std::fabs(r.first - q.y0) < 3.0f)
++            {
++                r.second = std::max(r.second, q.y1);
++                placed = true;
++            }
++        if (!placed)
++            rows.emplace_back(q.y0, q.y1);
++    }
++    std::sort(rows.begin(), rows.end());
++    std::string where;
++    for (const auto& r : rows)
++        where += " [" + std::to_string(r.first) + ", " + std::to_string(r.second) + "]";
++    INFO("rows of the cursor's words: " << rows.size() << ":" << where << "; the plot y " << plot.y << " to "
++                                        << plot.bottom());
++    REQUIRE(rows.size() == 2);                    // a line a build, both there
++    CHECK(rows[0].second <= rows[1].first);       // and apart: the first ends before the second begins
++}
++
++TEST_CASE("app: GARAGE's ring sits on the torque curve at the point not settled", "[garage][unsettled]")
++{
++    // three points flagged on one curve: their rings' heights keep the TORQUE's proportions there (power's, or the
++    // next points', are other: 0.889 here, power's -4.2, the next points' 0.333)
++    const std::vector<int> at{ 2, 6, 9 };
++    Rig plain(curve(200.0, {}), curve(90.0, {}));
++    Rig flagged(curve(200.0, { { at[0], kPlain }, { at[1], kPlain }, { at[2], kPlain } }), curve(90.0, {}));
++    const funkgui::PrimList base = [&] {
++        plain.host->move(0.0f, 0.0f);
++        plain.host->tick(2);
++        return TEE_DRAW(*plain.host);
++    }();
++    flagged.host->move(0.0f, 0.0f);
++    flagged.host->tick(2);
++    const std::vector<std::pair<float, float>> rings = ringCentres(drawnBy(TEE_DRAW(*flagged.host), base));
++    REQUIRE(rings.size() == 3);
++    const DynoTrace t = curve(200.0, {});
++    const auto tq = [&](int i) { return t.torque[static_cast<std::size_t>(i)]; };
++    const double want = (tq(at[0]) - tq(at[1])) / (tq(at[2]) - tq(at[1]));
++    const double got = (rings[0].second - rings[1].second) / (rings[2].second - rings[1].second);
++    const double wantX = static_cast<double>(at[1] - at[0]) / (at[2] - at[0]);
++    const double gotX = (rings[1].first - rings[0].first) / (rings[2].first - rings[0].first);
++    INFO("the heights' proportion " << got << ", the torque's " << want << "; the places' " << gotX << ", wanted " << wantX);
++    CHECK(std::fabs(got - want) < 0.03);
++    CHECK(std::fabs(gotX - wantX) < 0.03);
++}
++
++TEST_CASE("app: GARAGE's cursor says a point's words only near it, within 0.6 of a step either side", "[garage][unsettled]")
++{
++    // two points flagged on one curve, 3 steps apart, the first the curve's own first (at 1000 rpm, the axis from 0):
++    // their rings give a step's width in pixels. Inside the curve the words hold where that point is the nearest (a
++    // step round it); past the curve's end, only within 0.6 of a step of it (DYNO's reach), never further out
++    Rig plain(curve(200.0, {}), curve(90.0, {}));
++    Rig flagged(curve(200.0, { { 0, kPlain }, { 3, kPlain } }), curve(90.0, {}));
++    plain.host->move(0.0f, 0.0f);
++    plain.host->tick(2);
++    const funkgui::PrimList base = TEE_DRAW(*plain.host);
++    flagged.host->move(0.0f, 0.0f);
++    flagged.host->tick(2);
++    const std::vector<std::pair<float, float>> rings = ringCentres(drawnBy(TEE_DRAW(*flagged.host), base));
++    REQUIRE(rings.size() == 2);
++    const float step = (rings[1].first - rings[0].first) / 3.0f;
++    REQUIRE(step > 5.0f);
++    // the sweep: where the words are said, in runs
++    const funkgui::Rect r = flagged.plot();
++    std::vector<std::pair<float, float>> runs;
++    bool in = false;
++    for (float x = r.x + 2.0f; x < r.right() - 2.0f; x += 1.0f)
++    {
++        flagged.host->move(x, r.y + r.h * 0.5f);
++        flagged.host->tick(1);
++        const bool said = !flagged.wordsHere().empty();
++        if (said && !in)
++            runs.emplace_back(x, x);
++        if (said)
++            runs.back().second = x;
++        in = said;
++    }
++    INFO("a step " << step << " px; the runs of words: " << runs.size());
++    REQUIRE(runs.size() == 2);
++    for (const auto& [a, b] : runs)
++    {
++        INFO("a run of " << (b - a) << " px, " << (b - a) / step << " steps");
++        CHECK((b - a) / step <= 1.3f);
++    }
++    // the first point's run begins no further out than 0.6 of a step before it (past the curve's start)
++    INFO("the first run begins " << (rings[0].first - runs[0].first) / step << " steps before its point");
++    CHECK((rings[0].first - runs[0].first) / step <= 0.65f);
++}
++
++TEST_CASE("app: GARAGE marks nothing at a limiter's point, though it is flagged", "[garage][unsettled]")
++{
++    // the limiter's point apart already (DynoTrace::flagsAt gives it none): no ring, and no words at the cursor
++    const std::size_t plainPrims = Rig(curve(200.0, {}, 10), curve(90.0, {})).prims();   // limited there, no flag
++    Rig limited(curve(200.0, { { 10, kRising } }, 10), curve(90.0, {}));
++    CHECK(limited.prims() == plainPrims);
++    const std::set<std::string> seen = limited.sweep();
++    CHECK(seen == std::set<std::string>{ "" });
++}
++
++TEST_CASE("app: GARAGE's compare, pictures of its unsettled points (made-up curves, not an engine)", "[.pictures]")
++{
++    namespace fs = std::filesystem;
++    const fs::path dir = fs::path(TEE_SOURCE_DIR) / "out" / "shell" / "garage-unsettled";
++    fs::create_directories(dir);
++    Rig rig(curve(200.0, { { 3, kRising }, { 9, kPlain } }), curve(180.0, { { 6, kFalling } }));
++    rig.host = std::make_unique<funkgui::HeadlessHost>(*rig.ws, 0, 2.0f);
++    rig.host->resize(1100, 700);
++    rig.ws->place(tee::ui::AppFrame::stageFor(1100, 700));
++    rig.host->tick(90);
++    const auto shot = [&](const std::string& name) {
++        const funkgui::Image im = funkgui::rasterise(TEE_DRAW(*rig.host), funkgui::FontService::get().atlas(), 2);
++        REQUIRE(funkgui::writePng(im, (dir / (name + ".png")).string().c_str()));
++    };
++    shot("rest");
++    // the cursor at each words' place, as the sweep finds them
++    const funkgui::Rect r = rig.plot();
++    REQUIRE(r.w > 100.0f);
++    std::set<std::string> taken;
++    for (float x = r.x + 2.0f; x < r.right() - 2.0f; x += 2.0f)
++    {
++        rig.host->move(x, r.y + r.h * 0.5f);
++        rig.host->tick(1);
++        const std::string w = rig.wordsHere();
++        if (w.empty() || taken.count(w) != 0)
++            continue;
++        taken.insert(w);
++        std::string file = "cursor-" + std::to_string(taken.size());
++        shot(file);
++        UNSCOPED_INFO(file << ".png: " << w);
++    }
++    CHECK(taken.size() == 3);
++    WARN("pictures in " << dir.string());
++}
+diff --git a/ui/views/garage/GarageWorkspace.cpp b/ui/views/garage/GarageWorkspace.cpp
+index 0db677b30..c0da29355 100644
+--- a/ui/views/garage/GarageWorkspace.cpp
++++ b/ui/views/garage/GarageWorkspace.cpp
+@@ -36,6 +36,69 @@ namespace tee::ui
+         constexpr uint32_t kFoundA11y = 0x00F80000u;  // what was found as the build was loaded, a line each
+         constexpr uint32_t kMessageA11y = 0x00F7FFFFu;
+         constexpr uint32_t kCardA11y = 0x00F00000u;   // the cards' accessibility ids (below the Board's items')
++        constexpr uint32_t kUnsettledA11y = 0x00F7FFFEu;   // the compare's cursor words at a point not settled
++
++        // A point the predictor did not settle (DynoTrace::kNotSettled), and the way a turbo's boost was still going
++        // when it was given up (N4's kRising, kFalling): the way only, never how far (the lead's ruling, 31 Dec,
++        // docs/handoffs/b-unsettled-point.md: one phrase for one thing, DYNO's cursor to take the same). "" when
++        // settled, or a limiter's point (flagsAt gives it none).
++        std::string unsettledWords(const DynoTrace& t, std::size_t i)
++        {
++            const char f = t.flagsAt(i);
++            if ((f & DynoTrace::kNotSettled) == 0)
++                return {};
++            if ((f & DynoTrace::kRising) != 0)
++                return "not settled: still rising";
++            if ((f & DynoTrace::kFalling) != 0)
++                return "not settled: still falling";
++            return "not settled";
++        }
++
++        // DYNO's mark for it (DynoWorkspace.cpp: kUnsteadyR, dashedRing): a hollow dashed ring round the torque curve's
++        // point, so the line runs on through it.
++        constexpr float kUnsettledR = 7.5f;
++        void dashedRing(funkgui::Canvas& c, float x, float y, float r, funkgui::Col col)
++        {
++            constexpr int kDashes = 8;
++            constexpr float kStep = 6.28318531f / static_cast<float>(kDashes);
++            for (int k = 0; k < kDashes; ++k)
++                c.arc({ x, y }, r, k * kStep, k * kStep + kStep * 0.55f, 1.5f, col);
++        }
++
++        // The words at the compare's cursor: for each build whose nearest point (within 0.6 of a step, as DYNO's
++        // cursor) was not settled, its name and the phrase; none when none, or the cursor is off.
++        std::vector<std::pair<std::string, std::string>> unsettledLines(const ScopePlot& pl, const BuildSummary* a,
++                                                                       const BuildSummary* b)
++        {
++            std::vector<std::pair<std::string, std::string>> out;
++            if (!pl.cursorOn())
++                return out;
++            const double rpm = pl.dataX(pl.pointer().x);
++            for (const BuildSummary* s : { a, b })
++            {
++                if (s == nullptr || s->curve.speed.size() < 2)
++                    continue;
++                const DynoTrace& t = s->curve;
++                const double si = rpm / kRpmPerRad;
++                std::size_t near = 0;
++                for (std::size_t i = 1; i < t.speed.size(); ++i)
++                    if (std::fabs(t.speed[i] - si) < std::fabs(t.speed[near] - si))
++                        near = i;
++                if (std::fabs(t.speed[near] - si) > std::fabs(t.speed[1] - t.speed[0]) * 0.6)
++                    continue;
++                if (const std::string w = unsettledWords(t, near); !w.empty())
++                    out.emplace_back(s->name, w);
++            }
++            return out;
++        }
++        // The same as one text (the accessibility's): "<name>: <the phrase>", each build's after a "; ".
++        std::string unsettledAtCursor(const ScopePlot& pl, const BuildSummary* a, const BuildSummary* b)
++        {
++            std::string out;
++            for (const auto& [name, words] : unsettledLines(pl, a, b))
++                out += (out.empty() ? "" : "; ") + name + ": " + words;
++            return out;
++        }
+         constexpr funkgui::TextStyle kName{ 14.0f, 0.2f, 0.0f, false };
+ 
+ 
+@@ -193,9 +256,53 @@ namespace tee::ui
+                              { "PWR", Style{ Ink::selected, true, false, 1.25f } } });
+         curves_->xAxis().label = "rpm";
+         curves_->xAxis().format = [](double v) { return look::num(v); };
+-        curves_->setOverlay({}, [this](Canvas& cv, const look::Palette& p, const ScopePlot& pl) {
++        curves_->setOverlay(
++            [this](Canvas& cv, const look::Palette& p, const ScopePlot& pl) {
++                // each build's points the predictor did not settle: DYNO's dashed ring on its torque curve
++                const Units& u = ctx_.units;
++                for (const BuildSummary* s : { currentBuild(), find(compareId_) })
++                {
++                    if (s == nullptr)
++                        continue;
++                    const DynoTrace& t = s->curve;
++                    for (std::size_t i = 0; i < t.speed.size() && i < t.torque.size(); ++i)
++                        if (!unsettledWords(t, i).empty())
++                        {
++                            const float x = pl.pxX(t.speed[i] * kRpmPerRad), y = pl.pxY(u.toUser(Quantity::torque, t.torque[i]));
++                            if (std::isfinite(x) && std::isfinite(y))
++                                dashedRing(cv, x, y, kUnsettledR, p.text);
++                        }
++                }
++            },
++            [this](Canvas& cv, const look::Palette& p, const ScopePlot& pl) {
+             if (pl.cursorOn())
++            {
++                // at a point not settled, its words where the legend is (the direction only: no figure)
++                // A line a build, each inside the plot: the name cut to what the phrase leaves, never the phrase
++                // (VER-F, 1 Jan: a shipped name ran the line out of the plot and over WHAT DIFFERS)
++                const std::vector<std::pair<std::string, std::string>> lines =
++                    unsettledLines(pl, currentBuild(), find(compareId_));
++                if (lines.empty())
++                    return;
++                const Rect area = pl.plotArea();
++                const float room = std::max(0.0f, area.w - 24.0f);
++                std::vector<std::string> shown;
++                float widest = 0.0f;
++                for (const auto& [name, words] : lines)
++                {
++                    const std::string tail = ": " + words;
++                    const float left = room - cv.textWidth(tail.c_str(), look::kUnit);
++                    const std::string line = (left > 0.0f ? fit(cv, name, look::kUnit, left) : std::string()) + tail;
++                    widest = std::max(widest, std::min(room, cv.textWidth(line.c_str(), look::kUnit)));
++                    shown.push_back(line);
++                }
++                cv.rrect(area.x + 2.0f, area.y + 2.0f, std::min(area.w - 4.0f, widest + 20.0f),
++                         8.0f + 16.0f * static_cast<float>(shown.size()), 4.0f, p.panel);
++                for (std::size_t k = 0; k < shown.size(); ++k)
++                    cv.text(shown[k].c_str(), area.x + 10.0f, area.y + 6.0f + 16.0f * static_cast<float>(k), look::kUnit,
++                            p.text);
+                 return;
++            }
+             // The legend, under the title: which line is which, in words as well as ink and dash.
+             const BuildSummary* a = currentBuild();
+             const BuildSummary* b = find(compareId_);
+@@ -739,7 +846,20 @@ namespace tee::ui
+             out.push_back(std::move(it));
+         }
+         if (comparing_)
++        {
++            // the compare's cursor at a point not settled: its words (the plot's own readout gives the figures)
++            if (const std::string w = unsettledAtCursor(*curves_, currentBuild(), find(compareId_)); !w.empty())
++            {
++                funkgui::A11yItem it;
++                it.id = kUnsettledA11y;
++                it.role = funkgui::A11yRole::staticText;
++                it.bounds = curves_->plotArea();
++                it.title = w;
++                it.readOnly = true;
++                out.push_back(std::move(it));
++            }
+             return;
++        }
+         const auto say = [&out](uint32_t id, const std::string& words, const Rect& r) {
+             funkgui::A11yItem it;
+             it.id = id;
+-- 
+2.43.0
+

@@ -1,0 +1,65 @@
+// tests/ui/build/VgHandsTests.cpp: every hand of ENGINE's and VALVES' stages on an engine that idles (docs/handoffs/ver-g.md, section 69)
+// VG_E: the engine (0..5). A frame is 800 samples; the document followed into the engine at every frame it changed.
+#include "build/BuildKit.h"
+#include "build/EngineRig.h"
+#include "../TextInk.h"
+#include "app/Demo.h"
+#include "kit/handles/Handles.h"
+#include "views/engine/EngineWorkspace.h"
+#include "views/valves/ValvesWorkspace.h"
+#include "tee/Warm.h"
+#include <cmath>
+#include <cstdio>
+#include <cstdlib>
+#include <functional>
+#include <set>
+namespace
+{
+    using tee::test::build::Rig;
+    struct Staged final : tee::TelemetrySource { static constexpr int kStage = 1 << 20; tee::TelemetrySource& of; double stage; Staged(tee::TelemetrySource& t, double s) : of(t), stage(s) {} int findValue(std::string_view n) const override { return n == "valve.stage" ? kStage : of.findValue(n); } double value(int i) const override { return i == kStage ? stage : of.value(i); } float outputPeak() const override { return of.outputPeak(); } };
+    BUILD_TEST(vgHands, "build.vg.hands")
+    {
+        struct Engine { const char* name; const char* file; std::vector<std::pair<const char*, double>> set; double stage; };
+        const Engine engines[] = { { "fourcam", "archetypes/four-cam-v8-50.json", {}, 0 }, { "pushrod", "archetypes/small-block-57-carb.json", {}, 0 }, { "twostroke", "engines/two-stroke-mx125.json", {}, 0 }, { "diesel", "archetypes/diesel-20-common-rail.json", {}, 0 }, { "first", "first.json", {}, 0 }, { "freevalves", "archetypes/four-cam-v8-50.json", { { "valve.inKind", 1.0 }, { "valve.exKind", 1.0 } }, 0 } };
+        const Engine& e = engines[std::atoi(std::getenv("VG_E"))]; const bool gas = std::getenv("VG_GAS") != nullptr;
+        std::vector<std::string> notes; std::string error; CHECK(rig.build->loadFile(std::filesystem::path(TEE_UI_BUILDS_DIR) / e.file, tee::BuildPart::Whole, notes, error)); tee::ui::BuildDoc& doc = *rig.doc; for (const auto& [p, v] : e.set) doc.set(doc.find(p), v);
+        const std::string clean = rig.build->save(); tee::test::build::PlayedEngine eng(rig); CHECK_MSG(eng.player != nullptr, eng.error); if (!eng.player) return 1;
+        const auto rd = [&](const char* q) { double x = std::nan(""); eng.player->read(q, x, eng.error); return x; }; std::vector<float> L, R; struct F { double rpm, hold; int step, state, made; }; std::vector<F> log; bool arm = false; std::uint64_t seen = ~0ull;
+        const auto frame = [&](bool rec) { if (gas && rec && arm && log.size() == 20) eng.player->controls().throttle = 1; if (doc.revision() != seen) { eng.follow(*rig.build, e.name); seen = doc.revision(); } float l[800], r[800]; int st = 0; double hold = 0; for (int k = 0; k < 5; ++k) { eng.player->process(l + k * 160, r + k * 160, 160); st = std::max(st, int(rd("step"))); hold = std::max(hold, rd("comingIn")); } if (rec) { L.insert(L.end(), l, l + 800); R.insert(R.end(), r, r + 800); if (std::getenv("VG_ONLY") && (st == 3 || (log.size() > 2 && log.back().rpm > 50 && rd("crank.rpm") <= 50))) std::printf("    frame %zu: step %d, rpm %.0f, bore %.2f stroke %.2f, litres %.3f, tel.state %.0f, ecu.state %.0f\n", log.size(), st, rd("crank.rpm"), doc.get(doc.find("engine.bore")) * 1e3, doc.get(doc.find("engine.stroke")) * 1e3, rd("vTotal") * 1e3, rd("tel.engine.state"), rd("ecu.state")); log.push_back({ rd("crank.rpm"), hold, st, int(rd("ecu.state")), int(rd("nMade")) }); } };
+        const auto start = [&] { eng.player->reset(); seen = ~0ull; eng.player->controls() = {}; frame(false); { std::string w; for (const tee::HeldValue& h : tee::warmEngine()) eng.player->instance().write(eng.player->schema(), h.path, h.value, w); } eng.player->controls().ignition = tee::EnginePlayer::kIgnitionStart; for (int k = 0; k < 90; ++k) frame(false); eng.player->controls().ignition = tee::EnginePlayer::kIgnitionOn; for (int k = 0; k < 420; ++k) frame(false); };
+        start(); const double idle = rd("crank.rpm"); double iTick = 0, iLoud = 0;
+        const auto meter = [&](std::size_t a, std::size_t b, double& tick, double& loud) { tick = loud = 0; for (std::size_t i = a + 2; i < b; ++i) { tick = std::max({ tick, std::fabs(double(L[i]) - 2.0 * L[i - 1] + L[i - 2]), std::fabs(double(R[i]) - 2.0 * R[i - 1] + R[i - 2]) }); } for (std::size_t i = a; i + 960 <= b; i += 240) { double s = 0; for (std::size_t k = i; k < i + 960; ++k) s += double(L[k]) * L[k] + double(R[k]) * R[k]; loud = std::max(loud, s); } loud = 10 * std::log10(loud / 960 + 1e-15); };
+        L.clear(); R.clear(); log.clear(); double lo = 1e9, hi = 0; for (int k = 0; k < 360; ++k) { frame(true); lo = std::min(lo, log.back().rpm); hi = std::max(hi, log.back().rpm); } meter(0, L.size(), iTick, iLoud); double ref = 0; if (gas) { L.clear(); R.clear(); log.clear(); arm = true; for (int k = 0; k < 180; ++k) frame(true); ref = log[50].rpm; std::printf("  the pedal down with no hand: %.0f after half a second, %.0f after 1, %.0f after 2\n", ref, log[80].rpm, log[140].rpm); eng.player->controls().throttle = 0; arm = false; start(); }
+        std::printf("E %s idles %.0f (%.0f..%.0f over 6 s), state %.0f, tick %.5f, loudest 20 ms %.1f dB\n", e.name, idle, lo, hi, rd("ecu.state"), iTick, iLoud);
+        const struct { const char* name; std::unique_ptr<tee::ui::Workspace> (*make)(tee::ui::WorkspaceContext&); bool grid; } stages[] = { { "VALVES'pilot", tee::ui::makeValvesPilotWorkspace, false }, { "ENGINE'pilot", tee::ui::makeEnginePilotWorkspace, false }, { "VALVES", tee::ui::makeValvesWorkspace, true } };
+        int hands = 0, stopsN = 0, openHands = 0; const char* modes[] = { "slow", "fast", "flung", "restflung", "typed", "typedfar", "steps", "coarse", "default" };
+        for (const auto& s : stages)
+        {
+            tee::ui::DemoRig demo; Staged live(demo.engine, e.stage); tee::ui::WorkspaceContext ctx{ doc, live, demo.engine, demo.engine, demo.units, demo.selection, demo.app }; const auto stage = s.make(ctx); funkgui::HeadlessHost host(*stage, 0, 1.0f); host.resize(1300, 900); stage->place({ 0, 0, 1300, 900 }); host.tick(3);
+            tee::ui::HandleSet* set = nullptr; for (int i = 0; i < stage->count(); ++i) if (auto* h = dynamic_cast<tee::ui::HandleSet*>(&stage->item(i)); h && h->shown()) set = h;
+            struct Hand { std::string who; funkgui::Point at; int h; }; std::vector<Hand> all;
+            if (!s.grid && set) for (int h = 0; h < set->count(); ++h) { const funkgui::Rect g = set->gripRect(h), n = set->numberRect(h); if (g.isEmpty() && n.isEmpty()) continue; const funkgui::Rect q = g.isEmpty() ? n : g; all.push_back({ "handle " + std::to_string(h) + " (" + set->numberText(h) + ")", { q.centreX(), q.centreY() }, h }); }
+            if (s.grid) { std::set<std::string> met; for (float y = 6; y < 900; y += 20) for (float x = 6; x < 1300; x += 14) { const std::uint64_t b = doc.revision(); std::vector<double> was; for (int i = 0; i < doc.count(); ++i) was.push_back(doc.info(i).table() ? 0 : doc.get(i)); host.press(x, y); host.moveTo(x + 23, y + 17); std::string w; if (doc.revision() != b) for (int i = 0; i < doc.count(); ++i) if (!doc.info(i).table() && doc.get(i) != was[std::size_t(i)] && !std::isnan(was[std::size_t(i)])) w += " " + doc.info(i).path; host.moveTo(x, y); host.release(); if (!w.empty() && met.insert(w).second) all.push_back({ "older" + w, { x, y }, -1 }); } rig.build->load(clean, tee::BuildPart::Whole, notes, error); }
+            for (const Hand& a : all) for (int m = 0; m < 9; ++m)
+            {
+                if (a.h < 0 && m > 3) continue; if (const char* only = std::getenv("VG_ONLY"); only && std::string("|") .append(s.name).append("|").append(a.who).append("|").append(modes[m]).find(only) == std::string::npos) continue; if (doc.revision() != seen || rig.build->save() != clean) { rig.build->load(clean, tee::BuildPart::Whole, notes, error); host.tick(2); }
+                if (rd("ecu.state") != 2 || std::fabs(rd("crank.rpm") - idle) > 0.3 * idle) start(); for (int k = 0; k < 100; ++k) frame(false);
+                L.clear(); R.clear(); log.clear(); eng.player->controls().throttle = 0; arm = gas; const int made0 = int(rd("nMade")); const std::uint64_t rev = doc.revision();
+                const auto go = [&](float dx, float dy) { host.moveTo(a.at.x + dx, a.at.y + dy); host.tick(1); frame(true); };
+                if (m < 4) { host.press(a.at.x, a.at.y); frame(true); }
+                if (m == 0) { for (int k = 1; k <= 40; ++k) go(2.f * k, -1.4f * k); for (int k = 40; k >= -40; --k) go(2.f * k, -1.4f * k); }
+                if (m == 1) { for (int q = 0; q < 2; ++q) { for (int k = 1; k <= 7; ++k) go(33.f * k, -20.f * k); for (int k = 7; k >= -7; --k) go(33.f * k, -20.f * k); for (int k = -7; k <= 0; ++k) go(33.f * k, -20.f * k); } for (int k = 1; k <= 3; ++k) go(33.f * k, -20.f * k); }
+                if (m == 2) go(220, -140); if (m == 3) { go(5, -4); for (int k = 0; k < 30; ++k) frame(true); go(-220, 140); }
+                if (m < 4) { for (int k = 0; k < 5; ++k) { frame(true); } host.release(); host.tick(1); }
+                if (m == 4 || m == 5) { const funkgui::Rect n = set->numberRect(a.h); if (n.isEmpty()) continue; host.click(n.centreX(), n.centreY()); host.tick(1); const double now = std::atof(set->numberText(a.h).c_str()); char b[32]; std::snprintf(b, sizeof b, "%.1f\n", now * (m == 4 ? 1.1 : 1.4)); host.press(n.centreX(), n.centreY()); host.release(); if (!set->typing()) { host.click(n.centreX(), n.centreY()); } TYPE_TEXT(host, b); host.tick(1); frame(true); }
+                if (m >= 6) { funkgui::GestureController* none = nullptr; (void)none; host.click(a.at.x, a.at.y); host.tick(1); if (set->typing()) PRESS_KEYS(host, "escape"); for (int k = 0; k < (m == 6 ? 20 : m == 7 ? 6 : 1); ++k) { set->edit(m == 6 ? tee::ui::EditCommand::valueUp : m == 7 ? tee::ui::EditCommand::valueUpCoarse : tee::ui::EditCommand::toDefault, false); frame(true); frame(true); } }
+                if (doc.revision() == rev) { std::printf("  - %s %s %s: wrote nothing\n", s.name, a.who.c_str(), modes[m]); host.tick(60); continue; }
+                const std::size_t act = log.size(); for (int k = 0; k < 150; ++k) frame(true); host.tick(60); arm = false; eng.player->controls().throttle = 0;
+                int opens = 0, held = 0, most = 0, run = 0; double least = 1e9, top = 0; bool stop = false; for (const F& f : log) { opens += f.step == 3; if (f.hold > 0) { ++held; most = std::max(most, ++run); } else run = 0; least = std::min(least, f.rpm); top = std::max(top, f.rpm); stop |= f.state != 2; }
+                double t = 0, l = 0; meter(0, L.size(), t, l); ++hands; stopsN += stop; openHands += opens > 0;
+                std::printf("H %s|%s|%s|%s|act %zu|opens %d|held %d most %d|least %.0f top %.0f|%s|tick x%.2f|loud %+.1f|made %d|half a second after the pedal %.0f\n", e.name, s.name, a.who.c_str(), modes[m], act, opens, held, most, least, top, stop ? "STOPPED" : "runs", t / iTick, l - iLoud, log.back().made - made0, gas ? log[50].rpm : 0.0);
+            }
+        }
+        std::printf("T %s: %d hands, %d stopped, %d an opening\n", e.name, hands, stopsN, openHands); return 0;
+    }
+}

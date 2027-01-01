@@ -1,0 +1,12 @@
+Fri Jan  1 03:22:41 UTC 2027
+N1, the intake's sign, predictions written before any render.
+The flip: the box monopoles (intake.model 0 and 1) and the boost machine's inlet monopole x -1; open trumpets left (already flow OUT).
+P0 a single path's level (mouth alone, machine inlet alone): the same within 0.01 dB; the engine's speed and torque the same to the bit.
+P1 Driver: 15 to 22 of 33 louder by LU when flipped; median |d LU| (mean of three speeds) about 1.5 dB; widest about 6.
+P2 Driver: builds cancelling past -6 dB (third octaves 50-1600): 12 falls to 6 to 10, not to 0.
+P3 Tailpipe: |d LU| < 0.5 dB on 30 or more of 33.
+P4 Engine bay: |d LU| < 1 dB on 28 or more of 33.
+P5 The boosted builds move less than the unboosted at the Driver (sIn x 0.35), the machine's inlet the larger of their two.
+P6 above 1 kHz nothing moves more than 1 dB.
+03:26:09 P7 the two-line flip (airbox.fm:128, boost/sound.fm:182; intake.model 0 left): the null test green; of the default tier 0 to 3 red that are not red without it, in the listener's or the intake's voice cases.
+03:36:30 P8 with L's v2 on main: the boosted builds at the Driver move MORE than today under the flip (the pulse at full strength at the mouth): median worst |dLU| 2 to 4; the boxer at 0.55 of the redline louder by 3 or more.

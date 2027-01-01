@@ -8,8 +8,10 @@
 // named with the reason the script does not reach it; a listed row that now moves fails too (the list is kept true).
 // Fails under: a dead row called live (pops under Maps), a live one called dead (timing anywhere), the diesel's
 // limiter kind called live under Maps.
+#include "TextInk.h"
 #include "build/BuildKit.h"
 
+#include "views/tune/Tune.h"
 #include "views/tune/TuneRows.h"
 
 #include "tee/EnginePlayer.h"
@@ -535,6 +537,48 @@ namespace
         CHECK_MSG(ok, error);
         return ok;
     }
+    // TUNE's notice over a map not in use, at every width of the window: whole, and its last line more than one word (the soak of 31
+    // Dec: "map)." alone at 1280). Read from the frame's ink.
+    // Fails under: a break wherever the line is full; two lines where the words need three (at 1360 the last word was not drawn).
+    BUILD_TEST(tuneNoticeTest, "build.tune.notice")
+    {
+        CHECK(load(rig, "boost/turbo-four.json"));
+        rig.doc->set(rig.doc->find("ecu.model"), 1.0);
+        rig.frame->show(rig.frame->find("tune"));
+        int notices = 0, two = 0, bakes = 0;
+        for (int map = 0; map < 8; ++map)
+        {
+            tee::ui::tuneChoose(rig.frame->workspace(rig.frame->find("tune")), map);
+            for (int w = 1100; w <= 1920; w += 20)
+            {
+                rig.host->resize(w, 800);
+                rig.host->tick(8);
+                // (a line is one word of the ink, its spaces not in it; the next is drawn right after it, under it)
+                const auto ink = tee::test::inkWords(TEE_DRAW(*rig.host));
+                for (std::size_t i = 0; i < ink.size(); ++i)
+                {
+                    const std::string& first = ink[i].text;
+                    if (first.rfind("NOTBAKED:", 0) != 0 && first.rfind("FORMULAINUSE:", 0) != 0 && first.rfind("NOTABLEYET:", 0) != 0)
+                        continue;
+                    ++notices;
+                    std::size_t at = i;   // its last line
+                    while (at + 1 < ink.size() && std::fabs(ink[at + 1].baseline - ink[at].baseline - 15.0f) < 1.0f && std::fabs(ink[at + 1].x0 - ink[i].x0) < 4.0f)
+                        ++at;
+                    const bool under = at > i;
+                    const std::string last = ink[at].text, where = std::to_string(w) + ", map " + std::to_string(map) + ": " + first + " / " + (under ? last : "");
+                    two += under ? 1 : 0;
+                    bakes += under && first.rfind("NOTBAKED:", 0) == 0 ? 1 : 0;
+                    CHECK_MSG(last.ends_with(".") || last.ends_with(")."), where + ": not whole");
+                    for (const char* const alone : { "map).", "in.", "table.", "used." })
+                        CHECK_MSG(!under || last != alone, where + ": its last line is one word");
+                }
+            }
+        }
+        std::printf("  %d notices, %d in two lines, %d of them \"NOT BAKED\"\n", notices, two, bakes);
+        CHECK(notices > 40 && two > 10 && bakes > 5);
+        return 0;
+    }
+
     BUILD_TEST(tuneNoTableTest, "build.tune.notable")
     {
         tee::ui::FieldDoc& doc = *rig.doc;

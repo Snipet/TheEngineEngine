@@ -1,0 +1,12 @@
+corpus flat-plane-v8-39-twin-turbo pull
+small-four pull valve.model+fuel.model+ecu.model
+v8 tour engine.custom+fuel.model+ecu.model
+turbo-v8-dual pull intake.model+fuel.model+ecu.model
+turbo-six-mild tour engine.custom+boost.model+car.model
+turbo-six-mild pull engine.wallHeat+boost.model+fuel.model
+turbo-six-mild pull boost.model+exhaust.model+fuel.model
+turbo-six-mild pull boost.model+fuel.model+voices.model
+turbo-six-mild tour valve.model+boost.model+voices.model
+turbo-six-mild tour boost.model+exhaust.model+ecu.model
+turbo-six-mild pull engine.wallHeat+fuel.model+car.model
+turbo-six-mild pull valve.model+intake.model+boost.model

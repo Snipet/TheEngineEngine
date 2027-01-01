@@ -332,15 +332,15 @@ TEST_CASE("standing by model", "[.standmodel]")
 // still air, its electric fan's thermoswitch Heat's; for each candidate `still`, voices off and on
 TEST_CASE("fan cycles", "[.fan]")
 {
-    for (double still : {0.02, 0.05, 0.1})
+    for (double still : {0.01, 0.02, 0.05})
         for (int vo = 0; vo < 2; ++vo)
         {
             Bench b("default");
             std::string e;
             REQUIRE(b.player().setSpec("engine.wallHeat", 1, e));
             REQUIRE(b.player().setSpec("voices.model", vo, e));
-            b.write("heat.still", still);
             b.start();
+            b.write("heat.still", still);
             b.write("heat.tCool", 368.0); b.write("heat.tOil", 378.0); b.write("heat.tSurf", 455.0); b.write("heat.warm", 1.0); b.write("heat.warmS", 1.0);
             double lo = 1e9, hi = 0, onT = 0, t = 0, first = -1;
             int switches = 0, last = 0;

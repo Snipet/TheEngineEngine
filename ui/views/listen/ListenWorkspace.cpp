@@ -766,7 +766,7 @@ namespace tee::ui
                 continue;
             const Source& o = s.src[static_cast<std::size_t>(i)];
             const Point q = toPx(o.x, o.y);
-            std::string name = o.name;
+            std::vector<std::string> names{ o.name };
             double loudest = o.level;
             for (int j = i + 1; j < kSources; ++j)
             {
@@ -774,11 +774,22 @@ namespace tee::ui
                 if (!done[static_cast<std::size_t>(j)] && std::hypot(u.x - o.x, u.y - o.y) < 0.15)
                 {
                     done[static_cast<std::size_t>(j)] = true;
-                    name += std::string(", ") + u.name;
+                    names.push_back(u.name);
                     if (std::isfinite(u.level) && !(u.level <= loudest))
                         loudest = u.level;
                 }
             }
+            // As many of them as the plan is wide, and how many more (a free engine's ten at one place ran off it at both ends)
+            const auto joined = [&names](std::size_t n) {
+                std::string all = names[0];
+                for (std::size_t k = 1; k < n; ++k)
+                    all += ", " + names[k];
+                return n < names.size() ? all + ", " + std::to_string(names.size() - n) + " MORE" : all;
+            };
+            std::size_t shown = names.size();
+            while (shown > 1 && c.textWidth(joined(shown).c_str(), look::kCaps) > plan_.w - 2.0f * look::kPad)
+                --shown;
+            std::string name = joined(shown);
             if (i <= 1 && pop_ > 0.0)
                 name += "  POP";
             const Col ink = i <= 1 ? p.hot : i == 2 ? p.cold : p.text;

@@ -15,6 +15,7 @@
 #include "Picture.h"
 
 #include "app/AppFrame.h"
+#include "app/host/PlayedCar.h"
 #include "kit/bind/Binding.h"
 #include "kit/bind/host/BuildDoc.h"
 
@@ -58,6 +59,15 @@ namespace tee::test::build
         // No script leaves a gesture open (GestureWatch.h): the runner calls its finish() after each case.
         std::unique_ptr<tee::test::GestureWatch> watch;
         std::unique_ptr<funkgui::HeadlessHost> host;
+        tee::ui::ServiceCar car{ tee::ui::ServiceCar::Answers::waited };
+
+        // The build's services as the application gives them to its frame: CAR's chart asks this simulator for the car it plays.
+        tee::ui::FrameServices servicesOf(tee::Build& of)
+        {
+            tee::ui::FrameServices s = tee::ui::buildServices(of, TEE_UI_BUILDS_DIR, user, {});
+            s.playedCar = [this, &of]() -> const tee::ui::PlayedCar& { return car.of(sim, of); };
+            return s;
+        }
 
         // sim/ compiled once for the run (the costly part: about 6.6 CPU-s), then reset() before each case.
         bool open()
@@ -88,7 +98,7 @@ namespace tee::test::build
             build->name = "Test build";
             doc = std::make_unique<tee::ui::BuildDoc>(*build);
             frame = std::make_unique<tee::ui::AppFrame>(*doc, units, telemetry,
-                                                        tee::ui::buildServices(*build, TEE_UI_BUILDS_DIR, user, {}));
+                                                        servicesOf(*build));
             watch = std::make_unique<tee::test::GestureWatch>(
                 *frame, *doc, [](const std::string& why) { failAt(__FILE__, __LINE__, why); });
             host = std::make_unique<funkgui::HeadlessHost>(*watch, 0, 2.0f);

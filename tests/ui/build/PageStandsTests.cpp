@@ -4,6 +4,8 @@
 // pointer (VER-E's find; IE-1). The rule: A NOTCH NEVER CHANGES A ROW THE HAND DID NOT GO TO.
 #include "build/BuildKit.h"
 
+#include "views/engine/EngineSidebar.h"
+
 #include <funkgui/widgets/Scroll.h>
 
 #include <algorithm>
@@ -48,6 +50,7 @@ namespace
         std::string error;
         CHECK_MSG(rig.build->loadFile(std::filesystem::path(TEE_UI_BUILDS_DIR) / "archetypes/twin-cam-roadster-18.json", tee::BuildPart::Whole, notes, error), error);
         rig.frame->show(rig.frame->find("engine"));
+        rowsOf(rig).fold("BY HAND", false);   // (the crank's own rows)
         rig.host->tick(10);
     }
     // The field's row wheeled to a height of the view (0 its top, 1 its foot), as a trackpad does beside the value boxes; its
@@ -101,6 +104,17 @@ namespace
             }
     }
 
+    // A chat that shows nothing and takes nothing: the column it covers is what is tried.
+    struct Chat final : tee::ui::Widget
+    {
+        Chat() : Widget(0x7A000001u) { setTitle("Chat"); }
+        const char* kind() const override { return "Chat"; }
+        void draw(funkgui::Canvas&, const funkgui::Theme&, bool) const override {}
+        void pointerDown(const funkgui::PointerEvent&, funkgui::GestureController&, funkgui::HostServices&) override {}
+        void accessibility(std::vector<funkgui::A11yItem>&) const override {}
+        bool a11yAction(uint32_t, funkgui::A11yAction, double, funkgui::GestureController&) override { return false; }
+    };
+
     // Two notches with the rest between, the pointer still: both change the row under it, wherever that stands in the view, with
     // CHANGED, a search or a fold on. Fails under: remakeInspectorKeepingPage without standAs; standAs without any of its four.
     BUILD_TEST(pageStandsWheel, "build.page.stands.wheel")
@@ -140,7 +154,7 @@ namespace
                     // And the list is the one the person made: a search, CHANGED or a fold is not undone by a notch.
                     const auto& rows = rowsOf(rig);
                     CHECK_MSG(rows.changedOnly() == (setup == "CHANGED") && rows.filter() == (setup == "a search" ? "e" : "")
-                                  && std::any_of(rows.rows().begin(), rows.rows().end(), [](const auto& r) { return r.folded; }) == (setup == "a fold"),
+                                  && rows.rows().front().folded == (setup == "a fold"),
                               at + ": the list forgot " + setup);
                     was = values(rig);
                     notch(rig, v, -1.0f);
@@ -281,6 +295,7 @@ namespace
 
         // (a button of the page's keeps the keyboard's focus as well)
         open(rig);
+        rowsOf(rig).fold("LAYOUT", false);   // (the page's buttons stand under it)
         const auto& outline = rowsOf(rig).outline();
         const auto button = std::find_if(outline.begin(), outline.end(), [](const auto& e) { return e.kind == tee::ui::OutlineEntry::Kind::action; });
         CHECK(button != outline.end());
@@ -411,15 +426,6 @@ namespace
         using C = tee::ui::EditCommand;
         open(rig);
         tee::ui::AppFrame& f = *rig.frame;
-        struct Chat final : tee::ui::Widget
-        {
-            Chat() : Widget(0x7A000001u) { setTitle("Chat"); }
-            const char* kind() const override { return "Chat"; }
-            void draw(funkgui::Canvas&, const funkgui::Theme&, bool) const override {}
-            void pointerDown(const funkgui::PointerEvent&, funkgui::GestureController&, funkgui::HostServices&) override {}
-            void accessibility(std::vector<funkgui::A11yItem>&) const override {}
-            bool a11yAction(uint32_t, funkgui::A11yAction, double, funkgui::GestureController&) override { return false; }
-        };
         f.mountChat(std::make_unique<Chat>());
         struct Way { const char* what; std::function<void()> leave, come; };
         const std::vector<Way> ways{
@@ -475,6 +481,85 @@ namespace
         return 0;
     }
 
+    // A list at its very top, with the pointer elsewhere, stays at its top when lines come in above its rows (CAR's head, gone with the
+    // press and back with an undo: its button came back just above what is in sight, VER-E); with the pointer on a row, a value
+    // focused, the keyboard in the search or the list scrolled, the row stands.
+    // Fails under: the top not kept; kept under the hand, over a focus, over a search.
+    BUILD_TEST(pageStandsTop, "build.page.stands.top")
+    {
+        // The button pressed by the pointer, then away with it, and undone: the button is there again to be seen.
+        rig.reset();
+        std::vector<std::string> said;
+        std::string why;
+        CHECK_MSG(rig.build->loadFile(std::filesystem::path(TEE_UI_BUILDS_DIR) / "v8.json", tee::BuildPart::Whole, said, why), why);
+        rig.host->resize(1100, 700);
+        rig.frame->show(rig.frame->find("car"));
+        rig.host->move(500.0f, 400.0f);
+        rest(rig);
+        const auto button = [&] {
+            for (const funkgui::A11yItem& it : rig.host->accessibility())
+                if (it.title.find("USE THE VEHICLE") != std::string::npos && it.visible)
+                    return it.bounds;
+            return funkgui::Rect{};
+        };
+        const funkgui::Rect first = button();
+        CHECK(!first.isEmpty());
+        rig.host->click(first.centreX(), first.centreY());
+        rest(rig);
+        CHECK(rig.build->get("car.model") == 1.0 && button().isEmpty());
+        rig.host->move(500.0f, 400.0f);
+        rest(rig);
+        CHECK(rig.build->undo());
+        rest(rig);
+        CHECK_MSG(std::fabs(button().y - first.y) < 1.0f, "the button from " + std::to_string(first.y) + " to " + std::to_string(button().y) + ", the list at " + std::to_string(rowsOf(rig).scroll()));
+
+        enum Hand { none, pointer, focus, search, scrolled };
+        for (const Hand hand : { none, pointer, focus, search, scrolled })
+        {
+            rig.reset();
+            std::vector<std::string> notes;
+            std::string error;
+            CHECK_MSG(rig.build->loadFile(std::filesystem::path(TEE_UI_BUILDS_DIR) / "v8.json", tee::BuildPart::Whole, notes, error), error);
+            const int model = rig.doc->find("car.model"), mass = rig.doc->find("car.mass");
+            rig.doc->set(model, 1.0);
+            rig.host->resize(1100, 700);
+            rig.frame->show(rig.frame->find("car"));
+            rig.host->move(500.0f, 400.0f);
+            rest(rig);
+            funkgui::Rect row, value;
+            CHECK(rowsOf(rig).scroll() == 0.0f && rowsOf(rig).fieldRect(mass, row, value));
+            const auto pressed = [&](const funkgui::Rect& at) {   // and the pointer away again
+                rig.host->click(at.centreX(), at.centreY());
+                rig.host->move(500.0f, 400.0f);
+                rig.host->tick(2);
+            };
+            if (hand == pointer)
+                rig.host->move(row.x + 40.0f, row.centreY());
+            if (hand == focus)
+                pressed(value);
+            if (hand == search)
+                pressed(rowsOf(rig).filterRect());
+            CHECK(rowsOf(rig).scroll() == 0.0f && (rowsOf(rig).focusedField() >= 0) == (hand == focus));
+            if (hand == scrolled)
+            {
+                funkgui::WheelEvent w;
+                w.x = row.x + 4.0f, w.y = row.centreY(), w.dy = -0.05f, w.smooth = true;
+                rig.host->wheel(w);
+                rig.host->move(500.0f, 400.0f);
+                rest(rig);
+                CHECK(rowsOf(rig).scroll() > 0.0f && rowsOf(rig).fieldRect(mass, row, value));
+            }
+            const float was = row.y;
+            rig.doc->set(model, 0.0);   // the head comes, above the rows
+            rest(rig);
+            CHECK(rowsOf(rig).fieldRect(mass, row, value));
+            // (scrolled: as near as the shorter page lets it)
+            CHECK_MSG(hand != none ? (hand == scrolled || std::fabs(row.y - was) < 1.0f) && rowsOf(rig).scroll() > 0.0f : rowsOf(rig).scroll() == 0.0f && row.y > was + 20.0f,
+                      "hand " + std::to_string(hand) + ": the row from " + std::to_string(was) + " to " + std::to_string(row.y) + ", the list at " + std::to_string(rowsOf(rig).scroll()));
+        }
+        return 0;
+    }
+
     // The rows move within the list, the pointer still: a search typed, a fold, the focus brought into view by the keys. The wheel
     // writes to no row that came under the pointer so. Fails under: FieldInspector::wheel without `under_`, or without letting it go; a press without setting it.
     BUILD_TEST(pageStandsRows, "build.page.stands.rows")
@@ -483,7 +568,7 @@ namespace
         struct Way { const char* what; std::function<void()> act, back; };
         const std::vector<Way> ways{
             { "a search typed", [&] { PRESS_KEYS(*rig.host, "cmd+f"); PRESS_KEYS(*rig.host, "s"); }, [&] { rowsOf(rig).setFilter(""); } },
-            { "a fold", [&] { rowsOf(rig).fold(rowsOf(rig).sections().front(), true); }, [&] { rowsOf(rig).fold(rowsOf(rig).sections().front(), false); } },
+            { "a fold", [&] { rowsOf(rig).fold("BY HAND", true); }, [&] { rowsOf(rig).fold("BY HAND", false); } },
             { "the focus brought into view", [&] { PRESS_KEYS(*rig.host, "down"); }, [&] {} },
         };
         for (const Way& way : ways)
@@ -583,7 +668,28 @@ namespace
             rest(rig);   // and the wheel has rested
         };
         toTop();
-        int beside = 0, on = 0;
+        int beside = 0, on = 0, along = 0, typed = 0;
+        // That value alone, and exactly what the page says goes along with this move: nothing, but for a crank's angle that carries a
+        // cylinder over the turn (engine::goesAlong, asked of the document as it was)
+        const auto asItGoes = [&](int at, const std::vector<double>& was, const std::string& from) {
+            const std::vector<double> now = values(rig);
+            rest(rig);   // (the roll is closed: a step of undo)
+            while (!changed(rig, was).empty() && rig.build->undo())
+                ;
+            CHECK_MSG(changed(rig, was).empty(), from + ": undo left " + changed(rig, was));
+            std::vector<double> wants = was;
+            wants[static_cast<std::size_t>(at)] = now[static_cast<std::size_t>(at)];
+            for (const auto& [goes, to] : tee::ui::engine::goesAlong(*rig.doc, at, was[static_cast<std::size_t>(at)], now[static_cast<std::size_t>(at)]))
+            {
+                wants[static_cast<std::size_t>(goes)] = to;
+                ++along;
+            }
+            std::string wrong;
+            for (std::size_t i = 0; i < wants.size(); ++i)
+                if (wants[i] != now[i] && !(std::isnan(wants[i]) && std::isnan(now[i])))
+                    wrong += " " + rig.doc->info(static_cast<int>(i)).path;
+            CHECK_MSG(wrong.empty(), from + ", on " + rig.doc->info(at).path + ", not as it goes:" + wrong);
+        };
         for (int k = 0; k < 20; ++k)
         {
             const float x = v.centreX(), y = view.y + 30.0f + (view.h - 40.0f) * static_cast<float>(k) / 20.0f;
@@ -599,12 +705,29 @@ namespace
             else
             {
                 on += changed(rig, was).empty() ? 0 : 1;   // (a value at its least stays)
-                CHECK_MSG(changed(rig, was).empty() || changed(rig, was) == rig.doc->info(at).path, from + ", on " + rig.doc->info(at).path + ", changed " + changed(rig, was));
+                asItGoes(at, was, from);
             }
             toTop();
             while (!changed(rig, was).empty() && rig.build->undo())
                 ;
         }
+        CHECK_MSG(along > 0, "no roll of an angle carried a cylinder over the turn: that is not tried here");
+        // A number typed is held to the same: on a bank's angle it takes them along, on a bore nothing.
+        for (const auto& [path, text] : { std::pair<const char*, const char*>{ "engine.bankAngle[0]", "7" }, { "engine.bankAngle[0]", "-7" }, { "engine.bore", "80" } })
+        {
+            const int at = rig.doc->find(path), before = along;
+            const auto opened = rig.frame->openInspectorValue(path);
+            CHECK_MSG(opened == tee::ui::AppFrame::Opened::typing, std::string(path) + ": " + tee::ui::AppFrame::openedWords(opened));
+            const std::vector<double> was = values(rig);
+            TYPE_TEXT(*rig.host, text);
+            PRESS_KEYS(*rig.host, "return");
+            rig.host->tick(3);
+            CHECK_MSG(rig.doc->get(at) != was[static_cast<std::size_t>(at)], std::string(path) + ": nothing was typed");
+            asItGoes(at, was, std::string("typed ") + text);
+            typed += along - before;
+        }
+        CHECK_MSG(typed > 0, "no angle typed carried a cylinder over the turn: that is not tried here");
+        toTop();
         CHECK_MSG(beside > 3 && on > 3, std::to_string(beside) + " rolls begun beside the values, " + std::to_string(on) + " wrote to theirs");
         // Begun on Bore: every notch is its own.
         const int bore = rig.doc->find("engine.bore");
@@ -696,7 +819,7 @@ namespace
 
     // The settings opened and closed from the keys, or by a press: the page is the one that was left, its list where it stood, the keyboard on
     // the row it was on, and the next arrow steps that row (VER-E: lost 24 times of 24). Fails under: showUnits without `beforeSettings_`;
-    // givePage without the keys.
+    // givePage without the keys. (Its wheel, rested: build.page.stands.again.)
     BUILD_TEST(pageStandsSettings, "build.page.stands.settings")
     {
         using C = tee::ui::EditCommand;
@@ -787,30 +910,6 @@ namespace
         rig.host->tick(3);
         CHECK_MSG(rowsOf(rig).filter() == "s" && !rig.frame->keysToText(), "the settings closed: the search says '" + rowsOf(rig).filter() + "', and the keys are in it");
         rowsOf(rig).setFilter("");
-        // The settings opened straight after a scroll of the list, open for ten seconds, and closed: the wheel has rested, though the list was
-        // not ticked under them. A value gone to at once takes the notch, and the list does not scroll. Fails under: showUnits without
-        // `swipeRest = 1.0f`, or with 0.0f.
-        {
-            open(rig);
-            const int bore = rig.doc->find("engine.bore");
-            CHECK(!stand(rig, bore, 0.5f).isEmpty());
-            const funkgui::Rect view = rowsOf(rig).viewRect();
-            rig.host->wheel(view.x + 4.0f, view.centreY(), -0.01f);
-            rig.frame->showUnits(true);
-            for (int i = 0; i < 100; ++i)
-                rig.watch->tick(0.1f);
-            rig.frame->showUnits(false);
-            rig.host->tick(1);
-            funkgui::Rect row, v;
-            CHECK(rowsOf(rig).fieldRect(bore, row, v));
-            const std::vector<double> before = values(rig);
-            const float at = rowsOf(rig).scroll();
-            rig.host->moveTo(v.centreX(), v.centreY());
-            rig.host->wheel(v.centreX(), v.centreY(), 1.0f);
-            CHECK_MSG(rowsOf(rig).scroll() == at, "the settings closed after ten seconds, and a notch over a value scrolled the list by " + std::to_string(rowsOf(rig).scroll() - at) + " px");
-            CHECK_MSG(changed(rig, before) == "engine.bore", "the settings closed after ten seconds, and a notch over Bore changed " + changed(rig, before));
-            rest(rig);
-        }
         // A value half typed when the settings open is left, as it was before: nothing is typed on, and nothing written.
         open(rig);
         const std::vector<double> was = values(rig);
@@ -821,6 +920,49 @@ namespace
         rig.frame->showUnits(false);
         rig.host->tick(3);
         CHECK_MSG(!rowsOf(rig).typing() && changed(rig, was).empty(), "typed on after the settings, or written: " + changed(rig, was));
+        return 0;
+    }
+
+    // The list scrolled, then something else shown for ten seconds, then the list again: its wheel has rested, though it was not ticked
+    // meanwhile. A value gone to at once takes the notch, and the list does not scroll (VER-E's find for the chat and a page's turn). Another
+    // workspace's return makes the list anew, at its top: tried as the others are. Fails under: AppFrame::comesAgain without `swipeRest`, or with 0.
+    BUILD_TEST(pageStandsAgain, "build.page.stands.again")
+    {
+        using C = tee::ui::EditCommand;
+        struct Way { const char* what; std::function<void(tee::ui::AppFrame&)> leave, come; };
+        const std::vector<Way> ways{
+            { "the settings", [](tee::ui::AppFrame& f) { f.showUnits(true); }, [](tee::ui::AppFrame& f) { f.showUnits(false); } },
+            { "the chat", [](tee::ui::AppFrame& f) { f.openChat(true); }, [](tee::ui::AppFrame& f) { f.openChat(false); } },
+            { "another page", [](tee::ui::AppFrame& f) { f.showInspectorPage(1); }, [](tee::ui::AppFrame& f) { f.showInspectorPage(0); } },
+            { "another workspace", [](tee::ui::AppFrame& f) { f.edit(C::workspaceNext, false); }, [](tee::ui::AppFrame& f) { f.edit(C::workspacePrev, false); } },
+        };
+        for (const Way& way : ways)
+        {
+            const std::string what = way.what;
+            open(rig);
+            rig.frame->mountChat(std::make_unique<Chat>());
+            const bool anew = what == "another workspace";
+            // (the list made anew stands at its top, where Bore is out of sight: the cycle's row there)
+            const char* const path = anew ? "engine.cycle" : "engine.bore";
+            const int field = rig.doc->find(path);
+            CHECK(!stand(rig, field, anew ? 0.4f : 0.5f).isEmpty());
+            const funkgui::Rect view = rowsOf(rig).viewRect();
+            rig.host->wheel(view.x + 4.0f, view.centreY(), -0.01f);
+            way.leave(*rig.frame);
+            for (int i = 0; i < 100; ++i)
+                rig.watch->tick(0.1f);
+            way.come(*rig.frame);
+            rig.host->tick(1);
+            funkgui::Rect row, v;
+            CHECK_MSG(rowsOf(rig).fieldRect(field, row, v), what + " left: " + path + " is not in view");
+            const std::vector<double> before = values(rig);
+            const float at = rowsOf(rig).scroll();
+            rig.host->moveTo(v.centreX(), v.centreY());
+            rig.host->wheel(v.centreX(), v.centreY(), 1.0f);
+            CHECK_MSG(rowsOf(rig).scroll() == at, what + " left after ten seconds, and a notch over a value scrolled the list by " + std::to_string(rowsOf(rig).scroll() - at) + " px");
+            CHECK_MSG(changed(rig, before) == path, what + " left after ten seconds, and a notch over " + path + " changed " + changed(rig, before));
+            rest(rig);
+        }
         return 0;
     }
 

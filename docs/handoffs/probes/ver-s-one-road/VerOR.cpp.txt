@@ -1,0 +1,52 @@
+#include "Support.h"
+#include "tee/Build.h"
+#include "tee/SimHost.h"
+#include "tee/Warm.h"
+#include <catch2/catch_test_macros.hpp>
+#include <cmath>
+#include <cstdio>
+#include <cstdlib>
+#include <filesystem>
+#include <sstream>
+using namespace tee; using namespace tee::test;
+TEST_CASE("vor heat", "[.vor]")
+{
+    std::string error; const auto sim = compiled(std::filesystem::path(TEE_SOURCE_DIR) / "sim", {}, error); REQUIRE(sim);
+    std::stringstream ss(std::getenv("VO_BUILDS")); std::vector<float> l(512), r(512);
+    const char* tag = std::getenv("VO_TAG");
+    for (std::string name; std::getline(ss, name, ',');) {
+        SimHost host; LoadOptions load = offline(48000.0, 512); load.initial = warmEngine(); for (HeldValue& h : load.initial) h.value -= 15.0; REQUIRE(host.attach(sim, load, error));
+        Build b(host.fields()); std::vector<std::string> w;
+        REQUIRE(b.loadFile(std::filesystem::path(TEE_SOURCE_DIR) / "content/builds" / (name + ".json"), BuildPart::Whole, w, error)); b.attach(&host); b.flush();
+        const auto play = [&](int n) { for (int i = 0; i < n; ++i) { host.process(l.data(), r.data(), 512); host.service(); } };
+        const auto rd = [&](const std::string& p) { double v = std::nan(""); host.readState(p, v); return v; };
+        const auto gap = [&](const std::vector<double>& was, std::string& worst) { double g = 0; std::size_t i = 0; for (const HeldValue& h : warmEngine()) { const double d = std::fabs(rd(h.path) - was[i++]); if (d > g) { g = d; worst = h.path; } } return g; };
+        host.prepare(48000.0, 512); play(2);
+        std::vector<double> warm; for (const HeldValue& h : warmEngine()) warm.push_back(h.value - 15.0);
+        std::string wa = "-", wb = "-"; const double launch = gap(warm, wa);
+        SimControls c; c.ignition = 2; host.setControls(c); play(140); c.ignition = 1; host.setControls(c); play(1400);   // 15 s
+        std::vector<double> was; for (const HeldValue& h : warmEngine()) was.push_back(rd(h.path));
+        const double rpm0 = rd("crank.rpm");
+        REQUIRE(host.setQuality(SimHost::Quality::Economy, error)); play(20);
+        const double swap = gap(was, wb); play(600);
+        std::printf("VO %s %-44s launch: off the warm start by %.2f K (%s); quality change: %.2f K (%s); rpm %.0f then %.0f; faults %s\n", tag, name.c_str(), launch, wa.c_str(), swap, wb.c_str(), rpm0, rd("crank.rpm"), host.stopReason().c_str());
+        std::fflush(stdout);
+    }
+}
+TEST_CASE("vor swap", "[.vor]")
+{
+    std::string error; const auto sim = compiled(std::filesystem::path(TEE_SOURCE_DIR) / "sim", {}, error); REQUIRE(sim);
+    const char* tag = std::getenv("VO_TAG");
+    std::stringstream ss(std::getenv("VO_BUILDS"));
+    for (std::string name; std::getline(ss, name, ',');) {
+        const auto lay = [&](SimHost& h) { Build b(h.fields()); std::vector<std::string> w; REQUIRE(b.loadFile(std::filesystem::path(TEE_SOURCE_DIR) / "content/builds" / (name + ".json"), BuildPart::Whole, w, error)); b.attach(&h); b.flush(); };
+        const auto play = [&](SimHost& h, int n, std::vector<float>* out) { std::vector<float> l(512), r(512); for (int i = 0; i < n; ++i) { h.process(l.data(), r.data(), 512); h.service(); if (out) out->insert(out->end(), l.begin(), l.end()); } };
+        const auto drive = [&](SimHost& h, int stand) { std::vector<float> o; SimControls c; c.mode = 0; c.ignition = 0; h.setControls(c); play(h, stand, nullptr); c.ignition = 2; h.setControls(c); play(h, 130, &o); c.ignition = 1; c.throttle = 1.0f; h.setControls(c); play(h, 90, &o); return o; };
+        SimHost a; REQUIRE(a.attach(sim, offline(48000.0, 512), error)); lay(a); a.prepare(48000.0, 512); { SimControls c; c.mode = 0; c.ignition = 0; a.setControls(c); } play(a, 4, nullptr);
+        REQUIRE(a.setQuality(SimHost::Quality::Economy, error));
+        const auto eco = a.sim(); SimHost b; REQUIRE(b.attach(eco, offline(48000.0, 512), error)); lay(b);
+        const auto x = drive(a, 40), y = drive(b, 40); long apart = 0; double most = 0, loud = 0;
+        for (std::size_t i = 0; i < x.size(); ++i) { apart += x[i] != y[i]; most = std::fmax(most, std::fabs(x[i] - y[i])); loud = std::fmax(loud, std::fabs(y[i])); }
+        std::printf("VS %s %-40s after a quality change against opened at it: %ld of %zu apart, most %.4f, loudest %.3f\n", tag, name.c_str(), apart, x.size(), most, loud); std::fflush(stdout);
+    }
+}

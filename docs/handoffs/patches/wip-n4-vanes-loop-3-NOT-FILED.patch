@@ -1,0 +1,62 @@
+--- a/sim/boost/machine.fm	2026-12-30 19:44:24.000000000 +0000
++++ b/sim/boost/machine.fm	2026-12-31 01:38:51.167173636 +0000
+@@ -105,6 +105,11 @@
+     float compression;  // the engine's compression ratio (for the back pressure's cost to its fresh air)
+     float kpVanes;      // the vanes' boost loop: its gain, and its integral's a second (apply)
+     float kiVanes;
++    float slopeV;
++    float fillV;     // s at the peak's speed
++    float wFillV;
++    float eFil;
++    float tdV;
+     float vanesBySpeed; // the opening a full charge's flow asks of the nozzle, a rad/s of the crank (apply)
+     float sizePeak;     // (telemetry for the sizing table: the annulus by the rule at rated and at the torque peak, m^2)
+     float sizeRated;
+@@ -385,6 +390,8 @@
+         stalled = 0.0f;
+         spooling = 0;
+         vanesHeld = 0;
++        eFil = 0.0f;
++        tdV = 0.1f;
+         seqOpen = 0.0f;
+         seqWant = 0.0f;
+         seqXfer = 0.0f;
+@@ -665,6 +672,9 @@
+             const float late = 0.5f * fmaxf(fill, 0.05f) + fminf(fill, 0.05f) + 0.002f;
+             kpVanes = fminf(1.0f / fmaxf(2.0f * slope * late, 0.1f), 2.0f);
+             kiVanes = kpVanes / (8.0f * late);
++            slopeV = slope;
++            fillV = fill;
++            wFillV = nPeak * 0.10471976f;
+             // (and where the vanes stand when it holds: the nozzle matched at the design speed passes the design's flow
+             // wide open, and at a held boost the flow goes with the engine's speed)
+             vanesBySpeed = turbNozWants / fmaxf(turbNozHas * nDesign * 0.10471976f, 1.0e-6f);
+@@ -1367,8 +1377,18 @@
+                 // tractor's step to rated and the truck's re-application at 1300 rpm (vgt-windup.md). Not
+                 // back-calculation: that needs a tracking time, a number this loop has no source for; here the stops
+                 // the vanes have decide, and nothing new is chosen)
++                {
++                    const float fl = fillV * wFillV / fmaxf(omegaCrank, 0.5f * wFillV);
++                    const float th = 0.05f + 0.002f + 6.2832f / fmaxf(omegaCrank, 0.5f * wFillV);
++                    kpVanes = fminf(1.0f / fmaxf(2.0f * slopeV * th, 0.1f), 2.0f);
++                    kiVanes = kpVanes / (8.0f * th);
++                    tdV = fl;
++                }
++                const float dE = (e - eFil) / fmaxf(0.2f * tdV, 0.01f);
++                eFil += (e - eFil) * fminf(d16 / fmaxf(0.2f * tdV, 0.01f), 1.0f);
++                const float pd = kpVanes * tdV * dE;
+                 const float base = 1.0f - fminf(vanesBySpeed * omegaCrank, 1.0f);
+-                const float uRaw = base + kpVanes * e + integ;
++                const float uRaw = base + kpVanes * e + pd + integ;
+                 const int cannotShut = e > 0.0f && (uRaw >= 0.95f || vanesHeld != 0);
+                 const int cannotOpen = e < 0.0f && uRaw <= 0.0f;
+                 // (and held while the ECU owns the vanes, an engine brake: the boost's error then means nothing, the brake
+@@ -1395,7 +1415,7 @@
+                     integ -= integ * fminf(d16 / 0.3f, 1.0f);
+                 else if (cannotShut == 0 && cannotOpen == 0 && cmdVanes < 0.0f)
+                     integ = fminf(fmaxf(integ + kiVanes * e * d16, -1.0f), 1.0f);
+-                u = fminf(fmaxf(base + kpVanes * e + integ, 0.0f), 0.95f);
++                u = fminf(fmaxf(base + kpVanes * e + pd + integ, 0.0f), 0.95f);
+             }
+             else
+             {

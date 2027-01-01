@@ -12,6 +12,7 @@
 
 #include <funkgui/panel/Panel.h>
 
+#include <cstdint>
 #include <functional>
 #include <future>
 #include <memory>
@@ -20,7 +21,7 @@
 #include <utility>
 #include <vector>
 
-namespace tee { struct LoadNote; }
+namespace tee { struct LoadNote; class Sim; }
 
 namespace tee::input
 {
@@ -48,11 +49,15 @@ namespace tee::app
     // Runs it. 0: done, and every check of the script held. 1: a check failed, or a file could not be written. 2: the
     // options or the script could not be read, or the program did not compile (without --keep-going).
     int runOffline(const Options&);
+    // The options tee-headless (runOffline) makes its panel with: `o` with no audio device (noAudio), so its bakes are
+    // not lowered (CalibrationBakeOptions::lowered). A function so that a case can hold it.
+    Options offlinePanelOptions(const Options& o);
 
     // The status line while the engine's machine code is being made: "compiling the engine: 3 s".
     std::string compilingLine(double seconds);
     // The words of an engine its faults stopped, for a line of any room: the host's own, the same without the last fault's
-    // reason, and the shortest; each ends with "press start".
+    // reason, and the shortest; each ends with "press start". Of one with no instance to run (a build with checks:
+    // SimAdapter::why's other words) START, an edit and another build start nothing: each ends "restart the application".
     std::vector<std::string> stopForms(const std::string& reason);
 
     // The versions, a line each: the application, FMinus and FunkGui.
@@ -72,6 +77,9 @@ namespace tee::app
         std::function<std::string()> unitChoices;
         // Once a frame, before the Panel ticks (the Scope's copy made stale); empty: nothing to do.
         std::function<void()> frame;
+        // The bake's words as the status line says them while it works (ui::bakeLine of the frame's own bakeStatus: the
+        // same LateBake); "" while it rests or has baked. Empty function: no frame. (A test reads it: QualityBakeTest.)
+        std::function<std::string()> bakeWords;
         // The assistant's inbox drained on its own (the jobs its tools posted), for a window that does not tick
         // (minimised: app/AssistantWake.h), with the engine's frame before and after (the simulator adopted, a job's
         // change sent to it: X-066). Empty: no assistant.
@@ -100,6 +108,18 @@ namespace tee::app
         std::function<bool(double, std::string& error)> waitForDyno;
         // DYNO's predicted curve as it stands (a test's reading: GARAGE's card of the current build is this curve)
         std::function<const ui::DynoTrace&()> dynoPredicted;
+        // The bakes are made below our audio and frame (CalibrationBakeOptions::lowered): true where an audio device
+        // plays, false where there is none (tee-headless, --no-audio). A test's read. Empty function: no frame.
+        std::function<bool()> bakeLowered;
+        // The dyno is working on a curve (or preparing the program it makes them with: ECONOMY's full-rate one): a test's
+        // read beside dynoPredicted. Empty function: no frame.
+        std::function<bool()> dynoBusy;
+        // dynoPredicted is the whole (refined) curve of the build as it is now, not its coarse first. Empty: no frame.
+        std::function<bool()> dynoCurrent;
+        // The program the dyno's curves are made on (its full-rate one); null until made. A test's read. Empty: no frame.
+        std::function<std::shared_ptr<Sim>()> dynoProgram;
+        // The dyno's revision (DynoSource::revision): it moves when its curve is made again. A test's read. Empty: no frame.
+        std::function<std::uint64_t()> dynoRevision;
         // The frame's workspaces by id, and one shown (--workspace all: each pictured in turn). Empty: no frame.
         std::function<std::vector<std::string>()> workspaces;
         std::function<void(int)> showWorkspace;

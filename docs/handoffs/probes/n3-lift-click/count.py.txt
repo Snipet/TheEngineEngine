@@ -1,0 +1,13 @@
+# python3 count.py.txt OUT: a play's figure is its largest excess over its "lift" windows; over when above 2.4772
+import re, statistics, sys
+BOUND, x, nom = 2.4772, [], []
+for k in range(24):
+    u = '%.1f' % (12.3 + 25 * k)
+    d = {}
+    for dt, e in re.findall(r'^pw \| (\S+) \| lift \| (\S+)', open(f'{sys.argv[1]}/u{u}.txt').read(), re.M):
+        d[dt] = max(d.get(dt, 0.0), float(e))
+    assert len(d) == 3, (u, d)
+    print(u, *['%.4f' % d[t] for t in ('+0.000', '-0.030', '+0.030')])
+    x += d.values()
+    nom.append(d['+0.000'])
+print('over', sum(v > BOUND for v in x), 'of', len(x), '| nominal copies over', sum(v > BOUND for v in nom), 'of 24 | median %.2f largest %.2f' % (statistics.median(x), max(x)))

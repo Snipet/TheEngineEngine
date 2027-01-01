@@ -1,0 +1,83 @@
+From d4be1736bed46da82a5315ae99648376bd6ad504 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Wed, 30 Dec 2026 12:13:50 +0000
+Subject: [PATCH] content: the 2.0 diesel states its torque peak, 1750 rpm
+
+boost.peakRpm is the speed a governed diesel's compressor is sized clear of surge from. The 2.0 stated none, and the
+rule then took 0.6 of rated, 2400 rpm. 1750 is the maker's: the build's own notes quote VW's newsroom on the Mk7 Golf
+Estate's 110 kW 2.0 TDI, "320 Nm ... from 1,750 rpm (and up to 3,000 rpm)", the source its torqueMax was taken from.
+
+The other two diesels are left alone: the pickup's rule takes 1740 from 0.6 of rated, the tractor's 1000 from its own
+fuel curve. Written by generate.py. docs/handoffs/n4.md.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgP54mXF3QfFQFKQhdz
+---
+ content/builds/archetypes/diesel-20-common-rail.json    | 1 +
+ content/builds/archetypes/generate.py                   | 5 ++++-
+ content/builds/parts/engines/diesel-20-common-rail.json | 1 +
+ content/builds/parts/turbos/diesel-20-common-rail.json  | 1 +
+ 4 files changed, 7 insertions(+), 1 deletion(-)
+
+diff --git a/content/builds/archetypes/diesel-20-common-rail.json b/content/builds/archetypes/diesel-20-common-rail.json
+index 13bb021..50d9e34 100644
+--- a/content/builds/archetypes/diesel-20-common-rail.json
++++ b/content/builds/archetypes/diesel-20-common-rail.json
+@@ -80,6 +80,7 @@
+       "gateSpring": 100000.0,
+       "blowOffKind": "None",
+       "vanes": "Variable vanes",
++      "peakRpm": 1750.0,
+       "icEffect": 0.75,
+       "icFlow": 0.204,
+       "chargeVolume": 0.0039
+diff --git a/content/builds/archetypes/generate.py b/content/builds/archetypes/generate.py
+index 71197f3..d8448e6 100644
+--- a/content/builds/archetypes/generate.py
++++ b/content/builds/archetypes/generate.py
+@@ -351,7 +351,7 @@ arch(slug="kei-660-triple-turbo", runner=0.28, convK=24.0, name="Kei 660 cc trip
+ arch(slug="diesel-20-common-rail", governor=(4000, 130000), torqueMax=320.0, runner=0.3, name="Diesel 2.0 L common rail", geo="ref-05-inline-4", layout="Inline 4",
+      bore=81.0, stroke=95.5, rod=144.0, cr=16.5, valves=4, dIn=27.0, dEx=24.0,
+      cam=(228, 196, 8.0, 112, 228, 196, 8.0, 112), train="Finger", redline=4800, idle=800, diesel=True,
+-     boost=dict(kind="Turbo", target=1.4, spring=1.0, vanes=True), car="family-diesel", timing="Toothed belt",
++     boost=dict(kind="Turbo", target=1.4, spring=1.0, vanes=True, peakRpm=1750), car="family-diesel", timing="Toothed belt",
+      notes="A 2.0 L four-valve common-rail diesel with a variable-vane turbo: 81 x 95.5 mm (1968 cc), 16.5:1 (engines "
+            "of the kind: 103 to 125 kW at 3500 to 4000 rpm, 320 to 380 N m from 1750; makers' figures). Balance "
+            "shafts. Its full-load torque held to VW's 320 N m (ecu.torqueMax: the Mk7 Golf Estate's 110 kW 2.0 TDI, "
+@@ -825,6 +825,9 @@ def build(a):
+                 bo["scrolls"] = k["scrolls"]
+             if k.get("vanes"):
+                 bo["vanes"] = "Variable vanes"
++            if k.get("peakRpm"):
++                # the maker's "peak torque from" (boost.peakRpm: the compressor is sized clear of surge from there up)
++                bo["peakRpm"] = float(k["peakRpm"])
+             if k.get("seqRpm"):
+                 bo["seqRpm"] = float(k["seqRpm"])
+             if k.get("antiLag"):
+diff --git a/content/builds/parts/engines/diesel-20-common-rail.json b/content/builds/parts/engines/diesel-20-common-rail.json
+index 34ad50a..6dc56dd 100644
+--- a/content/builds/parts/engines/diesel-20-common-rail.json
++++ b/content/builds/parts/engines/diesel-20-common-rail.json
+@@ -81,6 +81,7 @@
+       "gateSpring": 100000.0,
+       "blowOffKind": "None",
+       "vanes": "Variable vanes",
++      "peakRpm": 1750.0,
+       "icEffect": 0.75,
+       "icFlow": 0.204,
+       "chargeVolume": 0.0039
+diff --git a/content/builds/parts/turbos/diesel-20-common-rail.json b/content/builds/parts/turbos/diesel-20-common-rail.json
+index b50c1c7..d84b002 100644
+--- a/content/builds/parts/turbos/diesel-20-common-rail.json
++++ b/content/builds/parts/turbos/diesel-20-common-rail.json
+@@ -14,6 +14,7 @@
+       "gateSpring": 100000.0,
+       "blowOffKind": "None",
+       "vanes": "Variable vanes",
++      "peakRpm": 1750.0,
+       "icEffect": 0.75,
+       "icFlow": 0.204,
+       "chargeVolume": 0.0039
+-- 
+2.43.0
+

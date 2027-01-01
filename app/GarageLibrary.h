@@ -128,6 +128,9 @@ namespace tee::app
         const std::string& curveError() const noexcept { return curveError_; }
         // Whether a curve is being made.
         bool makingCurves() const noexcept { return asking_; }
+        // The program the cards' curves are made on (the playing program's full-rate one); null until taken. A test's
+        // read.
+        const std::shared_ptr<Sim>& program() const noexcept { return sim_; }
 
     private:
         std::filesystem::path fileOf(const std::string& name) const;   // the user's file SAVE AS writes for that name

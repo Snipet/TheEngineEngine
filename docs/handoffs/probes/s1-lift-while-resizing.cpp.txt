@@ -1,0 +1,22 @@
+// S1, 31 Dec: a probe, built in place of one of tee-tests-core's own files; the case's tag runs it
+#include "sim/core/Engine.h"
+#include "tee/Warm.h"
+#include <algorithm>
+#include <cmath>
+#include <cstdio>
+#include <ctime>
+using tee::test::core::Bench;
+static double cpu() { timespec t; clock_gettime(CLOCK_THREAD_CPUTIME_ID, &t); return t.tv_sec * 1e3 + t.tv_nsec * 1e-6; }
+TEST_CASE("tg", "[.tg]")
+{
+    for (const char* n : {"cams/two-stage", "archetypes/two-stage-cam-20", "cams/continuous-lift"}) for (double rpm : {0.0, 5800.0})
+    {
+        Bench b(n); std::string e; for (const auto& h : tee::warmEngine()) b.player().instance().write(b.player().schema(), h.path, h.value, e); b.start(1.5); b.play(1.0); if (rpm > 0) { b.ctl().mode = 2; b.ctl().dynoSpeed = float(rpm * .104719755); b.ctl().throttle = 1; b.play(4.0); }
+        float p1 = 0, p2 = 0; const auto hear = [&](double& q) { for (std::size_t i = 0; i < b.left().size(); ++i) { const float x = b.left()[i]; q = std::max(q, std::fabs(double(x) - 2.0 * p1 + p2)); p2 = p1; p1 = x; } };
+        const auto lobe = [&] { return int(b.field("vt.lab.useIn[0]")) % 10; }; double base = 0, c = 0, most = 0; { double z = 0; b.play(.02, [&] { hear(z); }); } b.play(3.0, [&] { hear(base); }); const int was = lobe(); int off = 0;
+        // (the bore, or on a listed engine the displacement)
+        const bool cu = b.field("spec.engine.custom") != 0 && b.field("spec.engine.bore") > 0; const std::string f = cu ? "engine.bore" : "engine.displacement"; REQUIRE(b.player().setSpec(f, b.field("spec." + f) * (cu ? 1.12 : 1.25), e));
+        for (int i = 0; i < 250; ++i) { const double t = cpu(); b.play(512.0 / 48000); most = std::max(most, cpu() - t); hear(c); if (lobe() != was) ++off; }
+        std::printf("U %-30s %s: corner %.2f of its own, most %.1f ms a block, intake lobe %d, off it in %d blocks, now %d, rpm %.0f\n", n, rpm > 0 ? "5800 full" : "idle     ", c / base, most, was, off, lobe(), b.field("ecu.rpmAvg"));
+    }
+}

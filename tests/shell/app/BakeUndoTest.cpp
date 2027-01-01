@@ -4,6 +4,7 @@
 // (undoStep unmoved by an apply). Today each Undo takes back the bake's write instead, the bake writes it again a few
 // seconds later as a fresh step and the redo is gone: the edit is never undone. Over the application's own frame
 // (app::makePanel over the simulator), its engine and panel frames ticked, the bake on its own clock.
+#include "BakeProgress.h"
 #include "Engine.h"
 #include "Offline.h"
 #include "Options.h"
@@ -69,32 +70,12 @@ namespace
             host->tick(1);
         }
 
-        // Frames until nothing waits (the frame's waitingOn: the bake among it) and the build has been still 3 s, at
-        // most `most` seconds: true when settled.
-        bool settle(double most = 900.0)
+        // Frames until nothing waits (the frame's waitingOn: the bake among it) and the build has been still 3 s: true
+        // when settled. By the bake's own progress, not a fixed span (BakeProgress.h)
+        bool settle()
         {
-            using C = std::chrono::steady_clock;
-            const auto t0 = C::now();
-            auto since = t0;
-            std::uint64_t h = build().hash();
-            while (std::chrono::duration<double>(C::now() - t0).count() < most)
-            {
-                tick();
-                std::this_thread::sleep_for(std::chrono::milliseconds(5));
-                if (build().hash() != h)
-                {
-                    h = build().hash();
-                    since = C::now();
-                }
-                // (anything waited on restarts the stillness: a bake that has finished waits a tick to be taken in, and
-                // reads "baked" there while the hash has been still through the whole bake; C's run, 10 Dec, settled
-                // in that tick 2 runs in 5)
-                if (!frame()->waitingOn().empty())
-                    since = C::now();
-                else if (std::chrono::duration<double>(C::now() - since).count() > 3.0)
-                    return true;
-            }
-            return false;
+            return test::settleByProgress([this] { tick(); }, [this] { return frame()->waitingOn(); },
+                                          [this] { return build().hash(); });
         }
     };
 

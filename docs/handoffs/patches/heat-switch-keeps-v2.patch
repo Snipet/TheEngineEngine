@@ -1,0 +1,835 @@
+From 0290373a3fcac804814ee7816c12d078938482e0 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 31 Dec 2026 23:03:40 +0000
+Subject: [PATCH] engine: a model switch flipped on a running engine keeps the
+ engine
+
+Any of the eleven model switches flipped while the engine ran asked for configure(), as another layout does: every
+cylinder's gas was set back and every pipe emptied, and the first firings into them thumped at two to twelve times an
+idle's own corners, in the middle of a comparison by ear. Ten of them change how the same engine is reckoned. A step that is
+a flip alone (stepIs) is made at the same fade's quiet by remodel() now, which changes the models and, of the engine, only
+what a switch's two models do not share: the other builder's pipes, the cams' events, the intake's sizes, the listener. The
+crank, the cylinders' gas, the walls and the turbo go on. engine.cycle makes another engine, and so may a step that moves
+anything else of its making with a switch, a build opened: made again, as before.
+
+What the idle stands on goes over with the switch. The two cam models idle on another manifold pressure (a V12 on 28 and on
+64 kPa): for half a second the manifold is brought to where the new cams close on the air the old ones did, or it starved at
+130 rpm and came back with a bark. The ECU that takes over holds the idle with the air the other held it with, and by a
+speed it has read (244 rpm, and flares of 900). Cleared pipes are silent 10 ms more: their first gas clicked. The listener's
+old tail is taken down over 4 ms before sound.model changes, where it was cut (a click 7 ms after the flip).
+
+An engine with no switch flipped is the same to the bit. Cases: every switch, read out of engine.fm, both ways, for its
+first 100 ms, its lowest and highest speed and its loudest tenth, one build by day, seven by night; the cams of a V12 and a
+big block; the exhaust's at six moments; four at once; one flipped back within the fade; a build opened with other models
+and another size; the engine left against the one built so, on the dyno, where the crank keeps its speed.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgSLu6F6S88BzyErb2B
+---
+ sim/ecu/ecu.fm                         |  27 ++
+ sim/engine.fm                          |  93 ++++++-
+ sim/intake/intake.fm                   |  23 ++
+ sim/listen/listen.fm                   |  43 +++
+ tests/sim/core/GeometryInPlaceTest.cpp |  14 +-
+ tests/sim/core/ModelFlipTest.cpp       | 359 +++++++++++++++++++++++++
+ tests/sim/listen/EngineTest.cpp        |  19 +-
+ 7 files changed, 557 insertions(+), 21 deletions(-)
+ create mode 100644 tests/sim/core/ModelFlipTest.cpp
+
+diff --git a/sim/ecu/ecu.fm b/sim/ecu/ecu.fm
+index fcca69ce..38444aab 100644
+--- a/sim/ecu/ecu.fm
++++ b/sim/ecu/ecu.fm
+@@ -151,6 +151,33 @@ module Ecu
+         return wired != 0 && spec->model == 1;
+     }
+ 
++    // spec.ecu.model flipped on a running engine (Engine::remodel): the one that takes over holds the idle with the air the
++    // other held it with, and by a speed it has read. Each had been left behind: the reference's integral wound unheard while
++    // the Maps ECU ran the valve, and an engine given back to it flared by up to 900 rpm; the Maps ECU's senses had not run,
++    // and the default V8 given to it fell to 244 rpm
++    void handOver()
++    {
++        if (spec->model == 0)
++        {
++            idleInt = bypass;
++            idleHeld = 0.0f;
++            trimInt = 0.0f;
++        }
++        else
++        {
++            one.speed.rpm = rpmAvg;
++            one.speed.avg = rpmAvg;
++            one.speed.last = rpmAvg;
++            one.speed.rate = 0.0f;
++            one.idle.integral = bypass;
++            one.idle.slow = rpmAvg;
++            one.idle.startAir = 0.0f;
++            one.idle.trimInt = 0.0f;
++            one.key.state = state;
++            one.key.sinceStart = sinceStart;
++        }
++    }
++
+     // The redline (rpm) from the layout's and the dial's: the reference's, at least the idle + 1500; under ecu.model 1 a
+     // stated limiter's speed (at least the idle + 200), where a diesel's governor takes its fuel back. A diesel's stated
+     // governor (ecu.governor, with a rated speed or a high idle) caps it at the governed high idle, the most the engine
+diff --git a/sim/engine.fm b/sim/engine.fm
+index 6caac6d3..3e394bb9 100644
+--- a/sim/engine.fm
++++ b/sim/engine.fm
+@@ -303,7 +303,12 @@ module Engine
+     float cutG;
+     float cutDn;
+     float cutUp;
+-    int cutWant;        // 1: configure, 2: the view
++    int cutWant;        // 1: configure, 2: the view, 4: model switches and nothing else (remodel)
++    float airMean;      // the fresh air a cylinder closes on, kg, over the last cycle's; and what it was as the cams' model was
++    float airKept;      // flipped, which the manifold is brought to give again over airLeft s (remodel)
++    float airLeft;
++    float airThr;       // the pedal then
++    int flipped;        // those held for it: 1 << their index in modelUse
+     float sizeSeen;
+     float sizeRest;
+     int vUse;           // the view heard
+@@ -504,6 +509,11 @@ module Engine
+         cutDn = 1.0f / (0.006f * rate);
+         cutUp = 1.0f / (0.012f * rate);
+         cutWant = 0;
++        flipped = 0;
++        airMean = 0.0f;
++        airKept = 0.0f;
++        airLeft = 0.0f;
++        airThr = 0.0f;
+         vUse = 0;
+         kDial = 1.0f - expf(-16.0f / (0.08f * rate));
+         intk.pBox = spec.env.pressure;
+@@ -1748,6 +1758,7 @@ module Engine
+             cyl[c].tw = heat.tSurf;
+         ecu.sense(d16, crank.rpm, idleBase, set.idle, set.cam, heat.coldIdle(fuelUse), redBase, set.redline);
+         ecu.intakeShuts = vt.model != 0 ? vt.lab.parkedClosing() : 0.0f;
++        airLeft = fmaxf(airLeft - d16, 0.0f);
+         // a new layout, or a new size once its dial rests, under the fade (renderAt makes it at the fade's quiet)
+         if (fabsf(set.size - sizeSeen) > 0.0005f)
+         {
+@@ -2272,6 +2283,7 @@ module Engine
+                 nIvc[c] += 1;
+                 work.trapped(c, fmaxf(cy->m - cy->mInert, 0.0f), cy->t, intk.pPlenum, intk.tAir, spec.env.pressure, heat.tAmb);
+                 airTrapped += (double)fmaxf(cy->m - cy->mInert, 0.0f);
++                keepAir(fmaxf(cy->m - cy->mInert, 0.0f));
+                 wall.ivc(c, cy->p, cy->v, cy->t);
+                 if (vt.active(c))
+                     comb.charge(&cyl[c], c, fuelUse, intk.pPlenum, crank.rpm, smCR, crBs, burnK, set.pops, set.rough, set.timing);
+@@ -2399,10 +2411,12 @@ module Engine
+             const int vw = set.view < 0 ? 0 : (set.view > 4 ? 4 : set.view);
+             if (vw != vUse)
+                 cutWant |= 2;
+-            if (cutWant != 0 && cutG <= 0.0f)
++            if (cutWant != 0 && cutG <= 0.0f && listen.gone())
+             {
+-                // (a new engine fills its pipes over a few firings: it comes back slower, over 80 ms)
+-                cutUp = 1.0f / (((cutWant & 1) != 0 ? 0.08f : 0.012f) * rate);
++                // (a new engine fills its pipes over a few firings: it comes back slower, over 80 ms; so does one that
++                // is given other pipes or cams, or whose burn and walls are reckoned otherwise)
++                const int slow = 1 << 0 | 1 << 2 | 1 << 3 | 1 << 4 | 1 << 8;
++                cutUp = 1.0f / (((cutWant & 1) != 0 || (flipped & slow) != 0 ? 0.08f : 0.012f) * rate);
+                 if ((cutWant & 1) != 0)
+                 {
+                     configure();
+@@ -2411,6 +2425,13 @@ module Engine
+                     openedNow = 0;
+                     nMade += 1;
+                 }
++                else if ((cutWant & 4) != 0)
++                    remodel();
++                // (cleared pipes ring at their first gas, thousands of times an idle's corners: silent 10 ms more)
++                if ((cutWant & 1) == 0 && (flipped & (1 << 2 | 1 << 3)) != 0)
++                    cutG = -0.010f * rate * cutUp;
++                flipped = 0;
++                listen.quietTaken();
+                 vUse = vw;
+                 cutWant = 0;
+             }
+@@ -2462,6 +2483,7 @@ module Engine
+                 const float rd = set.drive != 0 ? car.road(v == 4 ? 0.45f : 1.0f) : 0.0f;
+                 // (the fade's gain eased: a smooth step)
+                 cutG = cutWant != 0 ? fmaxf(cutG - cutDn, 0.0f) : fminf(cutG + cutUp, 1.0f);
++                const float cut = fmaxf(cutG, 0.0f);
+                 if (set.drive != 0 && spec.car.model != 0 && spec.car.gearbox == 5)
+                     listen.extra(LS_PLACE_GEARBOX, 4.0f * car.grindOut());    // (card D2: an eighteen-speed's grind; card I's Car)
+                 if (spec.car.truckAir)
+@@ -2472,7 +2494,7 @@ module Engine
+                     listen.extra(LS_PLACE_REAR_AXLE, 6.0f * air.lastBrakes);
+                 }
+                 listen.mix(i, cycleUse != 0 ? two.outL * TS_LEVEL : exh.outL, cycleUse != 0 ? two.outR * TS_LEVEL : exh.outR, ex.intake, crank.tqNow, ex.mech, ex.block, boost.turbo, ex.starter, ex.comb, exh.shell[0],
+-                           lay.topo == 0 ? exh.shell[0] : exh.shell[1], set.drive, rd, cutG,
++                           lay.topo == 0 ? exh.shell[0] : exh.shell[1], set.drive, rd, cut,
+                            spec.voices.model != 0 ? ex.vo.gearbox : 0.0f, spec.voices.model != 0 ? ex.vo.axle : 0.0f,
+                            spec.voices.model != 0 ? ex.vo.front : 0.0f, spec.voices.model != 0 ? ex.vo.head : 0.0f,
+                            spec.voices.model != 0 ? ex.vo.tank : 0.0f, spec.voices.model != 0 ? ex.vo.gateOut : 0.0f,
+@@ -2784,7 +2806,10 @@ module Engine
+         modelRev[k] = *rev;
+         modelWant[k] = *field;
+         if (*field == modelUse[k])
++        {
++            flipped &= ~(1 << k);       // (flipped back before it was made: nothing to make)
+             return;
++        }
+         if (ecu.state == 0)
+         {
+             modelUse[k] = *field;
+@@ -2792,7 +2817,12 @@ module Engine
+             return;
+         }
+         *field = modelUse[k];
+-        cutWant |= 1;
++        // (a two-stroke is another engine; any other model alone is the same one reckoned otherwise. With anything else of its making
++        // in the same step, a build opened, it is made again: five litres on a third of a litre's crank stopped, stepIs)
++        cutWant |= k == 10 || step != STEP_FLIP ? 1 : 4;
++        flipped |= 1 << k;
++        if (k == 9)
++            listen.goingOff();
+     }
+ 
+     // At configure: section k's held switch made (its rev moved, so a package that caches its section reads it again)
+@@ -2807,6 +2837,54 @@ module Engine
+         return *field;
+     }
+ 
++    // An intake valve has closed on `air` kg. The two models' cams idle on another manifold pressure (a V12's on 28 kPa and on 64):
++    // kept from the old one, the cylinders starved until the throttle had filled it, 0.8 s at some 150 rpm, and it came back as
++    // a bark. So for half a second after a flip each closing moves the manifold toward where these cams close on the air the
++    // others did, two cylinders' share of the way
++    void keepAir(float air)
++    {
++        airMean += (air - airMean) / (float)lay.n;
++        if (fabsf(ctl.throttle - airThr) > 0.02f)       // (the driver asks for other air)
++            airLeft = 0.0f;
++        if (airLeft <= 0.0f || airKept <= 0.0f)
++            return;
++        const float want = airKept / fmaxf(air, 0.1f * airKept);
++        const float by = fminf(fmaxf(1.0f + 2.0f / (float)lay.n * (want - 1.0f), 0.7f), 1.4f);
++        intk.pPlenum = fminf(intk.pPlenum * by, fmaxf(intk.pPlenum, spec.env.pressure));    // (up to the air outside, no charger)
++        intk.mPlenum = intk.pPlenum * intk.vPlenum / (287.0f * intk.tAir);
++    }
++
++    // Model switches flipped on a running engine, at the fade's quiet: the models changed, and of the engine only what the
++    // two models of a switch do not share. The crank, the cylinders' gas, the walls and the turbo go on; configure() set
++    // every cylinder's gas back and emptied every pipe, and the first firings into them thumped, two to three times an
++    // idle's own corners and up to twelve (docs/handoffs/heat-open-duck.md, 11). What is not named
++    // below is read as it runs (the fuel's, the ECU's, the walls', the car's, the voices'): mechanicsSetup for it stepped the crank
++    void remodel()
++    {
++        const int f = flipped;
++        applyModels();
++        readSpec();                                     // (each section again, as an edit of it is taken)
++        if ((f & 1 << 0) != 0)
++        {
++            valves();
++            airKept = airMean;                          // (its manifold follows: keepAir)
++            airLeft = 0.5f;
++            airThr = ctl.throttle;
++        }
++        if ((f & 1 << 1) != 0)
++        {
++            intk.takeModel();
++            airSizes();
++            intk.mPlenum = intk.pPlenum * intk.vPlenum / (287.0f * intk.tAir);     // (its pressure as it was)
++        }
++        if ((f & 1 << 5) != 0)
++            ecu.handOver();
++        if ((f & (1 << 2 | 1 << 3)) != 0)
++            exh.clear();                                // (the other builder's pipes, from rest)
++        if ((f & (1 << 1 | 1 << 2 | 1 << 3)) != 0)
++            pipes();
++    }
++
+     void applyModels()
+     {
+         modelUse[0] = applyModel(0, &spec.valve.model, &spec.valve.rev);
+@@ -3200,6 +3278,9 @@ module Engine
+         airValves = 0.0;
+         gasExhaust = 0.0;
+         airTrapped = 0.0;
++        airMean = 0.0f;
++        airKept = 0.0f;
++        airLeft = 0.0f;
+         fresh = 1;
+         readSpec();
+         car.reset();
+diff --git a/sim/intake/intake.fm b/sim/intake/intake.fm
+index 232b0f96..17b65e7e 100644
+--- a/sim/intake/intake.fm
++++ b/sim/intake/intake.fm
+@@ -148,6 +148,29 @@ module Intake
+         sound = 0.0f;
+     }
+ 
++    // spec.intake.model flipped and nothing else, at the engine's quiet (Engine::remodel, which then sizes the throttle and
++    // the plenum as configure does): the runners, both models', keep their waves; another kind of throttle, on pipes of
++    // its own, starts them from rest
++    void takeModel()
++    {
++        const int m = haveSpec != 0 && spec->model == 1 ? 1 : 0;
++        const int t = m == 1 && spec->throttleKind == 1 ? 1 : 0;
++        if (t != itbs)
++            clear();
++        model = m;
++        box.clear();
++        len.reset();
++        // (what model 1 alone follows, from where it is: N1's reading)
++        if (itbs == 0)
++            pEnds = pPlenum;
++        mStiff = 0.0f;
++        pLo = 1.0e9f;
++        pHi = 0.0f;
++        ripple = 0.0f;
++        since = 0.0f;
++        sound = 0.0f;
++    }
++
+     // Model 1, every 16 samples (after Engine's configure has sized the reference's throttle and plenum): the fields
+     // that override them, the runner's length, the box; the manifold's ripple over each cycle (cycle: its seconds)
+     void control(float d16, float omega, float vTotal, float cycle)
+diff --git a/sim/listen/listen.fm b/sim/listen/listen.fm
+index f37d42f3..7b091300 100644
+--- a/sim/listen/listen.fm
++++ b/sim/listen/listen.fm
+@@ -210,6 +210,8 @@ module Listen
+     // silence in its lines, and from its own limiter at rest (below 0, silent until it reaches 0: after a fault); at full gain at once that onset is a step (X-065's flip
+     // row, 29 Nov). 1 when no switch is fading; never below 1 in a run that does not switch (model 0 bit-exact)
+     float swF;
++    float flipG;        // its output's gain while it goes; 1 otherwise, and not applied
++    int flipOff;        // 1: the listener in use is going, down to nothing (goingOff); 2: the engine's quiet has come
+     float swStep;
+     int dropped;        // samples of a source that were not finite, or absurd, and were left out (finite), since setup
+     int sounded;        // a part has left since setup (a switch before that is the run's start, not faded)
+@@ -226,6 +228,8 @@ module Listen
+     {
+         rate = rateIn;
+         hostRate = hostIn;
++        flipG = 1.0f;
++        flipOff = 0;
+         rsOn = fabsf(hostIn - rate) > 1.0f ? 1 : 0;
+         rsStep = rate / fmaxf(hostIn, 1000.0f);
+         rsN = 2 * (int)(24.0f * rate / 48000.0f + 0.5f);
+@@ -702,8 +706,17 @@ module Listen
+             // limiter at rest, not under the gain the other left; the fade below is what keeps that onset clean)
+             laClear();
+             swF = sounded != 0 ? 0.0f : 1.0f;
++            flipOff = 0;
++            flipG = 1.0f;
+             rS = -1.0f;
+         }
++        else if (flipOff == 2)
++        {
++            // (flipped back before it was made: the same listener again, up as a new one)
++            flipOff = 0;
++            flipG = 1.0f;
++            swF = 0.0f;
++        }
+         if (model != 0)
+         {
+             block1(intakeK, mechK, distance, room, levelDb, asp, exTrim, gainNorm, nPipes, bike, tailD, carSpeed, driven,
+@@ -870,6 +883,36 @@ module Listen
+             left[at] = 0.0f / 0.0f;
+         for (int i = at; i < at + m; ++i)
+             lost |= left[i] - left[i] != 0.0f || right[i] - right[i] != 0.0f ? 1 : 0;
++        // (sound.model flipped: the old listener's output down to nothing over 4 ms, its room and its paths' tails with it,
++        // before the engine changes the model at its quiet, 6 ms on. The new one comes in as at any switch, by swF)
++        if (flipOff != 0)
++        {
++            for (int i = at; i < at + m; ++i)
++            {
++                flipG = fmaxf(flipG - 250.0f / rate, 0.0f);
++                left[i] *= flipG;
++                right[i] *= flipG;
++            }
++        }
++    }
++
++    // The engine is to flip spec.sound.model at its quiet (Engine::holdModel: until then the Spec keeps the old one, so
++    // block() goes on with the listener in use). A listener that has not sounded has no tail to take down
++    void goingOff()
++    {
++        flipOff = sounded;
++    }
++
++    // Whether the engine may take its quiet, and that it has taken it: the listener in the Spec is the one from here
++    bool gone()
++    {
++        return flipOff == 0 || flipG <= 0.0f;
++    }
++
++    void quietTaken()
++    {
++        if (flipOff != 0)
++            flipOff = 2;
+     }
+ 
+     void finish0(float* left, float* right, int at, int m)
+diff --git a/tests/sim/core/GeometryInPlaceTest.cpp b/tests/sim/core/GeometryInPlaceTest.cpp
+index 24f48862..fbd8028b 100644
+--- a/tests/sim/core/GeometryInPlaceTest.cpp
++++ b/tests/sim/core/GeometryInPlaceTest.cpp
+@@ -1230,7 +1230,7 @@ void remakeOnDyno(const char* build, double rpm, float pedal, bool model, bool s
+     const double made0 = b.field("nMade");
+     std::string error;
+     if (model)
+-        REQUIRE(b.player().setSpec("valve.model", b.field("spec.valve.model") != 0.0 ? 0.0 : 1.0, error));
++        REQUIRE(b.player().setSpec("boost.kind", b.field("spec.boost.kind") != 0.0 ? 0.0 : 1.0, error));
+     else
+         b.player().setSpec(std::size_t(b.player().specIndex("engine.pin")), 181.0, 1);
+     const double block = double(Bench::kBlock) / Bench::kRate;   // (the bench plays whole blocks of 512)
+@@ -1257,8 +1257,8 @@ void remakeOnDyno(const char* build, double rpm, float pedal, bool model, bool s
+     }
+     std::printf("%s on the dyno at %.0f rpm, pedal %.1f, %s: the crank %.4f of the block before in the remake's block, "
+                 "%.4f in the next; mm.j0 apart in %d of the %d blocks after\n",
+-                build, w0 * 9.5492966, pedal, model ? "valve.model switched" : "a layout written", first, next, apart, since);
+-    INFO(build << (model ? ", valve.model" : ", a layout"));
++                build, w0 * 9.5492966, pedal, model ? "boost.kind switched" : "a layout written", first, next, apart, since);
++    INFO(build << (model ? ", boost.kind" : ", a layout"));
+     REQUIRE(first >= 0.0);
+     CHECK(since == window);
+     CHECK(apart == 0);
+@@ -1287,7 +1287,7 @@ TEST_CASE("geometry in place: a remake on the engine dyno keeps the crank's spee
+ 
+ // The engine switched off on the engine dyno, and remade as it coasts: the dyno holds a running engine only (`dynoNow`'s
+ // `ecu.state == 2`, in the remake and in readControls), so the dyno lets go at the key and the crank runs down with the
+-// bench's load on its inertia, the remake keeping that. The roadster and first at 3000 rpm, valve.model switched 0.05 s
++// bench's load on its inertia, the remake keeping that. The roadster and first at 3000 rpm, boost.kind switched 0.05 s
+ // after the key (a remake) or a layout written (in place); blocks of 512. Bounds stated before the run, over the 0.5 s
+ // after the write: every block at most 1.01 of the write's speed, at 0.5 s below 0.95 of it, mm.j0 the same to the bit.
+ // Measured: as filed at most 0.987 to 0.9995, at 0.5 s 0.65 to 0.69, mm.j0 apart in none; the check out of both calls,
+@@ -1312,7 +1312,7 @@ TEST_CASE("geometry in place: the engine dyno lets go of an engine switched off
+             const double made0 = b.field("nMade");
+             std::string error;
+             if (model)
+-                REQUIRE(b.player().setSpec("valve.model", b.field("spec.valve.model") != 0.0 ? 0.0 : 1.0, error));
++                REQUIRE(b.player().setSpec("boost.kind", b.field("spec.boost.kind") != 0.0 ? 0.0 : 1.0, error));
+             else
+                 b.player().setSpec(std::size_t(b.player().specIndex("engine.pin")), 181.0, 1);
+             double highest = 0.0;
+@@ -1327,8 +1327,8 @@ TEST_CASE("geometry in place: the engine dyno lets go of an engine switched off
+             const double last = b.tel("engine.speed") / w0;
+             std::printf("%s switched off on the dyno, %s: the crank at most %.4f of the write's speed, %.4f at 0.5 s; mm.j0 "
+                         "apart in %d blocks\n",
+-                        build, model ? "valve.model switched" : "a layout written", highest, last, apart);
+-            INFO(build << (model ? ", valve.model" : ", a layout"));
++                        build, model ? "boost.kind switched" : "a layout written", highest, last, apart);
++            INFO(build << (model ? ", boost.kind" : ", a layout"));
+             REQUIRE(b.field("nMade") > made0);
+             CHECK(b.tel("engine.state") != 2.0);
+             CHECK(highest <= 1.01);
+diff --git a/tests/sim/core/ModelFlipTest.cpp b/tests/sim/core/ModelFlipTest.cpp
+new file mode 100644
+index 00000000..f8b3c255
+--- /dev/null
++++ b/tests/sim/core/ModelFlipTest.cpp
+@@ -0,0 +1,359 @@
++// tests/sim/core/ModelFlipTest.cpp: a model switch flipped on a running engine keeps the engine (Engine::remodel; docs/handoffs/
++// heat-open-duck.md, 11). It was made again, its cylinders' gas set back and its pipes emptied, and the first firings into them
++// thumped at two to twelve times an idle's own corners, in the middle of a comparison by ear. The switches are read out of
++// sim/engine.fm, so that a new one is tried here from the day it is there
++#include "Engine.h"
++#include "tee/Warm.h"
++
++#include <algorithm>
++#include <cmath>
++#include <cstdio>
++#include <filesystem>
++#include <fstream>
++#include <regex>
++#include <string>
++#include <utility>
++#include <vector>
++
++using tee::test::core::Bench;
++
++namespace
++{
++std::vector<std::string> switches()
++{
++    std::vector<std::string> all;
++    std::ifstream program(std::filesystem::path(TEE_SOURCE_DIR) / "sim/engine.fm");
++    const std::regex held("^ *holdModel\\([0-9]+, &spec\\.([a-zA-Z.]+),");
++    std::smatch m;
++    for (std::string line; std::getline(program, line);)
++        if (std::regex_search(line, m, held))
++            all.push_back(m[1]);
++    REQUIRE(all.size() >= 11);
++    return all;
++}
++
++void warmed(Bench& b)
++{
++    std::string error;
++    for (const tee::HeldValue& h : tee::warmEngine())
++        b.player().instance().write(b.player().schema(), h.path, h.value, error);
++}
++
++double other(Bench& b, const std::string& path) { return b.field("spec." + path) != 0.0 ? 0.0 : 1.0; }
++
++void set(Bench& b, const std::string& path, double value)
++{
++    std::string error;
++    INFO(path);
++    REQUIRE(b.player().setSpec(path, value, error));
++}
++
++std::vector<float> heard(Bench& b, double seconds)
++{
++    std::vector<float> x;
++    b.play(seconds, [&] { x.insert(x.end(), b.left().begin(), b.left().end()); });
++    return x;
++}
++
++// the sharpest corner over `d` samples: 1 ms, a thump; one, a tick
++double corner(const std::vector<float>& x, double from, double to, std::size_t d)
++{
++    double m = 0.0;
++    for (std::size_t i = std::size_t(from * Bench::kRate) + 2 * d; i < std::min(x.size(), std::size_t(to * Bench::kRate)); ++i)
++        m = std::max(m, std::fabs(double(x[i]) - 2.0 * double(x[i - d]) + double(x[i - 2 * d])));
++    return m;
++}
++
++// A-weighting (IEC 61672-1's poles, one section each, by the bilinear transform), and the loudest tenth of a second of `x`
++// from `from` to `to`, dB of what it hears
++std::vector<double> weighted(const std::vector<float>& x)
++{
++    std::vector<double> y(x.begin(), x.end());
++    const double poles[] = {20.598997, 20.598997, 107.65265, 737.86223, 12194.217, 12194.217};
++    for (int k = 0; k < 6; ++k)
++    {
++        const double a = 3.14159265358979 * poles[k] / Bench::kRate, g = 1.0 / (1.0 + a), p = (1.0 - a) * g;
++        double x1 = 0.0, y1 = 0.0;
++        for (double& v : y)
++        {
++            const double in = v;
++            y1 = p * y1 + (k < 4 ? g * (in - x1) : a * g * (in + x1));
++            x1 = in;
++            v = y1;
++        }
++    }
++    return y;
++}
++double loudest(const std::vector<double>& y, double from, double to)
++{
++    const std::size_t tenth = std::size_t(0.1 * Bench::kRate), end = std::min(y.size(), std::size_t(to * Bench::kRate));
++    double m = 0.0;
++    for (std::size_t i = std::size_t(from * Bench::kRate); i + tenth <= end; i += tenth / 10)
++    {
++        double p = 0.0;
++        for (std::size_t j = i; j < i + tenth; ++j)
++            p += y[j] * y[j];
++        m = std::max(m, p);
++    }
++    return 10.0 * std::log10(m + 1.0e-30);
++}
++
++// The flip of `paths` heard, as a tick and as a thump, over the louder of the second before and the one 3 s after: its first
++// 100 ms (from the sample before it), a step in the wave, and the 2 s after them, the engine's own answer, that also by its
++// loudest tenth, dB(A) over the idle's own; and its speed
++struct Heard
++{
++    double tick, thump, tickAfter, thumpAfter, louder, least, most;
++};
++Heard flip(Bench& b, const std::vector<std::string>& paths)
++{
++    std::vector<float> x = heard(b, 1.0);
++    const double at = double(x.size()) / Bench::kRate;
++    for (const std::string& p : paths)
++        set(b, p, other(b, p));
++    double least = 1.0e9, most = 0.0;
++    b.play(4.0, [&] {
++        x.insert(x.end(), b.left().begin(), b.left().end());
++        least = std::min(least, b.field("crank.rpm"));
++        most = std::max(most, b.field("crank.rpm"));
++    });
++    const auto over = [&](std::size_t d, double from, double to) {
++        return corner(x, at + from, at + to, d) / std::max(corner(x, 0.0, at, d), corner(x, at + 3.0, at + 4.0, d));
++    };
++    const std::vector<double> y = weighted(x);
++    const double louder = loudest(y, at, at + 2.0) - std::max(loudest(y, 0.1, at), loudest(y, at + 3.0, at + 4.0));
++    return {over(1, -2.0 / Bench::kRate, 0.1), over(48, -96.0 / Bench::kRate, 0.1), over(1, 0.1, 2.0), over(48, 0.1, 2.0), louder, least, most};
++}
++}
++
++namespace
++{
++// The bound (the lead's ruling, 31 Dec): the engine keeps its idle: no lower than eight tenths of it, or `low` where the build's
++// own idle swings more; the loudest tenth of the 2 s after within 4 dB(A) of the idle's own, 7 where the cams' model goes, which a remake
++// made 8 to 14; and no step in the wave: 1.6 of an idle, measured 1.5 at the most over sixteen builds and six
++// moments, but for another listener and another ECU's idle speed (2.2 and 1.9)
++void flipped(const char* build, double low = 0.8, int rounds = 1)
++{
++    Bench b(build);
++    warmed(b);
++    b.start(6.0);
++    for (int round = 0; round < rounds; ++round)
++        for (const std::string& s : switches())
++            for (int way = 0; way < 2; ++way)
++            {
++                INFO(build << ", " << s << (way == 0 ? " flipped" : " flipped back"));
++                const double made = b.field("nMade");
++                const double was = b.field("spec." + s);
++                b.play(0.03 * round);
++                const Heard h = flip(b, {s});
++                const double idle = b.field("ecu.idleRpm");
++                std::printf("%-34s %-16s from %.0f: tick %.2f, thump %.2f of an idle; then %.2f, %.2f, %+.1f dB(A); %.0f to %.0f rpm\n", build, s.c_str(),
++                            was, h.tick, h.thump, h.tickAfter, h.thumpAfter, h.louder, h.least, h.most);
++                CHECK(b.field("spec." + s) != was);                                    // (taken)
++                CHECK(b.tel("engine.state") == 2.0);
++                CHECK(b.field("nMade") - made == (s == "engine.cycle" ? 1.0 : 0.0));
++                if (s == "engine.cycle")
++                {
++                    b.play(2.0);                                                       // (another engine, to its idle)
++                    continue;
++                }
++                const double step = s == "sound.model" || s == "ecu.model" ? 2.5 : 1.6;
++                CHECK(h.tick < step);
++                CHECK(h.thump < step);
++                CHECK(h.least > low * idle);
++                CHECK(h.most < 1.4 * idle);
++                CHECK(h.louder < (s == "valve.model" ? 7.0 : 4.0));
++            }
++}
++}
++
++TEST_CASE("a model switch flipped at the idle makes no engine again, and is not heard over the idle", "[core][engine][flip]")
++{
++    flipped("archetypes/twin-cam-roadster-18");
++}
++
++// (the two whose cams idle on another manifold pressure: they fell to 112 and 285 rpm, and barked)
++TEST_CASE("the cams' model flipped at the idle of a V12 and a big block: neither falls", "[core][engine][flip]")
++{
++    for (const char* build : {"archetypes/v12-65", "archetypes/big-block-74-pushrod-v8"})
++    {
++        Bench b(build);
++        warmed(b);
++        b.start(6.0);
++        for (int way = 0; way < 2; ++way)
++        {
++            const Heard h = flip(b, {"valve.model"});
++            std::printf("%-34s valve.model %d: %+.1f dB(A), %.0f to %.0f rpm\n", build, way, h.louder, h.least, h.most);
++            CHECK(h.least > 0.8 * b.field("ecu.idleRpm"));
++            CHECK(h.louder < 7.0);
++        }
++    }
++}
++
++// (both have another builder's pipes to take, where the roadster has them already; cleared ones ring at their first gas)
++TEST_CASE("the exhaust's model flipped does not click, whatever the moment", "[core][engine][flip]")
++{
++    for (const char* build : {"archetypes/boxer-four-turbo-unequal", "default"})
++    {
++        Bench b(build);
++        warmed(b);
++        b.start(6.0);
++        double most = 0.0;
++        for (int i = 0; i < 6; ++i)
++        {
++            b.play(0.013);
++            const Heard h = flip(b, {"exhaust.model"});
++            most = std::max(most, h.tick);
++            CHECK(h.tick < 1.6);
++            CHECK(h.thump < 1.6);
++        }
++        std::printf("%-34s exhaust.model at six moments: a tick of %.2f of an idle\n", build, most);
++    }
++}
++
++TEST_CASE("a model switch flipped at the idle: seven engines, three moments", "[core][engine][flip][nightly]")
++{
++    flipped("default", 0.55, 3);       // (its own idle's swing: fuel.model given back, 414 of 700)
++    flipped("archetypes/v12-65", 0.8, 3);
++    flipped("archetypes/big-block-74-pushrod-v8", 0.8, 3);
++    flipped("archetypes/economy-four-15", 0.8, 3);
++    flipped("archetypes/boxer-four-turbo-unequal", 0.8, 3);
++    flipped("archetypes/flat-plane-v8-45", 0.8, 3);
++    flipped("archetypes/rotary-twin-13", 0.7, 3);
++}
++
++// (up to 9.8 of an idle where the old listener's tail was cut: Reference to Places and back)
++TEST_CASE("sound.model flipped takes the old listener's tail down and clicks neither way", "[core][engine][flip][listen]")
++{
++    for (const char* build : {"first", "archetypes/boxer-four-turbo-unequal"})
++    {
++        Bench b(build);
++        warmed(b);
++        b.start(6.0);
++        for (int way = 0; way < 2; ++way)
++        {
++            const double was = b.field("spec.sound.model");
++            const Heard h = flip(b, {"sound.model"});
++            std::printf("%-38s sound.model from %.0f: tick %.2f, thump %.2f of an idle\n", build, was, h.tick, h.thump);
++            CHECK(std::max(h.tick, h.tickAfter) < 1.5);
++            CHECK(std::max(h.thump, h.thumpAfter) < 1.5);
++        }
++    }
++}
++
++TEST_CASE("two model switches in one step, and one flipped back within the fade", "[core][engine][flip]")
++{
++    Bench b("archetypes/twin-cam-roadster-18");
++    warmed(b);
++    b.start(6.0);
++    const double made = b.field("nMade");
++    for (int way = 0; way < 2; ++way)
++    {
++        const Heard h = flip(b, {"exhaust.model", "sound.model", "intake.model", "fuel.model"});
++        std::printf("four at once: tick %.2f, thump %.2f of an idle\n", h.tick, h.thump);
++        CHECK(std::max(h.tick, h.tickAfter) < 2.0);
++        CHECK(std::max(h.thump, h.thumpAfter) < 2.0);
++    }
++    // back within the fade: the Spec as it was, the sound back, nothing left waiting
++    const double was = b.field("spec.sound.model");
++    const std::vector<float> before = heard(b, 1.0);
++    set(b, "sound.model", 1.0 - was);
++    b.player().process(const_cast<float*>(b.left().data()), const_cast<float*>(b.right().data()), 64);
++    set(b, "sound.model", was);
++    const std::vector<float> x = heard(b, 1.0);
++    CHECK(b.field("spec.sound.model") == was);
++    CHECK(b.field("cutWant") == 0.0);
++    CHECK(b.field("flipped") == 0.0);
++    CHECK(b.field("listen.flipG") == 1.0);
++    CHECK(b.field("listen.flipOff") == 0.0);
++    CHECK(corner(x, 0.5, 1.0, 48) > 0.3 * corner(before, 0.5, 1.0, 48));
++    CHECK(b.field("nMade") == made);
++}
++
++// A switch with anything else of the engine's making in the same step is no flip (Engine::stepIs): a build opened. Kept through it,
++// these were five litres on a third of a litre's crank and gas, and stopped, 8 of 8 (VER3)
++TEST_CASE("a build opened with other models and another size is made again, and lives", "[core][engine][flip]")
++{
++    const std::pair<const char*, const char*> pairs[] = {{"engines/bike-single", "engines/ref-00-single"},
++                                                         {"engines/bike-twin-360", "engines/ref-01-twin-360"},
++                                                         {"engines/bike-twin-270", "engines/ref-02-twin-270"}};
++    for (const auto& [over, next] : pairs)
++        for (int neutral = 0; neutral < 2; ++neutral)
++        {
++            INFO(next << " over " << over << (neutral ? ", in neutral" : ", on the bench"));
++            Bench b(over);
++            warmed(b);
++            b.ctl().mode = neutral;
++            b.start(4.0);
++            const double made = b.field("nMade");
++            tee::EngineBuild build;
++            std::string error, warnings;
++            const auto file = std::filesystem::path(TEE_SOURCE_DIR) / "content" / "builds" / (std::string(next) + ".json");
++            REQUIRE(tee::loadBuild(b.player(), file, build, error, warnings));
++            INFO(warnings);
++            tee::applyBuild(b.player(), build);
++            double least = 1.0e9;
++            b.play(4.0, [&] { least = std::min(least, b.field("crank.rpm")); });
++            std::printf("%-26s over %-22s least %.0f rpm, then %.0f\n", next, over, least, b.field("crank.rpm"));
++            CHECK(b.field("nMade") > made);
++            CHECK(least > 0.5 * b.field("ecu.idleRpm"));
++        }
++}
++
++// The engine a flip leaves is the one a build opened with the other model is: full load at half the redline, on the dyno
++namespace
++{
++void pulls(const std::vector<std::string>& some, const char* build = "archetypes/twin-cam-roadster-18")
++{
++    const auto pull = [](Bench& b) {
++        double t = 0.0;
++        int n = 0;
++        b.play(2.0, [&] { t += b.tel("engine.dynoTorque"); ++n; });
++        return t / n;
++    };
++    const auto held = [](Bench& b) {
++        warmed(b);
++        b.start(1.5);
++        b.ctl().mode = 2;
++        b.ctl().dynoSpeed = float(0.5 * b.field("ecu.redRpm") * 0.10471976);
++        b.ctl().throttle = 1.0f;
++        b.play(4.0);
++    };
++    for (const std::string& s : some)
++    {
++        if (s == "engine.cycle")
++            continue;
++        double flipped = 0.0, value = 0.0;
++        {
++            Bench b(build);
++            held(b);
++            value = other(b, s);
++            const double turned = b.field("crank.rpm");
++            set(b, s, value);
++            double off = 0.0;
++            b.play(0.2, [&] { off = std::max(off, std::fabs(b.field("crank.rpm") - turned)); });
++            CHECK(off < 0.02 * turned);         // (the crank keeps the speed the dyno holds)
++            b.play(4.0);
++            flipped = pull(b);
++        }
++        Bench b(build, {{s, value}});
++        held(b);
++        b.play(4.0);
++        const double opened = pull(b);
++        std::printf("%-34s %-16s to %.0f: flipped %.2f N m, opened so %.2f\n", build, s.c_str(), value, flipped, opened);
++        CHECK(std::fabs(flipped - opened) < 0.01 * opened);
++    }
++}
++}
++
++TEST_CASE("an engine whose model was flipped pulls as the one built with it: what a flip makes of the engine", "[core][engine][flip]")
++{
++    pulls({"valve.model", "intake.model"});
++    pulls({"exhaust.model"}, "default");        // (whose pipes change: the roadster's boost.model asks for the builder's already)
++}
++
++TEST_CASE("an engine whose model was flipped pulls as the one built with it: every switch", "[core][engine][flip][nightly]")
++{
++    pulls(switches());
++    pulls(switches(), "default");
++}
+diff --git a/tests/sim/listen/EngineTest.cpp b/tests/sim/listen/EngineTest.cpp
+index 1861a082..9409c5f6 100644
+--- a/tests/sim/listen/EngineTest.cpp
++++ b/tests/sim/listen/EngineTest.cpp
+@@ -902,20 +902,23 @@ TEST_CASE("a model switched or a layout written while the engine idles does not
+         std::string error;
+         double null = 0.0;
+         double worst = 0.0;
+-        for (int press = 0; press < 5; ++press)
++        // (the null first; then switches of two packages, which keep the engine, and what makes it again: a layout's field and
++        // the blower's kind, given and taken; at moments that fall where they fall)
++        const char* const pressed[] = {"nothing", "valve.model", "exhaust.model", "engine.pin", "valve.model", "boost.kind", "boost.kind"};
++        for (int press = 0; press < 7; ++press)
+         {
+             const double was = corner(samplesOf(b, 0.3), 0.0, 300.0);
+-            // (the null first; then switches of two packages and a layout's field, at moments that fall where they fall)
+-            const char* what = press == 0 ? "nothing" : press % 3 == 1 ? "valve.model" : press % 3 == 2 ? "exhaust.model" : "engine.pin";
++            const std::string what = pressed[press];
++            const bool makes = what == "engine.pin" || what == "boost.kind";
+             const double made = b.field("nMade");
+-            if (press > 0 && press % 3 != 0)
+-                REQUIRE(b.player().setSpec(what, b.field(std::string("spec.") + what) > 0.0 ? 0.0 : 1.0, error));
++            if (press > 0 && what != "engine.pin")
++                REQUIRE(b.player().setSpec(what, b.field("spec." + what) > 0.0 ? 0.0 : 1.0, error));
+             else if (press > 0)
+                 b.player().setSpec(pin, b.player().spec(pin, 1) == pin0 ? pin0 + 15.0 : pin0, 1);
+             const auto x = samplesOf(b, 0.2);
+-            CHECK(b.field("nMade") - made == (press > 0 ? 1.0 : 0.0));
++            CHECK(b.field("nMade") - made == (makes ? 1.0 : 0.0));
+             // (a switch is made 6 ms after its press; a layout once it has rested 150 ms)
+-            const double sharp = press % 3 == 0 && press > 0 ? corner(x, 154.0, 172.0) : corner(x, 5.0, 20.0);
++            const double sharp = what == "engine.pin" ? corner(x, 154.0, 172.0) : corner(x, 5.0, 20.0);
+             INFO(build << ", press " << press << ", " << what << ": " << sharp / was << " times the idle's own");
+             if (press == 0)
+                 null = sharp / was;
+@@ -924,7 +927,7 @@ TEST_CASE("a model switched or a layout written while the engine idles does not
+             CHECK(sharp < (press == 0 ? 1.5 : limit) * was);
+             b.play(0.8);
+         }
+-        std::printf("the fade's end, %s: the sharpest corner %.1f times the idle's own over 4 remakes, %.1f with none\n", build, worst, null);
++        std::printf("the fade's end, %s: the sharpest corner %.1f times the idle's own over 3 remakes and 3 switches, %.1f with none\n", build, worst, null);
+     }
+ }
+ 
+-- 
+2.43.0
+

@@ -50,8 +50,8 @@ set(TEE_UI_TESTS
   widgets.gallery
   fieldport fieldparams page.generated gui.auto gui.widgets page.split
   display.tail
-  gui.element page.array
-  table.edit inspect.type inspect.scrub inspect.owner inspect.filter inspect.keys inspect.wheel inspect.edit inspect.refusal.wraps inspect.card inspect.page inspect.partcard inspect.result inspect.action inspect.absent inspect.absent.a11y inspect.stored inspect.reset inspect.units inspect.selectall inspect.tab inspect.find inspect.sections inspect.listhelp inspect.pinned
+  gui.element page.array page.array.moved
+  table.edit inspect.type inspect.scrub inspect.owner inspect.filter inspect.keys inspect.wheel inspect.edit inspect.refusal.wraps inspect.card inspect.page inspect.partcard inspect.result inspect.action inspect.absent inspect.absent.a11y inspect.stored inspect.reset inspect.units inspect.selectall inspect.tab inspect.find inspect.sections inspect.startsfolded inspect.moved inspect.listhelp inspect.pinned
   textfield.draft look.error page.array.narrow
   # IE-2
   handle.drag handle.shift handle.press handle.release handle.inputs handle.refused handle.owner handle.tabways handle.inks handle.busy handle.pair handle.fixed handle.escape handle.type handle.keys handle.stops handle.derived handle.ways handle.a11y handle.rest handle.picture
@@ -176,9 +176,14 @@ if(TARGET tee_ui_build)
     "build.listen"
     "build.page"
     "build.valvesnightly"
-    "build.exhaustnightly")
-  # one case long enough to have an entry of its own, by its whole name; its group leaves it out
-  set(TEE_BUILD_ALONE "build.tune.rows")
+    "build.exhaustnightly"
+    "build.gears"
+    "build.gearsnightly"
+    "build.car"
+    "build.carnightly")
+  # cases long enough to have an entry of their own, by their whole names; their groups leave them out
+  # (build.car.slip: some 13 s of flat-out pulls, build.car having come to 60 s of its 90 with it)
+  set(TEE_BUILD_ALONE "build.tune.rows" "build.car.slip")
 
   # Each entry's own arguments are written down as it is made, for ui.build.entries.
   set(_tee_build_entries "${CMAKE_CURRENT_BINARY_DIR}/ui-build-entries.cmake")

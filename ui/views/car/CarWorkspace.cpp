@@ -16,6 +16,7 @@
 // fallback: a value that is not in the build yet is drawn from the Spec's default and marked with a star.
 #include "app/Look.h"
 #include "app/Workspace.h"
+#include "views/car/CarRows.h"
 #include "views/engine/EngineModel.h"
 #include "kit/bind/Binding.h"
 #include "views/car/Car.h"
@@ -25,6 +26,7 @@
 #include <array>
 #include <span>
 #include <cmath>
+#include <functional>
 #include <string>
 #include <vector>
 
@@ -128,6 +130,7 @@ namespace tee::ui
         constexpr Tel kTel{};
         const char* const kWheelName[] = { "FL", "FR", "RL", "RR" };
         constexpr double kG = 9.81, kRho = 1.2;
+        constexpr double kOwnTyreAt = 30.0;   // m/s: where the reference's tyre is drawn (its slip is in m/s, not a share)
 
         enum class Drive
         {
@@ -189,19 +192,128 @@ namespace tee::ui
         explicit CarWorkspace(WorkspaceContext& c) : Workspace(c) {}
 
         const char* id() const override { return "car"; }
+        static constexpr const char* kVehicleModel = "vehicleModel";   // the action's id
         const char* title() const override { return "CAR"; }
         std::vector<std::string> sections() const override { return { "car", "env" }; }
         bool moving() const override { return wantsFullRate(); }
 
         std::string inspectorPage() const override
         {
-            const Group* g = selectedGroup();
-            return g == nullptr ? std::string() : pageGui(ctx_.doc, groupFields(*g), g->title);
+            const Outline page = inspectorOutline();
+            return page.empty() ? std::string() : outline::text(ctx_.doc, page);
         }
         Outline inspectorOutline() const override
         {
             const Group* g = selectedGroup();
-            return g == nullptr ? Outline{} : outline::page(outline::ofFields(ctx_.doc, groupFields(*g), g->title));
+            if (g == nullptr)
+                return {};
+            // The rows the simulator reads; the others an absent line each, with the reason (CarRows.h).
+            std::vector<int> read;
+            Outline page = sectionHead("car"), away;
+            const bool offered = car::whyNoPress(ctx_.doc, played()).empty();
+            for (const int f : groupFields(*g))
+                if (const std::string why = car::whyUnread(ctx_.doc, ctx_.doc.info(f).path, offered); why.empty())
+                    read.push_back(f);
+                else
+                    away.push_back(outline::absent(ctx_.doc, ctx_.doc.info(f).path, why));
+            if (!read.empty())
+                for (OutlineEntry& e : outline::ofFields(ctx_.doc, read, g->title))
+                    page.push_back(std::move(e));
+            page.insert(page.end(), away.begin(), away.end());
+            return outline::page(std::move(page));
+        }
+        // The reference's car: what it is, and the way out of it, on every page of CAR's.
+        Outline sectionHead(const std::string& section) const override
+        {
+            Outline head;
+            if (section != "car" || car::kindOf(ctx_.doc) != car::Kind::reference)
+                return head;
+            for (const char* const line : { "The reference's car: it has its own gears,", "tyres, brakes and drag. Only its mass is set." })
+                head.push_back(outline::result("", line));   // (words, not a warning: nothing is wrong with the build)
+            const PlayedCar car = played();
+            // Where the press would give another vehicle there is no button (a page's button has no dimmed state yet): why, in its place.
+            if (const std::string why = car::whyNoPress(ctx_.doc, car); !why.empty())
+            {
+                for (const std::string& line : outline::lines(why))
+                    head.push_back(outline::result("", line));
+                return head;
+            }
+            if (refused() && car::vehicleFrom(ctx_.doc, car).empty())
+                for (const std::string& line : outline::lines(pressSays()))
+                    head.push_back(outline::note(line));
+            head.push_back(outline::action(kVehicleModel, "USE THE VEHICLE MODEL", false, pressSays()));
+            // (under the button: over it they pushed its hover, seven lines on a truck, past the pane's foot at 1100 x 700)
+            if (const std::string differs = pressDiffers(car); !differs.empty())
+                for (const std::string& line : outline::lines(differs))
+                    head.push_back(outline::result("", line));
+            return head;
+        }
+        std::vector<std::string> sectionOmits(const std::string& section) const override { return car::unread(ctx_.doc, section); }
+        std::string omitReason(const std::string&, const std::string& omitted) const override { return car::whyUnread(ctx_.doc, omitted, car::whyNoPress(ctx_.doc, played()).empty()); }
+        std::uint64_t inspectorKey() const override
+        {
+            // (the button's hover says what the press would write now)
+            const std::uint64_t key = car::rowsKey(ctx_.doc) + (refused() ? std::uint64_t{ 1 } << 40 : 0);
+            return car::kindOf(ctx_.doc) == car::Kind::reference ? key ^ (std::hash<std::string>{}(pressSays()) << 13) : key;
+        }
+        // Pressed on the build as it is now: another build, or this one changed, was not refused.
+        bool refused() const { return refusedAt_ != 0 && refusedAt_ == ctx_.doc.revision(); }
+        std::string pressSays() const
+        {
+            const PlayedCar car = played();
+            if (const std::string why = car::whyNoPress(ctx_.doc, car); !why.empty())
+                return why;
+            const std::vector<car::Write> writes = car::vehicleFrom(ctx_.doc, car);
+            if (writes.empty())
+                return "Nothing yet: the engine is still being made ready.";
+            const std::string said = car::changesSaid(ctx_.doc, writes, ctx_.units, 372);
+            return (said.empty() ? "Sets the model alone: the build's own settings are kept." : "Sets, over (what is there): " + said) +
+                   (pressDiffers(car).empty() ? "" : " " + pressDiffers(car));
+        }
+        // How the pressed car is not quite the reference's, "" where it is (of the two reasons the greater).
+        std::string pressDiffers(const PlayedCar& car) const
+        {
+            const double pull = pullNow(car);
+            const int f = ctx_.doc.find("car.clutchTorque");
+            if (const double own = f < 0 ? 0.0 : ctx_.doc.get(f); own > 0.0)
+            {
+                if (car::slipsUnder(pull, own))
+                    return car::kOwnClutch;
+            }
+            else if (car::slipsUnder(pull, car.clutch))
+                return car::kClutchDiffers;
+            return car::isTruck(ctx_.doc) ? car::kTruckDiffers : "";
+        }
+        // What this engine asks of a clutch (car::pullTorque), by a curve of the build as it is. While the next is awaited the last
+        // stands for the same engine, so that no line comes and goes as another field is dragged; of an engine no longer there: 0.
+        double pullNow(const PlayedCar& car) const
+        {
+            if (engineSeen_ != ctx_.doc.revision())
+            {
+                engineSeen_ = ctx_.doc.revision();
+                DrawKey k;
+                for (int f = 0; f < ctx_.doc.count(); ++f)
+                    if (const FieldInfo& info = ctx_.doc.info(f); !info.table() && info.path.rfind("engine.", 0) == 0)
+                        k.mix(ctx_.doc.get(f));
+                engine_ = k.h;
+            }
+            if (car.current && ctx_.dyno.predictedCurrent())
+            {
+                pullOf_ = engine_;
+                pull_ = car::pullTorque(ctx_.dyno.predicted());
+            }
+            return pullOf_ == engine_ ? pull_ : 0.0;
+        }
+        bool inspectorAction(const std::string& id) override
+        {
+            const int f = ctx_.doc.find("car.model");
+            if (id != kVehicleModel || f < 0)
+                return false;
+            const std::vector<car::Write> same = car::vehicleFrom(ctx_.doc, played());
+            for (const auto& [field, value, held] : same)
+                ctx_.doc.set(field, value);
+            refusedAt_ = same.empty() ? ctx_.doc.revision() : 0;
+            return !same.empty();
         }
 
         std::uint64_t drawKey() const override
@@ -210,6 +322,8 @@ namespace tee::ui
             k.mix(ctx_.doc.revision()).mix(ctx_.selection.revision()).mix(ctx_.units.revision()).mix(ctx_.dyno.revision());
             for (const char* n : { kTel.speed, kTel.accel, kTel.gear, kTel.engine, "car.pitch" })
                 k.mix(static_cast<float>(ctx_.live.get(n)));
+            const PlayedCar car = played();   // (its answer comes when the simulator is ready, with nothing in the build moved)
+            k.mix(static_cast<int>(car.drive)).mix(car.answer).mix(car.known() ? static_cast<float>(car.overall.front()) : 0.0f);
             for (int i = 0; i < 4; ++i)
                 k.mix(static_cast<float>(wheelTel(kTel.load, i))).mix(static_cast<float>(wheelTel(kTel.slip, i)))
                     .mix(static_cast<float>(wheelTel(kTel.torque, i)));
@@ -272,7 +386,23 @@ namespace tee::ui
                 *fromBuild = false;
             return kFields[f].fallback;
         }
-        double topSpeed(int* gear = nullptr, bool* limiterBound = nullptr) const;
+        // The car the chart draws: the one the simulator plays (FrameServices::playedCar), where it is served; in a rig with
+        // no simulator, the document's fields.
+        PlayedCar played() const
+        {
+            if (ctx_.services != nullptr && ctx_.services->playedCar)
+                return ctx_.services->playedCar();
+            PlayedCar car;
+            car.drive = PlayedCar::Drive::gears;
+            for (int g = 0; g < gears(); ++g)
+                car.overall.push_back(overall(g));
+            car.radius = field(fTyreRadius);
+            car.drag = 0.5 * kRho * field(fCdA);
+            car.roll = tyre().k->crr * totalMass() * kG;
+            car.efficiency = field(fEfficiency);
+            return car;
+        }
+        double topSpeed(const PlayedCar& car, int* gear = nullptr, bool* limiterBound = nullptr) const;
 
     protected:
         void layout(const Rect& s) override
@@ -344,11 +474,13 @@ namespace tee::ui
                     fields.push_back(f);
             return fields;
         }
+        bool reference() const { return car::kindOf(ctx_.doc) == car::Kind::reference; }
         // A motorcycle: car.kind says so (spec.car.kind "Motorcycle").
         bool bike() const
         {
             std::string t;
-            return choiceOf("car.kind", t) >= 0 && lower(t).find("motor") != std::string::npos;
+            // (the reference's model takes a motorcycle as a car: car.fm)
+            return !reference() && choiceOf("car.kind", t) >= 0 && lower(t).find("motor") != std::string::npos;
         }
         // The tyre drawn: its compound's curve, its peak grip on a dry road, its name.
         struct Tyre
@@ -424,7 +556,6 @@ namespace tee::ui
             const double r = ctx_.live.get(kTel.redline);
             return std::isfinite(r) && r > 0.0 ? r : 6500.0 * kRpm;
         }
-        // Road speed (m/s) at crank speed w (rad/s) in gear g.
         // The overall ratio in gear g: a car's gear and final drive; a bike's primary, gear and sprockets.
         double overall(int g) const
         {
@@ -438,7 +569,6 @@ namespace tee::ui
             }
             return ratio(g) * field(fFinal);
         }
-        double roadSpeed(double w, int g) const { return w / overall(g) * field(fTyreRadius); }
 
         // ---- the side view's geometry (also what a press hits) -----------------------------------------------------
         struct Side
@@ -449,10 +579,17 @@ namespace tee::ui
             std::array<float, look::kCarPoints> xs{}, ys{};           // look::carProfile's outline
             Rect body, wheel[2], brake[2], drag;
         };
+        double ownRadius() const
+        {
+            const PlayedCar car = played();
+            return car.known() ? car.radius : kFields[fTyreRadius].fallback;
+        }
         // The load moved to the rear (N): the simulator's own (car.pitch) where it gives it, else from the wheels' loads
         // against their loads at rest; NaN with neither.
         double movedLoad() const
         {
+            if (reference())
+                return std::nan("");   // (that car has no axles' loads)
             const double pitch = ctx_.live.get("car.pitch");
             if (std::isfinite(pitch))
                 return pitch;
@@ -466,7 +603,9 @@ namespace tee::ui
         {
             Side s;
             const Rect a = sideBox_;
-            const double wb = field(fWheelbase), r = field(fTyreRadius);
+            // (the reference's car has no wheelbase: a car's usual one, drawn and not said; and its own tyres)
+            const bool own = reference();
+            const double wb = own ? kFields[fWheelbase].fallback : field(fWheelbase), r = own ? ownRadius() : field(fTyreRadius);
             // look::carProfile's car: 1.62 wheelbases long (0.28 of one ahead of the front axle), 3.9 wheel radii tall; a
             // bike: its wheels and the rider's head, 1.75 m.
             const bool b = bike();
@@ -542,16 +681,90 @@ namespace tee::ui
             return y;
         }
 
+        // What the vehicle model's car has and the reference's has not: the wheelbase, the centre of mass, the axles' loads.
+        void drawMeasures(Canvas& c, const look::Palette& p, const Side& s) const
+        {
+            const Units& u = ctx_.units;
+            bool fromWb = true;
+            const double wb = field(fWheelbase, &fromWb), cg = field(fCg), fw = field(fFront), mass = totalMass();
+            const auto star = [](bool from) { return from ? "" : "*"; };
+            // The wheelbase, over the roof.
+            const float dy = s.body.y - 14.0f;
+            c.segment(s.front, dy, s.rear, dy, 1.0f, p.label);
+            c.segment(s.front, dy - 5.0f, s.front, dy + 5.0f, 1.0f, p.label);
+            c.segment(s.rear, dy - 5.0f, s.rear, dy + 5.0f, 1.0f, p.label);
+            const std::string wbt = "WHEELBASE " + u.format(Quantity::length, wb, 0) + star(fromWb);
+            // (between the axles where the card has the room, else as far from its edge as its other words)
+            const float wbHalf = 0.5f * c.textWidth(wbt.c_str(), look::kCaps) + look::kPad;
+            const float wbx = std::max(sideBox_.x + wbHalf, std::min((s.front + s.rear) * 0.5f, sideBox_.right() - wbHalf));
+            c.text(wbt.c_str(), wbx, dy - 15.0f, look::kCaps, p.text, funkgui::Align::centre);
+            // The centre of mass: a disc with a cross, at its height and its place between the axles.
+            const float cx = s.front + static_cast<float>((1.0 - fw) * wb) * s.k, cy = s.ground - static_cast<float>(cg) * s.k;
+            c.disc(cx, cy, 7.0f, p.ground, 2.0f, p.value);
+            c.segment(cx - 7.0f, cy, cx + 7.0f, cy, 1.5f, p.value);
+            c.segment(cx, cy - 7.0f, cx, cy + 7.0f, 1.5f, p.value);
+            c.segment(cx, cy + 9.0f, cx, s.ground, 1.0f, p.dim);
+            c.text("CM", cx - 8.0f, cy - 22.0f, look::kCaps, p.value);
+            // The load on each axle, live: a bar under it, a tick at the load at rest, the number and its share.
+            const double weight = mass * kG;
+            const double rest[2] = { weight * fw, weight * (1.0 - fw) };
+            double live[2] = { std::nan(""), std::nan("") };
+            for (int a = 0; a < 2; ++a)
+            {
+                const double l0 = wheelTel(kTel.load, a * 2), l1 = wheelTel(kTel.load, a * 2 + 1);
+                if (std::isfinite(l0) && std::isfinite(l1))
+                    live[a] = l0 + l1;
+            }
+            for (int a = 0; a < 2; ++a)
+            {
+                const float x = a == 0 ? s.front : s.rear;
+                // The axles close together (a bike, a small stage): narrower bars, the share under the number. Each
+                // block kept inside the panel.
+                const float spacing = s.rear - s.front, bw = std::min(92.0f, spacing - 14.0f);
+                const bool close = spacing < 120.0f;
+                const float half = close ? std::max(bw, 60.0f) * 0.5f : 70.0f;
+                const float xc = std::clamp(x, sideBox_.x + look::kPad + half, sideBox_.right() - look::kPad - half);
+                const Rect bar{ xc - bw * 0.5f, s.ground + 10.0f, bw, 8.0f };
+                const double share = std::isfinite(live[a]) ? live[a] / weight : std::nan("");
+                look::level(c, p, bar, share, a == 0 ? p.cold : p.hot, rest[a] / weight);
+                const std::string n = std::isfinite(live[a]) ? look::num(live[a] / 1000.0, "%.2f") + " kN" : "- kN";
+                const std::string sh = std::isfinite(share) ? look::num(share * 100.0) + " %" : "";
+                c.text(a == 0 ? (close ? "FRONT" : "FRONT AXLE") : (close ? "REAR" : "REAR AXLE"), xc, s.ground + 24.0f, look::kCaps,
+                       p.label, funkgui::Align::centre);
+                c.text((close ? n : n + "  " + sh).c_str(), xc, s.ground + 38.0f, close ? look::kUnit : look::kNumberS,
+                       std::isfinite(live[a]) ? p.value : p.dim, funkgui::Align::centre);
+                if (close && !sh.empty())
+                    c.text(sh.c_str(), xc, s.ground + 50.0f, look::kUnit, p.label, funkgui::Align::centre);
+            }
+            // Squat or dive, in words: the load moved from where it rests.
+            if (std::isfinite(live[1]))
+            {
+                const double moved = movedLoad();
+                const std::string w = std::fabs(moved) < 50.0 ? "LOADS AT REST"
+                                    : moved > 0.0 ? "SQUAT: " + look::num(moved / 1000.0, "%.2f") + " kN MOVED TO THE REAR"
+                                                  : "DIVE: " + look::num(-moved / 1000.0, "%.2f") + " kN MOVED TO THE FRONT";
+                const float hw = c.textWidth(w.c_str(), look::kCaps) * 0.5f;
+                const bool close = s.rear - s.front < 120.0f;
+                const float wx = close ? s.rear + 70.0f + hw   // beside the rear axle's block when the axles are close
+                                       : (s.front + s.rear) * 0.5f;
+                c.text(w.c_str(), std::clamp(wx, sideBox_.x + look::kPad + hw, sideBox_.right() - look::kPad - hw),
+                       close ? s.ground + 24.0f : s.ground + 56.0f, look::kCaps,
+                       std::fabs(moved) < 50.0 ? p.label : p.value, funkgui::Align::centre);
+            }
+        }
+
         // ---- drawing: the car from the side ------------------------------------------------------------------------
         void drawSide(Canvas& c, const look::Palette& p) const
         {
             const bool b = bike();
-            look::region(c, p, sideBox_, b ? "THE BIKE FROM THE SIDE, TO SCALE" : "THE CAR FROM THE SIDE, TO SCALE",
+            const bool own = reference();
+            look::region(c, p, sideBox_, own ? "THE REFERENCE'S CAR" : b ? "THE BIKE FROM THE SIDE, TO SCALE" : "THE CAR FROM THE SIDE, TO SCALE",
                          ctx_.selection.is("car.body") || ctx_.selection.is("car.aero"));
             const Side s = side();
             const Units& u = ctx_.units;
             bool fromWb = true, fromCg = true, fromFw = true, fromMass = true;
-            const double wb = field(fWheelbase, &fromWb), cg = field(fCg, &fromCg), fw = field(fFront, &fromFw);
+            const double cg = field(fCg, &fromCg), fw = field(fFront, &fromFw);
+            field(fWheelbase, &fromWb);
             field(fMass, &fromMass);
             const double mass = totalMass();
             bool any = !(fromWb && fromCg && fromFw && fromMass);
@@ -606,77 +819,21 @@ namespace tee::ui
                 if (ctx_.selection.is("car.tyres"))
                     c.disc(w.centreX(), w.centreY(), s.r + 4.0f, kClear, 2.0f, p.selected);
             }
-            // The wheelbase, over the roof.
-            const float dy = s.body.y - 14.0f;
-            c.segment(s.front, dy, s.rear, dy, 1.0f, p.label);
-            c.segment(s.front, dy - 5.0f, s.front, dy + 5.0f, 1.0f, p.label);
-            c.segment(s.rear, dy - 5.0f, s.rear, dy + 5.0f, 1.0f, p.label);
-            const std::string wbt = "WHEELBASE " + u.format(Quantity::length, wb, 0) + star(fromWb);
-            c.text(wbt.c_str(), (s.front + s.rear) * 0.5f, dy - 15.0f, look::kCaps, p.text, funkgui::Align::centre);
-            // The centre of mass: a disc with a cross, at its height and its place between the axles.
-            const float cx = s.front + static_cast<float>((1.0 - fw) * wb) * s.k, cy = s.ground - static_cast<float>(cg) * s.k;
-            c.disc(cx, cy, 7.0f, p.ground, 2.0f, p.value);
-            c.segment(cx - 7.0f, cy, cx + 7.0f, cy, 1.5f, p.value);
-            c.segment(cx, cy - 7.0f, cx, cy + 7.0f, 1.5f, p.value);
-            c.segment(cx, cy + 9.0f, cx, s.ground, 1.0f, p.dim);
-            c.text("CM", cx - 8.0f, cy - 22.0f, look::kCaps, p.value);
-            const std::string cgWords = u.format(Quantity::mass, mass, 0) + star(fromMass) + (b ? " WITH RIDER" : "") + ", " + look::num(fw * 100.0) +
-                                    star(fromFw) + " % ON THE FRONT; CM " + u.format(Quantity::length, cg, 0) + star(fromCg) +
-                                     " HIGH";
-            // The load on each axle, live: a bar under it, a tick at the load at rest, the number and its share.
-            const double weight = mass * kG;
-            const double rest[2] = { weight * fw, weight * (1.0 - fw) };
-            double live[2] = { std::nan(""), std::nan("") };
-            for (int a = 0; a < 2; ++a)
-            {
-                const double l0 = wheelTel(kTel.load, a * 2), l1 = wheelTel(kTel.load, a * 2 + 1);
-                if (std::isfinite(l0) && std::isfinite(l1))
-                    live[a] = l0 + l1;
-            }
-            for (int a = 0; a < 2; ++a)
-            {
-                const float x = a == 0 ? s.front : s.rear;
-                // The axles close together (a bike, a small stage): narrower bars, the share under the number. Each
-                // block kept inside the panel.
-                const float spacing = s.rear - s.front, bw = std::min(92.0f, spacing - 14.0f);
-                const bool close = spacing < 120.0f;
-                const float half = close ? std::max(bw, 60.0f) * 0.5f : 70.0f;
-                const float xc = std::clamp(x, sideBox_.x + look::kPad + half, sideBox_.right() - look::kPad - half);
-                const Rect bar{ xc - bw * 0.5f, s.ground + 10.0f, bw, 8.0f };
-                const double share = std::isfinite(live[a]) ? live[a] / weight : std::nan("");
-                look::level(c, p, bar, share, a == 0 ? p.cold : p.hot, rest[a] / weight);
-                const std::string n = std::isfinite(live[a]) ? look::num(live[a] / 1000.0, "%.2f") + " kN" : "- kN";
-                const std::string sh = std::isfinite(share) ? look::num(share * 100.0) + " %" : "";
-                c.text(a == 0 ? (close ? "FRONT" : "FRONT AXLE") : (close ? "REAR" : "REAR AXLE"), xc, s.ground + 24.0f, look::kCaps,
-                       p.label, funkgui::Align::centre);
-                c.text((close ? n : n + "  " + sh).c_str(), xc, s.ground + 38.0f, close ? look::kUnit : look::kNumberS,
-                       std::isfinite(live[a]) ? p.value : p.dim, funkgui::Align::centre);
-                if (close && !sh.empty())
-                    c.text(sh.c_str(), xc, s.ground + 50.0f, look::kUnit, p.label, funkgui::Align::centre);
-            }
-            // Squat or dive, in words: the load moved from where it rests.
-            if (std::isfinite(live[1]))
-            {
-                const double moved = movedLoad();
-                const std::string w = std::fabs(moved) < 50.0 ? "LOADS AT REST"
-                                    : moved > 0.0 ? "SQUAT: " + look::num(moved / 1000.0, "%.2f") + " kN MOVED TO THE REAR"
-                                                  : "DIVE: " + look::num(-moved / 1000.0, "%.2f") + " kN MOVED TO THE FRONT";
-                const float hw = c.textWidth(w.c_str(), look::kCaps) * 0.5f;
-                const bool close = s.rear - s.front < 120.0f;
-                const float wx = close ? s.rear + 70.0f + hw   // beside the rear axle's block when the axles are close
-                                       : (s.front + s.rear) * 0.5f;
-                c.text(w.c_str(), std::clamp(wx, sideBox_.x + look::kPad + hw, sideBox_.right() - look::kPad - hw),
-                       close ? s.ground + 24.0f : s.ground + 56.0f, look::kCaps,
-                       std::fabs(moved) < 50.0 ? p.label : p.value, funkgui::Align::centre);
-            }
+            if (!own)
+                drawMeasures(c, p, s);
 
             // Aero at the speed it is doing: drag as an arrow back from the tail, downforce as arrows down on the axles.
             const double v = ctx_.live.get(kTel.speed);
             bool fromCd = true, fromCl = true, fromBal = true;
-            const double cdA = field(fCdA, &fromCd), clA = field(fClA, &fromCl), bal = field(fAeroBalance, &fromBal);
+            double cdA = field(fCdA, &fromCd), clA = field(fClA, &fromCl);
+            const double bal = field(fAeroBalance, &fromBal);
+            if (own)
+                cdA = played().drag / (0.5 * kRho), clA = 0.0;
             any = any || !fromCd || !fromCl || !fromBal;
             const double q = std::isfinite(v) ? 0.5 * kRho * v * v : std::nan("");
-            const double drag = q * cdA, down = q * clA;
+            // (the drag the car meets: in its own air, thicker in the cold, and a rider's tuck in it)
+            const PlayedCar car = played();
+            const double drag = car.known() && std::isfinite(v) ? car.drag * v * v : q * cdA, down = q * clA;
             const float ay = s.body.centreY();
             const float len = std::isfinite(drag) ? static_cast<float>(std::min(110.0, 18.0 + drag / 40.0)) : 0.0f;
             const bool aeroSel = ctx_.selection.is("car.aero");
@@ -706,14 +863,18 @@ namespace tee::ui
                     c.text((look::num(f / 1000.0, "%.2f") + " kN").c_str(), a == 0 ? x - 8.0f : x + 8.0f, y0 - 6.0f, look::kUnit,
                            p.text, a == 0 ? funkgui::Align::right : funkgui::Align::left);
                 }
+            const std::string cgWords = u.format(Quantity::mass, mass, 0) + star(fromMass) + (b ? " WITH RIDER" : "") + ", " + look::num(fw * 100.0) +
+                                    star(fromFw) + " % ON THE FRONT; CM " + u.format(Quantity::length, cg, 0) + star(fromCg) +
+                                     " HIGH";
+            const std::string ownWords = u.format(Quantity::mass, mass, 0) + ", ON TYRES OF " + u.format(Quantity::length, ownRadius(), 0) + " RADIUS";
             // The words: two lines (what the aero is drawn from; the mass and the centre of mass), and the note on
             // starred values at the title's right.
             const float ix = sideBox_.x + look::kPad, iw = sideBox_.w - 2.0f * look::kPad;
             const std::string l1 = "AERO AT " + (std::isfinite(v) ? u.format(Quantity::speed, v, 0) : std::string("-")) + ": CD A " +
                                    look::num(cdA, "%.2f") + star(fromCd) +
-                                   (b ? std::string(" M2") : ", CL A " + look::num(clA, "%.2f") + star(fromCl) + " M2");
+                                   (b || own ? std::string(" M2") : ", CL A " + look::num(clA, "%.2f") + star(fromCl) + " M2");
             chart::wrap(c, l1, ix, sideBox_.y + 30.0f, iw, look::kUnit, p.label, 13.0f, 1);
-            chart::wrap(c, cgWords, ix, sideBox_.y + 44.0f, iw, look::kUnit, p.label, 13.0f, 1);
+            chart::wrap(c, own ? ownWords : cgWords, ix, sideBox_.y + 44.0f, iw, look::kUnit, p.label, 13.0f, 1);
             if (any)
             {
                 const char* note = c.textWidth("THE CAR FROM THE SIDE, TO SCALE", look::kCaps) + 200.0f < iw
@@ -730,11 +891,23 @@ namespace tee::ui
             const bool fromC = ty.fromBuild;
             std::string sname;
             const int s = surface(sname);
-            const std::string title = "GRIP: " + upper(ty.name) + (fromC ? "" : "*") + " TYRES ON " + upper(sname);
+            const PlayedCar car = reference() ? played() : PlayedCar{};
+            const bool own = reference();
+            if (own && !car.known())
+            {
+                look::region(c, p, tyreBox_, "GRIP: THE REFERENCE'S TYRES", ctx_.selection.is("car.tyres"));
+                c.text("NOT READY YET", tyreBox_.centreX(), tyreBox_.centreY() - 6.0f, look::kCaps, p.dim, funkgui::Align::centre);
+                return;
+            }
+            const std::string ownAt = " AT " + ctx_.units.format(Quantity::speed, kOwnTyreAt, 0);
+            const bool ownFits = c.textWidth(("GRIP: THE REFERENCE'S TYRES" + ownAt).c_str(), look::kCaps) <= tyreBox_.w - 2.0f * look::kPad;
+            const std::string title = own ? "GRIP: " + std::string(ownFits ? "THE REFERENCE'S TYRES" : "ITS OWN TYRES") + ownAt : "GRIP: " + upper(ty.name) + (fromC ? "" : "*") + " TYRES ON " + upper(sname);
             look::region(c, p, tyreBox_, title, ctx_.selection.is("car.tyres"));
             const Rect a{ tyreBox_.x + 46.0f, tyreBox_.y + 40.0f, tyreBox_.w - 46.0f - look::kPad - 4.0f, tyreBox_.h - 40.0f - 40.0f };
-            const double mu = ty.muDry * k.surface[s < 0 ? 0 : s];
-            const double yHi = std::ceil(std::max(mu, ty.muDry) * 1.15 * 5.0) / 5.0;
+            const double mu = own ? car.grip : ty.muDry * k.surface[s < 0 ? 0 : s];
+            // The push over the load at a slip: the compound's, or the reference's own law, which knows no road but one.
+            const auto pull = [&](double most, double kappa) { return own ? car.push(kappa, kOwnTyreAt) : most * shape(k, kappa); };
+            const double yHi = std::ceil(std::max(mu, own ? mu : ty.muDry) * 1.15 * 5.0) / 5.0;
             const chart::Scale xs{ 0.0, 0.5, a.x, a.right() }, ys{ 0.0, yHi, a.bottom(), a.y };
             for (double y = 0.0; y <= yHi + 1e-9; y += 0.2)
             {
@@ -754,7 +927,7 @@ namespace tee::ui
             for (int i = 0; i <= 100; ++i)
             {
                 const double kappa = 0.005 * i;
-                const double f = mu * shape(k, kappa);
+                const double f = pull(mu, kappa);
                 px.push_back(xs.px(kappa));
                 py.push_back(ys.px(f));
                 pd.push_back(ys.px(ty.muDry * shape(k, kappa)));
@@ -764,9 +937,17 @@ namespace tee::ui
                     peakK = kappa;
                 }
             }
-            if (s != 0)   // the same tyre on a dry road, for comparison
+            if (s != 0 && !own)   // the same tyre on a dry road, for comparison
                 chart::stroke(c, px, pd, 1.25f, p.dim, { 4.0f, 4.0f });
             chart::stroke(c, px, py, 2.25f, p.text);
+            if (own)   // (it climbs and never falls: no peak; and no wheel of that car says its slip)
+            {
+                std::string most = "UP TO " + look::num(mu, "%.2f") + " OF ITS WEIGHT, ON ANY ROAD";
+                if (c.textWidth(most.c_str(), look::kCaps) > a.w - 8.0f)
+                    most = "UP TO " + look::num(mu, "%.2f") + ", ANY ROAD";
+                c.text(most.c_str(), a.right() - 4.0f, ys.px(peak) - 18.0f, look::kCaps, p.text, funkgui::Align::right);
+                return;
+            }
             c.disc(xs.px(peakK), ys.px(peak), 4.0f, p.text);
             const std::string pk = "PEAK " + look::num(peak, "%.2f") + " AT " + look::num(peakK * 100.0) + " % SLIP";
             c.text(pk.c_str(), xs.px(peakK) + 8.0f, ys.px(peak) - 16.0f, look::kCaps, p.text);
@@ -798,6 +979,8 @@ namespace tee::ui
             if (shown == 0)
             {
                 const char* w = "- NO WHEEL'S SLIP IN THIS PROGRAM YET";
+                if (c.textWidth(w, look::kUnit) > a.w - 14.0f)   // (the smallest window: whole, and inside the card)
+                    w = "- NO WHEEL'S SLIP YET";
                 c.rrect(a.x + 6.0f, a.bottom() - 28.0f, c.textWidth(w, look::kUnit) + 8.0f, 16.0f, 3.0f, p.panel);
                 c.text(w, a.x + 10.0f, a.bottom() - 25.0f, look::kUnit, p.dim);
             }
@@ -810,6 +993,7 @@ namespace tee::ui
             std::vector<Rect> diffs;   // front, rear, centre, as used
             Rect front, rear, centre;  // empty when not used (the centre one also when it is drawn in the gearbox)
             bool compact = false;      // a narrow box: the clutch drawn in the gearbox, all-wheel drive's centre too
+            bool own = false;          // the reference's car: a final drive and its tyres, one box and one wheel
             bool bike = false;         // a motorcycle: a chain to the rear wheel, one wheel an axle
         };
         Line line() const
@@ -826,8 +1010,9 @@ namespace tee::ui
             const float bh = std::min(52.0f, a.h * 0.26f), bw = std::max(66.0f, std::min(124.0f, a.w * 0.19f));
             const float gap = std::max(8.0f, std::min(18.0f, a.w * 0.025f));
             const float dw = std::max(56.0f, std::min(104.0f, a.w * 0.17f)), dh = bh * 0.8f;
-            const Drive d = drive();
-            const bool b = bike();
+            const bool own = reference();       // (no axles: its tyres push as one)
+            const Drive d = own ? Drive::rear : drive();
+            const bool b = bike() || own;
             float x = b ? fx + ww * 0.5f + gap : fx + (d == Drive::rear ? -bw * 0.4f : dw * 0.5f + gap);
             l.engine = { x, cy - bh * 0.5f, bw, bh };
             x += bw + gap;
@@ -852,7 +1037,9 @@ namespace tee::ui
                 l.wheels[1] = l.wheels[3] = Rect{};
                 l.front = l.centre = Rect{};
                 // Engine, clutch, gearbox and chain, evenly between the wheels.
-                const float x0 = l.wheels[0].right() + gap, x1 = l.wheels[2].x - gap;
+                if (own)
+                    l.wheels[0] = Rect{};
+                const float x0 = own ? a.x + gap : l.wheels[0].right() + gap, x1 = l.wheels[2].x - gap;
                 const float n = l.compact ? 3.0f : 4.0f, w = std::min(bw, (x1 - x0 - gap * (n - 1.0f)) / n);
                 float bx = x0;
                 l.engine = { bx, cy - bh * 0.5f, w, bh };
@@ -865,7 +1052,8 @@ namespace tee::ui
                 l.gearbox = { bx, cy - bh * 0.5f, w, bh };
                 bx += w + gap;
                 l.rear = { bx, cy - dh * 0.5f, w, dh };
-                l.bike = true;
+                l.bike = !own;
+                l.own = own;
             }
             for (const Rect* r : { &l.front, &l.rear, &l.centre })
                 if (!r->isEmpty())
@@ -895,9 +1083,10 @@ namespace tee::ui
         void drawLine(Canvas& c, const look::Palette& p) const
         {
             bool fromD = true;
-            const Drive d = bike() ? Drive::rear : drive(&fromD);
-            fromD = fromD || bike();
-            const char* layout = bike() ? "CHAIN TO THE REAR WHEEL"
+            const bool own = reference();
+            const Drive d = bike() || own ? Drive::rear : drive(&fromD);
+            fromD = fromD || bike() || own;
+            const char* layout = own ? "THE REFERENCE'S CAR" : bike() ? "CHAIN TO THE REAR WHEEL"
                                : d == Drive::front ? "FRONT-WHEEL DRIVE" : d == Drive::rear ? "REAR-WHEEL DRIVE" : "ALL-WHEEL DRIVE";
             look::region(c, p, lineBox_, std::string("DRIVELINE  ") + layout + (fromD ? "" : "*"), ctx_.selection.is("car.diffs"));
             const Line l = line();
@@ -927,6 +1116,11 @@ namespace tee::ui
                 // The gearbox's sprocket to the chain's (two runs of chain), the chain to the wheel.
                 c.segment(l.gearbox.right(), cy - 6.0f, l.rear.x, cy - 6.0f, 2.0f, shaft);
                 c.segment(l.gearbox.right(), cy + 6.0f, l.rear.x, cy + 6.0f, 2.0f, shaft);
+                c.segment(l.rear.right(), cy, l.wheels[2].x, cy, 4.0f, shaft);
+            }
+            else if (l.own)
+            {
+                c.segment(l.gearbox.right(), cy, l.rear.x, cy, 4.0f, shaft);
                 c.segment(l.rear.right(), cy, l.wheels[2].x, cy, 4.0f, shaft);
             }
             else if (d == Drive::rear)
@@ -959,7 +1153,8 @@ namespace tee::ui
             }
             const auto box = [&](const Rect& r, const std::string& name, const std::string& sub, bool sel) {
                 c.rrect(r.x, r.y, r.w, r.h, 5.0f, p.raised, sel ? 2.0f : 1.25f, sel ? p.selected : p.text);
-                c.text(name.c_str(), r.centreX(), r.y + 5.0f, look::kCaps, p.value, funkgui::Align::centre);
+                const bool fits = c.textWidth(name.c_str(), look::kCaps) <= r.w - 4.0f;   // (DUAL CLUTCH at the smallest window)
+                c.text(name.c_str(), r.centreX(), r.y + 5.0f, fits ? look::kCaps : look::kUnit, p.value, funkgui::Align::centre);
                 if (!sub.empty())
                     c.text(sub.c_str(), r.centreX(), r.y + r.h - 15.0f, look::kUnit, p.label, funkgui::Align::centre);
             };
@@ -971,10 +1166,12 @@ namespace tee::ui
             const int slipperField = ctx_.doc.find("car.slipper");
             const bool slipper = l.bike && slipperField >= 0 && ctx_.doc.get(slipperField) >= 0.5;
             if (!l.compact)
-                box(l.clutch, slipper ? "SLIPPER" : conv ? "CONV." : cvt ? "BELT" : "CLUTCH", "", ctx_.selection.is("car.gearbox"));
+                box(l.clutch, l.own ? "CLUTCH" : slipper ? "SLIPPER" : conv ? "CONV." : cvt ? "BELT" : "CLUTCH", "", ctx_.selection.is("car.gearbox"));
             const double g = ctx_.live.get(kTel.gear);
             const std::string inGear = std::isfinite(g) ? (g < 0 ? "IN R" : g < 0.5 ? "IN N" : "IN " + look::num(g)) : "-";
-            std::string gsub = look::num(gears()) + " GEARS  " + inGear;
+            const PlayedCar car = played();
+            const int geared = car.known() && car.drive == PlayedCar::Drive::gears ? static_cast<int>(car.overall.size()) : 0;
+            std::string gsub = geared == 0 ? inGear : look::num(geared) + " GEARS  " + inGear;
             if (l.compact || c.textWidth(gsub.c_str(), look::kUnit) > l.gearbox.w - 10.0f)
                 gsub = inGear;
             if (d == Drive::all && l.centre.isEmpty())
@@ -986,7 +1183,15 @@ namespace tee::ui
                 if (c.textWidth(gsub.c_str(), look::kUnit) > l.gearbox.w - 6.0f)
                     gsub = split + (fromS ? "" : "*") + "% FRONT";
             }
-            box(l.gearbox, l.bike ? "GEARBOX" : gbx >= 0 ? upper(gb) : "GEARBOX", gsub, ctx_.selection.is("car.gearbox"));
+            // (EIGHTEEN-SPEED where it has no room: GEARBOX, over the gears' count until one is in)
+            std::string gname = l.bike || l.own || gbx < 0 ? std::string("GEARBOX") : upper(gb);
+            if (c.textWidth(gname.c_str(), look::kUnit) > l.gearbox.w - 2.0f)
+            {
+                gname = "GEARBOX";
+                if (gsub == "-" && geared > 0)
+                    gsub = look::num(geared) + " GEARS";
+            }
+            box(l.gearbox, gname, gsub, ctx_.selection.is("car.gearbox"));
             const bool dsel = ctx_.selection.is("car.diffs");
             // The torque reaching each axle: the sum of its wheels' drive torque.
             const auto axleTorque = [&](int w0) {
@@ -1022,8 +1227,13 @@ namespace tee::ui
                     };
                     box(l.rear, "CHAIN", teeth("car.frontSprocket", 16.0) + " / " + teeth("car.rearSprocket", 42.0), dsel);
                 }
+                else if (l.own)
+                    box(l.rear, "FINAL", "DRIVE", dsel);
                 else
                     box(l.rear, "REAR", diffKind("rear"), dsel);
+            }
+            if (!l.rear.isEmpty() && !l.own)
+            {
                 const double t = axleTorque(2);
                 c.text(rearWord.c_str(), l.rear.x - 6.0f, l.rear.y - 30.0f, look::kCaps, p.label, funkgui::Align::right);
                 c.text(std::isfinite(t) ? u.format(Quantity::torque, t, 0).c_str() : "- N m", l.rear.x - 6.0f, l.rear.y - 16.0f,
@@ -1047,11 +1257,13 @@ namespace tee::ui
                 c.rrect(r.x, r.y, r.w, r.h, 4.0f, driven ? p.text : p.panel, slipping ? 2.5f : 1.25f, slipping ? p.warning : p.label);
                 const bool top = w % 2 == 0;
                 const float ty = top ? r.y - 14.0f : r.bottom() + 4.0f;
-                std::string lab = l.bike ? (w < 2 ? "FRONT" : "REAR") : kWheelName[w];
+                std::string lab = l.own ? "TYRES" : l.bike ? (w < 2 ? "FRONT" : "REAR") : kWheelName[w];
                 if (slipping)
                     lab += "  SLIP " + look::num(std::fabs(sl) * 100.0) + " %";
                 c.text(lab.c_str(), r.centreX(), ty, look::kCaps, slipping ? p.warning : p.label, funkgui::Align::centre);
             }
+            if (l.own)
+                return;
             c.text("FRONT", lineBox_.x + look::kPad, lineBox_.bottom() - 22.0f, look::kCaps, p.dim);
             c.text("REAR", lineBox_.right() - look::kPad, lineBox_.bottom() - 22.0f, look::kCaps, p.dim, funkgui::Align::right);
         }
@@ -1064,21 +1276,30 @@ namespace tee::ui
             const Units& u = ctx_.units;
             const float side = narrow ? 104.0f : 150.0f;
             const Rect a{ gearBox_.x + 52.0f, gearBox_.y + 40.0f, gearBox_.w - 52.0f - side, gearBox_.h - 40.0f - 62.0f };
-            const int n = gears();
+            const PlayedCar car = played();
+            if (!car.known())
+            {
+                c.text(narrow ? "NO GEARS YET" : "THE GEARS ARE THE SIMULATOR'S: IT IS NOT READY YET", gearBox_.centreX(),
+                       gearBox_.centreY() - 6.0f, look::kCaps, p.dim, funkgui::Align::centre);
+                return;
+            }
+            const bool belt = car.drive == PlayedCar::Drive::belt;
+            const int n = static_cast<int>(car.overall.size());
             const double lim = limiter();
             bool fromR = true, any = false;
-            for (int g = 0; g < n; ++g)
-            {
-                bool f = true;
-                ratio(g, &f);
-                fromR = fromR && f;
-            }
+            if (ctx_.services == nullptr || !ctx_.services->playedCar)
+                for (int g = 0; g < n; ++g)
+                {
+                    bool f = true;
+                    ratio(g, &f);
+                    fromR = fromR && f;
+                }
             double vMax = 0.0;
             for (int g = 0; g < n; ++g)
-                vMax = std::max(vMax, roadSpeed(lim, g));
+                vMax = std::max(vMax, car.speedAt(lim, g));
             int topGear = 0;
             bool bound = false;
-            const double vTop = topSpeed(&topGear, &bound);
+            const double vTop = topSpeed(car, &topGear, &bound);
             if (std::isfinite(vTop))
                 vMax = std::max(vMax, vTop);
             const double ux1 = u.toUser(Quantity::rotation, lim * 1.06), uy1 = u.toUser(Quantity::speed, vMax * 1.08);
@@ -1100,29 +1321,57 @@ namespace tee::ui
             // The limiter.
             const float lx = X.px(u.toUser(Quantity::rotation, lim));
             c.segment(lx, a.y, lx, a.bottom(), 1.5f, p.hotter);
-            c.text(("LIMITER " + u.format(Quantity::rotation, lim, 0)).c_str(), lx - 4.0f, a.y + 2.0f, look::kCaps, p.hotter,
+            const std::string limiterWords = "LIMITER " + u.format(Quantity::rotation, lim, 0);
+            c.text(limiterWords.c_str(), lx - 4.0f, a.y + 2.0f, look::kCaps, p.hotter,
                    funkgui::Align::right);
             // Each gear: a line from rest to the limiter, its number and its speed there at the right.
             const DynoTrace& pred = ctx_.dyno.predicted();
             const double g0 = ctx_.live.get(kTel.gear);
             const int liveGear = std::isfinite(g0) ? static_cast<int>(std::lround(g0)) - 1 : -1;
-            float lastY = 1e9f;
+            // Their words in a column at the right, each by its line's end, a line of text apart and inside the card: they climb
+            // from the first gear's, and the whole column comes down as far as it must. More gears than the card has lines
+            // for (eighteen): every second, or third, down from the top gear, with the one it is in; and that is said.
+            constexpr float kLine = 13.0f;
+            const float colTop = gearBox_.y + 28.0f, colEnd = gearBox_.bottom() - 48.0f;
+            const int room = std::max(2, 1 + static_cast<int>((colEnd - colTop) / kLine));
+            int step = 1;
+            while (step < n && (n + step - 1) / step + (step > 1 ? 2 : 0) > room)   // (its own line, and the live gear's)
+                ++step;
+            std::vector<std::pair<int, float>> column;   // gear, the top of its words; the first gear's at the bottom
+            for (int g = 0; g < n; ++g)
+                if ((n - 1 - g) % step == 0 || g == liveGear)
+                    column.emplace_back(g, std::min(Y.px(u.toUser(Quantity::speed, car.speedAt(lim, g))) - 6.0f,
+                                                    column.empty() ? colEnd : column.back().second - kLine));
+            float least = colTop + (step > 1 ? kLine : 0.0f);
+            for (std::size_t i = column.size(); i-- > 0; least += kLine)
+                column[i].second = std::max(column[i].second, least);
+            if (step > 1)
+                c.text(("EVERY " + look::num(step) + (step == 2 ? "ND" : step == 3 ? "RD" : "TH") + " OF " + look::num(n)).c_str(),
+                       a.right() + 10.0f, colTop, look::kUnit, p.label);
+            // A belt's two ends, and between them every ratio it can take: hatched from rest to the limiter.
+            if (belt)
+                for (int i = 1; i < 16; ++i)
+                {
+                    const double r = car.overall.front() * std::pow(car.overall.back() / car.overall.front(), i / 16.0);
+                    c.segment(X.px(0.0), Y.px(0.0), lx, Y.px(u.toUser(Quantity::speed, lim / r * car.radius)), 1.0f, p.faint);
+                }
             for (int g = 0; g < n; ++g)
             {
-                const double vl = roadSpeed(lim, g);
+                const double vl = car.speedAt(lim, g);
                 const float y = Y.px(u.toUser(Quantity::speed, vl));
-                const bool now = g == liveGear;
+                const bool now = !belt && g == liveGear;
                 c.segment(X.px(0.0), Y.px(0.0), lx, y, now ? 2.25f : 1.5f, now ? p.selected : p.text);
-                // The speed at the limiter, kept apart from the one under it.
-                const float ty = std::min(y - 6.0f, lastY - 13.0f);
-                lastY = ty;
-                const std::string t = look::num(g + 1) + "   " + u.format(Quantity::speed, vl, 0);
-                c.text(t.c_str(), a.right() + 10.0f, ty, look::kUnit, now ? p.selected : p.text);
-                c.segment(lx, y, a.right() + 6.0f, ty + 6.0f, 1.0f, p.faint);
-                // The shift point: where the next gear pulls harder, from the predicted torque; else the limiter.
-                if (g + 1 < n && !pred.empty())
+                // The speed at the limiter, where the column has it.
+                if (const auto at = std::find_if(column.begin(), column.end(), [g](const auto& w) { return w.first == g; }); at != column.end())
                 {
-                    const double r0 = ratio(g), r1 = ratio(g + 1);
+                    const std::string t = (belt ? std::string(g == 0 ? "LOW" : "HIGH") : look::num(g + 1)) + "   " + u.format(Quantity::speed, vl, 0);
+                    c.text(t.c_str(), a.right() + 10.0f, at->second, look::kUnit, now ? p.selected : p.text);
+                    c.segment(lx, y, a.right() + 6.0f, at->second + 6.0f, 1.0f, p.faint);
+                }
+                // The shift point: where the next gear pulls harder, from the predicted torque; else the limiter.
+                if (!belt && g + 1 < n && !pred.empty())
+                {
+                    const double r0 = car.overall[static_cast<std::size_t>(g)], r1 = car.overall[static_cast<std::size_t>(g + 1)];
                     double shift = lim;
                     for (double w = lim * 0.5; w <= lim; w += lim / 200.0)
                     {
@@ -1134,7 +1383,7 @@ namespace tee::ui
                             break;
                         }
                     }
-                    const float sx = X.px(u.toUser(Quantity::rotation, shift)), sy = Y.px(u.toUser(Quantity::speed, roadSpeed(shift, g)));
+                    const float sx = X.px(u.toUser(Quantity::rotation, shift)), sy = Y.px(u.toUser(Quantity::speed, car.speedAt(shift, g)));
                     c.disc(sx, sy, 3.5f, p.panel, 1.5f, p.ok);
                     any = true;
                 }
@@ -1149,12 +1398,18 @@ namespace tee::ui
             {
                 const float y = Y.px(u.toUser(Quantity::speed, vTop));
                 chart::stroke(c, { a.x, a.right() }, { y, y }, 1.5f, p.ok, { 7.0f, 4.0f });
-                std::string t = "TOP SPEED " + u.format(Quantity::speed, vTop, 0) + " IN " + look::num(topGear + 1) +
+                std::string t = "TOP SPEED " + u.format(Quantity::speed, vTop, 0) + (belt ? std::string() : " IN " + look::num(topGear + 1)) +
                                 (bound ? ", AT THE LIMITER" : "");
                 if (c.textWidth(t.c_str(), look::kCaps) > lx - a.x - 12.0f)   // not past the limiter's line
                     t = "TOP SPEED " + u.format(Quantity::speed, vTop, 0) + (bound ? " (LIMITER)" : "");
-                c.rrect(a.x + 2.0f, y - 18.0f, c.textWidth(t.c_str(), look::kCaps) + 8.0f, 15.0f, 3.0f, p.panel);
-                c.text(t.c_str(), a.x + 6.0f, y - 15.0f, look::kCaps, p.ok);
+                if (c.textWidth(t.c_str(), look::kCaps) + 12.0f > a.w)   // nor over the gears' words beyond the chart
+                    t = "TOP SPEED " + u.format(Quantity::speed, vTop, 0);
+                // Over its line; under it where the limiter's words are in the way.
+                const float tw = c.textWidth(t.c_str(), look::kCaps);
+                const bool meets = a.x + 2.0f + tw + 8.0f > lx - 4.0f - c.textWidth(limiterWords.c_str(), look::kCaps) - 4.0f && y - 18.0f < a.y + 18.0f;
+                const float ty = meets ? std::max(y + 6.0f, a.y + 20.0f) : y - 15.0f;
+                c.rrect(a.x + 2.0f, ty - 3.0f, tw + 8.0f, 15.0f, 3.0f, p.panel);
+                c.text(t.c_str(), a.x + 6.0f, ty, look::kCaps, p.ok);
                 c.text(narrow ? "DERIVED: POWER MEETS DRAG" : "DERIVED: THE PREDICTED POWER AGAINST DRAG AND ROLLING", a.x, ky,
                        look::kCaps, p.label);
             }
@@ -1171,57 +1426,68 @@ namespace tee::ui
         }
 
         Rect sideBox_{}, tyreBox_{}, lineBox_{}, gearBox_{};
+        mutable std::uint64_t engineSeen_ = 0, engine_ = 0, pullOf_ = 0;   // (pullNow: the revision, the engine's values, whose pull it is)
+        mutable double pull_ = 0.0;
+        std::uint64_t refusedAt_ = 0;   // (the document's revision) the button was pressed and wrote nothing: the head says why, while it is so
     };
 
     // The highest speed at which the predicted power at the wheels (through the gearbox's efficiency) still meets the
-    // drag and the rolling resistance, over every gear: derived, not measured.
-    double CarWorkspace::topSpeed(int* gear, bool* limiterBound) const
+    // drag and the rolling resistance, over every gear, or over the belt's whole span: derived, not measured.
+    double CarWorkspace::topSpeed(const PlayedCar& car, int* gear, bool* limiterBound) const
     {
         const DynoTrace& pred = ctx_.dyno.predicted();
-        if (pred.empty())
+        if (pred.empty() || !car.known())
             return std::nan("");
-        const double cdA = field(fCdA), mass = totalMass(), eff = field(fEfficiency), crr = tyre().k->crr;
         const double lim = limiter();
-        const auto need = [&](double v) { return (0.5 * kRho * cdA * v * v + crr * mass * kG) * v; };
         double best = std::nan("");
-        for (int g = 0; g < gears(); ++g)
-        {
-            double prevV = 0.0, prevExcess = std::nan("");
-            for (std::size_t i = 0; i < pred.speed.size() && i < pred.power.size(); ++i)
-            {
-                const double w = pred.speed[i];
-                if (w > lim)
-                    break;
-                const double v = roadSpeed(w, g), excess = pred.power[i] * eff - need(v);
-                if (std::isfinite(prevExcess) && prevExcess >= 0.0 && excess < 0.0)
-                {
-                    const double t = prevExcess / (prevExcess - excess);
-                    const double vc = prevV + (v - prevV) * t;
-                    if (!(vc <= best))
-                    {
-                        best = vc;
-                        if (gear != nullptr)
-                            *gear = g;
-                        if (limiterBound != nullptr)
-                            *limiterBound = false;
-                    }
-                }
-                prevV = v;
-                prevExcess = excess;
-            }
-            // Still more power than it needs at the last point under the limiter: the limiter holds it.
+        const auto take = [&](double v, int g, bool bound) {
+            if (v <= best)
+                return;
+            best = v;
+            if (gear != nullptr)
+                *gear = g;
+            if (limiterBound != nullptr)
+                *limiterBound = bound;
+        };
+        // Up through the speeds: where the power falls under what the road takes; else, power to spare to the end, there.
+        double prevV = 0.0, prevExcess = std::nan("");
+        const auto from = [&] { prevV = 0.0, prevExcess = std::nan(""); };
+        const auto step = [&](double v, double power, int g) {
+            const double excess = power * car.efficiency - car.needs(v);
+            if (std::isfinite(prevExcess) && prevExcess >= 0.0 && excess < 0.0)
+                take(prevV + (v - prevV) * (prevExcess / (prevExcess - excess)), g, false);
+            prevV = v;
+            prevExcess = excess;
+        };
+        const auto ends = [&](int g) {
             if (std::isfinite(prevExcess) && prevExcess >= 0.0)
+                take(prevV, g, true);
+        };
+        if (car.drive == PlayedCar::Drive::belt)
+        {
+            constexpr int kSteps = 400;
+            const double most = car.speedAt(lim, 1);
+            for (int i = 1; i <= kSteps; ++i)
             {
-                const double vl = roadSpeed(std::min(lim, pred.speed.back()), g);
-                if (!(vl <= best))
-                {
-                    best = vl;
-                    if (gear != nullptr)
-                        *gear = g;
-                    if (limiterBound != nullptr)
-                        *limiterBound = true;
-                }
+                const double v = most * i / kSteps, w = car.beltCrank(v);
+                if (w >= pred.speed.front())
+                    step(v, w > pred.speed.back() ? pred.power.back() : chart::at(pred.speed, pred.power, w), 0);
             }
+            ends(0);
+            return best;
+        }
+        for (int g = 0; g < static_cast<int>(car.overall.size()); ++g)
+        {
+            from();
+            for (std::size_t i = 0; i < pred.speed.size() && i < pred.power.size() && pred.speed[i] <= lim; ++i)
+                step(car.speedAt(pred.speed[i], g), pred.power[i], g);
+            // At the limiter itself: a curve that runs past it read there; one that stops short of it (some 5 % on a governed
+            // diesel, which drives on) has its last power held.
+            if (pred.speed.back() < lim)
+                step(car.speedAt(lim, g), pred.power.back(), g);
+            else if (pred.speed.back() > lim)
+                step(car.speedAt(lim, g), chart::at(pred.speed, pred.power, lim), g);
+            ends(g);
         }
         return best;
     }
@@ -1231,9 +1497,15 @@ namespace tee::ui
 
 namespace tee::ui
 {
+    PlayedCar carDrawn(Workspace& w)
+    {
+        auto* c = dynamic_cast<CarWorkspace*>(&w);
+        return c != nullptr ? c->played() : PlayedCar{};
+    }
+
     double carTopSpeed(Workspace& w, int* gear, bool* limiterBound)
     {
         auto* c = dynamic_cast<CarWorkspace*>(&w);
-        return c != nullptr ? c->topSpeed(gear, limiterBound) : std::nan("");
+        return c != nullptr ? c->topSpeed(c->played(), gear, limiterBound) : std::nan("");
     }
 }

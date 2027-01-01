@@ -1,0 +1,23 @@
+Filters: [.gclamp] [.gclamp]
+Randomness seeded to: 2042261333
+first 3000 rpm, pTurb 135441 Pa over, boost 220983
+  d[ 0] steep 8.59e-06 pMean 236790: written 96256, x at +1  0.00 %, at -0.6  0.00 %, the floor  9.99 %
+  d[ 1] steep 8.59e-06 pMean 236790: written 96256, x at +1  0.00 %, at -0.6  0.00 %, the floor 11.52 %
+  d[ 2] steep 8.59e-06 pMean 236790: written 96256, x at +1  0.00 %, at -0.6  0.00 %, the floor 13.49 %
+  d[ 3] steep 8.59e-06 pMean 236790: written 96256, x at +1  0.00 %, at -0.6  0.00 %, the floor 11.33 %
+  d[32] steep 8.59e-06 pMean 236790: written 96256, x at +1  0.00 %, at -0.6  0.00 %, the floor  7.97 %
+  d[48] steep 8.59e-06 pMean 119258: written 96256, x at +1  0.00 %, at -0.6  0.00 %, the floor  1.35 %
+first 6000 rpm, pTurb 189041 Pa over, boost 167898
+  d[ 0] steep 8.59e-06 pMean 290380: written 96256, x at +1  0.01 %, at -0.6  0.00 %, the floor 15.94 %
+  d[ 1] steep 8.59e-06 pMean 290380: written 96256, x at +1  0.00 %, at -0.6  0.00 %, the floor 17.39 %
+  d[ 2] steep 8.59e-06 pMean 290380: written 96256, x at +1  0.00 %, at -0.6  0.00 %, the floor 18.93 %
+  d[ 3] steep 8.59e-06 pMean 290380: written 96256, x at +1  0.01 %, at -0.6  0.00 %, the floor 18.29 %
+  d[32] steep 8.59e-06 pMean 290380: written 96256, x at +1  0.00 %, at -0.6  0.00 %, the floor 10.22 %
+  d[48] steep 8.59e-06 pMean 140009: written 96256, x at +1  0.00 %, at -0.6  0.00 %, the floor  5.27 %
+===============================================================================
+All tests passed (873 assertions in 1 test case)
+
+
+real	0m11.423s
+user	0m11.397s
+sys	0m0.020s

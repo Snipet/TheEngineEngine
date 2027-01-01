@@ -1,0 +1,148 @@
+From 6aae131775cf0554bb39b0cf9b7fee78e0e0942a Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 31 Dec 2026 20:30:28 +0000
+Subject: [PATCH] boost tests: the over-boost cut in time and let go; a
+ twin-scroll build's pairs fire apart
+
+Three breaks no test saw (VER-F): a cut that never lets go, one two seconds late, the flat-plane's cylinders
+paired wrongly. Each now turns its case red, and the two of the cut leave the old case green.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgP54mXF3QfFQFKQhdz
+---
+ tests/sim/calibration/boost/GateTest.cpp   | 55 ++++++++++++++++++++++
+ tests/sim/calibration/boost/ScrollTest.cpp | 48 +++++++++++++++++++
+ 2 files changed, 103 insertions(+)
+
+diff --git a/tests/sim/calibration/boost/GateTest.cpp b/tests/sim/calibration/boost/GateTest.cpp
+index 1b5f9f3b..df771042 100644
+--- a/tests/sim/calibration/boost/GateTest.cpp
++++ b/tests/sim/calibration/boost/GateTest.cpp
+@@ -132,6 +132,61 @@ TEST_CASE("calibration boost: the ECU's over-boost cut is the net under a gate t
+     CHECK(matched[0].at("boost.pressure") < 132000.0);
+ }
+ 
++TEST_CASE("calibration boost: the over-boost cut comes in a second after its level is passed and lets go under 85 % of it",
++          "[calibration][boost][gate]")
++{
++    // The case above reads means, and three breaks of the cut passed it or could have (VER-F, 31 Dec 2026): a cut that
++    // never lets go, one two seconds late. So the same runaway four, one block of 512 read in every nine (96 ms; a mean would blur the flag): how long the boost has stood
++    // over the level when the cut comes in, how long it holds on once the boost is under 85 % of it, and that it does
++    // both more than once (sim/ecu/ecu1.fm: one second; 85 %)
++    Sims s;
++    const double level = 150000.0, step = 9.0 * 512.0 / 48000.0;
++    std::vector<Row> rows;
++    std::string error;
++    const std::vector<double> speeds(150, 5271.0);
++    REQUIRE(tee::calib::dyno(s.sim, "content/builds/archetypes/turbo-four-20-gdi.json", speeds,
++                             {{"boost.gateDiameter", 0.013}, {"ecu.overBoost", level}}, {"boost.pressure", "ecu.flags"}, rows,
++                             error, 0.0853, 0.0107, 4.0));
++    INFO(error);
++    REQUIRE(rows.size() == speeds.size());
++    int cuts = 0, releases = 0;
++    double over = 0.0, under = 0.0, soonest = 1.0e9, latest = 0.0, longestHeld = 0.0;
++    bool was = (static_cast<int>(rows[0].at("ecu.flags")) & 2048) != 0;
++    bool whole = false; // the rise watched from under the level, so its time over it is known
++    for (const Row& r : rows)
++    {
++        const double p = r.at("boost.pressure");
++        const bool cut = (static_cast<int>(r.at("ecu.flags")) & 2048) != 0;
++        if (p < level)
++        {
++            over = 0.0;
++            whole = true;
++        }
++        else if (!cut)
++            over += step;
++        if (cut && !was)
++        {
++            ++cuts;
++            if (whole)
++            {
++                soonest = std::min(soonest, over);
++                latest = std::max(latest, over);
++            }
++        }
++        under = cut && p < 0.85 * level ? under + step : 0.0;
++        longestHeld = std::max(longestHeld, under);
++        releases += was && !cut ? 1 : 0;
++        was = cut;
++    }
++    std::printf("over-boost at 150 kPa in 14 s: %d cuts, %d releases, in after %.1f to %.1f s over the level, held on %.1f s under "
++                "85 %% of it\n", cuts, releases, soonest, latest, longestHeld);
++    CHECK(cuts >= 2);
++    CHECK(releases >= 2);
++    CHECK(soonest > 0.7);
++    CHECK(latest < 1.4);
++    CHECK(longestHeld < 0.35);
++}
++
+ TEST_CASE("calibration boost: twin turbos on one bank, each fed by its own collector, both spin", "[calibration][boost]")
+ {
+     // A straight six's twin turbos: before, Boost::housingOf mapped twin turbos by bank, so on a single bank every
+diff --git a/tests/sim/calibration/boost/ScrollTest.cpp b/tests/sim/calibration/boost/ScrollTest.cpp
+index b9caa3bf..e7a00b4f 100644
+--- a/tests/sim/calibration/boost/ScrollTest.cpp
++++ b/tests/sim/calibration/boost/ScrollTest.cpp
+@@ -4,6 +4,7 @@
+ 
+ #include <catch2/catch_test_macros.hpp>
+ 
++#include <algorithm>
+ #include <cmath>
+ #include <cstdio>
+ #include <filesystem>
+@@ -143,3 +144,50 @@ TEST_CASE("calibration boost: every shipped build with twin scrolls feeds them b
+         }
+     CHECK(twins >= 1);
+ }
++
++TEST_CASE("calibration boost: no shipped build with twin scrolls sends two cylinders that fire close together down one scroll",
++          "[calibration][boost]")
++{
++    // What a divided manifold is for: cylinders that fire next to each other kept apart, so one's blowdown does not meet
++    // the other's open valve. With the flat-plane's fours paired 1-2 and 3-4 for 1-4 and 2-3 no test failed (VER-F, 31
++    // Dec 2026). A cylinder's exhaust is open some 240 degrees: on one collector two may not fire closer than that. A
++    // collector with one cylinder is no pair; the builds are found, not named
++    const auto s = sim();
++    int pairs = 0;
++    for (const char* folder : {"content/builds", "content/builds/archetypes"})
++        for (const auto& entry : std::filesystem::directory_iterator(std::filesystem::path(TEE_SOURCE_DIR) / folder))
++        {
++            if (entry.path().extension() != ".json")
++                continue;
++            tee::Build build(s->fields());
++            std::vector<std::string> warnings;
++            std::string error;
++            INFO(entry.path().string());
++            REQUIRE(build.loadFile(entry.path(), tee::BuildPart::Whole, warnings, error));
++            if (build.get("boost.kind") == 0.0 || build.get("boost.scrolls") < 1.5)
++                continue;
++            const int n = static_cast<int>(build.get("engine.cylinders"));
++            std::vector<std::string> lines;
++            for (int c = 0; c < n; ++c)
++                lines.push_back("engine.firingAngle[" + std::to_string(c) + "]");
++            std::vector<Row> rows;
++            REQUIRE(tee::calib::dyno(s, std::string(folder) + "/" + entry.path().filename().string(), {3000.0}, {}, lines, rows, error,
++                                     0.1, 0.1, 4.0));
++            REQUIRE(rows.size() == 1);
++            for (int a = 0; a < n; ++a)
++                for (int b = a + 1; b < n; ++b)
++                {
++                    const auto ua = static_cast<std::size_t>(a), ub = static_cast<std::size_t>(b);
++                    if (build.get("exhaust.primaryTo", ua) != build.get("exhaust.primaryTo", ub))
++                        continue;
++                    double gap = std::fabs(rows[0].at(lines[ua]) - rows[0].at(lines[ub]));
++                    gap = std::min(gap, 720.0 - gap);
++                    std::printf("%s: cylinders %d and %d on collector %.0f fire %.0f degrees apart\n", entry.path().stem().string().c_str(),
++                                a + 1, b + 1, build.get("exhaust.primaryTo", ua), gap);
++                    CAPTURE(a + 1, b + 1, gap);
++                    CHECK(gap >= 240.0);
++                    ++pairs;
++                }
++        }
++    CHECK(pairs >= 1);
++}
+-- 
+2.43.0
+

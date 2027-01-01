@@ -1688,6 +1688,133 @@
         return 0;
     }
 
+    // A VALUE MOVED FROM WHERE IT STOOD says so, with what it was, and what is written there goes with it in one step of undo (IE-3,
+    // 31 Dec: a bank's angle and its cylinders' revolutions): dragged, wheeled, typed, stepped by the keys. One set to its default is
+    // stated and says nothing; nor does a move that moved nothing. Fails under: move() without its gesture; commit(), toDefault(), a11yAction()
+    // or the drag on the other of the two roads.
+    TEST(testInspectMoved, "inspect.moved")
+    {
+        InspectRig rig(tee::ui::FieldInspector::Style::rows);
+        tee::ui::FieldInspector& col = *rig.col;
+        const int level = rig.f("boost.level"), along = rig.f("engine.compression");
+        std::vector<double> was;
+        const double other = rig.doc.get(along);
+        col.setOnMoved([&](int field, double from) {
+            CHECK(field == level && rig.doc.get(level) != from);
+            was.push_back(from);
+            rig.doc.set(along, other + 0.1 * static_cast<double>(was.size()));
+        });
+        const double start = rig.doc.get(level);
+        const auto undone = [&](const char* what) {
+            CHECK_MSG(!was.empty() && was.front() == start && rig.doc.get(along) != other, std::string(what) + " did not say so");
+            rig.host.tick(60);
+            rig.doc.undo();
+            CHECK_MSG(rig.doc.get(level) == start && rig.doc.get(along) == other, std::string(what) + ": not one step of undo");
+            was.clear();
+            rig.host.tick(5);
+        };
+        const funkgui::Rect b = rig.valueBox("boost.level");
+        rig.host.moveTo(b.centreX(), b.centreY());
+        rig.host.wheel(b.centreX(), b.centreY(), 1.0f);
+        undone("the wheel");
+        rig.host.press(b.centreX(), b.centreY());
+        rig.host.moveTo(b.centreX() + 30.0f, b.centreY(), 5);
+        rig.host.release();
+        CHECK_MSG(was.size() == 5 || was.size() == 4, std::to_string(was.size()) + " moves of a drag");
+        undone("a drag");
+        rig.host.click(b.centreX(), b.centreY());
+        CHECK(col.typing());
+        PRESS_KEYS(rig.host, "9,0,return");
+        CHECK_MSG(was.size() == 1, std::to_string(was.size()) + " moves of a number typed");
+        undone("a number typed");
+        // the accessibility: a step, and a place of the travel
+        std::vector<funkgui::A11yItem> items;
+        col.accessibility(items);
+        const auto it = std::find_if(items.begin(), items.end(), [&](const funkgui::A11yItem& i) { return i.title.find(rig.doc.info(level).label) != std::string::npos; });
+        CHECK(it != items.end());
+        if (it != items.end())
+            for (const auto& [action, to] : { std::pair{ funkgui::A11yAction::increment, 0.0 }, std::pair{ funkgui::A11yAction::setValue, 0.9 } })
+            {
+                rig.board.a11yAction(it->id, action, to);
+                CHECK_MSG(was.size() == 1, std::to_string(was.size()) + " moves told of one by the accessibility");
+                undone(action == funkgui::A11yAction::increment ? "a step of the accessibility" : "a value set by the accessibility");
+            }
+        // stated: its default
+        col.setOnMoved({});
+        rig.host.click(b.centreX(), b.centreY());
+        PRESS_KEYS(rig.host, "9,0,return");
+        CHECK(rig.doc.get(level) != start);
+        col.setOnMoved([&](int, double from) { was.push_back(from); });
+        funkgui::Rect dot;
+        rig.host.tick(5);
+        CHECK(col.changedDotRect(level, dot));
+        rig.host.click(dot.centreX(), dot.centreY());
+        rig.host.tick(5);
+        CHECK(rig.doc.get(level) == rig.doc.info(level).def);
+        CHECK_MSG(was.empty() && rig.doc.get(along) == other, "a value set to its default said it was moved");
+        return 0;
+    }
+
+    // A HEADING THAT STARTS FOLDED (IE-3, 31 Dec: ENGINE's BY HAND; OutlineEntry::folded): its rows are away until a press opens it, as
+    // any fold's; a search finds them all the same, and leaves it folded; opened, it is so on the page that takes this one's place, and
+    // folds again. Another heading is not touched. Fails under: the flag not read in layout(); fold() without `opened_`; a
+    // heading folded by hand folded in the search too; a stand without `opened`.
+    TEST(testInspectStartsFolded, "inspect.startsfolded")
+    {
+        InspectRig rig(tee::ui::FieldInspector::Style::rows);
+        tee::ui::FieldInspector& col = *rig.col;
+        const int level = rig.f("boost.level"), compression = rig.f("engine.compression");
+        namespace o = tee::ui::outline;
+        const std::string group = tee::ui::outlineOf(rig.doc, { level }).front().text;   // (named as the search names it)
+        const auto outline = [&](bool folded) { return o::page({ o::heading("FIRST"), o::field(compression), o::heading(group, folded), o::field(level) }); };
+        const auto laid = [&](const tee::ui::FieldInspector& of, int field) {
+            return std::any_of(of.rows().begin(), of.rows().end(), [&](const auto& r) { return r.field == field; });
+        };
+        const auto pressLater = [&] {
+            for (std::size_t i = 0; i < col.rows().size(); ++i)
+                if (col.rows()[i].kind == tee::ui::FieldInspector::Row::Kind::heading && col.rows()[i].entry > 0)
+                {
+                    const funkgui::Rect at = col.rowRect(static_cast<int>(i));
+                    rig.host.click(at.x + 60.0f, at.centreY());
+                    rig.host.tick(2);
+                    return;
+                }
+            CHECK_MSG(false, "no second heading");
+        };
+        col.setOutline(outline(false));
+        rig.host.tick(2);
+        CHECK_MSG(laid(col, level), "a heading of no word starts folded");
+        col.setOutline(outline(true));
+        rig.host.tick(2);
+        CHECK_MSG(!laid(col, level) && laid(col, compression) && col.rows().back().folded, "it does not start folded");
+        // the search: its row, a value a press types into; then folded as it was
+        col.setFilter("level");
+        rig.host.tick(2);
+        const funkgui::Rect b = rig.valueBox("boost.level");
+        CHECK_MSG(laid(col, level) && b.w > 0.0f, "the search does not find a folded row");
+        rig.host.click(b.centreX(), b.centreY());
+        CHECK(col.typing());
+        PRESS_KEYS(rig.host, "escape");
+        col.setFilter({});
+        rig.host.tick(2);
+        CHECK_MSG(!laid(col, level), "a search left it open");
+        // opened by a press; the page made again keeps it; folded by another
+        pressLater();
+        CHECK_MSG(laid(col, level), "a press does not open it");
+        const tee::ui::FieldInspector::Stand stand = col.stand();
+        InspectRig other(tee::ui::FieldInspector::Style::rows);
+        other.col->setOutline(outline(true));
+        CHECK(!laid(*other.col, level));
+        other.col->standAs(stand);
+        CHECK_MSG(laid(*other.col, level), "the page made again folded it");
+        pressLater();
+        CHECK_MSG(!laid(col, level), "a press does not fold it again");
+        col.setFilter("level");
+        rig.host.tick(2);
+        CHECK_MSG(laid(col, level), "the search does not find a row folded by hand");
+        return 0;
+    }
+
     // The list's own help in the accessibility tree (J2, 10 Dec, the lead's ruling on U5's 2fb9da60): Board gives an
     // item's hover help to its first node where that node has none; the rows' first node is the list, and the rows'
     // help() answers for the row hovered or focused, so the list read one row's sentence and changed as the pointer

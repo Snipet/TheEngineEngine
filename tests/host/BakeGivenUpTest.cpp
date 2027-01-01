@@ -106,6 +106,7 @@ namespace
             CalibrationBakeOptions o;
             o.debounceSeconds = 0.0;
             o.cacheDirectory = cache;
+            o.lowered = false;   // what a bake computes, not the application's road: at our priority (Bake.h)
             return o;
         }
     };

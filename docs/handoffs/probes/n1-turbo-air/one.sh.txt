@@ -1,0 +1,6 @@
+#!/bin/sh
+# one.sh <tree> <build> <tag> <camera> <solo> <extra-json>
+N=/tmp/claude-0/s/882565191540/scratchpad; T=$N/$1; tag=$3
+f=$N/turbo/scen/$tag-c$4-s$5.json; python3 $N/turbo/mk.py $4 $5 "$6" $f
+cd $T && build-dev/bin/tee-render --build $2 --scenario $f --out $N/turbo/out/$tag-c$4-s$5.wav --csv $N/turbo/out/$tag-c$4-s$5.csv --tel engine.speed,engine.torque,boost.pressure,sound.limiter,engine.throttle > $N/turbo/out/$tag-c$4-s$5.log 2>&1
+echo "$tag c$4 s$5 exit $?"

@@ -1,0 +1,342 @@
+{
+ "format": "tee-build",
+ "version": 1,
+ "name": "1.0 L three-cylinder turbo",
+ "notes": "A downsized 1.0 L three with a small turbo and direct injection: 71.9 x 82 mm (999 cc), 10:1 (engines of the kind: 74 to 103 kW at 5500 to 6000 rpm, 170 to 205 N m from 1500; makers' figures). In a small hatch, six-speed manual. Its exhaust: a cast or short log manifold, the primaries 0.61 times the layout's length: the class the real engine carries (recalled), its length JUDGEMENT. Its cams' second duration: the seat-to-1 mm step 19 deg a side, the finger class's rule, the 1 mm duration held and the seat moved (section 8 of the judgement sources). Its knock-limit table is baked (the degrees taken from the best-torque spark by speed and load, baked in the app's own order: cams.py). Its intake cam map is baked (the cam swept at full load, the best advance by speed: cams.py).",
+ "spec": {
+  "engine": {
+   "layout": "Inline 3",
+   "custom": true,
+   "compression": 10.0,
+   "cylinders": 3,
+   "bankAngle": [
+    0.0
+   ],
+   "bank": [
+    0,
+    0,
+    0
+   ],
+   "pin": [
+    0,
+    120,
+    240
+   ],
+   "fireRev": [
+    0,
+    0,
+    1
+   ],
+   "place": [
+    0.0,
+    0.1,
+    0.2
+   ],
+   "displacement": 0.0009988,
+   "boreStroke": 0.8768,
+   "bore": 0.0719,
+   "stroke": 0.082,
+   "rodLength": 0.137,
+   "redlineSpeed": 680.678,
+   "frictionValvetrain": "Finger follower",
+   "rough": 0.2,
+   "benchLoad": 0.3,
+   "wallHeat": "Woschni",
+   "cycle": "Four-stroke"
+  },
+  "valve": {
+   "model": "Lab",
+   "valves": 4,
+   "dIn": 0.027,
+   "dEx": 0.023,
+   "train": "Finger",
+   "inDurSeat": 238.0,
+   "inDur1mm": 200,
+   "inLift": 0.008,
+   "inCentre": 132.0,
+   "exDurSeat": 234.0,
+   "exDur1mm": 196,
+   "exLift": 0.0075,
+   "exCentre": 112,
+   "inPhaseRange": 50,
+   "exPhaseRange": 50,
+   "springRate": 25000.0,
+   "springPreload": 150.0
+  },
+  "intake": {
+   "model": 1,
+   "runnerLength": 0.3
+  },
+  "boost": {
+   "model": "Machine",
+   "kind": "Turbo",
+   "level": 0.619,
+   "blowOff": 0.7,
+   "size": 1.0,
+   "target": 100000.0,
+   "gateSpring": 60000.0,
+   "blowOffKind": "Recirculating",
+   "icEffect": 0.75,
+   "icFlow": 0.117,
+   "chargeVolume": 0.002,
+   "turbAR": 0.41
+  },
+  "exhaust": {
+   "model": "Builder",
+   "sides": 1,
+   "converter": [
+    1,
+    1
+   ],
+   "mufKind": [
+    2,
+    2
+   ],
+   "headers": 0.0
+  },
+  "fuel": {
+   "kind": "Gasoline",
+   "model": "Fuels",
+   "grade": "Regular (87)",
+   "direct": 1
+  },
+  "ecu": {
+   "model": "Maps",
+   "timing": 0,
+   "pops": 0.1,
+   "starter": true,
+   "limiter": {
+    "kind": "Fuel cut",
+    "speed": 680.678
+   },
+   "idle": {
+    "speed": 83.776
+   },
+   "knock": {
+    "on": true
+   },
+   "maps": {
+    "camInAuto": false,
+    "camIn": {
+     "x": [
+      104.71975511965977,
+      182.5115118139551,
+      260.3032685082504,
+      338.0950252025457,
+      415.88678189684106,
+      493.67853859113643,
+      571.4702952854317,
+      649.2620519797271
+     ],
+     "y": [
+      0.0,
+      0.75,
+      0.95,
+      3.0
+     ],
+     "z": [
+      [
+       0.0,
+       0.0,
+       50.0,
+       50.0
+      ],
+      [
+       0.0,
+       0.0,
+       50.0,
+       50.0
+      ],
+      [
+       0.0,
+       0.0,
+       50.0,
+       50.0
+      ],
+      [
+       0.0,
+       0.0,
+       50.0,
+       50.0
+      ],
+      [
+       0.0,
+       0.0,
+       40.0,
+       40.0
+      ],
+      [
+       0.0,
+       0.0,
+       35.0,
+       35.0
+      ],
+      [
+       0.0,
+       0.0,
+       35.0,
+       35.0
+      ],
+      [
+       0.0,
+       0.0,
+       35.0,
+       35.0
+      ]
+     ]
+    },
+    "camInKey": 194515146,
+    "knockLimitAuto": false,
+    "knockLimit": {
+     "x": [
+      104.71975511965977,
+      182.5115118139551,
+      260.3032685082504,
+      338.0950252025457,
+      415.88678189684106,
+      493.67853859113643,
+      571.4702952854317,
+      649.2620519797271
+     ],
+     "y": [
+      0.2,
+      0.4547494580733848,
+      0.7094989161467695,
+      0.9642483742201544,
+      1.218997832293539,
+      1.473747290366924,
+      1.7284967484403089,
+      1.9832462065136935
+     ],
+     "z": [
+      [
+       0.0,
+       0.0,
+       0.0,
+       10.498800209098604,
+       12.63054398695628,
+       12.63054398695628,
+       12.63054398695628,
+       12.63054398695628
+      ],
+      [
+       0.0,
+       0.0,
+       0.0,
+       3.2323568827101092,
+       6.642064830991956,
+       6.642064830991956,
+       6.642064830991956,
+       6.642064830991956
+      ],
+      [
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       4.178493661838396,
+       8.40302460040271,
+       10.139392550029454,
+       10.139392550029454
+      ],
+      [
+       0.0,
+       0.0,
+       0.0,
+       0.4133565867550796,
+       3.511276662901366,
+       6.481151523317329,
+       9.84159467980039,
+       13.408130321973637
+      ],
+      [
+       0.0,
+       0.0,
+       0.0,
+       1.5616775100253208,
+       3.3166649860184796,
+       5.344590303306694,
+       8.758264800359969,
+       11.90210234035145
+      ],
+      [
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       2.53608759711007,
+       5.9648164259393806,
+       9.65801048075032
+      ],
+      [
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       4.462833951772424,
+       7.563705640368995
+      ],
+      [
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       3.5697027409125006,
+       6.7420967098994105
+      ]
+     ]
+    },
+    "knockLimitKey": 1850254727
+   }
+  },
+  "car": {
+   "model": "Vehicle",
+   "kind": "Car",
+   "mass": 1200,
+   "drive": "Front",
+   "wheelbase": 2.56,
+   "cgHeight": 0.54,
+   "frontWeight": 0.62,
+   "track": 1.52,
+   "cdA": 0.62,
+   "tyre": "Street",
+   "tyreRadius": 0.31,
+   "gearbox": "Manual",
+   "finalDrive": 4.06,
+   "wheelInertia": 0.9,
+   "gears": 6,
+   "autoGearing": false,
+   "ratio": [
+    3.69,
+    1.96,
+    1.3,
+    1.03,
+    0.85,
+    0.72
+   ],
+   "brakeDecel": 1.1,
+   "abs": true,
+   "converterK": 17.0
+  },
+  "env": {
+   "temperature": 288.15,
+   "pressure": 101325.0
+  },
+  "voices": {
+   "model": "Voices",
+   "timing": "Toothed belt",
+   "injection": "Direct"
+  },
+  "sound": {
+   "model": "Places",
+   "place": "Field",
+   "ground": "Asphalt",
+   "enginePlace": "Front"
+  }
+ }
+}

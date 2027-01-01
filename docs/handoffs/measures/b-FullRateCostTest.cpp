@@ -16,11 +16,15 @@
 #include "player/SimAdapter.h"
 #include "app/AppFrame.h"
 #include "tee/Build.h"
-#include "tee/FullRateProgram.h"
+#if __has_include("tee/FullRateProgram.h")
+ #include "tee/FullRateProgram.h"
+ #define TEE_COST_HAS_FULL_RATE 1
+#endif
 #include "tee/Sim.h"
 #include "tee/SimHost.h"
 #include "tee/Telemetry.h"
 
+#include <funkgui/a11y/A11yItem.h>
 #include <funkgui/panel/HeadlessHost.h>
 
 #include <catch2/catch_test_macros.hpp>
@@ -29,7 +33,11 @@
 #include <chrono>
 #include <cstdio>
 #include <cstdlib>
+#include <algorithm>
+#include <cctype>
 #include <filesystem>
+#include <fstream>
+#include <set>
 #include <memory>
 #include <string>
 #include <thread>
@@ -72,6 +80,38 @@ namespace
         return static_cast<double>(u.ru_utime.tv_sec + u.ru_stime.tv_sec)
                + 1e-6 * static_cast<double>(u.ru_utime.tv_usec + u.ru_stime.tv_usec);
 #endif
+    }
+
+    // The process's resident memory, MB (Linux: /proc/self/status VmRSS; 0 elsewhere: this measurement ran on Linux)
+    double residentMB()
+    {
+        std::ifstream f("/proc/self/status");
+        std::string line;
+        while (std::getline(f, line))
+            if (line.rfind("VmRSS:", 0) == 0)
+                return std::atof(line.c_str() + 6) / 1024.0;
+        return 0.0;
+    }
+
+    // What a person reads about the curve now: the frame's visible text (its accessibility) that names the curve, the
+    // prediction, the dyno or a preparing
+    std::set<std::string> curveWords(const funkgui::HeadlessHost& host)
+    {
+        std::set<std::string> out;
+        for (const funkgui::A11yItem& it : host.accessibility())
+        {
+            if (!it.visible)
+                continue;
+            for (const std::string* t : { &it.title, &it.value, &it.description })
+            {
+                std::string low = *t;
+                std::transform(low.begin(), low.end(), low.begin(), [](unsigned char c) { return std::tolower(c); });
+                if (low.find("prepar") != std::string::npos || low.find("predict") != std::string::npos
+                    || low.find("curve") != std::string::npos || low.find("full rate") != std::string::npos)
+                    out.insert(*t);
+            }
+        }
+        return out;
     }
 
     std::uint32_t lateBlocks(player::SimAdapter& sim)
@@ -124,7 +164,9 @@ TEST_CASE("app: the price of the full-rate cards: the ribbon's time to a curve a
     const std::string mode = env("TEE_COST_MODE", "card");
     const double controlSeconds = std::atof(env("TEE_COST_SECONDS", "10").c_str());
     const std::filesystem::path builds = std::filesystem::path(TEE_SOURCE_DIR) / "content" / "builds";
-    const std::filesystem::path file = which == "v12" ? builds / "archetypes" / "v12-65.json" : builds / "first.json";
+    const std::filesystem::path file = which == "v12"      ? builds / "archetypes" / "v12-65.json"
+                                       : which == "marine" ? builds / "diesel-marine-v12.json"
+                                                           : builds / "first.json";
 
     app::Options options;
     options.engine = "sim";
@@ -138,7 +180,11 @@ TEST_CASE("app: the price of the full-rate cards: the ribbon's time to a curve a
         // the application's own order (Main.cpp): the engine loaded (its compile in the background), ECONOMY asked at
         // once (made once the engine is ready), the panel made, frames from then on. Measured from the first frame to
         // the ribbon's curve of the launch build at ECONOMY, with the full-rate compiles counted
+#if defined(TEE_COST_HAS_FULL_RATE)
         const int compiles0 = FullRateProgram::compilesStarted();
+#else
+        const int compiles0 = 0;   // (before the round: no full-rate program, no compile of one)
+#endif
         engine.sim->requestQuality(1);
         Audio audio(engine);
         auto controls = std::make_unique<input::Controls>(*engine.player, *engine.player);
@@ -157,9 +203,16 @@ TEST_CASE("app: the price of the full-rate cards: the ribbon's time to a curve a
             if (shown.frame)
                 shown.frame();
             host->tick(1);
-            // ECONOMY playing: the host's program is the one with a rate define (C's twin)
+            // ECONOMY playing: the host's program is the one with a rate define (C's twin); before the round (no
+            // rateDefined), the switch seen and over
+#if defined(TEE_COST_HAS_FULL_RATE)
             const std::shared_ptr<Sim> playing = engine.sim->ready() ? engine.sim->host().sim() : nullptr;
             const bool economy = playing != nullptr && playing->rateDefined() && !engine.sim->qualitySwitching();
+#else
+            static bool sawSwitch = false;
+            sawSwitch = sawSwitch || engine.sim->qualitySwitching();
+            const bool economy = engine.sim->ready() && sawSwitch && !engine.sim->qualitySwitching();
+#endif
             if (economy && economyAt < 0.0)
                 economyAt = std::chrono::duration<double>(Clock::now() - t0).count();
             if (economy && shown.dynoCurrent() && !shown.dynoBusy() && shown.dynoPredicted().speed.size() > 2)
@@ -174,7 +227,12 @@ TEST_CASE("app: the price of the full-rate cards: the ribbon's time to a curve a
                     "fullRateCompiles=%d bake=\"%s\"\n",
                     std::thread::hardware_concurrency(), std::chrono::duration<double>(Clock::now() - t0).count(),
                     economyAt, cpuSeconds() - cpu0, audio.blocks.load(), lateBlocks(*engine.sim),
-                    audio.lateWakes.load(), FullRateProgram::compilesStarted() - compiles0,
+                    audio.lateWakes.load(),
+#if defined(TEE_COST_HAS_FULL_RATE)
+                    FullRateProgram::compilesStarted() - compiles0,
+#else
+                    0 - compiles0,
+#endif
                     shown.bakeWords ? shown.bakeWords().c_str() : "");
         CHECK(got);
         return;
@@ -185,6 +243,77 @@ TEST_CASE("app: the price of the full-rate cards: the ribbon's time to a curve a
     REQUIRE(engine.sim->qualityError().empty());
     Audio audio(engine);
 
+    if (mode == "edit")
+    {
+        // at ECONOMY, the panel made and the build opened, all settled (the card's curve in, no bake working); then an
+        // edit that asks a bake (compression, a field every bake's key reads): the seconds until the page shows the
+        // new curve (its coarse first, then the whole) and until the bake's tables are in (its words gone)
+        auto controls = std::make_unique<input::Controls>(*engine.player, *engine.player);
+        app::Shown shown = app::makePanel(options, engine, *controls, false);
+        REQUIRE(shown.problem.empty());
+        REQUIRE(shown.document != nullptr);
+        REQUIRE(shown.dynoCurrent);
+        std::vector<std::string> warnings;
+        std::string error;
+        REQUIRE(shown.document->open(file, BuildPart::Whole, warnings, error));
+        auto host = std::make_unique<funkgui::HeadlessHost>(*shown.panel, 0, 1.0f);
+        const auto frame = [&] {
+            engine.frame();
+            if (shown.frame)
+                shown.frame();
+            host->tick(1);
+        };
+        auto next = Clock::now();
+        const auto pace = [&] {
+            next += frameEvery;
+            std::this_thread::sleep_until(next);
+        };
+        const auto settledNow = [&] {
+            return shown.dynoCurrent() && !shown.dynoBusy() && shown.dynoPredicted().speed.size() > 2
+                   && (!shown.bakeWords || shown.bakeWords().empty());
+        };
+        int still = 0;   // a second of settled frames
+        for (const auto t0 = Clock::now(); still < 60 && std::chrono::duration<double>(Clock::now() - t0).count() < 900.0;)
+        {
+            frame();
+            still = settledNow() ? still + 1 : 0;
+            pace();
+        }
+        REQUIRE(still >= 60);
+        const ui::DynoTrace old = shown.dynoPredicted();
+        Build& b = shown.document->build();
+        const std::uint32_t late0 = lateBlocks(*engine.sim);
+        const double cpu0 = cpuSeconds();
+        REQUIRE(b.set("spec.engine.compression", b.get("spec.engine.compression") + 0.5));
+        const auto t0 = Clock::now();
+        next = t0;
+        double coarse = -1.0, whole = -1.0, tables = -1.0;
+        bool baking = false;
+        while (std::chrono::duration<double>(Clock::now() - t0).count() < 900.0)
+        {
+            frame();
+            const double now = std::chrono::duration<double>(Clock::now() - t0).count();
+            const ui::DynoTrace& d = shown.dynoPredicted();
+            const bool moved = !d.empty() && (d.speed != old.speed || d.power != old.power || d.torque != old.torque);
+            if (moved && coarse < 0.0)
+                coarse = now;
+            if (moved && whole < 0.0 && shown.dynoCurrent() && !shown.dynoBusy())
+                whole = now;
+            const std::string w = shown.bakeWords ? shown.bakeWords() : std::string();
+            baking = baking || !w.empty();
+            if (baking && w.empty() && tables < 0.0)
+                tables = now;
+            if (whole >= 0.0 && tables >= 0.0)
+                break;
+            pace();
+        }
+        std::printf("cost: build=%s mode=edit cores=%u coarse=%.2f whole=%.2f tables=%.2f cpu=%.2f late=%u\n",
+                    which.c_str(), std::thread::hardware_concurrency(), coarse, whole, tables, cpuSeconds() - cpu0,
+                    lateBlocks(*engine.sim) - late0);
+        CHECK(whole >= 0.0);
+        CHECK(tables >= 0.0);
+        return;
+    }
     if (mode == "control")
     {
         // the engine as launched, played, with no panel: nothing asked of the machine but the audio and the frames
@@ -224,6 +353,10 @@ TEST_CASE("app: the price of the full-rate cards: the ribbon's time to a curve a
     auto next = t0;
     std::string bakeSeen;
     bool got = false;
+    std::set<std::string> seenWords;   // every curve word seen during the wait
+    double nextLook = 0.0;
+    bool emptyCard = true, emptyThroughout = true;
+    double firstCurveAt = -1.0, preparingUntil = -1.0;
     while (std::chrono::duration<double>(Clock::now() - t0).count() < 600.0)
     {
         engine.frame();
@@ -237,6 +370,20 @@ TEST_CASE("app: the price of the full-rate cards: the ribbon's time to a curve a
             got = true;
             break;
         }
+        emptyCard = shown.dynoPredicted().empty();
+        emptyThroughout = emptyThroughout && emptyCard;
+        if (!emptyCard && firstCurveAt < 0.0)
+            firstCurveAt = std::chrono::duration<double>(Clock::now() - t0).count();
+        if (const double now = std::chrono::duration<double>(Clock::now() - t0).count(); now >= nextLook)
+        {
+            nextLook = now + 1.0;
+            for (const std::string& w : curveWords(*host))
+            {
+                seenWords.insert(w);
+                if (w.rfind("Preparing", 0) == 0)
+                    preparingUntil = now;
+            }
+        }
         next += frameEvery;
         std::this_thread::sleep_until(next);
     }
@@ -244,5 +391,11 @@ TEST_CASE("app: the price of the full-rate cards: the ribbon's time to a curve a
     std::printf("cost: build=%s mode=card cores=%u seconds=%.2f cpu=%.2f blocks=%ld late=%u lateWakes=%ld bake=\"%s\"\n",
                 which.c_str(), std::thread::hardware_concurrency(), took, cpuSeconds() - cpu0, audio.blocks.load() - blocks0,
                 lateBlocks(*engine.sim) - late0, audio.lateWakes.load() - wakes0, bakeSeen.c_str());
+    for (const std::string& w : seenWords)
+        std::printf("cost: seen while waiting: \"%s\"\n", w.c_str());
+    std::printf("cost: the card's curve during the wait: %s; the first curve (coarse or whole) at %.2f s; \"Preparing\" "
+                "last seen at %.2f s; resident %.1f MB with the curve\n",
+                emptyThroughout ? "empty throughout" : "a curve shown for some of it", firstCurveAt, preparingUntil,
+                residentMB());
     CHECK(got);
 }

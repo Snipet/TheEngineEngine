@@ -1,0 +1,15 @@
+sb.1.50.txt points 11 retard>=0.5: 3 of which tooth>=1.8 (a pure 2 deg/s fall): 0
+sb.1.51.txt points 11 retard>=0.5: 3 of which tooth>=1.8 (a pure 2 deg/s fall): 0
+t4.1.50.txt points 46 retard>=0.5: 38 of which tooth>=1.8 (a pure 2 deg/s fall): 0
+t4.1.51.txt points 45 retard>=0.5: 37 of which tooth>=1.8 (a pure 2 deg/s fall): 0
+t4w4.1.50.txt points 45 retard>=0.5: 38 of which tooth>=1.8 (a pure 2 deg/s fall): 0
+t4w4.1.51.txt points 47 retard>=0.5: 39 of which tooth>=1.8 (a pure 2 deg/s fall): 0
+v12-65.1.50.txt points 28 retard>=0.5: 20 of which tooth>=1.8 (a pure 2 deg/s fall): 8
+v12-65.1.51.txt points 28 retard>=0.5: 20 of which tooth>=1.8 (a pure 2 deg/s fall): 8
+v6-35-na.1.50.txt points 25 retard>=0.5: 17 of which tooth>=1.8 (a pure 2 deg/s fall): 7
+v6-35-na.1.51.txt points 25 retard>=0.5: 17 of which tooth>=1.8 (a pure 2 deg/s fall): 7
+sb.1.49.txt points 11 retard>=0.5: 3 of which tooth>=1.8 (a pure 2 deg/s fall): 0
+t4.1.49.txt points 48 retard>=0.5: 40 of which tooth>=1.8 (a pure 2 deg/s fall): 0
+t4w4.1.49.txt points 46 retard>=0.5: 38 of which tooth>=1.8 (a pure 2 deg/s fall): 0
+v12-65.1.49.txt points 28 retard>=0.5: 20 of which tooth>=1.8 (a pure 2 deg/s fall): 10
+v6-35-na.1.49.txt points 25 retard>=0.5: 18 of which tooth>=1.8 (a pure 2 deg/s fall): 7

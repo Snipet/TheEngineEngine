@@ -5,6 +5,7 @@
 //   ui.build.overprint.air       the operating points' names on the compressor's map
 //   ui.build.overprint.small     every word of AIR in a window of its own, from its smallest (640 x 440) up
 //   ui.build.overprint.near      that they stay by their points, with the simulator running: a quick form, some 5 s
+//   ui.build.overprint.named     that each has a name wherever its point is on the map
 //   ui.build.overprint.near.pictures   the same, 24 s of three drives. Nightly (its name's ending is what CMake goes by)
 //   ui.build.overprint.steady    and that they keep their places while the points slide past each other
 //
@@ -413,6 +414,69 @@ namespace
         std::uint64_t generation() const override { return 1; }
     };
 
+    // What is wrong with a low AIR's frame, w px wide; "": nothing. `cards`: no word off its card; `map`: a compressor map is on it.
+    std::string lowFault(const funkgui::PrimList& frame, float w, bool cards, bool map)
+    {
+        std::string where;
+        if (mostOver(inkOf(frame), where) > 0.0f)
+            return "words meet, " + where;
+        if (const float out = offCard(frame, w); out > 0.0f && cards)
+            return "a word " + std::to_string(out) + " px off its card";
+        if (const float covered = mostCovered(frame); covered > 1.5f)
+            return "a bar over " + std::to_string(covered) + " px of a word";
+        // (a word cut by the map's clip is one the atlas does not have)
+        const std::string text = said(frame);
+        if (text.find('?') != std::string::npos)
+            return "a sign cut, after " + text.substr(0, text.find('?')).substr(text.find('?') > 12 ? text.find('?') - 12 : 0);
+        // (thinned or not, the ratio's axis is numbered from 1)
+        if (const std::size_t unit = text.rfind("0kg/s"); map && unit != std::string::npos && unit < text.find("SURGE")
+                                                              && text.substr(unit - std::min<std::size_t>(unit, 40), 40).find("1.00") == std::string::npos)
+            return "no 1.00 on the ratio's axis";
+        return {};
+    }
+
+    // AIR in a window of its own at EVERY height from the least to where all its warnings have room, with none of them to all: the
+    // warnings give way, not the cards (AirWorkspace.cpp, kCardsLeast: a pixel less of it fails here).
+    BUILD_TEST(testOverprintHeights, "build.overprint.heights")
+    {
+        const std::pair<const char*, bool> builds[] = { { "archetypes/twin-turbo-hot-vee-v8-40.json", true }, { "archetypes/inline-five-turbo-rally.json", true }, { "archetypes/tractor-15-inline-six.json", true },
+                                                        { "archetypes/supercharged-v8-62.json", false }, { "archetypes/v12-65.json", false } };
+        for (const auto& [file, map] : builds)
+        {
+            if (!load(rig, file))
+                continue;
+            Stage stage(rig, tee::ui::makeAirWorkspace);
+            tee::ui::DetachedWorkspace window(tee::ui::makeAirWorkspace(stage.ctx));
+            funkgui::HeadlessHost host(window, 0, 1.0f);
+            for (const auto& [name, v] : { std::pair{ "boost.flow[0]", 0.15 }, std::pair{ "boost.ratio[0]", 1.9 }, std::pair{ "boost.efficiency[0]", 0.71 }, std::pair{ "boost.shaftSpeed[0]", 10e3 } })
+                stage.engine.set(name, v);
+            for (const int bits : { 0, 1, 3, 7, 15, 31, 159 })
+            {
+                stage.engine.set("boost.mismatch", bits);
+                std::string first;
+                int bad = 0;
+                for (const double flags : { 0.0, 1.0 })
+                {
+                    // (SURGING is a line more in the numbers: with no warning, some and all)
+                    if (flags > 0.0 && bits != 0 && bits != 7 && bits < 159)
+                        continue;
+                    stage.engine.set("boost.flags", flags);
+                    for (const int w : { 640, 1290 })
+                        for (int h = 440; h <= 599; ++h)
+                        {
+                            host.resize(w, h);
+                            host.tick(2);
+                            const std::string what = lowFault(TEE_DRAW(host), static_cast<float>(w), true, map);
+                            if (!what.empty() && ++bad == 1)
+                                first = std::to_string(w) + " x " + std::to_string(h) + (flags > 0.0 ? ", surging: " : ": ") + what;
+                        }
+                }
+                CHECK_MSG(bad == 0, std::string(file) + ", warnings " + std::to_string(bits) + ": at " + std::to_string(bad) + " sizes, first " + first);
+            }
+        }
+        return 0;
+    }
+
     // AIR in a window of its own, narrow and low: no word meets another, on the page's sketch of the map (the longer words),
     // and the map still says what it is.
     BUILD_TEST(testOverprintSmall, "build.overprint.small")
@@ -457,28 +521,16 @@ namespace
                 std::string first;
                 int bad = 0;
                 for (int w = 640; w <= 1300; w += 130)
-                    for (const int h : { 440, 490, 520, 602, 700 })   // (602: a stage of 574, the frame's lowest)
+                    for (const int h : { 440, 450, 460, 470, 480, 490, 500, 520, 602, 700 })   // (602: a stage of 574, the frame's lowest)
                     {
                         host.resize(w, h);
                         host.tick(2);
                         const funkgui::PrimList& frame = TEE_DRAW(host);
-                        std::string where, what;
-                        if (mostOver(inkOf(frame), where) > 0.0f)
-                            what = "words meet, " + where;
-                        else if (const float out = offCard(frame, static_cast<float>(w)); out > 0.0f && (h < 600 || with != "warnings"))
-                            what = "a word " + std::to_string(out) + " px off its card";
-                        else if (const float covered = mostCovered(frame); covered > 1.5f)
-                            what = "a bar over " + std::to_string(covered) + " px of a word";
-                        // (a word cut by the map's clip is one the atlas does not have)
-                        else if (const std::string text = said(frame); text.find('?') != std::string::npos)
-                            what = "a sign cut, after " + text.substr(0, text.find('?')).substr(text.find('?') > 12 ? text.find('?') - 12 : 0);
-                        // (thinned or not, the ratio's axis is numbered from 1)
-                        else if (const std::size_t unit = text.rfind("0kg/s"); k.map && unit != std::string::npos && unit < text.find("SURGE")
-                                                                              && text.substr(unit - std::min<std::size_t>(unit, 40), 40).find("1.00") == std::string::npos)
-                            what = "no 1.00 on the ratio's axis";
-                        else if (k.map && with == "nothing" && h >= 600 && text.find("nooperatingpointyet") == std::string::npos)
+                        const std::string text = said(frame);
+                        std::string what = lowFault(frame, static_cast<float>(w), h < 600 || with != "warnings", k.map);
+                        if (what.empty() && k.map && with == "nothing" && h >= 600 && text.find("nooperatingpointyet") == std::string::npos)
                             what = "not said that there is no operating point";
-                        else if (with == "running" || with == "surging")
+                        else if (what.empty() && (with == "running" || with == "surging"))
                         {
                             std::string lost = missing(text, words);
                             if (lost.empty() && with == "surging" && k.map)
@@ -538,6 +590,101 @@ namespace
                     CHECK_MSG(flowRun(ink, h) == 4, "the flow's numbers at " + std::to_string(h) + " high: " + std::to_string(flowRun(ink, h)) + " signs in one run");
             }
         }
+        return 0;
+    }
+
+    // Both names are there wherever the first point is on the map, the second beside it or far off, on the narrowest card whose map
+    // is 200 px high: by CHOKE, by the lines' numbers and by the axis's the eight places next to a point can all be taken. (A
+    // rotary's blip had one such frame in 1290, and the nightly drive was red on it.)
+    BUILD_TEST(testOverprintNamed, "build.overprint.named")
+    {
+        if (!load(rig, "archetypes/twin-turbo-hot-vee-v8-40.json"))
+            return 0;
+        Stage stage(rig, tee::ui::makeAirWorkspace);
+        tee::ui::DetachedWorkspace window(tee::ui::makeAirWorkspace(stage.ctx));
+        funkgui::HeadlessHost host(window, 0, 1.0f);
+        host.resize(640, 700);
+        host.tick(2);
+        // the two points' middles and their names' middles, when both names are drawn after them
+        struct Seen
+        {
+            bool points = false, names = false;
+            float x[2]{}, y[2]{}, away = 0.0f;
+            bool strays = false;   // a name past the eight is nearer the other point
+        };
+        const auto look = [&](double flow, double ratio, double flow2, double ratio2) {
+            for (const auto& [name, v] : { std::pair{ "boost.flow[0]", flow }, std::pair{ "boost.ratio[0]", ratio }, std::pair{ "boost.flow[1]", flow2 }, std::pair{ "boost.ratio[1]", ratio2 } })
+                stage.engine.set(name, v);
+            host.tick(1);
+            const auto& prims = TEE_DRAW(host).prims;
+            const auto text = [&](std::size_t k) { return k < prims.size() && static_cast<int>(prims[k].d2[2] + 0.5f) == static_cast<int>(funkgui::PrimKind::text); };
+            const auto dot = [&](std::size_t k) {
+                const float w = prims[k].x1 - prims[k].x0;
+                return !text(k) && std::fabs(w - (prims[k].y1 - prims[k].y0)) < 0.1f && w > 10.0f && w < 18.0f;
+            };
+            Seen s;
+            for (std::size_t k = 0; k + 1 < prims.size() && !s.points; ++k)
+                if (dot(k) && dot(k + 1))
+                {
+                    s.points = true;
+                    s.names = text(k + 2) && text(k + 3);
+                    for (std::size_t n = 0; n < 2; ++n)
+                    {
+                        const funkgui::Prim& d = prims[k + n];
+                        s.x[n] = 0.5f * (d.x0 + d.x1);
+                        s.y[n] = 0.5f * (d.y0 + d.y1);
+                        if (s.names)
+                        {
+                            const funkgui::Prim& t = prims[k + 3 - n];
+                            s.away = std::max(s.away, std::hypot(0.5f * (t.x0 + t.x1) - s.x[n], 0.5f * (t.y0 + t.y1) - s.y[n]));
+                        }
+                    }
+                    for (std::size_t n = 0; n < 2 && s.names; ++n)
+                    {
+                        const funkgui::Prim& t = prims[k + 3 - n];
+                        const float x = 0.5f * (t.x0 + t.x1), y = 0.5f * (t.y0 + t.y1), own = std::hypot(x - s.x[n], y - s.y[n]);
+                        s.strays = s.strays || (own > 17.6f && std::hypot(x - s.x[1 - n], y - s.y[1 - n]) < own);
+                    }
+                }
+            return s;
+        };
+        // the map's scale, off the page itself: the second point at its corner, the first at a known place
+        const Seen scale = look(0.1, 2.0, 0.0, 1.0);
+        CHECK(scale.points);
+        const double px = 0.1 / static_cast<double>(scale.x[0] - scale.x[1]), py = 1.0 / static_cast<double>(scale.y[1] - scale.y[0]);
+        constexpr int kWide = 160, kHigh = 230, kStep = 2;   // the plot, px
+        int asked = 0, seen = 0, nameless = 0, further = 0, strayed = 0;
+        float worst = 0.0f;
+        std::string first, where;
+        for (const auto& [dx, dy] : { std::pair{ 1000, 0 }, std::pair{ 7, 7 } })   // (1000: the second point is at the corner)
+            for (int y = 0; y <= kHigh; y += kStep)
+                for (int x = 0; x <= kWide; x += kStep)
+                {
+                    const bool far = dx == 1000;
+                    if (!far && (x + dx > kWide || y + dy > kHigh))   // (past the map's edge a name may go)
+                        continue;
+                    ++asked;
+                    const Seen s = look(x * px, 1.0 + y * py, far ? 0.0 : (x + dx) * px, far ? 1.0 : 1.0 + (y + dy) * py);
+                    seen += s.points;
+                    worst = std::max(worst, s.away);
+                    if (s.away > 17.6f)   // (further than any of the eight: over no word there either)
+                    {
+                        ++further;
+                        strayed += s.strays;
+                        CHECK_MSG(mostOver(inkOf(TEE_DRAW(host)), where) <= 0.0f, "at " + std::to_string(x) + ", " + std::to_string(y) + ": " + where);
+                    }
+                    if (!s.names && ++nameless == 1)
+                        first = std::to_string(x) + " px along and " + std::to_string(y) + " px up" + (far ? "" : ", the second beside it");
+                }
+        std::printf("  %d places, %d nameless, %d with a name past the eight, %d of them nearer the other point, %.2f px off at the most\n", seen, nameless, further, strayed, static_cast<double>(worst));
+        CHECK_MSG(seen == asked, std::to_string(seen) + " places seen of " + std::to_string(asked));
+        CHECK(further > 0);
+        // (134 places need one; a name that kept it once in the open again had 1376)
+        CHECK_MSG(further <= 200, std::to_string(further) + " places with a name past the eight: is it kept there where a nearer one is free?");
+        // (13 have no free place nearer their own point; 55 without asking for one)
+        CHECK_MSG(strayed <= 20, std::to_string(strayed) + " names past the eight are nearer the other point");
+        CHECK_MSG(nameless == 0, std::to_string(nameless) + " places of the point with a name left out, first " + first);
+        CHECK_MSG(worst <= 20.0f, "a name " + std::to_string(worst) + " px from its point");
         return 0;
     }
 

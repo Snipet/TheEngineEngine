@@ -292,9 +292,10 @@ namespace tee::app
 
     void GarageLibrary::takeProgram()
     {
-        // the program asked for each tick (a background compile; a QUALITY change or a new program plays another):
-        // another program's curves are another program's, all made again
-        if (!simLater_)
+        // the program asked for each tick: the playing program's full-rate one (app/Offline.cpp), the same across a
+        // QUALITY change; a compile of sim/ played anew is another program, and its curves are all made again. Not
+        // until GARAGE has been shown: its program (at ECONOMY a full-rate compile) is paid for on first need.
+        if (!simLater_ || !everWanted_)
             return;
         std::shared_ptr<Sim> now = simLater_();
         if (!now || now == sim_)

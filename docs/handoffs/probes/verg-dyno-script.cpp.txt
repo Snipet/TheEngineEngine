@@ -1,0 +1,31 @@
+#include "Bench.h"
+#include "tee/EnginePlayer.h"
+#include "tee/Fields.h"
+#include "tee/Build.h"
+#include <catch2/catch_test_macros.hpp>
+#include <cstdio>
+#include <cstdlib>
+#include <sstream>
+// VG_JOBS lines: build name sets(k=v,k=v or -) seconds:rpm:pedal[:record] ... (rpm 0: the bench, idling; the dyno else). A segment with :1 is written whole.
+TEST_CASE("vg l", "[.vgl]")
+{
+    std::string e, w; tee::Sim::Options o; auto s = tee::Sim::compile(std::filesystem::path(std::getenv("VG_SIM")) / "sim", o, e); INFO(e); REQUIRE(s != nullptr); auto p = tee::EnginePlayer::create(s, 48000.0, e); REQUIRE(p != nullptr);
+    std::FILE* jf = std::fopen(std::getenv("VG_JOBS"), "r"); REQUIRE(jf != nullptr); char line[2000];
+    while (std::fgets(line, sizeof line, jf))
+    {
+        std::istringstream in(line); std::string b, name, sets, seg; if (!(in >> b >> name >> sets)) continue; for (char& ch : sets) if (ch == ',') ch = ' ';
+        tee::EngineBuild eb; if (!tee::loadBuild(*p, std::filesystem::path(TEE_SOURCE_DIR) / "content/builds" / (b + ".json"), eb, e, w, false)) { std::printf("X %s %s\n", b.c_str(), e.c_str()); continue; }
+        { std::istringstream z(sets); std::string q; while (z >> q) if (const auto i = q.find('='); i != std::string::npos) eb.values[q.substr(0, i)] = { std::atof(q.c_str() + i + 1) }; }
+        p->reset(48000.0); tee::applyBuild(*p, eb); auto& c = p->controls(); c = {}; for (const tee::HeldValue& h : tee::warmEngine()) p->instance().write(p->schema(), h.path, h.value, w);
+        float l[480], r[480]; const auto play = [&] { p->process(l, r, 480); }; const auto rd = [&](const char* q) { double v = 0; p->instance().read(p->schema(), q, v, w); return v; };
+        c.mode = 0; c.ignition = 2; for (int k = 0; k < 120; ++k) play(); c.ignition = 1; for (int k = 0; k < 100; ++k) play();
+        std::FILE* a = std::fopen((std::string(std::getenv("VG_OUT")) + name + ".raw").c_str(), "wb"); std::FILE* g = std::fopen((std::string(std::getenv("VG_OUT")) + name + ".log").c_str(), "w"); REQUIRE((a && g));
+        while (in >> seg)
+        {
+            double sec = 0, rpm = 0, th = 0, to = 0; int rec = 0; const bool ramp = seg.find('>') != std::string::npos; if (ramp) std::sscanf(seg.c_str(), "%lf:%lf>%lf:%lf:%d", &sec, &rpm, &to, &th, &rec); else { std::sscanf(seg.c_str(), "%lf:%lf:%lf:%d", &sec, &rpm, &th, &rec); to = rpm; }
+            const int n = int(sec * 100); for (int k = 0; k < n; ++k) { const double at = rpm + (to - rpm) * k / n; c.mode = at > 0 ? 2 : 0; c.dynoSpeed = float(at * 0.10471976); c.throttle = float(th); play(); if (rec) { std::fwrite(l, 4, 480, a); std::fwrite(r, 4, 480, a); std::fprintf(g, "%.0f %.0f %.4f\n", at, rd("crank.omega") * 9.5492966, rd("tel.engine.manifold")); } }
+        }
+        std::printf("J %s end %.0f rpm\n", name.c_str(), rd("crank.omega") * 9.5492966); std::fflush(stdout); std::fclose(a); std::fclose(g);
+    }
+}
+// jobs used (section 55): 'first A sound.camera=4 10:2500:0.3 8:2500:0.3:1', 'first p100 sound.camera=4 8:1500:1.0 10:1500>6600:1.0:1'; the split: the same sim with sc.in[LS_INTAKE] = 0.0f.

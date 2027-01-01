@@ -1,0 +1,22 @@
+# The night's Skipped entries, by name: the only ones the soak may skip (scripts/soak-summary.py --skips).
+# Written by K, 31 Dec 2026, on the lead's ruling: a skip is always one somebody wrote down.
+# Each line is a ctest entry's name exactly. A line starting with # is a note.
+#
+# combo: places kept for switches the program has not got yet. The program has 11 switches, 0 to 10
+# (tests/sim/combo/ComboTest.cpp's "the switches the program has" holds them by name). Its PAIRS_CASE and
+# SwitchTest.cpp's FLIP_CASES go to 14 and 13, and skip a number the program has not got. A switch that
+# arrives takes its four lines out of here; one that leaves puts its four in, in the same patch.
+combo.switch 11 alone
+combo.switch 11 flipped on and off while the V8 pulls in gear
+combo.switch 11 flipped on and off while the turbo six pulls in gear
+combo.switch 11 with each switch after it
+combo.switch 12 alone
+combo.switch 12 flipped on and off while the V8 pulls in gear
+combo.switch 12 flipped on and off while the turbo six pulls in gear
+combo.switch 12 with each switch after it
+combo.switch 13 alone
+combo.switch 13 flipped on and off while the V8 pulls in gear
+combo.switch 13 flipped on and off while the turbo six pulls in gear
+combo.switch 13 with each switch after it
+combo.switch 14 alone
+combo.switch 14 with each switch after it

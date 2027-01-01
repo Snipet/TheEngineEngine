@@ -71,9 +71,13 @@
     },
     {
       "name": "tsan",
+      "displayName": "tsan: the host's threaded cases, by their labels (threads, simhost, commands, reload); host.timing left out by name: under tsan it checks only a wall-time bound (its allocation part is skipped there), which tsan's slowdown breaks",
       "configurePreset": "tsan",
       "output": { "outputOnFailure": true },
-      "filter": { "include": { "name": "made-up audio thread|simhost|commands" } },
+      "filter": {
+        "include": { "label": "^(threads|simhost|commands|reload)$" },
+        "exclude": { "name": "^host\\.timing$" }
+      },
       "environment": { "TSAN_OPTIONS": "halt_on_error=1 second_deadlock_stack=1" },
       "execution": { "jobs": 2, "timeout": 1800 }
     },

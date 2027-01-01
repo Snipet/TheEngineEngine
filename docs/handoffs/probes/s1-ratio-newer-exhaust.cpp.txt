@@ -1,0 +1,252 @@
+// tests/sim/core/GeometryInPlaceTest.cpp: a custom engine's geometry changed in the running engine (card N1, 22 Dec;
+// docs/handoffs/n1-geometry-in-place.md; session V's drags, docs/handoffs/v-drag-defects.md). Before it, each write of a
+// custom engine's bore, stroke, rod, masses or flywheel remade the engine under the fade at once (engine.fm's geoSig):
+// every cylinder set up again mid-cycle and the pipes cleared, so 60 writes a second stalled it and one write dropped the
+// roadster's idle from 860 to 405 rpm. Now the shape glides at the dials' rate in the running engine, and the sizes that
+// follow it are made once it rests.
+//
+// The remake's guarantee is kept and checked here: a change, once landed, leaves exactly the engine a fresh start of that
+// build gives, field for field, to the bit.
+#include "Engine.h"
+#include "FieldDiff.h"
+#include "tee/Warm.h"
+
+#include <catch2/catch_test_macros.hpp>
+
+#include <algorithm>
+#include <cmath>
+#include <functional>
+#include <cstdio>
+#include <iomanip>
+#include <map>
+#include <set>
+#include <string>
+#include <vector>
+
+using tee::test::core::Bench;
+
+namespace
+{
+const char* kRoadster = "archetypes/twin-cam-roadster-18";
+
+// The click's listener, which every case here that writes carries (the lead's of 22 Dec, after IE-3's click: the pipes'
+// diameters stepped in one sample at the sizes' 0.5 s cap, the roadster's idle's output 0.035 to 0.616; none of the cases
+// listened). The largest output sample of each block before the write and after it: after within 1.5 times before
+struct Ear
+{
+    Bench& b;
+    double before = 0.0;
+    double after = 0.0;
+    double stepBefore = 0.0;    // the largest sample-to-sample step, before and after (VER's: a zipper's)
+    double stepAfter = 0.0;
+    float lastL = 0.0f;
+    float lastR = 0.0f;
+    bool primed = false;        // (the first sample heard has no step before it)
+    double peak() const
+    {
+        float m = 0.0f;
+        for (std::size_t i = 0; i < b.left().size(); ++i)
+            m = std::fmax(m, std::fmax(std::fabs(b.left()[i]), std::fabs(b.right()[i])));
+        return double(m);
+    }
+    double step()
+    {
+        float m = 0.0f;
+        for (std::size_t i = 0; i < b.left().size(); ++i)
+        {
+            if (primed)
+                m = std::fmax(m, std::fmax(std::fabs(b.left()[i] - lastL), std::fabs(b.right()[i] - lastR)));
+            primed = true;
+            lastL = b.left()[i];
+            lastR = b.right()[i];
+        }
+        return double(m);
+    }
+    void heardBefore()
+    {
+        before = std::fmax(before, peak());
+        stepBefore = std::fmax(stepBefore, step());
+    }
+    void heard()
+    {
+        after = std::fmax(after, peak());
+        stepAfter = std::fmax(stepAfter, step());
+    }
+    // (one second before the write, listened to)
+    void listenBefore(double seconds = 1.0)
+    {
+        b.play(seconds, [&] { heardBefore(); });
+    }
+    void check(const std::string& what) const
+    {
+        std::printf("%s: the largest sample %.4f before, %.4f after; the largest step %.5f before, %.5f after\n",
+                    what.c_str(), before, after, stepBefore, stepAfter);
+        INFO(what << ": the largest sample before the write " << before << ", after it " << after);
+        CHECK(before > 0.0);
+        CHECK(after < 1.5 * before);
+    }
+};
+
+// The whole instance, against a fresh start of the changed build (the custom-against-table null's method,
+// EngineTest.cpp): every field of the Engine, the fields that move in either run over half a second left out (the
+// running state), must be equal to the bit; what may differ by design is named. VER's full diff of the first filing
+// found two the list of 42 had missed (the builder network's sizes on exhaust model 0, the runners' wall-loss cache):
+// hence the whole, not a list
+const char* differsByDesign(const std::string& p)
+{
+    const auto has = [&](const char* x) { return p.find(x) != std::string::npos; };
+    const auto starts = [&](const char* x) { return p.rfind(x, 0) == 0; };
+    // (history, as the custom-against-table null names it: the Spec's revisions, counts since the start or the
+    // configure, the start's records)
+    if (starts("spec.") && has(".rev"))
+        return "the Spec's revision counts (one write more in place)";
+    if (starts("revSeen") || starts("modelRev"))
+        return "the Spec's revision counts as last seen";
+    if (has(".nFloor") || has("nHeldE") || has("nCycHeldE") || has("dpHeldE") || starts("tel.exhaust.valveHeld")
+        || starts("tel.exhaust.valveFloored"))
+        return "counts since the configure: the engine in place has run since its own";
+    if (starts("ex.st") || starts("ex.vo.start.") || starts("listen.peakOut") || starts("listen.prePeak")
+        || starts("listen.autoCrank"))
+        return "the start's records: the starter's voices, the listener's peak and its crank";
+    if (starts("listen.sc."))
+        return "the Scope's view filters, idle while the Scope is off: their last state";
+    if (starts("ecu.target"))
+        return "the ECU's target, a slow integrator: running state";
+    if (starts("ecu.one.idle.startAir") || starts("ecu.one.account."))
+        return "the ECU's records: its start's air, its fuel account";
+    if (starts("boost.mach.mapRev"))
+        return "the boost machine's revision count (one sizing more in place)";
+    // (pgLast is the pass gain made from pgIn in the same step and kept with it while every input stays within 1e-4 of
+    // pgIn (XBuild::filterFirst): a cache of the same kind, apart wherever pgIn is. The two runs refresh it at their own
+    // moments; on CI's AMD EPYC 7763 the masses' landing read exh.b.net.d[55].pgLast a last digit apart, 0.990068 both
+    // to six, where this machine reads it equal)
+    // (made from the gas's temperature at the moment they were made: a fresh start makes them at its key, the engine in
+    // place at its landing; each holds still between, and moves with the gas over seconds. dWall with cWall: the bore
+    // the wall's loss was last made at, which the gas's moves remake (Duct::set, a sound speed 1.5 m/s off), not the
+    // bore's on a plain duct; on the pipes' way back to their own size the last making can fall a few um short of it,
+    // 0.0520081 for 0.052, until the gas next moves. pgLast is the pass gain cached with pgIn, made at the same
+    // moment from the same gas: since the pipes' ramp, the builder's landing rebuild comes the ramp's length (at most
+    // 2 s, engine.fm's pipesGlide) after the sizes)
+    if ((starts("exh.") && (has(".di") || has(".bdi"))) || has(".sb0[") || has(".sb1[") || has(".sa1[") || has(".cWall")
+        || has(".dWall") || has(".rF") || has(".ageF") || has(".dPrevF") || has(".pgIn[") || has(".pgLast")
+        || starts("exh.b.tickPass"))
+        return "the pipes' delays and wall losses from the gas's temperature when they were made";
+    // (the builder's copy of the engine's running state, taken at its last build: its sizes, bore, pipeD, tailD, hdr,
+    // topo and the rest, are compared; VER's nit (iii))
+    if (starts("exh.b.eng.tPort") || starts("exh.b.eng.mdotSlow") || starts("exh.b.eng.rpm") || starts("exh.b.eng.load")
+        || starts("exh.b.eng.vAir") || starts("exh.b.eng.tAmb") || starts("exh.b.eng.ecuValve"))
+        return "the builder's copy of the engine's running state at its last build";
+    // (the last charge's quantities, recomputed every charge from that charge's air, which differs between the runs by
+    // the snapshot's phase, some 0.4 %: VER's print of version 3 on its machine, the rod's landing, coolCyl 8.5714283
+    // against 8.57142925 and coolPort 9.99999905 against 10, one ulp each, with the same lambda asked (1.0), the same
+    // oxygen share and ECU state; outAir a difference of two equal numbers at a stoichiometric idle, 7e-12 against 0; an
+    // end gas's ticks over its last cycle, one tick of phase apart. Named by kind, not compared within a few ulp: a
+    // tolerance would loosen every field of the instance, while these are named because what they are, a per-charge
+    // record, is not a state the landing carries; any other field still compares to the bit)
+    if (starts("comb.one.mix.coolCyl") || starts("comb.one.mix.coolPort") || starts("comb.one.outAir")
+        || (starts("comb.gas[") && has("].ticks")))
+        return "the last charge's quantities, made each charge: round-off and phase at the snapshot";
+    // (one bit from the crank's place alone while the cams hold still: 1 from half a cycle short of the event to the event,
+    // 0 for the half after it (core/event.fm). The two runs' cranks stand elsewhere at the snapshot, and half a second on
+    // the bit can read the same in both, so it is not always seen to move)
+    if (starts("cyl[") && has("At.armed"))
+        return "a valve event to come or come: the crank's place at the snapshot";
+    // (the compressor's choke flow now, from the inlet's air at its last sizing: VER's (c))
+    if (starts("boost.mach.comp[") && has(".mc"))
+        return "the compressor's choke flow at its last sizing";
+    return nullptr;
+}
+
+struct Snapshots
+{
+    std::vector<unsigned char> s0, s1;
+};
+
+Snapshots snapshots(Bench& b)
+{
+    Snapshots s;
+    const auto* d = static_cast<const unsigned char*>(b.player().instance().data());
+    const std::size_t n = b.player().instance().size();
+    s.s0.assign(d, d + n);
+    b.play(0.5);
+    s.s1.assign(d, d + n);
+    return s;
+}
+
+// The engine changed while running (one write, idling), against a fresh start of the changed build, both played the same
+// With back: dragged there over a second (60 writes, 3 blocks apart), then given its own value back to the bit at once,
+// against a fresh start of the build as it was, both played the same blocks (VER-G, 23 Dec 01:45: the sizes made at the
+// 0.5 s cap were kept, nothing owed at the signature it began from: first's pipes 54.7 mm for 52.0 13 s later)
+void landsOnFreshStart(const std::string& field, double value, const char* build = kRoadster, bool back = false)
+{
+    Snapshots changed, fresh;
+    const tee::Schema* schema = nullptr;
+    {
+        Bench a(build, {{"exhaust.model", 1.0}, {"intake.model", 1.0}});
+        // (listened to over the start's own last second, the drive's time unchanged: 0.5 s and 0.997 s are 94 and 187
+        // blocks, as 1.5 s is 281: listened a second more, the landing's phase moved and running residues read apart)
+        a.start(0.5);
+        Ear ear{a};
+        ear.listenBefore(0.997);
+        std::string error;
+        if (back)
+        {
+            const double was = a.field("spec." + field);
+            for (int k = 1; k <= 60; ++k)
+            {
+                REQUIRE(a.player().setSpec(field, was + (value - was) * k / 60.0, error));
+                a.play(3.0 * 256.0 / 48000.0, [&] { ear.heard(); });
+            }
+            REQUIRE(a.player().setSpec(field, was, error));
+        }
+        else
+            REQUIRE(a.player().setSpec(field, value, error));
+        // (the shape's glide lands in some 0.9 s; the pipes' ramp at most 2 s after the sizes, which come at rest or at the 0.5 s
+        // cap: so 5.5 s, both runs; out and back, the ramp carried on from where it stands at the way back)
+        a.play(5.5, [&] { ear.heard(); });
+        ear.check(field + " = " + std::to_string(value));
+        INFO(field << " = " << value << ": still running");
+        REQUIRE(a.tel("engine.speed") > 30.0);
+        changed = snapshots(a); std::printf("  place model %g listed %g bore %g eng.bore %g d0 area %g\n", a.field("exh.model"), a.field("customUse"), a.field("bore"), a.field("exh.b.eng.bore"), a.field("exh.b.net.d[0].area"));
+        schema = &a.player().schema();
+    }
+    {
+        Bench b = back ? Bench(build, {{"exhaust.model", 1.0}, {"intake.model", 1.0}}) : Bench(build, {{"exhaust.model", 1.0}, {"intake.model", 1.0}, {field, value}});
+        b.start(1.5);
+        b.play(back ? 180.0 * 256.0 / 48000.0 : 0.0);
+        b.play(5.5);
+        fresh = snapshots(b); std::printf("  fresh model %g listed %g bore %g eng.bore %g d0 area %g\n", b.field("exh.model"), b.field("customUse"), b.field("bore"), b.field("exh.b.eng.bore"), b.field("exh.b.net.d[0].area"));
+    }
+    std::vector<tee::test::core::Diff> across, moved0, moved1;
+    tee::test::core::walk(schema->fields(), 0, "", changed.s0.data(), fresh.s0.data(), across);
+    tee::test::core::walk(schema->fields(), 0, "", changed.s0.data(), changed.s1.data(), moved0);
+    tee::test::core::walk(schema->fields(), 0, "", fresh.s0.data(), fresh.s1.data(), moved1);
+    std::set<std::string> moving;
+    for (const auto& d : moved0)
+        moving.insert(d.path);
+    for (const auto& d : moved1)
+        moving.insert(d.path);
+    int compared = 0, named = 0, differ = 0;
+    for (const auto& d : across)
+    {
+        if (moving.count(d.path) != 0)
+            continue;
+        if (differsByDesign(d.path) != nullptr)
+        {
+            ++named;
+            continue;
+        }
+        // (full digits: a fresh value printed "8." was read as 8.00, one ulp from 8.5714283)
+        INFO(field << " = " << value << ": " << d.path << " in place " << std::setprecision(9) << d.a << ", fresh " << d.b);
+        CHECK(false);
+        ++differ;
+    }
+    compared = int(across.size());
+    std::printf("%s, %s = %g in place against a fresh start: %d fields apart, %d of them moving, %d named, %d not\n",
+                build, field.c_str(), value, compared, compared - named - differ, named, differ);
+    CHECK(differ == 0);
+}
+}
+
+
+TEST_CASE("bs1","[.bs1]") { for (double k : {0.6, 1.4}) landsOnFreshStart("engine.boreStroke", 0.8798 * k, "combo/small-four"); }

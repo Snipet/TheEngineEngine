@@ -1,0 +1,457 @@
+{
+ "format": "tee-build",
+ "version": 1,
+ "name": "2.0 L turbo four, direct injection",
+ "notes": "The 2.0 L EA888 generation 3 of the Mk7 Golf GTI: 82.5 x 92.8 mm (1984 cc), 9.6:1, direct and port injection, both cams phased, two-stage exhaust valve lift, one IHI IS20 turbo with an electric wastegate (Audi SSP 920243; the turbo's model: eqtuning.com, enthusiast); 162 kW at 4500 to 6200 rpm, 350 N m from 1500 to 4400 (VW's press presentation). What is known and what is guessed: the exhaust's two lobes are gen 2's (SSP 922903: the small 6.35 mm, 180 deg, used to about 3100 rpm and from just after a start above -10 C; the large 10 mm, 215 deg; durations read at 1 mm); the intake phaser's 60 deg is the earlier 2.0 TSI's; the exhaust phaser's 42 deg is the EA855 2.5 TFSI's (SSP 920273: gen 3's own and its parked timing not published); the boost taper (1.2 bar to 4500 rpm, 0.7 by 7000) is judgement, its top end agreeing with an owner's stock log (81 kPa at 6048 rpm: carworklog.com); the turbo's wheels are the IS20's as rebuilders and a blog give them (compressor 42.5 / 54.0 mm, turbine about 50 mm, about 1 mm either way; no maker's figure), its A/Rs matched (none found). Front drive, six-speed dual clutch. Its exhaust: a cast or short log manifold, the primaries 0.61 times the layout's length: the class the real engine carries (recalled), its length JUDGEMENT. Its cams' second duration: the seat-to-1 mm step 19 deg a side, the finger class's rule, the 1 mm duration held and the seat moved (section 8 of the judgement sources). Its knock-limit table is baked (the degrees taken from the best-torque spark by speed and load, baked in the app's own order: cams.py). Its intake cam map is baked (the cam swept at full load, the best advance by speed: cams.py).",
+ "spec": {
+  "engine": {
+   "layout": "Inline 4",
+   "custom": true,
+   "compression": 9.6,
+   "cylinders": 4,
+   "bankAngle": [
+    0.0
+   ],
+   "bank": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "pin": [
+    0,
+    180,
+    180,
+    0
+   ],
+   "fireRev": [
+    0,
+    1,
+    0,
+    1
+   ],
+   "place": [
+    0.0,
+    0.1,
+    0.2,
+    0.3
+   ],
+   "displacement": 0.0019843,
+   "boreStroke": 0.889,
+   "bore": 0.0825,
+   "stroke": 0.0928,
+   "rodLength": 0.144,
+   "redlineSpeed": 712.094,
+   "frictionValvetrain": "Finger follower",
+   "balance2": true,
+   "rough": 0.2,
+   "benchLoad": 0.3,
+   "wallHeat": "Woschni",
+   "cycle": "Four-stroke"
+  },
+  "valve": {
+   "model": "Lab",
+   "valves": 4,
+   "dIn": 0.0338,
+   "dEx": 0.028,
+   "train": "Finger",
+   "inDurSeat": 246.0,
+   "inDur1mm": 208,
+   "inLift": 0.0107,
+   "inCentre": 130.0,
+   "exDurSeat": 218.0,
+   "exDur1mm": 180,
+   "exLift": 0.00635,
+   "exCentre": 88,
+   "inPhaseRange": 60,
+   "exPhaseRange": 42,
+   "springRate": 37500.0,
+   "springPreload": 234.0,
+   "stages": "On",
+   "inDurSeatB": 240,
+   "inDur1mmB": 202.0,
+   "inLiftB": 0.0107,
+   "inCentreB": 110,
+   "exDurSeatB": 253.0,
+   "exDur1mmB": 215,
+   "exLiftB": 0.01,
+   "exCentreB": 115.5,
+   "stageSpeed": 324.6
+  },
+  "intake": {
+   "model": 1,
+   "runnerLength": 0.3
+  },
+  "boost": {
+   "model": "Machine",
+   "kind": "Turbo",
+   "level": 0.81,
+   "blowOff": 0.7,
+   "size": 1.0,
+   "target": 120000.0,
+   "gateSpring": 60000.0,
+   "blowOffKind": "Recirculating",
+   "scrolls": "Single scroll",
+   "icEffect": 0.75,
+   "compInducer": 0.0425,
+   "compExducer": 0.054,
+   "turbWheel": 0.05,
+   "icFlow": 0.267,
+   "chargeVolume": 0.004,
+   "turbEta": 0.75,
+   "turbAR": 0.4,
+   "gateDiameter": 0.0223
+  },
+  "exhaust": {
+   "model": "Builder",
+   "sides": 1,
+   "converter": [
+    1,
+    1
+   ],
+   "mufKind": [
+    2,
+    2
+   ],
+   "headers": 0.0
+  },
+  "fuel": {
+   "kind": "Gasoline",
+   "model": "Fuels",
+   "grade": "Premium (91)",
+   "direct": 1
+  },
+  "ecu": {
+   "model": "Maps",
+   "timing": 0,
+   "pops": 0.1,
+   "starter": true,
+   "limiter": {
+    "kind": "Fuel cut",
+    "speed": 712.094
+   },
+   "idle": {
+    "speed": 78.54
+   },
+   "launch": {
+    "on": true
+   },
+   "knock": {
+    "on": true
+   },
+   "maps": {
+    "camInAuto": false,
+    "camIn": {
+     "x": [
+      104.71975511965977,
+      186.99951404609794,
+      269.2792729725361,
+      290.26800000000003,
+      327.846,
+      351.5590318989743,
+      433.8387908254125,
+      516.1185497518507,
+      598.3983086782888,
+      680.6780676047271
+     ],
+     "y": [
+      0.0,
+      0.75,
+      0.95,
+      3.0
+     ],
+     "z": [
+      [
+       0.0,
+       0.0,
+       60.0,
+       60.0
+      ],
+      [
+       0.0,
+       0.0,
+       60.0,
+       60.0
+      ],
+      [
+       0.0,
+       0.0,
+       35.0,
+       35.0
+      ],
+      [
+       0.0,
+       0.0,
+       30.0,
+       30.0
+      ],
+      [
+       0.0,
+       0.0,
+       10.0,
+       10.0
+      ],
+      [
+       0.0,
+       0.0,
+       10.0,
+       10.0
+      ],
+      [
+       0.0,
+       0.0,
+       10.0,
+       10.0
+      ],
+      [
+       0.0,
+       0.0,
+       5.0,
+       5.0
+      ],
+      [
+       0.0,
+       0.0,
+       5.0,
+       5.0
+      ],
+      [
+       0.0,
+       0.0,
+       5.0,
+       5.0
+      ]
+     ]
+    },
+    "camInKey": 1190764164,
+    "knockLimitAuto": false,
+    "knockLimit": {
+     "x": [
+      104.71975511965977,
+      186.99951404609794,
+      269.2792729725361,
+      351.5590318989743,
+      433.8387908254125,
+      516.1185497518507,
+      598.3983086782888,
+      680.6780676047271
+     ],
+     "y": [
+      0.2,
+      0.4877866483380917,
+      0.7755732966761835,
+      1.063359945014275,
+      1.3511465933523668,
+      1.6389332416904585,
+      1.92671989002855,
+      2.214506538366642
+     ],
+     "z": [
+      [
+       0.0,
+       0.0,
+       10.663732853006275,
+       9.262016721069813,
+       9.262016721069813,
+       9.262016721069813,
+       9.262016721069813,
+       9.262016721069813
+      ],
+      [
+       0.0,
+       0.0,
+       0.0,
+       5.481084186504193,
+       7.110891273767244,
+       11.347234669510549,
+       15.572462801997005,
+       17.897387105930182
+      ],
+      [
+       0.0,
+       0.0,
+       0.0,
+       1.5763691383611136,
+       5.245018906148029,
+       7.069459618681511,
+       11.185233988669742,
+       14.75761343751635
+      ],
+      [
+       0.0,
+       0.0,
+       3.353360688845236,
+       3.6487182257590454,
+       3.582639653165851,
+       4.064553660982801,
+       8.457490508687002,
+       11.720667349440712
+      ],
+      [
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.8522363877036079,
+       3.121893286101109,
+       7.563941317283307,
+       10.926006432941982
+      ],
+      [
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       2.7760479648254512,
+       6.633137057467205
+      ],
+      [
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       1.4245064255458975,
+       5.328369217614332
+      ],
+      [
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       2.416525399494287,
+       6.196740708969258
+      ]
+     ]
+    },
+    "knockLimitKey": 2093487823,
+    "boostAuto": false,
+    "boost": {
+     "x": [
+      157.08,
+      471.24,
+      555.01,
+      628.32,
+      680.68,
+      733.04
+     ],
+     "y": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+     ],
+     "z": [
+      [
+       120000.0,
+       120000.0,
+       120000.0,
+       120000.0,
+       120000.0,
+       120000.0
+      ],
+      [
+       120000.0,
+       120000.0,
+       120000.0,
+       120000.0,
+       120000.0,
+       120000.0
+      ],
+      [
+       105000.0,
+       105000.0,
+       105000.0,
+       105000.0,
+       105000.0,
+       105000.0
+      ],
+      [
+       85000.0,
+       85000.0,
+       85000.0,
+       85000.0,
+       85000.0,
+       85000.0
+      ],
+      [
+       75000.0,
+       75000.0,
+       75000.0,
+       75000.0,
+       75000.0,
+       75000.0
+      ],
+      [
+       70000.0,
+       70000.0,
+       70000.0,
+       70000.0,
+       70000.0,
+       70000.0
+      ]
+     ]
+    }
+   }
+  },
+  "car": {
+   "model": "Vehicle",
+   "kind": "Car",
+   "mass": 1450,
+   "drive": "Front",
+   "wheelbase": 2.63,
+   "cgHeight": 0.53,
+   "frontWeight": 0.62,
+   "track": 1.54,
+   "cdA": 0.68,
+   "tyre": "Sport",
+   "tyreRadius": 0.32,
+   "gearbox": "Dual clutch",
+   "finalDrive": 3.65,
+   "wheelInertia": 1.1,
+   "gears": 6,
+   "autoGearing": false,
+   "ratio": [
+    3.56,
+    2.53,
+    1.68,
+    1.02,
+    0.79,
+    0.64
+   ],
+   "brakeDecel": 1.1,
+   "abs": true
+  },
+  "env": {
+   "temperature": 288.15,
+   "pressure": 101325.0
+  },
+  "voices": {
+   "model": "Voices",
+   "timing": "Chain",
+   "injection": "Direct"
+  },
+  "sound": {
+   "model": "Places",
+   "place": "Field",
+   "ground": "Asphalt",
+   "enginePlace": "Front"
+  }
+ },
+ "stillKnocking": {
+  "key": 2093487823,
+  "cells": [
+   [
+    0,
+    2
+   ]
+  ]
+ }
+}

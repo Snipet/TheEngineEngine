@@ -514,3 +514,39 @@ TEST_CASE("the curve is the same whatever the number of workers: the shares are 
     CHECK(curves[0] == curves[1]);   // to the bit: a point's history does not depend on how many run at once
     CHECK(curves[0] == curves[2]);
 }
+
+#if defined(__linux__)
+#include <sched.h>
+
+// The predictor's workers by default are the cores this process may use less one (usableCores): a thread held to two
+// cores (as taskset or a container's cpuset holds a process) reads 2, and a service made there runs one worker, where
+// the machine's count (std::thread::hardware_concurrency) would have given it its cores less one, on two
+TEST_CASE("the predictor's workers count the cores the process may use, not the machine's", "[predict]")
+{
+    cpu_set_t all;
+    CPU_ZERO(&all);
+    REQUIRE(sched_getaffinity(0, sizeof all, &all) == 0);
+    if (CPU_COUNT(&all) < 3)
+        SKIP("fewer than three cores to hold a thread to two of");
+    CHECK(usableCores() == CPU_COUNT(&all));
+    int heldCores = 0, heldWorkers = 0;
+    std::thread held([&] {
+        cpu_set_t two;
+        CPU_ZERO(&two);
+        int n = 0;
+        for (int c = 0; c < CPU_SETSIZE && n < 2; ++c)
+            if (CPU_ISSET(c, &all))
+            {
+                CPU_SET(c, &two);
+                ++n;
+            }
+        REQUIRE(sched_setaffinity(0, sizeof two, &two) == 0);
+        heldCores = usableCores();
+        PredictService service(standinSim());
+        heldWorkers = service.threads();
+    });
+    held.join();
+    CHECK(heldCores == 2);
+    CHECK(heldWorkers == 1);
+}
+#endif

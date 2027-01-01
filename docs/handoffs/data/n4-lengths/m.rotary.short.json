@@ -1,0 +1,261 @@
+{
+ "format": "tee-build",
+ "version": 1,
+ "name": "Rotary twin",
+ "notes": "A twin-rotor Wankel, 2 x 654 cc, 9.0:1, with two sequential turbos (the 13B-REW kind: 206 to 280 PS, the latter at 6500 rpm, some 294 N m at 5000; Wikipedia, makers' figures, firm to 10 %). Its second turbo joins at 4500 rpm (an enthusiast's measurement and a forum's quote of Mazda's workshop manual; no Mazda figure read). In a light rear-drive coupe. Its knock-limit table is baked (the degrees taken from the best-torque spark by speed and load, baked in the app's own order: cams.py).",
+ "spec": {
+  "engine": {
+   "layout": "Rotary",
+   "custom": true,
+   "compression": 9.0,
+   "cylinders": 2,
+   "bankAngle": [
+    0
+   ],
+   "bank": [
+    0,
+    0
+   ],
+   "pin": [
+    0,
+    180
+   ],
+   "fireRev": [
+    0,
+    0
+   ],
+   "place": [
+    0.0,
+    0.1
+   ],
+   "rotors": 2,
+   "displacement": 0.001308,
+   "boreStroke": 1.0,
+   "redlineSpeed": 837.758,
+   "frictionValvetrain": "Flat tappet",
+   "rough": 0.2,
+   "benchLoad": 0.3,
+   "wallHeat": "Woschni",
+   "cycle": "Four-stroke"
+  },
+  "valve": {
+   "model": "Lab",
+   "cam": 0.55,
+   "inKind": "Free valve",
+   "exKind": "Free valve",
+   "freeExOpen": 130.0,
+   "freeExClose": 392.0,
+   "freeInOpen": 381.3,
+   "freeInClose": 573.3
+  },
+  "intake": {
+   "model": 1
+  },
+  "boost": {
+   "model": "Machine",
+   "kind": "Twin turbos",
+   "level": 0.333,
+   "blowOff": 0.7,
+   "size": 1.0,
+   "layout": "Sequential",
+   "target": 70000.0,
+   "gateSpring": 50000.0,
+   "blowOffKind": "Recirculating",
+   "seqRpm": 4500.0,
+   "icEffect": 0.75,
+   "icFlow": 0.16,
+   "chargeVolume": 0.0026
+  },
+  "exhaust": {
+   "model": "Builder",
+   "sides": 1,
+   "converter": [
+    1,
+    1
+   ],
+   "mufKind": [
+    2,
+    2
+   ],
+   "primLen": [
+    0.17,
+    0.17
+   ],
+   "colLen": [
+    0.06,
+    0.06
+   ]
+  },
+  "fuel": {
+   "kind": "Gasoline",
+   "model": "Fuels",
+   "grade": "Premium (91)"
+  },
+  "ecu": {
+   "model": "Maps",
+   "timing": 0,
+   "pops": 0.1,
+   "starter": true,
+   "limiter": {
+    "kind": "Fuel cut",
+    "speed": 837.758
+   },
+   "idle": {
+    "speed": 83.776
+   },
+   "knock": {
+    "on": true
+   },
+   "maps": {
+    "knockLimitAuto": false,
+    "knockLimit": {
+     "x": [
+      104.71975511965977,
+      204.95151425536136,
+      305.1832733910629,
+      405.41503252676443,
+      505.64679166246606,
+      605.8785507981677,
+      706.1103099338692,
+      806.3420690695708
+     ],
+     "y": [
+      0.2,
+      0.4153465246202108,
+      0.6306930492404216,
+      0.8460395738606323,
+      1.0613860984808432,
+      1.2767326231010538,
+      1.4920791477212645,
+      1.7074256723414751
+     ],
+     "z": [
+      [
+       0.0,
+       0.0,
+       0.0,
+       1.0778026743931317,
+       5.561384155818361,
+       7.137177055080732,
+       7.137177055080732,
+       7.137177055080732
+      ],
+      [
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       6.857757033121057,
+       16.26867863258312,
+       20.40521424263715
+      ],
+      [
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       2.0857914337747836,
+       11.220649710959853
+      ],
+      [
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       3.701676732636406
+      ],
+      [
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       9.176237172881763,
+       9.176237172881763
+      ],
+      [
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       2.7252883497664393
+      ],
+      [
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0
+      ],
+      [
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0
+      ]
+     ]
+    },
+    "knockLimitKey": 211610895
+   }
+  },
+  "car": {
+   "model": "Vehicle",
+   "kind": "Car",
+   "mass": 1330,
+   "drive": "Rear",
+   "wheelbase": 2.43,
+   "cgHeight": 0.46,
+   "frontWeight": 0.5,
+   "track": 1.46,
+   "cdA": 0.55,
+   "tyre": "Sport",
+   "tyreRadius": 0.315,
+   "gearbox": "Manual",
+   "finalDrive": 4.1,
+   "wheelInertia": 1.1,
+   "gears": 5,
+   "autoGearing": false,
+   "ratio": [
+    3.48,
+    2.02,
+    1.39,
+    1.0,
+    0.72
+   ],
+   "brakeDecel": 1.1,
+   "abs": true
+  },
+  "env": {
+   "temperature": 288.15,
+   "pressure": 101325.0
+  },
+  "voices": {
+   "model": "Voices",
+   "timing": "Gears",
+   "injection": "Port"
+  },
+  "sound": {
+   "model": "Places",
+   "place": "Field",
+   "ground": "Asphalt",
+   "enginePlace": "Front"
+  }
+ }
+}

@@ -1,0 +1,135 @@
+host.sim.nightly
+exhaust.every part a rebuild switches is the one built from the start: flags and settled sound
+combo.nightly: every triple of switches on every archetype through the tour and the pull: shard 1 of 16
+combo.nightly: every triple of switches on every archetype through the tour and the pull: shard 3 of 16
+combo.nightly: every triple of switches on every archetype through the tour and the pull: shard 4 of 16
+core: the idle's feet, one process
+combo.nightly: every triple of switches on every archetype through the tour and the pull: shard 15 of 16
+combo.nightly: every triple of switches on every archetype through the tour and the pull: shard 16 of 16
+ui.build.tunenightly
+combo.nightly: every triple of switches on every archetype through the tour and the pull: shard 6 of 16
+combo.nightly: every triple of switches on every archetype through the tour and the pull: shard 8 of 16
+core: the idle's restarts, one process
+ui.build.bake.pictures
+core: the idle's held, one process
+core: the idle's jolts, one process
+core: the idle's cold, one process
+combo.nightly fuzz: seeds 200 to 249 random and at the corners for ten seconds each
+exhaust.the shipped boosted builds read no valve chatter on a start, a pull and a lug (X-051)
+combo.nightly fuzz: seeds 150 to 199 random and at the corners for ten seconds each
+vehicle.neutral: a manual's paddle into neutral, standing, after a stop and at speed, leaves the engine running
+core: geometry in place: one write of a larger bore at idle makes no click on the big engines
+core: geometry in place: one write of a larger bore at idle makes no click, twenty writes
+core: geometry in place: a larger bore at idle makes nothing over its null in the high band, more builds and a slow drag
+combo.decisions: each switch turned on while stopped and every switch loaded over: the V8 and the turbo six
+combo.archetype turbo-v8-dual with every switch on through every scenario
+shell.app.cases.nightly
+ui.frame.text.over.2.pictures
+combo.archetype large-diesel with every switch on through every scenario
+combo.nightly fuzz: X-089's multi-valve heads with every valve at the bore under drives 200 and 206
+exhaust.a size typed on a three-pass muffler is not heard as a tick: idle and held at 3000 rpm
+ui.frame.text.over.5.pictures
+ui.frame.text.over.4.pictures
+combo.archetype turbo-six with every switch on through every scenario
+ui.build.enginenightly
+combo.nightly fuzz: X-089's reduction and corner 200 under their drives and the corner with its valve and runner under its bore
+combo.switch 1 with each switch after it
+combo.archetype v8 with every switch on through every scenario
+combo.archetype small-four with every switch on through every scenario
+combo.archetype turbo-v8-dual through the tour with nothing switched on and with every switch on
+combo.every choice and switch of spec.car stepped while the V8 revs
+combo.targets: traction control on a wet road from rolling: more speed and the slip near its target
+calibration.boost.calibration boost: variable vanes past the surge line open (one state, no worse than a fixed nozzle)
+combo.switch 3 with each switch after it
+combo.switch 4 with each switch after it
+twostroke: engine: the builds: start, idle four-stroking, the band where the class has it
+diesel.diesel governor: on its torque ceiling the engine ripples by little, the median of five copies
+diesel.diesel builds, full: each of D2's builds starts, idles, and makes power on the dyno
+combo.switch 5 with each switch after it
+exhaust.every packed pipe's pass is at or under unity, the sweep, in full
+combo.targets: full throttle on the engine dyno makes torque: the V8 and the turbo V8
+ui.build.overprint.near.pictures
+combo.every switch flipped in the same block while the turbo six pulls in gear
+listen.the voices through Places: their share is the reference view's, no tone of theirs over the engine
+combo.every choice and switch of spec.sound stepped while the V8 revs
+combo.decisions: each switch turned on while stopped reaches the engine it reaches at start: the default block 2 of 3
+combo.targets: traction control on a wet road holds the driven wheels' slip near its target
+exhaust.every random topology is passive, in full
+exhaust.random topologies changed while running stay finite and bounded, in full
+sound.intake: with intake.model 1 the trumpets of individual throttle bodies are heard over a plenum's snorkel
+combo.targets: the soft and throttle limiters against a wheel that spins up in first on a wet road
+combo.switch 1 flipped on and off while the V8 pulls in gear
+combo.switch 9 flipped on and off while the V8 pulls in gear
+combo.switch 10 flipped on and off while the V8 pulls in gear
+combo.switch 6 flipped on and off while the V8 pulls in gear
+combo.switch 3 flipped on and off while the V8 pulls in gear
+combo.switch 8 flipped on and off while the V8 pulls in gear
+combo.the archetype corpus: twin-turbo-hot-vee-v8-40 through the tour
+vehicle.passive.engine: custom singles at their Spec's corners with each gearbox never run away
+sound.engine: the pump through Places: every line of it masked, 10 dB under the engine's own third octave about it
+exhaust.the dual X with stubs and valves soaks, in full
+combo.archetype turbo-v8-dual with nothing switched on through every scenario
+combo.targets: the new turbo with either ECU makes boost; anti-lag and nitrous switched while it pulls
+ui.build.dyno.unsteady.pictures
+combo.the archetype corpus: small-block-57-carb through the tour
+combo.switch 1 flipped on and off while the turbo six pulls in gear
+combo.switch 2 flipped on and off while the turbo six pulls in gear
+combo.switch 9 flipped on and off while the turbo six pulls in gear
+combo.switch 10 flipped on and off while the turbo six pulls in gear
+combo.switch 4 flipped on and off while the turbo six pulls in gear
+combo.switch 8 flipped on and off while the turbo six pulls in gear
+sound.engine: driven in third the gearbox whines at the constant mesh's 19 teeth; in neutral it does not
+vehicle.engine.nightly
+combo.every choice and switch of spec.fuel stepped while the V8 revs
+combo.the archetype corpus: rotary-twin-13 through the tour
+shell.headless.economy
+combo.targets: launch control holds its speed on the new ECU and the new vehicle
+exhaust.the exhaust port's walls cool the gas, in full
+listen.the auto level at the defaults: a free rev peaks at 0.3 to 0.6, the idle plainly heard, on builds far apart
+combo.the archetype corpus: diesel-20-common-rail through the tour
+combo.archetype small-four with nothing switched on through every scenario
+combo.the archetype corpus: economy-four-15 through the tour
+combo.every choice and switch of spec.intake stepped while the V8 revs
+listen.loudness: the exhaust at full load is one level across the reference's layouts, computed
+diesel.diesel brake, full: the compression brake's retarding power rises with speed and with stages
+shell: the garage's library makes each whole build's curve in the background
+ui.frame.pictures
+combo.switch 4 alone
+combo.switch 9 with each switch after it
+shell.headless.sim
+core: geometry in place: a changed stroke or rod lands on the fresh start's engine to the bit
+combo.switch 10 alone
+ui.build.bake.jump.pictures
+combo.switch 9 alone
+calibration-na.a start on the engine dyno: diesels and a boosted engine fire and pull
+combo.switch 2 alone
+combo.switch 7 alone
+combo.switch 6 alone
+exhaust.every exhaust build plays, in full
+sound.engine: levels at idle, each voice alone against the exhaust, A-weighted and in octaves from 250 Hz to 8 kHz
+sound.engine: a direct-injection engine's injectors tick while it is fuelled and stop on the overrun's fuel cut
+shell.workspace.drive
+combo.the switches reach the same decisions on the default block as on a block one cc larger
+combo.fixed X-003: the new combustion and ECU together start the V8 at -20 C
+shell.workspace.engine
+vehicle.launch.nightly
+shell.workspace.valves
+shell.workspace.none
+sound.engine: a bike's own sequential box whines at its constant mesh's teeth on its input shaft; no final drive's
+shell.workspace.exhaust
+vehicle.soak: ten minutes of random pedals, shifts and settings: finite and bounded
+exhaust.random exhaust topologies changed while the engine runs, in full
+shell.headless.fault.expected
+combo.switch 11 flipped on and off while the V8 pulls in gear
+combo.switch 12 with each switch after it
+bike.bike.soak: ten minutes of random riding stay finite and bounded
+combo.switch 13 flipped on and off while the turbo six pulls in gear
+combo.switch 13 flipped on and off while the V8 pulls in gear
+combo.switch 12 alone
+combo.switch 14 with each switch after it
+combo.switch 12 flipped on and off while the turbo six pulls in gear
+shell: the reference starts, idles, revs and switches off from a ControlsFrame
+ui.dyno.sheet.pictures
+ui.garage.pictures
+ui.scope.pictures
+ui.garage.view.pictures

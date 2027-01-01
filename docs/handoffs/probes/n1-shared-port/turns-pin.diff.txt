@@ -1,0 +1,22 @@
+diff -r /tmp/claude-0/s/882565191540/scratchpad/sh/base/sim/combustion/combustion.fm /tmp/claude-0/s/882565191540/scratchpad/sh/pin-base/sim/combustion/combustion.fm
+71a72
+>     float n1PinT;       // SCRATCH: the spark's hand pinned
+149c150
+<         q *= cb * fmaxf(1.0f + cy->bias + sigma * nz->gauss(), 0.0f) * ecu->trim;
+---
+>         q *= cb * fmaxf(1.0f + cy->bias + sigma * nz->gauss(), 0.0f) * (n1PinT > 0.0f ? n1PinT : ecu->trim);
+370c371
+<         const float factor = cb * fmaxf(1.0f + cy->bias + sigma * nz->gauss(), 0.0f) * ecu->trim;
+---
+>         const float factor = cb * fmaxf(1.0f + cy->bias + sigma * nz->gauss(), 0.0f) * (n1PinT > 0.0f ? n1PinT : ecu->trim);
+diff -r /tmp/claude-0/s/882565191540/scratchpad/sh/base/sim/engine.fm /tmp/claude-0/s/882565191540/scratchpad/sh/pin-base/sim/engine.fm
+297a298
+>     float n1Pin;        // SCRATCH: the idle valve pinned (over 0)
+1953c1954
+<         const float thr = fminf(ecu.throttle + 0.12f * ecu.bypass, 1.0f);
+---
+>         const float thr = fminf(ecu.throttle + 0.12f * (n1Pin > 0.0f ? n1Pin : ecu.bypass), 1.0f);
+2201c2202
+<         intk.plenum(np, rNear, fuelUse, vt.plateOpen() != 0 ? 1.0f : ecu.throttle, ecu.bypass, dt);
+---
+>         intk.plenum(np, rNear, fuelUse, vt.plateOpen() != 0 ? 1.0f : ecu.throttle, n1Pin > 0.0f ? n1Pin : ecu.bypass, dt);

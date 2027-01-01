@@ -1,0 +1,45 @@
+The joint solve's count in 60 s of warm idle from 5 s after the key, -4's engine. 'now': the idle law of sim 4426ef63; 'law': H2's of 31 Dec 19:17 (probes/h2-rotary-idle, to be centred again). One run a row.
+
+== now
+COUNT archetypes/rotary-twin-13              intake 0 walls 0: 0 solves in the minute (0 before), 912 to 1070 rpm, least plenum 20.7 kPa
+COUNT archetypes/rotary-twin-13              intake 0 walls 1: 0 solves in the minute (0 before), 912 to 1070 rpm, least plenum 20.7 kPa
+COUNT archetypes/rotary-twin-13              intake 1 walls 0: 0 solves in the minute (0 before), 920 to 1057 rpm, least plenum 21.3 kPa
+COUNT archetypes/rotary-twin-13              intake 1 walls 1: 0 solves in the minute (0 before), 920 to 1057 rpm, least plenum 21.3 kPa
+COUNT archetypes/rotary-twin-na-side-port    intake 0 walls 0: 0 solves in the minute (0 before), 903 to 1053 rpm, least plenum 20.6 kPa
+COUNT archetypes/rotary-twin-na-side-port    intake 0 walls 1: 0 solves in the minute (0 before), 903 to 1053 rpm, least plenum 20.6 kPa
+COUNT archetypes/rotary-twin-na-side-port    intake 1 walls 0: 0 solves in the minute (0 before), 907 to 1057 rpm, least plenum 23.1 kPa
+COUNT archetypes/rotary-twin-na-side-port    intake 1 walls 1: 0 solves in the minute (0 before), 907 to 1057 rpm, least plenum 23.1 kPa
+COUNT engines/ref-16-rotary-2                intake 0 walls 0: 0 solves in the minute (0 before), 819 to 970 rpm, least plenum 22.6 kPa
+COUNT engines/ref-16-rotary-2                intake 0 walls 1: 0 solves in the minute (0 before), 0 to 2142 rpm, least plenum 4.3 kPa
+COUNT engines/ref-16-rotary-2                intake 1 walls 0: 125356 solves in the minute (18326 before), 0 to 1884 rpm, least plenum 5.0 kPa
+COUNT engines/ref-16-rotary-2                intake 1 walls 1: 18056 solves in the minute (16116 before), 309 to 1760 rpm, least plenum 6.3 kPa
+COUNT engines/rotary-3                       intake 0 walls 0: 0 solves in the minute (0 before), 0 to 1905 rpm, least plenum 5.3 kPa
+COUNT engines/rotary-3                       intake 0 walls 1: 0 solves in the minute (0 before), 640 to 765 rpm, least plenum 19.3 kPa
+COUNT engines/rotary-3                       intake 1 walls 0: 13566 solves in the minute (52332 before), 274 to 1384 rpm, least plenum 7.7 kPa
+COUNT engines/rotary-3                       intake 1 walls 1: 0 solves in the minute (70791 before), 643 to 741 rpm, least plenum 20.0 kPa
+COUNT engines/rotary-4                       intake 0 walls 0: 0 solves in the minute (0 before), 0 to 4 rpm, least plenum 94.2 kPa
+COUNT engines/rotary-4                       intake 0 walls 1: 0 solves in the minute (0 before), 0 to 0 rpm, least plenum 101.3 kPa
+COUNT engines/rotary-4                       intake 1 walls 0: 0 solves in the minute (159436 before), 0 to 0 rpm, least plenum 101.3 kPa
+COUNT engines/rotary-4                       intake 1 walls 1: 215424 solves in the minute (169592 before), 0 to 1568 rpm, least plenum 5.0 kPa
+
+== law
+COUNT archetypes/rotary-twin-13              intake 0 walls 0: 0 solves in the minute (0 before), 912 to 1070 rpm, least plenum 20.7 kPa
+COUNT archetypes/rotary-twin-13              intake 0 walls 1: 0 solves in the minute (0 before), 912 to 1070 rpm, least plenum 20.7 kPa
+COUNT archetypes/rotary-twin-13              intake 1 walls 0: 0 solves in the minute (0 before), 920 to 1057 rpm, least plenum 21.3 kPa
+COUNT archetypes/rotary-twin-13              intake 1 walls 1: 0 solves in the minute (0 before), 920 to 1057 rpm, least plenum 21.3 kPa
+COUNT archetypes/rotary-twin-na-side-port    intake 0 walls 0: 0 solves in the minute (0 before), 903 to 1053 rpm, least plenum 20.6 kPa
+COUNT archetypes/rotary-twin-na-side-port    intake 0 walls 1: 0 solves in the minute (0 before), 903 to 1053 rpm, least plenum 20.6 kPa
+COUNT archetypes/rotary-twin-na-side-port    intake 1 walls 0: 0 solves in the minute (0 before), 907 to 1057 rpm, least plenum 23.1 kPa
+COUNT archetypes/rotary-twin-na-side-port    intake 1 walls 1: 0 solves in the minute (0 before), 907 to 1057 rpm, least plenum 23.1 kPa
+COUNT engines/ref-16-rotary-2                intake 0 walls 0: 0 solves in the minute (0 before), 857 to 1105 rpm, least plenum 24.5 kPa
+COUNT engines/ref-16-rotary-2                intake 0 walls 1: 0 solves in the minute (0 before), 860 to 1065 rpm, least plenum 20.2 kPa
+COUNT engines/ref-16-rotary-2                intake 1 walls 0: 0 solves in the minute (0 before), 810 to 1058 rpm, least plenum 26.3 kPa
+COUNT engines/ref-16-rotary-2                intake 1 walls 1: 0 solves in the minute (0 before), 819 to 1078 rpm, least plenum 21.7 kPa
+COUNT engines/rotary-3                       intake 0 walls 0: 0 solves in the minute (0 before), 633 to 819 rpm, least plenum 21.7 kPa
+COUNT engines/rotary-3                       intake 0 walls 1: 0 solves in the minute (0 before), 641 to 797 rpm, least plenum 19.5 kPa
+COUNT engines/rotary-3                       intake 1 walls 0: 0 solves in the minute (0 before), 647 to 766 rpm, least plenum 23.5 kPa
+COUNT engines/rotary-3                       intake 1 walls 1: 0 solves in the minute (0 before), 638 to 787 rpm, least plenum 20.1 kPa
+COUNT engines/rotary-4                       intake 0 walls 0: 0 solves in the minute (0 before), 622 to 808 rpm, least plenum 25.3 kPa
+COUNT engines/rotary-4                       intake 0 walls 1: 0 solves in the minute (0 before), 372 to 1101 rpm, least plenum 15.7 kPa
+COUNT engines/rotary-4                       intake 1 walls 0: 0 solves in the minute (9572 before), 615 to 807 rpm, least plenum 25.5 kPa
+COUNT engines/rotary-4                       intake 1 walls 1: 0 solves in the minute (63964 before), 553 to 864 rpm, least plenum 19.9 kPa

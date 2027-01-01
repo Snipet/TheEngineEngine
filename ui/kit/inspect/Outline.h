@@ -28,6 +28,8 @@ namespace tee::ui
         std::string value;           // a result's value; an action's id; an absent field's path
         std::string help;            // an action's hover help
         bool lit = false;            // an action in force
+        bool folded = false;         // a heading that starts folded, until a person opens it. The list's alone: a page's .gui
+                                     // text has no word for it, and reads back open
     };
     using Outline = std::vector<OutlineEntry>;
 
@@ -46,13 +48,13 @@ namespace tee::ui
     // Outline these are put into, in order, then page() of it.
     namespace outline
     {
-        OutlineEntry heading(const std::string& title);          // 24 characters at most; "" is no heading (page())
+        OutlineEntry heading(const std::string& title, bool folded = false);   // 24 characters at most; "" is no heading (page())
         OutlineEntry note(const std::string& line);              // one line, 48 characters at most
         OutlineEntry field(int f);
         OutlineEntry table(const FieldDoc& doc, int f);          // a map or a curve, titled by its label, else its path
         OutlineEntry array(const FieldDoc& doc, const std::string& path);   // an array's elements as one table; none there: no table
         OutlineEntry result(const std::string& label, const std::string& value);   // 48 characters each; a label may be ""
-        OutlineEntry action(const std::string& id, const std::string& label, bool lit, const std::string& help);   // 48; 240
+        OutlineEntry action(const std::string& id, const std::string& label, bool lit, const std::string& help);   // 48; 480
         OutlineEntry absent(const FieldDoc& doc, const std::string& path, const std::string& reason);   // a reason: 160
         // Words in lines of at most 46 characters, broken at spaces.
         std::vector<std::string> lines(const std::string& text);

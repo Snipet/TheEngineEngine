@@ -1,0 +1,83 @@
+From a10e99de6c6b0ee8f40c33a1a81d7d61a6a0b7f8 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Fri, 1 Jan 2027 00:41:46 +0000
+Subject: [PATCH] host tests: a part and its archetype say the same boost, and
+ the first build is the turbo four
+
+The four's wastegate spring stands in four files; left at 60 kPa in one of them no test failed (VER-F). Every
+boosted build's boost against its engine, turbo and supercharger part, 45 parts, and first.json whole.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgP54mXF3QfFQFKQhdz
+---
+ tests/host/CMakeLists.txt |  2 +-
+ tests/host/PartsTest.cpp  | 44 +++++++++++++++++++++++++++++++++++++++
+ 2 files changed, 45 insertions(+), 1 deletion(-)
+ create mode 100644 tests/host/PartsTest.cpp
+
+diff --git a/tests/host/CMakeLists.txt b/tests/host/CMakeLists.txt
+index 486b2963..8e21c10d 100644
+--- a/tests/host/CMakeLists.txt
++++ b/tests/host/CMakeLists.txt
+@@ -5,7 +5,7 @@ file(GLOB _tee_host_test_sources CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/
+ add_executable(tee-host-tests ${_tee_host_test_sources})
+ tee_target_defaults(tee-host-tests)
+ target_include_directories(tee-host-tests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
+-target_link_libraries(tee-host-tests PRIVATE Tee::host Tee::test Catch2::Catch2WithMain)
++target_link_libraries(tee-host-tests PRIVATE Tee::host Tee::test nlohmann_json::nlohmann_json Catch2::Catch2WithMain)
+ target_compile_definitions(tee-host-tests PRIVATE
+   "TEE_SOURCE_DIR=\"${PROJECT_SOURCE_DIR}\""
+   "TEE_STANDIN_DIR=\"${CMAKE_CURRENT_SOURCE_DIR}/fixtures/standin\""
+diff --git a/tests/host/PartsTest.cpp b/tests/host/PartsTest.cpp
+new file mode 100644
+index 00000000..8b2cbea7
+--- /dev/null
++++ b/tests/host/PartsTest.cpp
+@@ -0,0 +1,44 @@
++// tests/host/PartsTest.cpp: the shipped files that keep the same figures twice say the same (the boost of a build and of its
++// parts, and the first build against the archetype it is).
++#include <catch2/catch_test_macros.hpp>
++#include <nlohmann/json.hpp>
++
++#include <filesystem>
++#include <fstream>
++
++namespace
++{
++    nlohmann::json specOf(const std::filesystem::path& file)
++    {
++        std::ifstream in(file);
++        const nlohmann::json j = nlohmann::json::parse(in, nullptr, false);
++        return j.is_object() && j.contains("spec") ? j["spec"] : nlohmann::json{};
++    }
++} // namespace
++
++TEST_CASE("a part and its archetype say the same boost, and the first build is the turbo four", "[content]")
++{
++    // generate.py writes a boosted build's figures to the build, to its engine part and to its turbo or supercharger part, and
++    // the turbo four's to first.json as well; with the four's wastegate spring put back to 60 kPa in one of them alone no test
++    // failed (VER-F, 1 Jan 2027). The files are found, not named. (The script itself is not run here: it needs the tools)
++    const std::filesystem::path builds = std::filesystem::path(TEE_SOURCE_DIR) / "content" / "builds";
++    int compared = 0;
++    for (const auto& entry : std::filesystem::directory_iterator(builds / "archetypes"))
++    {
++        if (entry.path().extension() != ".json")
++            continue;
++        const nlohmann::json build = specOf(entry.path());
++        for (const char* kind : {"engines", "turbos", "superchargers"})
++        {
++            const std::filesystem::path part = builds / "parts" / kind / entry.path().filename();
++            if (!std::filesystem::exists(part))
++                continue;
++            CAPTURE(part.string());
++            REQUIRE(build.contains("boost"));
++            CHECK(specOf(part).value("boost", nlohmann::json{}) == build["boost"]);
++            ++compared;
++        }
++    }
++    CHECK(compared >= 40);
++    CHECK(specOf(builds / "first.json") == specOf(builds / "archetypes" / "turbo-four-20-gdi.json"));
++}
+-- 
+2.43.0
+

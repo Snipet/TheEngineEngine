@@ -68,6 +68,17 @@ if [ ${#missing[@]} -gt 0 ]; then
 else
   say "apt: every package is installed"
 fi
+# gdb, a try of its own: scripts/xvfb-run.sh prints a crashed window test's stacks with it. A mirror that refuses it
+# never fails the bootstrap: the crash is then named by its signal, without stacks, and this says so.
+if ! command -v gdb >/dev/null; then
+  as=(); [ "$(id -u)" = 0 ] || as=(sudo)
+  if "${as[@]}" env DEBIAN_FRONTEND=noninteractive NEEDRESTART_SUSPEND=1 \
+       apt-get -o DPkg::Lock::Timeout=600 install -y -qq --no-install-recommends gdb; then
+    say "apt: gdb installed (a window test's crash prints its stacks)"
+  else
+    say "apt: gdb could not be installed: a window test's crash is named by its signal, with no stacks"
+  fi
+fi
 
 # ---- 2. CMake --------------------------------------------------------------------------------------------------------
 cmake_ok() {

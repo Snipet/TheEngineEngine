@@ -1,0 +1,234 @@
+From 5004085db775609c2e4a5f10d150eebb36bc4789 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Wed, 30 Dec 2026 15:10:55 +0000
+Subject: [PATCH] idle: the hand for an engine held under its idle is given as
+ the dyno lets go, and no held point feels it
+
+h2-idle-let-go opened the idle valve while the engine's dyno held the speed under the idle. That mends the V12, which died let
+go there, but it runs while a dyno point is held too, so that a sweep that began under the idle carried the valve up with it (1.4 %
+of the torque at 1400 rpm and 0.15 of the pedal, VER-F), and a bake's lowest cells could feel it. The valve stands still under
+the dyno again, as in the idle's law; what it would have opened waits beside it, at the loop's pace and to an idle's air (0.2),
+and is given in the tick the dyno lets go, on the Maps ECU and on an own geometry's.
+
+The V12's dip as it is let go is deeper than with the file before, for the manifold fills after it. The nightly row has the
+distances N3 and VER-F found, 98 to 102 rpm under.
+
+Moves the simulator's source, so it lands with a bake. Over h2-idle-let-go.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgPeYuNm1DBm6zZhAPk
+---
+ sim/ecu/ecu.fm                 | 14 ++++++++++++--
+ sim/ecu/idle.fm                | 24 ++++++++++++++++++++----
+ tests/sim/core/OwnIdleTest.cpp | 34 +++++++++++++++++++++++++++++++---
+ tests/sim/ecu/EcuTest.cpp      | 19 ++++++++++++++++---
+ tests/sim/ecu/idleair.fm       | 10 ++++++++++
+ 5 files changed, 89 insertions(+), 12 deletions(-)
+
+diff --git a/sim/ecu/ecu.fm b/sim/ecu/ecu.fm
+index a7e0ffc1..0a09189d 100644
+--- a/sim/ecu/ecu.fm
++++ b/sim/ecu/ecu.fm
+@@ -60,6 +60,7 @@ module Ecu
+     float fillShare;    // set by Engine each tick: the plenum's volume over the displacement (0: no plenum, throttles a
+                         // runner, or unknown), for model 1's idle spark (its look-ahead, the manifold's filling time)
+     float idleInt;
++    float idleHeld;     // what it is given as the engine's dyno lets go (idleWaits; 0: nothing held)
+     float govInt;
+     float rpmRate;      // how fast the speed changes, rpm/s (smoothed)
+     float rpmLast;
+@@ -262,11 +263,20 @@ module Ecu
+         if (own)
+         {
+             // (0.15: the reference's before a first start)
++            // (as the Maps ECU's: what waited while the dyno held the speed is given as it lets go)
++            const int held = state == 0 ? IDLE_FREE : heldBy(drive, gear, clutch);
++            const float gain = fabsf(ie) > 0.1f ? 0.5f : OWN_IDLE_RATE;
++            if (held == IDLE_DYNO)
++                idleHeld = idleWaits(gain, idleHeld, idleInt, ie, d16);
++            else
++            {
++                idleInt = fmaxf(idleInt, idleHeld);
++                idleHeld = 0.0f;
++            }
+             if (state == 0)
+                 idleInt = 0.15f;
+             else if (state != 3)
+-                idleInt = idleAir(fabsf(ie) > 0.1f ? 0.5f : OWN_IDLE_RATE, idleInt, ie, rpmRate, pedal < 0.02f ? sinceLift : 0.0f,
+-                                  heldBy(drive, gear, clutch), true, d16);
++                idleInt = idleAir(gain, idleInt, ie, rpmRate, pedal < 0.02f ? sinceLift : 0.0f, held, true, d16);
+         }
+         else if (rpmAvg < idleRpm + 500.0f)
+             idleInt = fminf(fmaxf(idleInt + 0.5f * ie * d16, 0.0f), 1.0f);
+diff --git a/sim/ecu/idle.fm b/sim/ecu/idle.fm
+index 31adb698..d2b65572 100644
+--- a/sim/ecu/idle.fm
++++ b/sim/ecu/idle.fm
+@@ -28,9 +28,10 @@
+ //   the big twins dipped 280 rpm under 700;
+ // - over target + 500, the pedal up for IDLE_LIFTED and the speed not falling so, the valve is what holds the engine there,
+ //   and it shuts; in gear no further than IDLE_ENOUGH, so that a long coast leaves the idle its air;
+-// - while the engine's dyno holds the speed it takes nothing away: what the speed is there tells nothing of the idle. Held
+-//   under the target it opens, but no further than IDLE_ENOUGH: opened to its end it latched when let go, and not at all, it
+-//   left the V12 let go 50 to 90 rpm under its idle to die, 8 of 20 (VER-F).
++// - while the engine's dyno holds the speed it stands still: what the speed is there tells nothing of the idle, and a point
++//   held is not to feel it. What it would have opened, held under the target, waits beside it (idleWaits) and is given as the
++//   dyno lets go, no further than IDLE_ENOUGH: opened to its end it latched, and without it the V12 let go 50 to 100 rpm under
++//   its idle died, 8 of 20 (VER-F), 13 of 22 (N3).
+ // (Not to a value learnt at the last idle: a speed held just under the target winds the valve, and that was learnt, VER-F.)
+ // The caller sets it to its start's value at a stand.
+ const float IDLE_FALLING = -300.0f;
+@@ -47,7 +48,7 @@ enum
+ float idleAir(float gain, float air, float ie, float rate, float lifted, int held, bool mayFall, float d16)
+ {
+     if (held == IDLE_DYNO)
+-        return ie > 0.0f ? fmaxf(air, fminf(air + gain * ie * d16, IDLE_ENOUGH)) : air;
++        return air;
+     float a = air;
+     const bool falls = mayFall && rate > IDLE_FALLING && lifted > 0.0f;
+     if (ie >= 0.0f || (ie > -0.5f && falls))
+@@ -57,6 +58,13 @@ float idleAir(float gain, float air, float ie, float rate, float lifted, int hel
+     return fminf(fmaxf(a, 0.0f), 1.0f);
+ }
+ 
++// The integral that waits while the dyno holds the speed: from the valve's own, up under the target to IDLE_ENOUGH
++float idleWaits(float gain, float waits, float air, float ie, float d16)
++{
++    const float w = fmaxf(waits, air);
++    return ie > 0.0f ? fmaxf(w, fminf(w + gain * ie * d16, IDLE_ENOUGH)) : w;
++}
++
+ module EcuSpeed
+ {
+     float rpm;          // the crank's, now
+@@ -93,6 +101,7 @@ module IdleControl
+ {
+     float target;       // the idle speed now, rpm
+     float integral;     // the idle valve's integral
++    float waits;        // what it is given as the engine's dyno lets go (idleWaits; 0: nothing held)
+     float slow;         // the speed over some 0.5 s (how far off the target it stands, for the valve's gain)
+     float bypass;       // the idle valve, 0 to 1
+     float trim;         // the spark's quick hand: the torque over the map's, 0.3 to 1.35
+@@ -105,6 +114,7 @@ module IdleControl
+     void reset()
+     {
+         integral = 0.0f;
++        waits = 0.0f;
+         slow = 0.0f;
+         look = 0.08f;
+         startAir = 0.0f;
+@@ -144,6 +154,12 @@ module IdleControl
+         {
+             const bool mayFall = sinceStart >= 3.0f;
+             // (running down it is kept: a key flicked off and on finds the idle's air, VER-F)
++            waits = held == IDLE_DYNO && turning ? idleWaits(0.5f, waits, integral, ie, d16) : waits;
++            if (held != IDLE_DYNO || !turning)
++            {
++                integral = fmaxf(integral, waits);
++                waits = 0.0f;
++            }
+             if (stands)
+                 integral = 0.0f;
+             else if (turning)
+diff --git a/tests/sim/core/OwnIdleTest.cpp b/tests/sim/core/OwnIdleTest.cpp
+index 8b2fc13a..a7696585 100644
+--- a/tests/sim/core/OwnIdleTest.cpp
++++ b/tests/sim/core/OwnIdleTest.cpp
+@@ -457,11 +457,39 @@ TEST_CASE("held a minute at six distances from its idle an engine comes back whe
+     letGo("engines/twin-180", -20.0, 120.0);
+ }
+ 
++// A point held by the dyno under the idle does not feel the idle's hand, on either ECU; let go, the engine has it at once
++TEST_CASE("the idle's valve stands still while the dyno holds, and opens as it lets go", "[core][engine][idle]")
++{
++    struct Held { const char* build; const char* field; };
++    for (const Held& h : {Held{"first", "ecu.one.idle.integral"}, Held{"engines/ref-12-v8-cross", "ecu.idleInt"}})
++    {
++        INFO(h.build);
++        Bench b(h.build);
++        std::string error;
++        for (const tee::HeldValue& v : tee::warmEngine())
++            b.player().instance().write(b.player().schema(), v.path, v.value, error);
++        b.start(8.0);
++        const double asked = b.field("ecu.idleRpm");
++        b.ctl().mode = 2;
++        b.ctl().dynoSpeed = float((asked - 100.0) * 3.14159265358979 / 30.0);
++        b.play(0.1);
++        const double air = b.field(h.field);
++        b.play(6.0);
++        CHECK(b.field(h.field) == air);
++        b.ctl().mode = 0;
++        b.play(2.0 * double(Bench::kBlock) / Bench::kRate);
++        CHECK(b.field(h.field) > air + 0.05);
++        CHECK(b.field(h.field) < 0.21);
++        b.play(6.0);
++        CHECK(std::fabs(b.field("ecu.rpmAvg") - asked) < 60.0);
++    }
++}
++
+ TEST_CASE("the V12 let go by the dyno from under its idle goes on idling", "[core][engine][idle][nightly]")
+ {
+-    // (its valve standing still there, it died at each; VER-F's row. One row in twenty, 10 under for 3 s, dies still, as
+-    // one did on the reference's loop)
+-    for (const double over : {-90.0, -80.0, -70.0, -60.0})
++    // (without the hand it dies: at 60 to 90 under on the law alone, VER-F; at 98 to 102, a hole 5 rpm wide, on the tables'
++    // window's tree, N3 and VER-F)
++    for (const double over : {-102.0, -100.0, -98.0, -90.0, -80.0, -70.0, -60.0})
+         letGo("archetypes/v12-65", over, 20.0, 0.25);
+ }
+ 
+diff --git a/tests/sim/ecu/EcuTest.cpp b/tests/sim/ecu/EcuTest.cpp
+index 299adbcf..598c99ea 100644
+--- a/tests/sim/ecu/EcuTest.cpp
++++ b/tests/sim/ecu/EcuTest.cpp
+@@ -251,10 +251,23 @@ TEST_CASE("the idle valve's integral: a wound one shuts, a coast leaves it, the
+     // in gear: down to an idle's air and no further, however long; an idle's own is left
+     CHECK(std::fabs(after(0.9, 2000, 0, 10, kGear, 60) - 0.2) < 1e-6);
+     CHECK(std::fabs(after(0.08, 2000, -100, 60, kGear, 60) - 0.08) < 1e-6);
+-    // the dyno holds the speed: over the target it stands, under it it opens to an idle's air and no further
++    // the dyno holds the speed, over the target or under it: it stands
+     CHECK(std::fabs(after(0.08, 2000, 0, 10, kDyno, 60) - 0.08) < 1e-6);
+-    CHECK(std::fabs(after(0.08, -45, 0, 10, kDyno, 60) - 0.2) < 1e-6);
+-    CHECK(std::fabs(after(0.5, -45, 0, 10, kDyno, 60) - 0.5) < 1e-6);
++    CHECK(std::fabs(after(0.08, -45, 0, 10, kDyno, 60) - 0.08) < 1e-6);
++    // what waits meanwhile, for when the dyno lets go: from the valve's own, up under the target to an idle's air and no
++    // further, at the loop's pace; over it, the valve's own
++    const auto waits = [&](double air, double over, double seconds) {
++        fm.set("air", air);
++        fm.set("waits", 0.0);
++        fm.set("ie", -over * 0.001);
++        fm.set("seconds", seconds);
++        fm.call<void>("IdleAirRig::hold");
++        return fm.get("waits");
++    };
++    CHECK(std::fabs(waits(0.08, -100, 1) - 0.13) < 0.002);
++    CHECK(std::fabs(waits(0.08, -100, 60) - 0.2) < 1e-6);
++    CHECK(std::fabs(waits(0.5, -100, 60) - 0.5) < 1e-6);
++    CHECK(std::fabs(waits(0.08, 100, 60) - 0.08) < 1e-6);
+     // a speed on its way down keeps its air, over + 500 and under it; so does a pedal just lifted
+     CHECK(std::fabs(after(0.08, 700, -1000, 10, kFree, 2) - 0.08) < 1e-6);
+     CHECK(std::fabs(after(0.08, 300, -1000, 10, kFree, 2) - 0.08) < 1e-6);
+diff --git a/tests/sim/ecu/idleair.fm b/tests/sim/ecu/idleair.fm
+index 8e2f02f7..32f0d7c6 100644
+--- a/tests/sim/ecu/idleair.fm
++++ b/tests/sim/ecu/idleair.fm
+@@ -10,6 +10,16 @@ module IdleAirRig
+     int held;           // IDLE_*
+     float seconds;
+ 
++    float waits;        // what waits while the dyno holds the speed (idleWaits)
++
++    void hold()
++    {
++        const float d16 = 16.0f / 96000.0f;
++        const int n = (int)(seconds / d16);
++        for (int i = 0; i < n; ++i)
++            waits = idleWaits(0.5f, waits, air, ie, d16);
++    }
++
+     void run()
+     {
+         const float d16 = 16.0f / 96000.0f;
+-- 
+2.43.0
+

@@ -980,7 +980,12 @@ def build(a):
     elif rule_runner and "runnerLength" in i and "JUDGEMENT" not in notes:
         notes += (" Its intake runner, %.2f m from the valve to the plenum, is %s: JUDGEMENT, not the real engine's (no "
                   "source found)." % (i["runnerLength"], "a hand-set length" if "runner" in a else "the class default"))
-    return {"format": "tee-build", "version": 1, "name": a["name"], "notes": notes, "spec": spec}
+    doc = {"format": "tee-build", "version": 1, "name": a["name"], "notes": notes, "spec": spec}
+    # the baked table's still-knocking cells (FP's root field, docs/formats.md; read back by the app only while its key
+    # is the table's, in a whole build or a tune part)
+    if "stillKnocking" in baked and baked["stillKnocking"].get("key") == baked.get("knockLimitKey"):
+        doc["stillKnocking"] = baked["stillKnocking"]
+    return doc
 
 
 # (no per-build sound.level: L's auto level on model 1 sets a free rev near 0.4 to 0.55 and the idle near 0.1,
@@ -1178,7 +1183,8 @@ def main():
                "spec": eng})
         write(os.path.join(PARTS, "tunes", a["slug"] + ".json"),
               {"format": "tee-build", "version": 1, "part": "tune", "name": a["name"] + " (tune)",
-               "notes": "The tune of the archetype \"" + a["name"] + "\" alone.", "spec": {"ecu": doc["spec"]["ecu"]}})
+               "notes": "The tune of the archetype \"" + a["name"] + "\" alone.", "spec": {"ecu": doc["spec"]["ecu"]},
+               **({"stillKnocking": doc["stillKnocking"]} if "stillKnocking" in doc else {})})
     for name in CARS:
         write(os.path.join(PARTS, "cars", name + ".json"),
               {"format": "tee-build", "version": 1, "part": "car", "name": "Car: " + name.replace("-", " "),

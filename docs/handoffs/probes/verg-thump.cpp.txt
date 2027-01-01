@@ -1,0 +1,33 @@
+#include "Bench.h"
+#include "tee/EnginePlayer.h"
+#include "tee/Fields.h"
+#include "tee/Build.h"
+#include <catch2/catch_test_macros.hpp>
+#include <cstdio>
+#include <cstdlib>
+#include <sstream>
+// VG_LIST "from:to:typed:seedAfter ..." ; app's order; writes blocks 300..800 of 480, both ears
+TEST_CASE("vg d", "[.vgd]")
+{
+    std::string e; auto s = tee::calib::compileSim(e); REQUIRE(s != nullptr); auto p = tee::EnginePlayer::create(s, 48000.0, e); REQUIRE(p != nullptr);
+    const std::string key = std::getenv("VG_KEY"); const float hold = std::atof(std::getenv("VG_HOLD")) * 0.10471976f; const bool warm = std::atoi(std::getenv("VG_WARM")) != 0;
+    std::istringstream in(std::getenv("VG_LIST")); std::string j;
+    while (in >> j)
+    {
+        double f, t; int ty; double sd; REQUIRE(std::sscanf(j.c_str(), "%lf:%lf:%d:%lf", &f, &t, &ty, &sd) == 4);
+        tee::EngineBuild eb; std::string w; REQUIRE(tee::loadBuild(*p, std::filesystem::path(TEE_SOURCE_DIR) / "content/builds" / (std::string(std::getenv("VG_B")) + ".json"), eb, e, w, false));
+        eb.values[key] = std::vector<double>(2, ty ? f : t); p->reset(48000.0); tee::applyBuild(*p, eb);
+        for (char& ch : j) if (ch == ':') ch = '_';
+        std::FILE* out = std::fopen((std::string(std::getenv("VG_OUT")) + j + ".raw").c_str(), "wb"); float l[480], r[480]; auto& c = p->controls(); c.mode = 0; c.throttle = 0; c.holdSpeed = 0;
+        for (int k = 0; k < 800; ++k)
+        {
+            c.ignition = k < 100 ? 2 : 1; if (hold > 0 && k >= 100) c.holdSpeed = hold;
+            if (k == 0 && warm) for (const tee::HeldValue& h : tee::warmEngine()) REQUIRE(p->instance().write(p->schema(), h.path, h.value, w));
+            if (k == 1 && sd > 0) REQUIRE(p->instance().write(p->schema(), "noise.rs", 1 + 1000003.0 * sd, w));
+            if (ty && k == 400) { const int ix = p->specIndex(key.c_str()); p->setSpec(std::size_t(ix), t, 0); p->setSpec(std::size_t(ix), t, 1); }
+            p->process(l, r, 480); if (k >= 300) { std::fwrite(l, 4, 480, out); std::fwrite(r, 4, 480, out); }
+        }
+        std::fclose(out); c.holdSpeed = 0;
+        double b0 = 0, b1 = 0; p->instance().read(p->schema(), "cyl[0].bias", b0, w); p->instance().read(p->schema(), "cyl[1].bias", b1, w); std::printf("J %s bias %.4f %.4f\n", j.c_str(), b0, b1);
+    }
+}

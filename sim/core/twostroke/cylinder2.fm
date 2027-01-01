@@ -34,6 +34,7 @@
 #pragma once
 #include "exhaust/duct.fm"
 #include "core/kinematics.fm"
+#include "core/event.fm"
 #include "spec/engine.fm"
 
 module TwoStrokeCylinder
@@ -67,6 +68,8 @@ module TwoStrokeCylinder
     float scRes;        // the short-circuited part of it, on its way across to the exhaust port
     float exOut;        // this exhaust event's gas out, and its fresh part
     float exFresh;
+    CycleEvent epcAt;   // the exhaust port's closing and opening, which the power valve moves (core/event.fm)
+    CycleEvent epoAt;
     float lastMass;     // the gas that left last, by the port (kg, at most `lastCap`), and its fresh share: what the
     float lastFresh;    // pipe pushes back first (the last out is the first back, as a column of gas in the header is)
     float lastCap;      // (kg: the column's volume, capVol, of gas at the stated air's density; item 15)
@@ -270,6 +273,8 @@ module TwoStrokeCylinder
     void reset(float a, float pAir, float tAir)
     {
         ang = a;
+        epcAt.armed = -1;
+        epoAt.armed = -1;
         sc.atDeg(a);
         v = sc.vol;
         p = pAir;
@@ -335,14 +340,14 @@ module TwoStrokeCylinder
         // the events: the exhaust port's closing traps the charge; the spark lights it
         const float epc = 180.0f + 0.5f * exDur;
         const float sparkAt = 360.0f - s->tsSpark;
-        if (passed(before, a, epc))
+        if (epcAt.comes(before, a, epc, 360.0f))
         {
             trapped = m;
             trappedFresh = fresh;
             purity = fresh / fmaxf(m, 1.0e-9f);
             scRes = 0.0f;
         }
-        if (passed(before, a, 180.0f - 0.5f * exDur))
+        if (epoAt.comes(before, a, 180.0f - 0.5f * exDur, 360.0f))
         {
             exOut = 0.0f;
             exFresh = 0.0f;

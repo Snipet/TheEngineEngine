@@ -54,6 +54,12 @@ module XEnd
     float qSum;         // the flow out summed since the host last read it (m^3/s samples): for the conservation test
     float lev;          // the radiation's mean square, smoothed over some 50 ms
     float tGas;         // the gas's temperature it was designed for, K
+    // A bore moving (a size gliding, G 24 Dec): the reflection's coefficients and the exit's losses reach each control
+    // step's design over that step a sample at a time (XNet::solveOpen), not in one; at rest, designed as they are
+    float dLast;        // the bore of the last design (0: none)
+    int rN;             // samples of the move left
+    float rTo[7];       // b0, b1, b2, a1, a2, kOut, kIn: where it goes and its step a sample
+    float rInc[7];
 
     // At rest (the reference's clear: the jet's speed and its noise's filters go on as they were)
     void clear()
@@ -74,6 +80,14 @@ module XEnd
     // pipes(), for one end
     void design(float dEnd, float rhoGas, float tEnd, float tAmb, float rate)
     {
+        float was[7];
+        was[0] = r.b0;
+        was[1] = r.b1;
+        was[2] = r.b2;
+        was[3] = r.a1;
+        was[4] = r.a2;
+        was[5] = kOut;
+        was[6] = kIn;
         tGas = tEnd;
         const float aEnd = 0.5f * dEnd;
         const float tau = aEnd / 347.2f;
@@ -89,6 +103,60 @@ module XEnd
         const float aPipe = 0.785398f * dEnd * dEnd;
         kOut = lossKap(1.0f, rhoGas, aPipe);
         kIn = lossKap(0.5f, rhoGas, aPipe);
+        if (dLast > 0.0f && (dEnd != dLast || rN > 0))
+        {
+            rTo[0] = r.b0;
+            rTo[1] = r.b1;
+            rTo[2] = r.b2;
+            rTo[3] = r.a1;
+            rTo[4] = r.a2;
+            rTo[5] = kOut;
+            rTo[6] = kIn;
+            for (int i = 0; i < 7; ++i)
+                rInc[i] = (rTo[i] - was[i]) / 16.0f;
+            r.b0 = was[0];
+            r.b1 = was[1];
+            r.b2 = was[2];
+            r.a1 = was[3];
+            r.a2 = was[4];
+            kOut = was[5];
+            kIn = was[6];
+            rN = 16;
+        }
+        else
+            rN = 0;
+        dLast = dEnd;
+    }
+
+    // One sample of a bore's move (above): the coefficients a step on, the last onto where they go
+    void moveOn()
+    {
+        rN = rN - 1;
+        if (rN > 0)
+        {
+            r.b0 += rInc[0];
+            r.b1 += rInc[1];
+            r.b2 += rInc[2];
+            r.a1 += rInc[3];
+            r.a2 += rInc[4];
+            kOut += rInc[5];
+            kIn += rInc[6];
+        }
+        else
+        {
+            r.b0 = rTo[0];
+            r.b1 = rTo[1];
+            r.b2 = rTo[2];
+            r.a1 = rTo[3];
+            r.a2 = rTo[4];
+            kOut = rTo[5];
+            kIn = rTo[6];
+            for (int i = 0; i < 7; ++i)     // landed: nothing of the move is left
+            {
+                rTo[i] = 0.0f;
+                rInc[i] = 0.0f;
+            }
+        }
     }
 
     // The jet's band about fPeak (the reference's jetBand)

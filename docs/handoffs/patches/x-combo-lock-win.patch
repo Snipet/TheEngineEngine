@@ -1,0 +1,32 @@
+From d8ace130ad1a24c5427f05b1c1d3a03f22f70a3a Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 31 Dec 2026 17:18:34 +0000
+Subject: [PATCH] tests/sim/combo: bootId [[maybe_unused]]: the Windows build
+ stopped on it
+
+tests\sim\combo\Combo.cpp(982,21): error: unused function 'bootId' [-Werror,-Wunused-function]
+(run 52998804837, job 164099575157): both its readers are in the #else of the lock's #if defined(_WIN32).
+The line count and every line number are unchanged.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgPEmBJHCJxEdvsiG1Y
+---
+ tests/sim/combo/Combo.cpp | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/tests/sim/combo/Combo.cpp b/tests/sim/combo/Combo.cpp
+index c313cba0..b92b268a 100644
+--- a/tests/sim/combo/Combo.cpp
++++ b/tests/sim/combo/Combo.cpp
+@@ -979,7 +979,7 @@ namespace combo
+ 
+     namespace
+     {
+-        std::string bootId()   // empty: not Linux, or unread
++        [[maybe_unused]] std::string bootId()   // empty: not Linux, or unread
+         {
+             std::ifstream in("/proc/sys/kernel/random/boot_id");
+             std::string id;
+-- 
+2.43.0
+

@@ -1,0 +1,111 @@
+rotary-4 and rotary-3 (engines/), closed pedal, the idle valve and the spark's hand pinned (scratch). base: sim 4426ef63; joint: sim 852d0395. One run a row.
+Held: by the dyno, 8 s, then 10 s read. Free: let go from 700 rpm, 4 s, then 20 s read. 'What burns': the dilution's toll (cBurn), 1 all of it.
+
+== base, held at 700
+TURNS valve 0.30  700 rpm (700, 697 to 703): torque  -66.2 N m, plenum  24.0 kPa, throttle 14.93 g/s, valves 14.93 g/s | charges 467: burned share 0.519 sd 0.004, what burns 0.945 sd 0.013, under a fifth 0 %, with the same face's last -0.00
+TURNS valve 0.40  700 rpm (700, 696 to 704): torque    2.8 N m, plenum  31.0 kPa, throttle 19.71 g/s, valves 19.74 g/s | charges 467: burned share 0.467 sd 0.004, what burns 0.987 sd 0.003, under a fifth 0 %, with the same face's last 0.18
+TURNS valve 0.50  700 rpm (700, 695 to 705): torque   62.3 N m, plenum  32.9 kPa, throttle 24.50 g/s, valves 24.53 g/s | charges 467: burned share 0.426 sd 0.002, what burns 0.996 sd 0.001, under a fifth 0 %, with the same face's last -0.03
+TURNS valve 0.60  700 rpm (700, 694 to 707): torque  139.8 N m, plenum  40.1 kPa, throttle 29.28 g/s, valves 29.32 g/s | charges 467: burned share 0.413 sd 0.005, what burns 0.997 sd 0.001, under a fifth 0 %, with the same face's last 0.15
+TURNS valve 0.70  700 rpm (700, 692 to 708): torque  212.5 N m, plenum  43.8 kPa, throttle 34.05 g/s, valves 34.15 g/s | charges 467: burned share 0.417 sd 0.006, what burns 0.997 sd 0.001, under a fifth 0 %, with the same face's last 0.16
+
+== joint, held at 700
+TURNS valve 0.30  700 rpm (700, 690 to 710): torque  -29.8 N m, plenum  43.2 kPa, throttle 14.93 g/s, valves 15.17 g/s | charges 467: burned share 0.608 sd 0.010, what burns 0.587 sd 0.090, under a fifth 0 %, with the same face's last 0.04
+TURNS valve 0.40  700 rpm (700, 685 to 716): torque   26.6 N m, plenum  44.7 kPa, throttle 19.71 g/s, valves 19.94 g/s | charges 467: burned share 0.589 sd 0.016, what burns 0.700 sd 0.109, under a fifth 0 %, with the same face's last 0.07
+TURNS valve 0.50  700 rpm (700, 666 to 732): torque   86.5 N m, plenum  45.9 kPa, throttle 24.50 g/s, valves 24.76 g/s | charges 467: burned share 0.567 sd 0.029, what burns 0.786 sd 0.135, under a fifth 0 %, with the same face's last -0.38
+TURNS valve 0.60  700 rpm (700, 690 to 712): torque  152.9 N m, plenum  47.0 kPa, throttle 29.28 g/s, valves 29.53 g/s | charges 467: burned share 0.547 sd 0.006, what burns 0.888 sd 0.029, under a fifth 0 %, with the same face's last -0.14
+TURNS valve 0.70  700 rpm (700, 694 to 706): torque  219.7 N m, plenum  48.2 kPa, throttle 34.06 g/s, valves 34.33 g/s | charges 467: burned share 0.523 sd 0.003, what burns 0.940 sd 0.015, under a fifth 0 %, with the same face's last -0.05
+
+== base, held at other speeds
+TURNS valve 0.40  500 rpm (500, 492 to 509): torque   96.4 N m, plenum  41.8 kPa, throttle 19.71 g/s, valves 19.73 g/s | charges 334: burned share 0.471 sd 0.005, what burns 0.986 sd 0.004, under a fifth 0 %, with the same face's last 0.16
+TURNS valve 0.40  900 rpm (900, 898 to 902): torque  -59.9 N m, plenum  21.2 kPa, throttle 19.71 g/s, valves 19.73 g/s | charges 600: burned share 0.456 sd 0.005, what burns 0.990 sd 0.003, under a fifth 0 %, with the same face's last 0.17
+TURNS valve 0.40 1100 rpm (1100, 1098 to 1102): torque  -99.4 N m, plenum  17.4 kPa, throttle 19.71 g/s, valves 19.73 g/s | charges 734: burned share 0.443 sd 0.009, what burns 0.993 sd 0.002, under a fifth 0 %, with the same face's last 0.20
+TURNS valve 0.40 1400 rpm (1400, 1399 to 1401): torque -242.2 N m, plenum  10.0 kPa, throttle 19.73 g/s, valves 19.74 g/s | charges 934: burned share 0.001 sd 0.001, what burns 1.000 sd 0.000, under a fifth 0 %, with the same face's last 0.00
+TURNS valve 0.60  500 rpm (500, 487 to 514): torque  311.7 N m, plenum  56.2 kPa, throttle 29.27 g/s, valves 29.40 g/s | charges 333: burned share 0.480 sd 0.010, what burns 0.981 sd 0.007, under a fifth 0 %, with the same face's last 0.34
+TURNS valve 0.60  900 rpm (900, 896 to 904): torque   44.9 N m, plenum  29.4 kPa, throttle 29.28 g/s, valves 29.28 g/s | charges 600: burned share 0.390 sd 0.002, what burns 0.999 sd 0.000, under a fifth 0 %, with the same face's last 0.11
+TURNS valve 0.60 1100 rpm (1100, 1097 to 1103): torque  -14.9 N m, plenum  22.8 kPa, throttle 29.28 g/s, valves 29.36 g/s | charges 734: burned share 0.391 sd 0.003, what burns 0.998 sd 0.000, under a fifth 0 %, with the same face's last 0.06
+TURNS valve 0.60 1400 rpm (1400, 1399 to 1401): torque -228.3 N m, plenum  18.6 kPa, throttle 29.31 g/s, valves 29.32 g/s | charges 934: burned share 0.000 sd 0.000, what burns 1.000 sd 0.000, under a fifth 0 %, with the same face's last 0.00
+
+== joint, held at other speeds
+TURNS valve 0.40  500 rpm (500, 461 to 543): torque  118.2 N m, plenum  55.1 kPa, throttle 19.71 g/s, valves 19.83 g/s | charges 334: burned share 0.576 sd 0.034, what burns 0.740 sd 0.162, under a fifth 0 %, with the same face's last 0.05
+TURNS valve 0.40  900 rpm (900, 870 to 933): torque  -40.2 N m, plenum  32.2 kPa, throttle 19.71 g/s, valves 19.67 g/s | charges 600: burned share 0.582 sd 0.101, what burns 0.646 sd 0.371, under a fifth 22 %, with the same face's last 0.56
+TURNS valve 0.40 1100 rpm (1100, 1097 to 1104): torque  -72.3 N m, plenum  23.8 kPa, throttle 19.71 g/s, valves 20.21 g/s | charges 734: burned share 0.565 sd 0.007, what burns 0.824 sd 0.045, under a fifth 0 %, with the same face's last -0.02
+TURNS valve 0.40 1400 rpm (1400, 1399 to 1401): torque -219.2 N m, plenum  17.4 kPa, throttle 19.73 g/s, valves 19.76 g/s | charges 934: burned share 0.002 sd 0.002, what burns 1.000 sd 0.000, under a fifth 0 %, with the same face's last 0.00
+TURNS valve 0.60  500 rpm (500, 490 to 511): torque  312.9 N m, plenum  58.6 kPa, throttle 29.27 g/s, valves 29.39 g/s | charges 333: burned share 0.511 sd 0.002, what burns 0.957 sd 0.011, under a fifth 0 %, with the same face's last -0.04
+TURNS valve 0.60  900 rpm (900, 865 to 922): torque   48.8 N m, plenum  35.4 kPa, throttle 29.28 g/s, valves 29.22 g/s | charges 600: burned share 0.537 sd 0.071, what burns 0.800 sd 0.283, under a fifth 8 %, with the same face's last 0.37
+TURNS valve 0.60 1100 rpm (1100, 1096 to 1103): torque   27.5 N m, plenum  36.1 kPa, throttle 29.28 g/s, valves 29.49 g/s | charges 734: burned share 0.522 sd 0.004, what burns 0.941 sd 0.016, under a fifth 0 %, with the same face's last 0.17
+TURNS valve 0.60 1400 rpm (1400, 1399 to 1401): torque -221.7 N m, plenum  18.8 kPa, throttle 29.31 g/s, valves 29.35 g/s | charges 934: burned share 0.000 sd 0.000, what burns 1.000 sd 0.000, under a fifth 0 %, with the same face's last 0.00
+
+== joint, valve 0.6, finer
+TURNS valve 0.60  600 rpm (600, 585 to 614): torque  226.6 N m, plenum  55.7 kPa, throttle 29.28 g/s, valves 29.39 g/s | charges 400: burned share 0.534 sd 0.013, what burns 0.915 sd 0.033, under a fifth 0 %, with the same face's last 0.27
+TURNS valve 0.60  650 rpm (650, 642 to 657): torque  167.4 N m, plenum  45.7 kPa, throttle 29.28 g/s, valves 29.44 g/s | charges 434: burned share 0.543 sd 0.004, what burns 0.898 sd 0.025, under a fifth 0 %, with the same face's last -0.02
+TURNS valve 0.60  750 rpm (750, 742 to 758): torque  143.6 N m, plenum  49.3 kPa, throttle 29.28 g/s, valves 29.69 g/s | charges 500: burned share 0.545 sd 0.004, what burns 0.893 sd 0.026, under a fifth 0 %, with the same face's last -0.07
+TURNS valve 0.60  800 rpm (800, 791 to 806): torque  115.4 N m, plenum  43.7 kPa, throttle 29.28 g/s, valves 29.96 g/s | charges 534: burned share 0.548 sd 0.005, what burns 0.883 sd 0.030, under a fifth 0 %, with the same face's last 0.05
+TURNS valve 0.60  850 rpm (850, 841 to 859): torque  103.9 N m, plenum  44.7 kPa, throttle 29.28 g/s, valves 29.81 g/s | charges 567: burned share 0.548 sd 0.006, what burns 0.885 sd 0.029, under a fifth 0 %, with the same face's last -0.01
+TURNS valve 0.60  950 rpm (950, 915 to 981): torque   40.3 N m, plenum  35.7 kPa, throttle 29.28 g/s, valves 29.28 g/s | charges 634: burned share 0.527 sd 0.093, what burns 0.781 sd 0.334, under a fifth 14 %, with the same face's last 0.41
+TURNS valve 0.60 1000 rpm (1000, 997 to 1003): torque   43.3 N m, plenum  36.0 kPa, throttle 29.28 g/s, valves 29.31 g/s | charges 667: burned share 0.521 sd 0.004, what burns 0.942 sd 0.014, under a fifth 0 %, with the same face's last 0.17
+TURNS valve 0.60 1050 rpm (1050, 1046 to 1054): torque   35.8 N m, plenum  36.1 kPa, throttle 29.28 g/s, valves 29.33 g/s | charges 700: burned share 0.517 sd 0.005, what burns 0.948 sd 0.013, under a fifth 0 %, with the same face's last 0.18
+
+== joint, 48 kHz inside
+TURNS valve 0.40  700 rpm (700, 684 to 713): torque   27.1 N m, plenum  45.0 kPa, throttle 19.71 g/s, valves 19.97 g/s | charges 467: burned share 0.588 sd 0.011, what burns 0.703 sd 0.081, under a fifth 0 %, with the same face's last -0.13
+TURNS valve 0.40  900 rpm (900, 870 to 934): torque  -39.3 N m, plenum  32.2 kPa, throttle 19.71 g/s, valves 19.72 g/s | charges 601: burned share 0.587 sd 0.118, what burns 0.625 sd 0.399, under a fifth 26 %, with the same face's last 0.70
+TURNS valve 0.60  700 rpm (700, 691 to 709): torque  153.2 N m, plenum  47.3 kPa, throttle 29.28 g/s, valves 29.48 g/s | charges 467: burned share 0.546 sd 0.005, what burns 0.888 sd 0.027, under a fifth 0 %, with the same face's last -0.07
+TURNS valve 0.60  900 rpm (900, 865 to 922): torque   49.0 N m, plenum  35.3 kPa, throttle 29.28 g/s, valves 29.24 g/s | charges 600: burned share 0.536 sd 0.071, what burns 0.804 sd 0.276, under a fifth 7 %, with the same face's last 0.36
+
+== rotary-3, base, held
+TURNS valve 0.40  700 rpm (700, 689 to 712): torque   52.1 N m, plenum  31.6 kPa, throttle 19.71 g/s, valves 19.72 g/s | charges 351: burned share 0.412 sd 0.003, what burns 0.997 sd 0.001, under a fifth 0 %, with the same face's last 0.07
+TURNS valve 0.40  900 rpm (900, 893 to 908): torque   -6.3 N m, plenum  24.3 kPa, throttle 19.71 g/s, valves 19.74 g/s | charges 451: burned share 0.418 sd 0.004, what burns 0.997 sd 0.001, under a fifth 0 %, with the same face's last 0.17
+TURNS valve 0.60  700 rpm (700, 682 to 719): torque  230.4 N m, plenum  54.4 kPa, throttle 29.27 g/s, valves 29.39 g/s | charges 351: burned share 0.430 sd 0.007, what burns 0.995 sd 0.002, under a fifth 0 %, with the same face's last 0.27
+TURNS valve 0.60  900 rpm (900, 888 to 912): torque   99.8 N m, plenum  33.5 kPa, throttle 29.28 g/s, valves 29.35 g/s | charges 451: burned share 0.375 sd 0.003, what burns 0.999 sd 0.000, under a fifth 0 %, with the same face's last 0.13
+
+== rotary-3, joint, held
+TURNS valve 0.40  700 rpm (700, 686 to 713): torque   75.9 N m, plenum  44.6 kPa, throttle 19.71 g/s, valves 20.01 g/s | charges 351: burned share 0.555 sd 0.005, what burns 0.861 sd 0.033, under a fifth 0 %, with the same face's last -0.02
+TURNS valve 0.40  900 rpm (900, 882 to 918): torque    1.4 N m, plenum  31.7 kPa, throttle 19.71 g/s, valves 20.13 g/s | charges 451: burned share 0.561 sd 0.013, what burns 0.835 sd 0.062, under a fifth 0 %, with the same face's last -0.57
+TURNS valve 0.60  700 rpm (700, 682 to 720): torque  241.5 N m, plenum  59.8 kPa, throttle 29.27 g/s, valves 29.46 g/s | charges 350: burned share 0.483 sd 0.004, what burns 0.979 sd 0.006, under a fifth 0 %, with the same face's last 0.07
+TURNS valve 0.60  900 rpm (900, 888 to 912): torque  132.1 N m, plenum  43.9 kPa, throttle 29.27 g/s, valves 29.79 g/s | charges 451: burned share 0.505 sd 0.003, what burns 0.962 sd 0.009, under a fifth 0 %, with the same face's last 0.11
+
+== rotary-4 on intake.model 0 (the patch acts on nothing there), held
+TURNS valve 0.40  700 rpm (700, 609 to 798): torque 2868.9 N m, plenum 150.9 kPa, throttle -36.66 g/s, valves 181.09 g/s | charges 467: burned share 0.298 sd 0.011, what burns 1.000 sd 0.000, under a fifth 0 %, with the same face's last 0.29
+TURNS valve 0.40  900 rpm (900, 765 to 1035): torque 3498.3 N m, plenum 173.5 kPa, throttle -47.15 g/s, valves 276.49 g/s | charges 600: burned share 0.236 sd 0.019, what burns 1.000 sd 0.000, under a fifth 0 %, with the same face's last 0.19
+TURNS valve 0.60  700 rpm (700, 612 to 779): torque 2706.9 N m, plenum 146.2 kPa, throttle -50.31 g/s, valves 171.60 g/s | charges 467: burned share 0.312 sd 0.013, what burns 1.000 sd 0.000, under a fifth 0 %, with the same face's last -0.21
+TURNS valve 0.60  900 rpm (900, 798 to 997): torque 3098.7 N m, plenum 156.1 kPa, throttle -57.96 g/s, valves 245.62 g/s | charges 600: burned share 0.260 sd 0.009, what burns 1.000 sd 0.000, under a fifth 0 %, with the same face's last 0.33
+
+== base, free
+TURNS valve 0.40  700 rpm (691, 343 to 1155): torque    2.3 N m, plenum  30.1 kPa, throttle 19.70 g/s, valves 19.69 g/s | charges 921: burned share 0.468 sd 0.051, what burns 0.966 sd 0.086, under a fifth 1 %, with the same face's last -0.05; fuel cut 0 % of the time, ends at 513 rpm
+TURNS valve 0.50  700 rpm (881, 865 to 898): torque   63.2 N m, plenum  26.9 kPa, throttle 24.48 g/s, valves 24.51 g/s | charges 1175: burned share 0.424 sd 0.002, what burns 0.996 sd 0.001, under a fifth 0 %, with the same face's last 0.05; fuel cut 0 % of the time, ends at 888 rpm
+TURNS valve 0.60  700 rpm (1033, 1023 to 1041): torque  139.8 N m, plenum  23.3 kPa, throttle 29.26 g/s, valves 29.32 g/s | charges 1377: burned share 0.389 sd 0.003, what burns 0.999 sd 0.000, under a fifth 0 %, with the same face's last 0.01; fuel cut 0 % of the time, ends at 1029 rpm
+TURNS valve 0.70  700 rpm (1199, 1187 to 1209): torque  210.8 N m, plenum  23.3 kPa, throttle 34.04 g/s, valves 34.08 g/s | charges 1599: burned share 0.367 sd 0.004, what burns 0.999 sd 0.000, under a fifth 0 %, with the same face's last 0.15; fuel cut 0 % of the time, ends at 1199 rpm
+
+== joint, free
+TURNS valve 0.30  700 rpm (0, 0 to 0): torque  -24.6 N m, plenum 101.3 kPa, throttle  0.00 g/s, valves  0.00 g/s | charges 0: burned share nan sd nan, what burns nan sd nan, under a fifth -nan %, with the same face's last 0.00; fuel cut 0 % of the time, ends at 0 rpm
+TURNS valve 0.40  700 rpm (0, 0 to 0): torque   30.5 N m, plenum 101.3 kPa, throttle  0.00 g/s, valves -0.00 g/s | charges 0: burned share nan sd nan, what burns nan sd nan, under a fifth -nan %, with the same face's last 0.00; fuel cut 0 % of the time, ends at 0 rpm
+TURNS valve 0.45  700 rpm (0, 0 to 0): torque   74.9 N m, plenum 101.3 kPa, throttle  0.00 g/s, valves  0.00 g/s | charges 0: burned share nan sd nan, what burns nan sd nan, under a fifth -nan %, with the same face's last 0.00; fuel cut 0 % of the time, ends at 0 rpm
+TURNS valve 0.50  700 rpm (0, 0 to 0): torque   52.8 N m, plenum 101.3 kPa, throttle  0.00 g/s, valves  0.00 g/s | charges 0: burned share nan sd nan, what burns nan sd nan, under a fifth -nan %, with the same face's last 0.00; fuel cut 0 % of the time, ends at 0 rpm
+
+== joint, free
+TURNS valve 0.55  700 rpm (1057, 561 to 1506): torque  130.8 N m, plenum  32.4 kPa, throttle 26.87 g/s, valves 27.12 g/s | charges 1410: burned share 0.524 sd 0.084, what burns 0.809 sd 0.273, under a fifth 5 %, with the same face's last -0.23; fuel cut 2 % of the time, ends at 940 rpm
+TURNS valve 0.60  700 rpm (1071, 619 to 1553): torque  160.8 N m, plenum  33.0 kPa, throttle 29.26 g/s, valves 29.63 g/s | charges 1427: burned share 0.495 sd 0.104, what burns 0.841 sd 0.232, under a fifth 3 %, with the same face's last 0.04; fuel cut 33 % of the time, ends at 793 rpm
+TURNS valve 0.70  700 rpm (1149, 658 to 1665): torque  220.5 N m, plenum  32.6 kPa, throttle 34.04 g/s, valves 34.40 g/s | charges 1532: burned share 0.432 sd 0.110, what burns 0.926 sd 0.159, under a fifth 0 %, with the same face's last 0.16; fuel cut 44 % of the time, ends at 1381 rpm
+TURNS valve 1.00  700 rpm (1275, 667 to 1913): torque  449.9 N m, plenum  35.1 kPa, throttle 48.38 g/s, valves 48.76 g/s | charges 1699: burned share 0.278 sd 0.085, what burns 0.999 sd 0.004, under a fifth 0 %, with the same face's last 0.00; fuel cut 60 % of the time, ends at 1129 rpm
+
+== joint, free, the overrun's cut held off
+TURNS valve 0.50  700 rpm (394, 0 to 1537): torque   47.5 N m, plenum  73.6 kPa, throttle 10.51 g/s, valves 10.35 g/s | charges 525: burned share 0.551 sd 0.100, what burns 0.719 sd 0.318, under a fifth 11 %, with the same face's last 0.05; fuel cut 0 % of the time, ends at 0 rpm
+TURNS valve 0.55  700 rpm (1058, 528 to 1541): torque   79.7 N m, plenum  32.3 kPa, throttle 26.87 g/s, valves 27.12 g/s | charges 1410: burned share 0.524 sd 0.083, what burns 0.813 sd 0.272, under a fifth 5 %, with the same face's last -0.23; fuel cut 0 % of the time, ends at 1053 rpm
+TURNS valve 0.60  700 rpm (1165, 1023 to 1338): torque  160.0 N m, plenum  31.1 kPa, throttle 29.26 g/s, valves 29.66 g/s | charges 1553: burned share 0.499 sd 0.093, what burns 0.825 sd 0.282, under a fifth 3 %, with the same face's last -0.35; fuel cut 0 % of the time, ends at 1210 rpm
+TURNS valve 0.70  700 rpm (1270, 1055 to 1493): torque  218.0 N m, plenum  27.2 kPa, throttle 34.04 g/s, valves 34.39 g/s | charges 1693: burned share 0.475 sd 0.139, what burns 0.808 sd 0.292, under a fifth 9 %, with the same face's last -0.22; fuel cut 0 % of the time, ends at 1167 rpm
+TURNS valve 1.00  700 rpm (1782, 1763 to 1801): torque  450.4 N m, plenum  26.2 kPa, throttle 48.35 g/s, valves 48.41 g/s | charges 2376: burned share 0.417 sd 0.023, what burns 0.996 sd 0.002, under a fifth 0 %, with the same face's last -0.69; fuel cut 0 % of the time, ends at 1792 rpm
+
+== joint, free, the dilution's half point 0.90 for 0.62
+TURNS valve 0.40  700 rpm (820, 148 to 1658): torque   46.8 N m, plenum  39.4 kPa, throttle 19.63 g/s, valves 19.80 g/s | charges 1094: burned share 0.637 sd 0.111, what burns 0.973 sd 0.108, under a fifth 0 %, with the same face's last 0.04; fuel cut 1 % of the time, ends at 641 rpm
+TURNS valve 0.50  700 rpm (1040, 991 to 1087): torque  106.1 N m, plenum  34.0 kPa, throttle 24.48 g/s, valves 24.63 g/s | charges 1388: burned share 0.564 sd 0.007, what burns 1.000 sd 0.000, under a fifth 0 %, with the same face's last 0.18; fuel cut 0 % of the time, ends at 1012 rpm
+TURNS valve 0.55  700 rpm (1131, 1042 to 1228): torque  140.6 N m, plenum  31.0 kPa, throttle 26.87 g/s, valves 27.19 g/s | charges 1509: burned share 0.546 sd 0.089, what burns 0.999 sd 0.001, under a fifth 0 %, with the same face's last -0.20; fuel cut 0 % of the time, ends at 1120 rpm
+TURNS valve 0.60  700 rpm (1083, 635 to 1563): torque  166.8 N m, plenum  32.4 kPa, throttle 29.26 g/s, valves 29.66 g/s | charges 1444: burned share 0.501 sd 0.106, what burns 1.000 sd 0.001, under a fifth 0 %, with the same face's last -0.01; fuel cut 35 % of the time, ends at 1032 rpm
+
+== rotary-3, base, free
+TURNS valve 0.30  700 rpm (643, 612 to 671): torque  -12.2 N m, plenum  27.7 kPa, throttle 14.92 g/s, valves 14.95 g/s | charges 643: burned share 0.434 sd 0.009, what burns 0.995 sd 0.002, under a fifth 0 %, with the same face's last -0.36; fuel cut 0 % of the time, ends at 629 rpm
+TURNS valve 0.40  700 rpm (880, 819 to 953): torque   50.9 N m, plenum  26.2 kPa, throttle 19.70 g/s, valves 19.72 g/s | charges 880: burned share 0.412 sd 0.019, what burns 0.997 sd 0.002, under a fifth 0 %, with the same face's last -0.12; fuel cut 0 % of the time, ends at 923 rpm
+TURNS valve 0.50  700 rpm (1094, 1078 to 1111): torque  133.7 N m, plenum  23.3 kPa, throttle 24.48 g/s, valves 24.51 g/s | charges 1094: burned share 0.374 sd 0.003, what burns 0.999 sd 0.000, under a fifth 0 %, with the same face's last 0.07; fuel cut 0 % of the time, ends at 1100 rpm
+
+== rotary-3, joint, free
+TURNS valve 0.30  700 rpm (715, 314 to 1117): torque  -27.6 N m, plenum  39.9 kPa, throttle 14.92 g/s, valves 15.23 g/s | charges 715: burned share 0.591 sd 0.090, what burns 0.636 sd 0.342, under a fifth 19 %, with the same face's last -0.13; fuel cut 0 % of the time, ends at 740 rpm
+TURNS valve 0.40  700 rpm (892, 635 to 1116): torque   79.1 N m, plenum  30.5 kPa, throttle 19.70 g/s, valves 19.93 g/s | charges 892: burned share 0.551 sd 0.088, what burns 0.741 sd 0.314, under a fifth 11 %, with the same face's last 0.03; fuel cut 0 % of the time, ends at 772 rpm
+TURNS valve 0.50  700 rpm (1123, 1096 to 1148): torque  159.9 N m, plenum  24.5 kPa, throttle 24.48 g/s, valves 24.67 g/s | charges 1123: burned share 0.512 sd 0.006, what burns 0.955 sd 0.013, under a fifth 0 %, with the same face's last 0.22; fuel cut 0 % of the time, ends at 1121 rpm
