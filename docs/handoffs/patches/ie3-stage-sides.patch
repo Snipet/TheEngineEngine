@@ -1,0 +1,193 @@
+From d698530857088cbebef7b3ad5408867664cf82af Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Fri, 1 Jan 2027 02:06:54 +0000
+Subject: [PATCH] tests/ui/build: no one event of a hand on ENGINE's or VALVES'
+ stage writes both cams, nor a cam and what works it
+
+The simulator is to take a step that moves both sides' cams, or one side's and the dial, for another engine opened
+(h2-opened-parts). A drag that wrote such a step would start the engine again at every move. The case walks what the stages have:
+each grip and number a HandleSet shows, and every place that answers a press, on two cams, the second stage, free valves, a listed
+engine and a two-stroke; so a handle added later is met. One that must write both sides goes to that law's owner first.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgQkLw99QkXUH6tkp9L
+---
+ tests/ui/build/StageSidesTests.cpp | 166 +++++++++++++++++++++++++++++
+ 1 file changed, 166 insertions(+)
+ create mode 100644 tests/ui/build/StageSidesTests.cpp
+
+diff --git a/tests/ui/build/StageSidesTests.cpp b/tests/ui/build/StageSidesTests.cpp
+new file mode 100644
+index 00000000..f274a2b3
+--- /dev/null
++++ b/tests/ui/build/StageSidesTests.cpp
+@@ -0,0 +1,166 @@
++// tests/ui/build/StageSidesTests.cpp: what ONE EVENT of a hand on ENGINE's and VALVES' stages writes (H2's law of a drag and an
++// opening: docs/handoffs/h2-opened-parts.md; IE-3).
++//
++// The simulator takes a step that moves both the intake's and the exhaust's cams, or one side's and what works them, for another
++// engine, and starts it as one. So no hand on a drawing may write such a step. Walked, not listed: every grip and number a HandleSet
++// shows, and every place of the stage that answers a press, so a handle added later is met. ONE THAT MUST WRITE BOTH SIDES (a lobe
++// separation's) goes to the law's owner first.
++#include "build/BuildKit.h"
++
++#include "app/Demo.h"
++#include "kit/handles/Handles.h"
++#include "views/engine/EngineWorkspace.h"
++#include "views/valves/ValvesWorkspace.h"
++
++#include <cmath>
++#include <map>
++#include <set>
++#include <string>
++#include <vector>
++
++namespace
++{
++    using tee::test::build::Rig;
++    // The demo's telemetry, with the cams' stage said: VALVES edits the stage that runs.
++    struct Staged final : tee::TelemetrySource
++    {
++        static constexpr int kStage = 1 << 20;
++        tee::TelemetrySource& of;
++        double stage;
++        Staged(tee::TelemetrySource& t, double s) : of(t), stage(s) {}
++        int findValue(std::string_view name) const override { return name == "valve.stage" ? kStage : of.findValue(name); }
++        double value(int i) const override { return i == kStage ? stage : of.value(i); }
++        float outputPeak() const override { return of.outputPeak(); }
++    };
++    enum class Side { none, intake, exhaust, works };
++    // A cam's own fields, a free valve's among them; what works them (the three the law names).
++    Side sideOf(const std::string& path)
++    {
++        if (path == "valve.cam" || path == "valve.model" || path == "valve.liftThrottle")
++            return Side::works;
++        for (const char* p : { "valve.in", "valve.freeIn" })
++            if (path.starts_with(p))
++                return Side::intake;
++        for (const char* p : { "valve.ex", "valve.freeEx" })
++            if (path.starts_with(p))
++                return Side::exhaust;
++        return Side::none;
++    }
++
++    // Fails under: any one event writing an intake cam's field and an exhaust cam's, or a cam's and the dial's; a handle the walk
++    // does not meet (the counts).
++    BUILD_TEST(stageSidesTest, "build.stage.sides")
++    {
++        struct Engine
++        {
++            const char* name;
++            const char* file;
++            std::vector<std::pair<const char*, double>> set;
++            double stage = 0.0;
++        };
++        const Engine engines[] = { { "two cams", "archetypes/v6-35-na.json", {} },
++                                   { "two stages, the second on", "archetypes/two-stage-cam-20.json", {}, 1.0 },
++                                   { "free valves", "archetypes/v6-35-na.json", { { "valve.inKind", 1.0 }, { "valve.exKind", 1.0 } } },
++                                   { "a listed engine", "boost/turbo-four.json", {} },
++                                   { "a two-stroke", "engines/two-stroke-mx125.json", {} } };
++        const struct
++        {
++            const char* name;
++            std::unique_ptr<tee::ui::Workspace> (*make)(tee::ui::WorkspaceContext&);
++        } stages[] = { { "VALVES", tee::ui::makeValvesWorkspace },
++                       { "VALVES' pilot", tee::ui::makeValvesPilotWorkspace },
++                       { "ENGINE", tee::ui::makeEngineWorkspace },
++                       { "ENGINE's pilot", tee::ui::makeEnginePilotWorkspace } };
++        constexpr float kW = 1300.0f, kH = 900.0f;
++        std::map<std::string, std::set<std::string>> met;   // a stage's name, the steps met there, each as its fields
++        for (const Engine& e : engines)
++        {
++            std::vector<std::string> notes;
++            std::string error;
++            CHECK_MSG(rig.build->loadFile(std::filesystem::path(TEE_UI_BUILDS_DIR) / e.file, tee::BuildPart::Whole, notes, error), std::string(e.file) + ": " + error);
++            tee::ui::BuildDoc& doc = *rig.doc;
++            for (const auto& [path, v] : e.set)
++                doc.set(doc.find(path), v);
++            for (const auto& s : stages)
++            {
++                const std::string where = std::string(s.name) + ", " + e.name;
++                tee::ui::DemoRig demo;
++                Staged live(demo.engine, e.stage);
++                tee::ui::WorkspaceContext ctx{ doc, live, demo.engine, demo.engine, demo.units, demo.selection, demo.app };
++                const auto stage = s.make(ctx);
++                funkgui::HeadlessHost host(*stage, 0, 1.0f);
++                host.resize(static_cast<int>(kW), static_cast<int>(kH));   // (VALVES' head has a panel of its own from 760 px)
++                stage->place({ 0.0f, 0.0f, kW, kH });
++                host.tick(3);
++                const auto values = [&] {
++                    std::vector<double> v;
++                    for (int i = 0; i < doc.count(); ++i)
++                        v.push_back(doc.info(i).table() ? 0.0 : doc.get(i));
++                    return v;
++                };
++                const std::vector<double> was = values();
++                // a press, one move, and what that move wrote
++                const auto hand = [&](funkgui::Point at, float dx, float dy, const std::string& who) {
++                    funkgui::PointerEvent p;
++                    p.x = at.x;
++                    p.y = at.y;
++                    stage->pointerMove(p);
++                    stage->pointerDown(p);
++                    const std::uint64_t before = doc.revision();
++                    p.x += dx;
++                    p.y += dy;
++                    stage->pointerDrag(p);
++                    if (doc.revision() != before)
++                    {
++                        const std::vector<double> now = values();
++                        std::string wrote;
++                        bool side[4]{};
++                        for (std::size_t i = 0; i < now.size(); ++i)
++                            if (now[i] != was[i] && !(std::isnan(now[i]) && std::isnan(was[i])))
++                            {
++                                const std::string& path = doc.info(static_cast<int>(i)).path;
++                                wrote += " " + path;
++                                side[static_cast<int>(sideOf(path))] = true;
++                            }
++                        met[s.name].insert(wrote);
++                        const bool in = side[static_cast<int>(Side::intake)], ex = side[static_cast<int>(Side::exhaust)];
++                        CHECK_MSG(!(in && ex) && !((in || ex) && side[static_cast<int>(Side::works)]), where + ", " + who + ": one event wrote" + wrote);
++                    }
++                    p.x = at.x;
++                    p.y = at.y;
++                    stage->pointerDrag(p);   // back where it began: nothing is left
++                    stage->pointerUp(p);
++                    stage->closeGestures();
++                    if (doc.revision() != before)
++                        CHECK_MSG(values() == was, where + ", " + who + ": brought back, the drag left a change");
++                };
++                for (int i = 0; i < stage->count(); ++i)
++                    if (auto* set = dynamic_cast<tee::ui::HandleSet*>(&stage->item(i)); set != nullptr && set->shown())
++                        for (int h = 0; h < set->count(); ++h)
++                            for (const funkgui::Rect r : { set->gripRect(h), set->numberRect(h) })
++                                if (!r.isEmpty())
++                                    for (const float way : { -1.0f, 1.0f })
++                                        hand({ r.centreX(), r.centreY() }, 23.0f * way, 17.0f * way, "handle " + std::to_string(h));
++                // (the older drag's marks take a press 8 px to a side and 11 px over and under. VALVES has that drag by default: walked
++                // on every engine; the other stages on the first and the two-stroke, for a hand no HandleSet holds, as the two-stroke's
++                // port marks are: it is the long part)
++                if (&s != &stages[0] && &e != &engines[0] && &e != &engines[std::size(engines) - 1])
++                    continue;
++                for (float y = 6.0f; y < kH; y += 20.0f)
++                    for (float x = 6.0f; x < kW; x += 14.0f)
++                        hand({ x, y }, 23.0f, 17.0f, "the hand at " + std::to_string(static_cast<int>(x)) + ", " + std::to_string(static_cast<int>(y)));
++            }
++        }
++        for (const auto& [name, steps] : met)
++            for (const std::string& wrote : steps)
++                std::printf("  %s:%s\n", name.c_str(), wrote.c_str());
++        // the walk did meet them: each lobe's peak and mark, both stages, the free valves, the sizes
++        for (const char* name : { "VALVES", "VALVES' pilot" })
++            for (const char* wrote : { " valve.inLift valve.inCentre", " valve.exDurSeat valve.exDur1mm", " valve.inLiftB valve.inCentreB", " valve.exDurSeatB valve.exDur1mmB",
++                                       " valve.inLift valve.freeInOpen valve.freeInClose", " valve.freeExClose", " engine.tsExhaustDur" })
++                CHECK_MSG(met[name].count(wrote) == 1, std::string(name) + ": the walk met no hand that writes" + wrote);
++        CHECK(met["VALVES' pilot"].count(" valve.dIn") == 1);
++        CHECK_MSG(met["ENGINE's pilot"].size() >= 4, std::to_string(met["ENGINE's pilot"].size()));
++        return 0;
++    }
++}
+-- 
+2.43.0
+
