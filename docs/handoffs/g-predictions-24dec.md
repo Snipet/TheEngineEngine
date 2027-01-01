@@ -3022,3 +3022,12 @@ Read (01:23Z, 1 Jan), the same row on the window's tree (laid by IE-C's 25 patch
   reached elsewhere in the window in seeds 2 and 3. So on this tree IE-C's guess (the 2500 K moment as the step) does
   not hold; the step is something else in the built engine. Not traced which of the window's files moves it; v4 cannot
   act on first (it states no length).
+
+(a), said at 01:27: the row on the window's tree is DETERMINISTIC: three runs identical to the digit: red every time.
+The outlet at the built run's sharpest sample AT OR NEAR ITS 250 K FLOOR (the lead, 01:24: the clip's other face):
+ce7e9cf2 seed 2 (254 K); the window seed 1 (250 K). At the 2500 K ceiling: ce7e9cf2 seed 3. The rest 588 to 614 K.
+Prediction (01:26Z, 1 Jan), the walk (IE-C's form): the window's commits over ce7e9cf2, each one touching sim/, in order;
+the built run of seeds 1 and 2 alone, its sound hashed over all 700 blocks and its sharpest step 2.5 s on:
+  (a) the first commit whose hash differs from ce7e9cf2's is h2-starter-back-v3 (a start's path) or s1-cam-rest;
+  (b) the commit at which seed 2's sharpest step climbs past 1.5e-4 is the same one that first changes it (a new start
+      meets the outlet's fault at another moment: a shift of the coin, not a growth), by IE-C's caution.
