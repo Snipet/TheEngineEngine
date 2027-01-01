@@ -2129,10 +2129,10 @@ Laid over 185d5759 in P's order: `d-clutch-state-tel-v4`, `d-starter-own-clutch`
 **1. Does any case now depend on what ran before it? None found.**
 
 - `exhaust.engine-2` (16 cases), `exhaust.harness` (29), `core: the engine's cases` (84): old in the declared order, new in the declared order, new in Catch2's random order with seeds 1, 2, 3. All green; **every printed line the same**, but for three cases that print a stopwatch.
-- The 21 touched cases of the day, each ALONE in its process, old and new: the same verdicts and lines; the 14 that live in a shared entry print alone what they print in the whole.
+- The 22 touched cases of the day, each ALONE in its process (the two of the bore brought back together), old and new: the same verdicts and lines; the 14 that live in a shared entry print alone what they print in the whole.
 - Most of these cases print little, so I hashed every expression Catch2 expands, 1.07 million in `engine-2`: old, new, and new in random order the same, case by case. In the harness's random order two cases differ by one expression each: the check that the harness compiled moves to whichever case runs first. Neither is touched by the file.
 - The three touched night cases, alone, old against new: 10, 228 and 22 lines, the same.
-- **No two hold the player at once.** With a mark at each taking, no touched case has two of the shared benches alive. Two cases that the file does not touch have: "item 15: the air box's air is the stated air's" and "custom on with the Spec's own geometry". So they stood before.
+- **No two hold the player at once.** With a mark at each taking, no touched case has two of the shared benches alive; the takers of `keptPlayer()` one at a time by READING. Two cases that the file does not touch have: "item 15: the air box's air is the stated air's" and "custom on with the Spec's own geometry". So they stood before.
 - Why it holds, READ: `EnginePlayer::reset` zeroes the whole instance, puts the Spec's defaults and the controls back and runs `init`; FMinus's `malloc` gives zeroed memory, so nothing comes back through the heap.
 
 **2. A case that compiled to test the compile: none is handed the shared one.** No touched case reads an error's words or counts compiles. The one whose subject is a fresh player, EngineTest's "a kept player reset is a fresh player, to the bit", keeps its own.
