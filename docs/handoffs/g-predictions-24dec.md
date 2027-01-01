@@ -3656,3 +3656,16 @@ form: at least one event more than 15 % over (B)'s, as on eight copies.
 Reads (09:40:41Z), g-converter-stated (its page section 5): the null 305 of 305 to the bit: AS PREDICTED. The stated case
 green: AS PREDICTED. At work, pConv's rise by R Q within 15 %: MISSED (0.82 or 0.53 of R Q by two reads of the flow that
 disagree by 40 %); the case restated to the rise's order, R Q said.
+
+Reads (09:50:28Z), sixteen copies over the whole pull (medians; (B) / v2 / no steepening behind a turbine / none before it):
+valve+intake+boost: shift 1-2 1.75 / 3.10 / 2.44 / 1.55; shift 2-3 2.42 / 3.06 / 2.50 / 1.61; cut 10.6 s 1.57 / 1.42 /
+1.40 / 1.61; lift 10.6 s 1.57 / 1.65 / 1.68 / 1.64; shift 3-2 1.50 / 1.23 / 1.43 / 1.61; lift 11.2 s 1.30 / 1.27 / 1.43 /
+1.70; cut 11.3 s 1.68 / 3.25 / 3.15 / 1.81.
+valve+boost+ecu: shift 1-2 2.40 / 1.60 / 1.43 / 1.45; shift 2-3 1.66 / 1.94 / 2.63 / 1.58; cut 10.6 s 1.47 / 1.37 / 1.57 /
+1.64; lift 10.6 s 2.53 / 2.01 / 2.17 / 1.69; shift 3-2 1.84 / 1.35 / 1.57 / 1.67; lift 11.2 s 1.84 / 1.55 / 1.55 / 1.72;
+cut 11.3 s 1.71 / 3.60 / 3.41 / 1.74.
+- The first form (none behind a turbine): at least one event over (B) by more than 15 %: AS PREDICTED (the late cut 3.15
+  and 3.41; shift 2-3 2.63 on the second row). It does not mend the late cut: the front that reaches the tail there comes
+  through the turbine.
+- (a), none before a turbine: every event within 15 % of (B)'s or under it: MISSED on one of eighteen (valve+intake+
+  boost's lift at 11.2 s, 1.70 for 1.30: +31 %, a low excess); the rest within 12 % or under, the late cut 1.81 and 1.74.
