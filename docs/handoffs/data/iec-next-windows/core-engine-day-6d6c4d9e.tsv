@@ -1,0 +1,100 @@
+# core: the engine's cases, one process: each case's seconds by --durations, whole day tier, 3 lanes, IE-C's machine, 1 Jan 2027
+# case	on 6d6c4d9e (B, sim fae2e32f)	on 184364ca (sim faccf7a1)
+a model switch flipped at the idle makes no engine again, and is not heard over the idle	26.0	new
+a cam's phase rests at a held speed, from its map and from the valvetrain's own schedule	15.9	15.8
+the exhaust's model flipped does not click, whatever the moment	14.5	new
+an engine whose model was flipped pulls as the one built with it: what a flip makes of the engine	14.2	new
+a car at full pedal holds its coolant near the thermostat; on the dyno the cell does	13.5	10.2
+the cams' model flipped at the idle of a V12 and a big block: neither falls	12.3	new
+an engine whose angle was dragged is the one built so: its firing to the bit, its pull	11.8	new
+an angle dragged on an idling engine, slow, fast, and back and forth, is heard as the idle	11.3	new
+the guard: a value that is not a number, or absurd, in what carries the engine is told once and gone	10.4	9.5
+a warm idle in still air cycles the radiator's fan, and the voices leave it as it was	8.1	6.3
+a kept player reset is a fresh player, to the bit	7.8	7.8
+the V12 braked to a stand keeps its intake cam at rest and goes on idling	7.0	6.6
+Item 19's mend: the capped diesels' air path is the uncapped one's	6.9	6.6
+sound.model flipped takes the old listener's tail down and clicks neither way	6.4	new
+the engine compiles and links at 48 kHz inside (TEE_ENGINE_RATE_48000, card C's prediction)	6.2	6.3
+an engine standing takes the build's air at once: nothing in its pipes glides to it	6.2	0.2
+item 15: wide open in a thinner air is full load to the reference walls	5.5	4.3
+each valve event comes once a cycle at part pedal, both cams' phases moving	5.0	3.2
+the application's first build, written after a default init, runs as an init with it would (first.json)	4.9	5.0
+each valve event comes once a cycle through a pull and as the throttle opens and shuts	4.7	5.9
+an engine on its own geometry holds its idle and comes back from a blip: two twins	4.6	4.0
+an intake that closes too late at rest comes forward as far as it needs: the hot vee starts and idles	4.4	4.3
+the guard: after a recovery nothing the engine keeps is still not a number	4.4	2.7
+the physical cylinder conserves the gas its valves push back, and the throttle's air is the valves'	4.4	3.8
+a build opened with other models and another size is made again, and lives	4.3	new
+each valve event comes once a cycle at a held speed, its phase going to and fro	4.0	3.8
+X-057: the three governed builds' redline is their high idle	3.8	3.5
+the books hold, and the engine makes torque, on a diesel and a boosted petrol engine	3.5	3.7
+the cylinders' books hold at idle under a big overlap, as a person can dial it	3.4	3.1
+the engine dyno sweeps at its rate	3.2	3.0
+each gearbox kind leaves rest by the input it reads	3.1	8.8
+valve step: the shipped builds nearest the line never meet the bound	3.1	3.0
+the guard: a car's own stores and a two-stroke's are put back too	3.1	3.1
+an intake size set back to 0 on a running engine is the derived one again, as a fresh start has it	3.0	25.3
+the derived telemetry stays finite and bounded through the limiter and a lift with throttles near vacuum	3.0	2.9
+two model switches in one step, and one flipped back within the fade	2.9	new
+the default V8 at full throttle: BMEP 10 to 13 bar in its mid-range, FMEP 0.8 to 2.5 bar, VE 0.75 to 1.05	2.9	2.1
+a stopped engine under the Maps ECU shows its own idle, before it has run and after	2.8	2.4
+the guard: the default V8's fault is not told again on every call	2.7	3.0
+a custom engine written from its table configures as its table does (engine.custom, one bank)	2.7	2.6
+custom off: a build's custom fields filled in change nothing, to the bit	2.6	1.7
+the coolant is given what the engine's own walls and ports give: 0.45 to 0.75 of the brake power at full load	2.5	2.0
+X-056: a synced 1-2 at about 1500 rpm on the overrun keeps the clutch closed	2.5	2.5
+a sixteen-cylinder build starts, runs and stops; its cost	2.5	2.4
+X-085: the large diesel at a stated 70 kPa and 273 K starts	2.2	2.3
+a custom one-bank engine with twin turbos feeds both: its headers split by firing order	2.2	1.7
+energy: the default V8's cylinder balances, and its port gas is hot at full load	2.0	2.0
+another engine made just after the cams' model is flipped has no air of the last one's to keep	2.0	new
+each valve event comes once a cycle though its angle steps by degrees at a time, either way	1.9	2.2
+the guard: a governed diesel opened after a fault runs	1.9	1.9
+a pull from near the idle has the full load's intake cam	1.8	1.8
+the redline shown is a stated limiter's speed, not the idle's floor (ecu.model 1)	1.8	1.0
+the engine dyno holds a set speed within 10 rpm at full throttle; its torque is the brake torque	1.7	1.7
+a model switch flipped back within the fade leaves the engine as it was, to the bit	1.7	new
+energy: a 2 L inline four's cylinder balances, and its port gas is hot at full load	1.5	1.1
+Item 19's mend: a capped diesel's gearing is the uncapped one's	1.4	8.0
+custom on with the Spec's own geometry (every pin 0) refuses it and runs the layout dial's (X-001)	1.4	1.3
+a two-stroke's exhaust port closes once a turn while its power valve moves	1.2	1.1
+a model switch written while stopped makes its decisions with no configure between (f89d40c)	1.2	1.2
+X-056: at rest, up, up, down: the engine still runs a second after the down	1.2	1.2
+the application's first build: no configuration field differs between written after init and initialised over it (first.json)	1.2	1.6
+a burn still running at exhaust opening lets its unburned fuel out with the gas: its heat released once	1.1	1.4
+X-056: at rest, two up presses: the engine stays above 0.85 x idle and the car stays put	1.0	1.0
+a two-stroke's cylinders warm its coolant	1.0	1.0
+an engine whose headers go by its firing order is made again by a pin's drag	0.9	new
+boost.model 1 implies the builder's exhaust, at a build and when switched while running	0.9	0.9
+a governed diesel's launch and its redline follow its limiter (ecu.model 1, card I's readers)	0.9	0.8
+a refused custom layout says why (tel.engine.layoutReason)	0.8	0.5
+a stopped engine shows the redline and the idle it will run by	0.8	0.7
+X-007: a diverging model never hangs the call or reads out of bounds; the engine is put at rest and says so	0.7	0.7
+item 15: a diesel's fuel while it cranks is a mass, the same at a stated 70 kPa	0.7	0.9
+an angle brought back to where it began while it glides ends where it began	0.7	new
+bore cap: a held valve is the valve at the bore in all it sets, its float speed with it	0.6	0.4
+a second bench on the kept player is refused while the first is alive, and the first runs on	0.6	new
+a key on with the engine standing is silent with every voice silenced, in any air, cold or set warm	0.5	0.6
+the reference car's radiator has the road's air	0.5	0.5
+the guard: after a fault the stopped engine's breath is not heard	0.5	0.5
+X-025: a two-stroke rotary is refused, says so, and runs as the rotary it is	0.5	0.4
+valve step: X-026's reduction is the one content build the bound holds, and it runs clean	0.5	0.7
+a package's model switch made while running waits for the fade, and is made	0.5	0.5
+the guard: a crank's step that is not a number is told, not taken for a standing crank	0.5	0.5
+item 15: every pAmb in the program holds the stated air, the schema walked	0.4	0.4
+the guard: full throttle is no fault, whose waves pass 1e5 Pa	0.4	0.4
+item 15: the air box's air is the stated air's, configured at it and written while running	0.4	0.4
+the guard: the tally of the gas pushed back into the runner may climb, and is no fault	0.3	0.3
+item 15: a pressure written while running reaches every part within a block, no configure	0.3	0.3
+item 15: every part that reads the outside air holds the stated pressure	0.3	0.3
+the guard: after a fault the engine is the Spec's, and as warm as it was	0.3	0.3
+the guard: one bad sample of a source is left out, not told as a fault	0.3	0.3
+the guard: a custom crank's step that is not a number is told, not taken for a standing crank	0.3	0.3
+a two-stroke's mechanics are its own cylinders', whatever the custom four-stroke's fields hold	0.2	0.2
+bore cap: valves and runners wider than the bore are used at the bore, the Spec kept	0.2	0.2
+bore cap: a valve and a runner under the bore are used as stated, nothing held	0.2	0.2
+X-085: a diesel's gate at a stated 70 kPa lights fewer charges than at 101325 for the same top	0.2	0.2
+bore cap: a two-stroke breathes through neither, so neither bit lights on it	0.1	0.1
+item 15: a two-stroke's cylinders are handed the stated pressure	0.1	0.1
+an engine set warm stays warm when the air moves while it stands; a cold one soaks to the air	0.1	0.1
+item 15: a stopped engine holds the stated air at rest, written while stopped	0.0	0.0
