@@ -1,6 +1,6 @@
 # The next two windows, tried early (IE-C)
 
-*1 Jan 2027, 06:31 UTC, at the lead's words of 04:36 and 05:56. TRIALS. Nothing here is laid for a push and nothing is decided by it; both trees will change. The pages of the files are P's ([p-next-sim-window.md](p-next-sim-window.md)). The window before them is in [iec-window-map.md](iec-window-map.md): tree `9870ef29`.*
+*1 Jan 2027, 08:29 UTC, at the lead's words of 04:36 and 05:56. TRIALS. Nothing here is laid for a push and nothing is decided by it; both trees will change. The pages of the files are P's ([p-next-sim-window.md](p-next-sim-window.md)). The window before them is in [iec-window-map.md](iec-window-map.md): tree `9870ef29`, and `6819a64b` with C's file, which came after these lays.*
 
 The order of the windows (the lead, 05:28): (A) the 32 and C's file; (B) H2's and HEAT's; (C) the turbo's.
 
@@ -12,7 +12,9 @@ Ten files, all plain: `n1-one-bench` 9aa5e7fb, `n1-bench-guard` 251072d5, `s1-on
 
 - **Grew** (against `184364ca`, the median 1.08): `ui.build` 32 to 185 s (the keys); core: engines opened live 28 to 70. The core's entries together 780 to 937 s, most of it in the engine's cases, 228 to 319.
 - **New over 20 s:** HEAT's duck: "an opening's switch is under an idle…" 35.6, "a field that makes another engine is ducked…" 27.4, "a build opened over a running engine is ducked…" 26.7.
-- **Not run:** the night, where the longest of the new cases are (H2 reads 1005 s for the full forms); the application; asan; the looks.
+- **Night, the core's 29 entries of 323, four abreast: 29 of 29** in 1517 s. So S1's kept player and N1's guard stand beside the night's `[flip]` and `[drag]` cases too. Two entries are new: "the idle's aircon" 169 s, "the idle's rotaries" 130 s.
+- **"core: the engine's cases' full forms, one process"** (TIMEOUT 1800): **953 s alone, 1027 s four abreast** on this machine; H2 read 1005 and 1032. Its longest: "a model switch flipped at the idle: seven engines, three moments" 592 s; "a 2 L engine warms from 20 to 90 C" 161; "an engine whose model was flipped pulls as the one built with it" 96; "an angle dragged on an idling engine is heard as the idle" 38. At 2.3 times (H2's factor to the slowest class) 1027 is 2362 s: over its 1800. Without the 592 s case the entry is some 360 s alone.
+- **Not run:** the other 294 entries of the night, `combo`'s flips among them; the application; asan; the looks.
 - **To change:** the glide's v2, with the duck's click and the flip entry; L's `l-firing-trim`; N1's shared port. N1's guard was laid here before its own full run ended.
 
 ## (C) The turbo's
@@ -44,4 +46,4 @@ On the 32 as they stand (`9870ef29`), the filter `[sim][nightly]~[economy-measur
 | 20270121, 20270145, 20270166 | the same | four abreast | **red, all three**: `EngineTest.cpp:4011`, `bake(0.1) == 1`, 0 == 1 |
 | 20270112 | the report, "asked at Economy", the keep case | four abreast | green |
 
-It takes the order and the load. `--list-tests` with a seed prints the order that seed runs, so an order can be chosen. C's file is tried on the same four seeds, four abreast, then on 20270128, 20270167, 20270192 and one of the three again.
+It takes the order and the load. `--list-tests` with a seed prints the order that seed runs, so an order can be chosen. **C's `c-compiles-joined` (07561abc), tried on the same four seeds four abreast, then on 20270128, 20270167, 20270192 and 20270121 again: eight of eight green** (07:38, tree `6819a64b`).
