@@ -1373,3 +1373,12 @@ stand as filed.)
 - **It touches what N1's sign flip feeds.** `outPulse = snd.inLp2`, and `inLp2` is the inlet duct's filtered flow rate
   computed at `sim/boost/sound.fm`:182 to 184. So **N1's two lines are laid AFTER `n4-inlet-pulse`**, and N1 says
   whether its flip is to turn `outPulse` (and so L's intake voice) too, or only `inlet`. N1 is told.
+- **N1 (04:42): the sign flip is NOT in the turbo window.** There is no file, and the owner has not said yes: it leaves
+  the reference's sound, so it is theirs to decide. The lead wrote to N1 at 04:09: "a file for the window after the
+  turbo's at the soonest". P's words above ("laid AFTER") give its place for whenever it comes, not a window.
+  - The flip turns BOTH `inlet` and `outPulse`, and so L's intake voice. That is meant: it is at the source,
+    `sound.fm:182`, with `(q - qPrev)` becoming `(qPrev - q)`.
+  - Its second line is `airbox.fm:128`. The two lines go together, never one alone.
+  - There is no clash with `n4-inlet-pulse`, which touches `machine.fm` only.
+  - If the owner says yes, N1 files both lines as one patch over `n4-inlet-pulse`. It makes the baked tables stale by
+    their stamp, so it goes before a bake.
