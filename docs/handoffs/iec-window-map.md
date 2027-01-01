@@ -1,14 +1,14 @@
 # The window over `main`'s `0e841ee6`: what was measured, for its push (IE-C)
 
-*1 Jan 2027, 04:37 UTC. Nothing here is laid for the push yet: it goes on the lead's word. The page of the files is P's ([p-next-sim-window.md](p-next-sim-window.md)). Earlier states of this map are in its history.*
+*1 Jan 2027, 07:43 UTC. Nothing here is laid for the push yet: it goes on the lead's word. The page of the files is P's ([p-next-sim-window.md](p-next-sim-window.md)). Earlier states of this map are in its history.*
 
-**32 files by plain `git am` over `0e841ee6`: tree `9870ef29a877f240cc3f380d86ef2d31069f663a`, `sim` `faccf7a1`, `content/builds` `8b7ab8f3`.** P lays the same to the hash.
+**33 files by plain `git am` over `0e841ee6`: tree `6819a64b827997e505ed627c3947e318b6eeb474`, `sim` `faccf7a1`, `content/builds` `8b7ab8f3`.** K and VER3 lay the same to the hash.
 
-**Still to come:** C's small tests file; K's split of the host's night entry and the lists, at the push; X's `combo` (150 entries, on `90d2c8d6`: the same `sim`, content and combo sources).
+**At the push, K's lists** (`k-night-lists-window` ab2e5737, or `k-soak-three-parts-v9` 6ff09e48 on the owner's yes; VER3: GO on both). X's `combo`: 150 of 150 on `90d2c8d6`, the same `sim`, content and combo sources (X, by the lead).
 
 ## Which run stood on which tree
 
-Each tree differs from the next in tests or pages alone; `sim` and `content` are the same in all four.
+Each tree differs from the next in tests or pages alone; `sim` and `content` are the same in all five.
 
 | Tree | What it is |
 |---|---|
@@ -16,10 +16,11 @@ Each tree differs from the next in tests or pages alone; `sim` and `content` are
 | `184364ca` | the same 30 over `0e841ee6` (C's mend of one host case under them) |
 | `c18bad7a` | and `b-bake-lowered-early` (one case of `tests/shell/app/BakeLoweredTest.cpp`) |
 | `9870ef29` | and `g-rebuild-row-hold` at 13a (one case of `tests/sim/exhaust/RebuildKindTest.cpp`) |
+| `6819a64b` | and `c-compiles-joined` (`tests/host/EngineTest.cpp`, +16/-3) |
 
 | Run | Tree | Result |
 |---|---|---|
-| Builds (dev, release, asan, the application) and lint | all four | exit 0, no warning; lint ok, 803 sources |
+| Builds and lint (dev and release on every tree; asan on `184364ca`, the application on it and `c18bad7a`) | all five | exit 0, no warning; lint ok, 803 sources |
 | Day tier, whole | `184364ca` | **1171 of 1171**, 1442 s |
 | `shell.app.cases` 1 to 8 | `c18bad7a` | 8 of 8 |
 | The exhaust's day entries | `9870ef29` | 4 of 4 |
@@ -28,8 +29,13 @@ Each tree differs from the next in tests or pages alone; `sim` and `content` are
 | Night, part A: exhaust, core, ui, vehicle (100) | `5f447ae6` | 99 green; 1 red, below |
 | Night, part A: the other 71 | `184364ca` | 71 of 71; `host.sim.nightly` 1070 s, `host.sim.economy.measure` 118 s |
 | The restated night case | `9870ef29` | green, 648 s |
+| `tee-host-tests`' day cases and entries | `6819a64b` | all green |
+| `host.sim.nightly`, whole, 8 runs by chosen orders, four abreast | `6819a64b` | 8 of 8, 27 cases each; below |
+| `host.sim.economy.measure` | `6819a64b` | green, 119 s; the compile 24.01 to 29.80 s |
 
 **The one red, and what was done.** "every part a rebuild switches is the one built from the start", row `first` / `exhaust.bypass` 0 to 1: settled sharpest 0.693 for 0.70, every time. G's 48 runs a side show no growth by `s1-cam-rest`, the file that redraws the sample (+2.0 %, p 0.67); the row's spread is 0.22 a seed where it held 0.10. **So the night reads 170 green, and the red row replaced by G's restated case** (six seeds, bounds from a measured spread, read by VER-S on seeds of its own), **green on `9870ef29`**: the same row 0.763 at 2.5 s (held 0.50 to 1.30) and 1.046 at 5 s (0.70 to 1.30). It is a changed case, not a red that turned green.
+
+**The order red and C's file.** On `9870ef29`, `host.sim.nightly` was red three times of three with the saturation report straight before the keep case and four runs abreast (`EngineTest.cpp:4011`, 0 == 1); the same order alone was green. On `6819a64b`, four abreast again: the three orders that were red, 20270121, 20270145 and 20270166, **all green**; 20270112 green; then 20270128, 20270167, 20270192 and 20270121 again, all green. The orders were read from the new program first. Not shown: a fault at "asked at Economy"'s own count, which no run of mine ever met.
 
 ## The five lists
 
@@ -37,11 +43,11 @@ Each tree differs from the next in tests or pages alone; `sim` and `content` are
 
 **2. Day entries over 60 s:** core: the engine's cases 227.6; core: the idle's cases 155.9; `exhaust.engine-2` 117.5; `listen.sim` 96.3; `host.sim.bakes` 89.6; `combo.fast-2` 78.8; core: a bore dragged out and brought back 72.7; `host.sim.cases` 69.9; `diesel.governor-injection` 68.7; `exhaust.harness` 68.5; `combo.fast-1` 63.3.
 
-**3. Both looks,** from `0e841ee6`: Windows 236 sources read, 0 found, 2 passed over (Linux's by their own word), 0 not read; Mac 236 read, 0 found, 0 not read, 2 but for their `__APPLE__` branch. B's and G's later files read by both, 0 found. They cannot see Microsoft's or Apple's own headers, clang-cl's flags, arm64, the link or the running, nor that the wheel's probe works on a real G29.
+**3. Both looks,** from `0e841ee6`: Windows 236 sources read, 0 found, 2 passed over (Linux's by their own word), 0 not read; Mac 236 read, 0 found, 0 not read, 2 but for their `__APPLE__` branch. B's, G's and C's later files read by both, 0 found. They cannot see Microsoft's or Apple's own headers, clang-cl's flags, arm64, the link or the running, nor that the wheel's probe works on a real G29.
 
 **4. The night against its timeouts:** K's, with the deal.
 
-**5. Free bytes:** 27.1 GB at 03:08, 26.8 GB at 04:36.
+**5. Free bytes:** 27.1 GB at 03:08, 26.8 GB at 04:36, 26.5 GB at 06:37 and at 07:42.
 
 ## The files
 
@@ -79,6 +85,7 @@ Each tree differs from the next in tests or pages alone; `sim` and `content` are
 | 30 | `b-g29-probe-v4` | 009b8235 |
 | 31 | `b-g29-probe-v5` | 5ea06fee |
 | 32 | `b-bake-lowered-early` | 18fccce5 |
+| 33 | `c-compiles-joined` | 07561abc |
 
 ## The night's 32 new entries over `0e841ee6`'s 289 (321 in all)
 
