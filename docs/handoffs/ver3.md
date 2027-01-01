@@ -26,6 +26,8 @@
 | 18 | `heat-angle-glide-v2`, the glide and the host's judge (v1 `e0ea07d6`: 2 HIGH) | `35c418d3` | GO WITH 1 LOW | 1 Jan 08:54 |
 | 19 | `k-window-count-22` | `edfd7e82` | GO | 1 Jan 08:56 |
 | 20 | `iec-look-slash` | `cc8a4da6` | GO WITH 1 LOW | 1 Jan 09:57 |
+| 21 | `h2-size-alone` | `09c7f21a` | GO WITH 1 MEDIUM, 1 LOW | 1 Jan 10:47 |
+| 22 | `iec-look-slash-v2` | `430a0083` | GO | 1 Jan 10:47 |
 
 Waiting: `h2-opened-parts` with `heat-switch-keeps` v2, together, on a base that holds `s1-volume-clock`; `h2-starter-back` v3, the difference between its two forms only.
 
@@ -251,3 +253,21 @@ For the red of run 53109028760's step "The window's tests' verdict (Linux)": 22 
 - **Not run:** the look over all 236 sources of the window (IE-C's run); Windows itself.
 
 It does not hold (B); it may go with it.
+
+## 21. `h2-size-alone` `09c7f21a` (H2): GO WITH 1 MEDIUM, 1 LOW
+
+- **Base:** win-rot (the window's sim with h2-rotary-idle), plain `git am`; `sim` f788f36e.
+- **What it mends holds.** 305 builds opened one after another, on the bench and in neutral: `rotary-4` over the pony car, which stopped, now lives. What still stops (5 on the bench, 4 in neutral) stopped before it as well: four fuzz findings, and on the bench `supercharged-v8-62` over `stock-quiet`, which stops or lives by the moment.
+- **A size alone is an edit:** 15 factors from 0.5 to 2.1 on every one of the 305 builds, there and back: 10500 of 10500. Of 6000 pairs of whole builds, all 4252 that differ by a tenth in size or in cylinders are openings.
+- **Nothing opened, nothing moved:** 33 builds started, run, stopped and started again are bit for bit the same (24 mixed, 9 rotaries).
+- **Breaks:** all six in the day's [opened] cases red; both in the night's case red (115 and 247 rpm against 90).
+- **MEDIUM 1, the night case "a four-rotor stays close to its idle" hangs on one moment of the noise.** Shipped seed: 60 in the car, 49 on the bench with the walls' heat on, bound 90: green. With `noise.rs` alone moved, 2 of 12 other seeds are red on the bench (207 and 218). By single drives there (16 seeds, 8 moments each, 12 finished per side): over 90 rpm under the idle 8 of 96 as it stands, 49 of 96 at a gain of 4.5; 223 at the most, always after the light pedal is let go; none stopped. So the engine does it sometimes, and the comment's "as they stand 49 to 60" is not so. The car's half is sound: 60 to 67, and 115 to 129 at a look of 0.14. H2 found the same alone (2 and 30 of 48) and replaces the case by a count over sixteen seeds in `h2-rotary-key`.
+- **LOW 1:** ports left written in a four-stroke (`portExOpen` and its kin, rotors 0) make the sum so large (37738 to 74538) that its rounding passes the thousandth: a bore typed alone is then taken for another engine 52 to 368 times of 400; with no ports 0 of 400. All it costs is the short hold of the crank there was before. Leaving the ports out where there are no rotors would do.
+- **Known, H2's own:** a four-rotor picked live on the Maps ECU and switched off within 5 s does not always start again; `h2-rotary-key` is for it.
+- **Not run:** a whole tier on this tree (H2's).
+
+## 22. `iec-look-slash-v2` `430a0083` (IE-C): GO
+
+- **Base:** `6fd0c711`. Against v1: the reversed comparison, `compare` and the four `find_*_of` are named; the docstring lists what stays unseen. Section 20's LOW is answered.
+- **Run:** 39 of 39 cases green; the two new parts of the pattern out, one at a time: red each. Over all our files: the two lines on `a2c92d63`, nothing on `6fd0c711`.
+- `iec-pins.py` as of `dba64810`: read, not run again: it now asks for exactly two counts, for a job for each part, and for builds of the tree's own commit.
