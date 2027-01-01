@@ -6,6 +6,46 @@ know. This page says what it would send to the wheel, whether anything it sends 
 person must undo, and how that is undone. Read from the code (`shell/input/g29/`, `app/InputProbe.cpp`) and the
 sources M3 names. Nothing here has run on a wheel or on Windows. The code comes after the round, on the lead's word.*
 
+## FOR THE OWNER: the G29 on Windows, step by step (1 Jan, 01:45 UTC by `date -u` 01:45:28)
+
+*Not yet: wait for the lead's word that the build with this in it is ready. Nobody here has tried this on Windows
+or on a real G29.*
+
+**You need:** the Windows build of `main` (the one the lead points you to), the G29 plugged in by USB, and its power
+on. Close Logitech G HUB if it is running. Open a Command Prompt (or PowerShell) in the folder with
+`TheEngineEngine.exe`.
+
+**Step 1: just look (nothing is sent to the wheel).** Do it twice, once with the wheel's switch at each position.
+- Switch at **PS4**:
+
+      TheEngineEngine.exe --probe-input --probe-wheel > wheel-ps4.txt
+
+  For the next minute: press the clutch all the way and let it go, then move the shifter into each gear, one at a
+  time.
+- Switch at **PS3**: the same command, with `> wheel-ps3.txt` at the end, and the same moves.
+
+**Step 2: the switch (only if you want to try it).** Switch at **PS3**. Keep your hands, and anything loose, clear of
+the wheel: it may turn by itself from stop to stop when it reconnects.
+
+    TheEngineEngine.exe --probe-input --probe-wheel --switch > wheel-switch.txt
+
+1. The window shows what it will send, and to which wheel, then asks you to type a word.
+2. Type **SWITCH** and press Enter. Anything else, or nothing for a minute, sends nothing and stops.
+3. It then waits up to 30 s for the wheel to come back, and says one of three things:
+   - **"it took: the wheel came back in its own mode"**: it worked. For the next minute, do the same moves as in
+     step 1 (clutch, then each gear).
+   - **"it did not take: the wheel is there as it was"**: nothing changed. You are done.
+   - **"the wheel did not come back within 30 s"**: do not unplug it yet. Leave it plugged in for half a minute,
+     then run the step 1 command again (without `--switch`, into `wheel-after.txt`). That shows whether it switched
+     late.
+4. Ctrl-C stops it at any time.
+
+**Step 3: put it back.** Unplug the wheel and plug it in again (or move its switch from PS3 to PS4 and back). It then
+starts as it does from the box.
+
+**Step 4: send us the files** (`wheel-ps4.txt`, `wheel-ps3.txt`, `wheel-switch.txt`, and `wheel-after.txt` if you made
+one).
+
 ## What the probe does today, and keeps doing
 
 `TheEngineEngine --probe-input` (app/InputProbe.h) lists what SDL sees of the game controllers, then prints every
