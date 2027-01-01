@@ -5,9 +5,9 @@
 - The clutch-slip indicator (`fp-clutch-light.md`): on the branch in the window of 1 Jan, NOT on `main`. **THE OWNER HAS NOT GIVEN THEIR WORD** on the pictures of the built thing (sent twice in my session). It goes to `main` with the window unless they say hold; held or changed, it is my file in the next push.
 - `fp-car-rows-v5`, `fp-page-top`, `fp-car-clutch-v3`: landed with the round.
 
-**Filed, its run still going:** `fp-tune-dots` 1fa18590 (`fp-tune-dots.md`), window (C), over `s1-cam-light-pedal` 7a7b59e4 and `s1-tune-loads` 62fbb326: `build.tune.dots` green on that pair. Tier and `asan` on the whole stack (4f54b160) began at 11:40 UTC and may run to their end; their line goes on that page. VER-E's read is due.
+**Filed and run:** `fp-tune-dots` 1fa18590 (`fp-tune-dots.md`), window (C), over `s1-cam-light-pedal` 7a7b59e4 and `s1-tune-loads` 62fbb326: `build.tune.dots` green on that pair. Tier 1193 of 1194 (the shipped tables' keys, until the bake), `asan` 509 of 509, ended by 12:23 UTC. VER-E's read is due. NOTHING OF MINE RUNS.
 
-**The next step, when we resume:** that line, if it is not there (the container gone: run them again on the same stack); then VER-E's findings.
+**The next step, when we resume:** VER-E's findings on it.
 
 **Owed, nothing begun:**
 - `fp-cam-refused-v3` e48cdd0d over C's refiled gate and the window: to try, and VER-E's read of its `ui/` half.
