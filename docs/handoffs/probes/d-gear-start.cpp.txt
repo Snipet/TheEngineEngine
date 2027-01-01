@@ -30,12 +30,12 @@ TEST_CASE("tmp gearstart", "[.tmpgs]")
     {
         bool paddle = true;
         for (int how : {1, 2, 3})
-            for (int moment = 0; moment < (how == 3 ? 1 : 4); ++moment)
+            for (int moment = 0; moment < (std::getenv("COLD") ? 12 : how == 3 ? 1 : 4); ++moment)
             {
                 auto run = [&](int gear) {
                     Bench b(names[n]);
                     std::string er;
-                    for (const tee::HeldValue& h : tee::warmEngine()) b.player().instance().write(b.player().schema(), h.path, h.value, er);
+                    if (!std::getenv("COLD")) for (const tee::HeldValue& h : tee::warmEngine()) b.player().instance().write(b.player().schema(), h.path, h.value, er);
                     auto& c = b.ctl();
                     c.mode = P::kModeDrive; b.start(3.0 + 0.07 * moment);
                     const double before = b.tel("engine.speed");

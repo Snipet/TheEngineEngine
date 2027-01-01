@@ -2940,3 +2940,94 @@ TEE_CORE_SIM; X-051 and diesel.brakes by the folder's swap, checked, the off tre
   So no remnant gives the owner part of what was asked: each keeps every bar and does nothing a level shows. The
   louder turbo engine and the floor-deep trough are one term; until a rarefaction is bounded as a gas bounds it (road
   (i)), the one does not come without the other.
+
+Prediction (00:55Z, 1 Jan), card (c), the superbike's pop (HEAT's control: bike-superbike let fall alone from 1300 rpm to
+its idle, the loudest 20 ms at 12.6 times the idle's). By reading: bike-superbike is the reference's exhaust and ECU
+(model 0), whose pops are Combustion::charge's two: (1) a poor burn (last cycle's cBurn under 0.75: 20 kPa x (0.75 -
+cBurn) x 0.5..1), (2) the overrun's fuel cut (dfco or the limiter: 30 kPa x 0.35..1, its chance falling over 2.5 s
+from the lift), both scaled by ecu.pops (0.3). Scratch counters of each kind's firings and largest amplitude; the probe
+holds 1300 rpm on the dyno pedal up 2 s, frees it, 3 s; the idle read 1 s after:
+  (a) the loudest 20 ms at 8 to 16 times the idle's (HEAT's 12.6 within its copies' spread), and it is a kind (1)
+      pop: a poor burn as the engine falls to its idle, no fuel cut at these speeds (kind (2) 0);
+  (b) then a lift census over every shipped build (floored at half the redline, pedal up, free 3 s): the loudest 20 ms
+      over the idle's; kind (2) pops the loud ones on a lift from speed; builds at 10 times or more: the bikes and the
+      reference's V8s, a dozen or more.
+
+Read (00:56Z, 1 Jan), card (c) as I could set it (scratch probe [.gpop], TEE_CORE_SIM on pristine 1d41b0ad with pop
+counters; three runs, the same to the digit): bike-superbike as shipped IDLES AT 1352 rpm, not 860: held at 1303 and
+freed, it does not fall: the loudest 20 ms 1.57 times the idle's (3.9 dB), no pop of either kind (0 and 0).
+  (a) 8 to 16 times, a poor-burn pop: NOT READ: HEAT's fixture is not the build as shipped on 1d41b0ad ("made an inline
+      four", "its idle of 860"): the build, its set values and its tree are owed from HEAT before the figure can be
+      read again. (b) the lift census: not run before (a) stands.
+
+HEAT's fixture (01:04Z, probes/heat-pick-pop.cpp.txt): bike-superbike with engine.layout 5, pin [0, 180, 180, 0], fireRev
+[0, 1, 0, 1] written in one gesture: a flat-plane inline four that idles at 860. And its 12.6 is the sharpest ONE-SAMPLE
+corner (the second difference) over the idle's, not a loudest 20 ms; over 1 ms (48 samples) 7.5. The fall (HEAT's
+control): started by the key, pedal 0.1 until the crank is 1.5 times its idle, then 0, free, 1.5 s listened.
+Prediction (01:04Z, 1 Jan), that engine on pristine 1d41b0ad with my pop counters, 24 falls:
+  (a) the pops are the overrun cut's (kind 2: the crank well over its idle, pedal up, the fuel cut), none a poor
+      burn's; a few falls in 24 pop;
+  (b) the tick 8 to 16 times the idle's where one pops (HEAT's 12.6), the 1 ms thump 5 to 10 (HEAT's 7.5), the loudest
+      20 ms only 1.5 to 3 times (a carved pulse lasts 0.25 to 0.85 ms).
+
+Read (01:08Z, 1 Jan), card (c): HEAT's inline four on pristine, 24 falls: 12 pop, every one a POOR BURN (3.3 to 8.0 kPa),
+none the overrun cut: (a) MISSED. The tick 10.9 to 39.4 (my 8 to 16: MISSED high), the thump 7.3 to 8.1 (5 to 10: HELD),
+the loudest 20 ms 0.92 to 1.65 (1.5 to 3: MISSED low). The lift census (166 builds): the overrun cut's pops in 86;
+tick 12.6 or more in 84; loudest 20 ms 10 or more in 3 or 4, not a dozen: MISSED. Written up in g-card-overrun-pop.md.
+
+Prediction (01:19Z, 1 Jan), the red night row (IE-C's night on the window's tree 607e7acd, sim faccf7a1: RebuildKindTest.cpp:202,
+first, exhaust.bypass 0 to 1, 2.5 s on: the sharpest step typed over built 0.693, held 0.70 to 1.30).
+  By reading, my g-stated-lengths-v4 CANNOT act on first: first.json states no length (primLen, colLen, mainLen,
+  mufLen, tailLen all unset), so statesLength() is 0 and net.newLines 0 on every path, the load path included.
+  On ce7e9cf2's sim (d872f13f, the gate's: wtGB's release build; a scratch copy of the row, four seeds by themselves):
+  (a) the ratio reads low here too, under 0.8 (the row on d872f13f: the gate's night passed it, but near; v4 is not in
+      d872f13f and cannot act on first anyway);
+  (b) it is the BUILT run's sharpest step that is large, not the typed run's that is small: in the seeds that read low,
+      the built run's step over its own mean across seeds is 1.3 or more;
+  (c) at the built run's sharpest sample the turbine outlet (boost.mach.dpTemp) stands at its 2500 K ceiling.
+  faccf7a1 is not in my clone: that reading waits on its commit from IE-C.
+
+Read (01:21Z, 1 Jan), the red night row on ce7e9cf2's sim (d872f13f; the gate tree's release build with a scratch copy of
+the row, put back after; builtSo's own runs, four seeds by themselves, the sharpest step 2.5 to 3 s after the write):
+  | seed | built | typed | typed / built | the outlet (dpTemp) at the built run's sharpest; the window's hottest, built / typed |
+  | 0 | 9.64e-5 | 9.73e-5 | 1.009 | 612 K; 2500 / 2311 K |
+  | 1 | 1.314e-4 | 8.53e-5 | 0.650 | 600 K; 1444 / 626 K |
+  | 2 | 1.078e-4 | 7.99e-5 | 0.741 | 254 K; 1158 / 616 K |
+  | 3 | 1.517e-4 | 9.22e-5 | 0.608 | 2500 K (the ceiling); 2500 / 617 K |
+  The mean typed over built 0.752: IN its hold (0.70 to 1.30) on ce7e9cf2, near; the window's night reads 0.693.
+  (a) under 0.8 here too: HELD (0.752).
+  (b) the BUILT run moved, not the typed: HELD as a direction: the typed run's sharpest steady at 8.0 to 9.7e-5, the
+      built run's 9.6e-5 to 1.52e-4. My figure (the built over its own seeds' mean 1.3 or more in the low seeds): MISSED
+      (1.08 to 1.25).
+  (c) the outlet at its 2500 K ceiling at the built run's sharpest sample: in ONE of the three low seeds (3); not in
+      1 (600 K) or 2 (254 K): MISSED as a rule. But the built runs' window runs the outlet far hotter (1158 to 2500 K)
+      than the typed runs' (616 to 2311 K, three of four near 620).
+  So: the built engine (first with bypass 1 from the start, the load path) carries a sharper step 2.5 s on than the
+  typed one, on 1d41b0ad's ancestor's sim already, the hot outlet in its window; the 2500 K moment is the sharpest in
+  one seed of four. My v4 is not in d872f13f and cannot act on first. The window's 0.693 against d872f13f's 0.752 is a
+  move of 0.06, about one of IE-C's 0.05 for the mean: not read here which of the window's files makes it.
+
+Read (01:23Z, 1 Jan), the same row on the window's tree (laid by IE-C's 25 patches over ce7e9cf2 by git am: HEAD^{tree}
+607e7acd, HEAD:sim faccf7a1, both checked; its own release build; the same scratch row, the only change to its sources):
+  | seed | built | typed | typed / built | the outlet at the built run's sharpest; the window's hottest, built / typed |
+  | 0 | 9.06e-5 | 9.56e-5 | 1.056 | 612 K; 613 / 741 K |
+  | 1 | 1.594e-4 | 8.51e-5 | 0.534 | 250 K; 1592 / 1194 K |
+  | 2 | 1.737e-4 | 8.35e-5 | 0.481 | 588 K; 2500 / 2500 K |
+  | 3 | 1.351e-4 | 9.48e-5 | 0.702 | 614 K; 2500 / 1486 K |
+  The mean 0.693: IE-C's night's figure to the digit.
+  Against ce7e9cf2 (01:2x): the typed run's sharpest the same within 7 % in every seed (8.0 to 9.7e-5 there, 8.4 to
+  9.6e-5 here); the BUILT run's grows in seeds 1 and 2 (1.31 -> 1.59, 1.08 -> 1.74 e-4) and falls in 3 (1.52 -> 1.35).
+  So the window moves the BUILT engine's sharpest step 2.5 s on, not the typed one's.
+  The outlet's 2500 K at the built run's sharpest sample: in NO seed on the window (250 to 614 K there); the ceiling is
+  reached elsewhere in the window in seeds 2 and 3. So on this tree IE-C's guess (the 2500 K moment as the step) does
+  not hold; the step is something else in the built engine. Not traced which of the window's files moves it; v4 cannot
+  act on first (it states no length).
+
+(a), said at 01:27: the row on the window's tree is DETERMINISTIC: three runs identical to the digit: red every time.
+The outlet at the built run's sharpest sample AT OR NEAR ITS 250 K FLOOR (the lead, 01:24: the clip's other face):
+ce7e9cf2 seed 2 (254 K); the window seed 1 (250 K). At the 2500 K ceiling: ce7e9cf2 seed 3. The rest 588 to 614 K.
+Prediction (01:26Z, 1 Jan), the walk (IE-C's form): the window's commits over ce7e9cf2, each one touching sim/, in order;
+the built run of seeds 1 and 2 alone, its sound hashed over all 700 blocks and its sharpest step 2.5 s on:
+  (a) the first commit whose hash differs from ce7e9cf2's is h2-starter-back-v3 (a start's path) or s1-cam-rest;
+  (b) the commit at which seed 2's sharpest step climbs past 1.5e-4 is the same one that first changes it (a new start
+      meets the outlet's fault at another moment: a shift of the coin, not a growth), by IE-C's caution.

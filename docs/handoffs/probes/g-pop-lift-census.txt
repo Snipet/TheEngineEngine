@@ -1,0 +1,332 @@
+TICK archetypes/air-cooled-flat-six-36 tick 15.40 thump 8.16
+POP archetypes/air-cooled-flat-six-36 from 3361 rpm: loudest 20 ms 4.74 times the idle's (13.5 dB) at 0.020 s, 2261 rpm; idle 1093 rpm; poor-burn pops 0 (largest 0 Pa), overrun-cut pops 0 (largest 0 Pa)
+TICK archetypes/diesel-20-common-rail tick 1.60 thump 1.63
+POP archetypes/diesel-20-common-rail from 2155 rpm: loudest 20 ms 2.02 times the idle's (6.1 dB) at 0.220 s, 1443 rpm; idle 885 rpm; poor-burn pops 0 (largest 0 Pa), overrun-cut pops 0 (largest 0 Pa)
+TICK archetypes/four-cam-v8-50 tick 14.11 thump 21.90
+POP archetypes/four-cam-v8-50 from 3752 rpm: loudest 20 ms 5.46 times the idle's (14.7 dB) at 0.000 s, 2505 rpm; idle 933 rpm; poor-burn pops 0 (largest 0 Pa), overrun-cut pops 0 (largest 0 Pa)
+TICK archetypes/pickup-diesel-67-inline-six tick 1.06 thump 1.02
+POP archetypes/pickup-diesel-67-inline-six from 1552 rpm: loudest 20 ms 3.42 times the idle's (10.7 dB) at 0.140 s, 1099 rpm; idle 854 rpm; poor-burn pops 0 (largest 0 Pa), overrun-cut pops 0 (largest 0 Pa)
+TICK archetypes/small-block-57-carb tick 38.50 thump 16.11
+POP archetypes/small-block-57-carb from 2741 rpm: loudest 20 ms 3.68 times the idle's (11.3 dB) at 0.030 s, 1895 rpm; idle 945 rpm; poor-burn pops 0 (largest 0 Pa), overrun-cut pops 0 (largest 0 Pa)
+TICK archetypes/three-cylinder-10-turbo tick 36.50 thump 15.95
+POP archetypes/three-cylinder-10-turbo from 3270 rpm: loudest 20 ms 2.42 times the idle's (7.7 dB) at 0.250 s, 2210 rpm; idle 1043 rpm; poor-burn pops 0 (largest 0 Pa), overrun-cut pops 0 (largest 0 Pa)
+TICK archetypes/twin-turbo-hot-vee-v8-40 tick 44.21 thump 14.80
+POP archetypes/twin-turbo-hot-vee-v8-40 from 3401 rpm: loudest 20 ms 5.31 times the idle's (14.5 dB) at 0.070 s, 2586 rpm; idle 882 rpm; poor-burn pops 0 (largest 0 Pa), overrun-cut pops 0 (largest 0 Pa)
+TICK archetypes/v6-35-na tick 12.74 thump 23.06
+POP archetypes/v6-35-na from 3342 rpm: loudest 20 ms 6.33 times the idle's (16.0 dB) at 0.020 s, 2295 rpm; idle 942 rpm; poor-burn pops 0 (largest 0 Pa), overrun-cut pops 0 (largest 0 Pa)
+TICK bike-cruiser tick 7.14 thump 11.08
+POP bike-cruiser from 2820 rpm: loudest 20 ms 5.07 times the idle's (14.1 dB) at 0.000 s, 2820 rpm; idle 900 rpm; poor-burn pops 0 (largest 0 Pa), overrun-cut pops 5 (largest 26285 Pa)
+TICK bike-supersport-600 tick 1.45 thump 1.41
+POP bike-supersport-600 from 7994 rpm: loudest 20 ms 3.97 times the idle's (12.0 dB) at 0.000 s, 8043 rpm; idle 1322 rpm; poor-burn pops 1 (largest 5074 Pa), overrun-cut pops 27 (largest 29779 Pa)
+TICK cams/continuous-lift tick 25.04 thump 31.56
+POP cams/continuous-lift from 3234 rpm: loudest 20 ms 2.63 times the idle's (8.4 dB) at 0.180 s, 3771 rpm; idle 719 rpm; poor-burn pops 0 (largest 0 Pa), overrun-cut pops 7 (largest 27631 Pa)
+TICK cams/hot-street tick 17.60 thump 14.75
+POP cams/hot-street from 3258 rpm: loudest 20 ms 2.25 times the idle's (7.0 dB) at 0.140 s, 4448 rpm; idle 604 rpm; poor-burn pops 2 (largest 5312 Pa), overrun-cut pops 12 (largest 29787 Pa)
+TICK cams/two-stage tick 24.09 thump 23.89
+POP cams/two-stage from 3248 rpm: loudest 20 ms 2.88 times the idle's (9.2 dB) at 0.170 s, 4391 rpm; idle 671 rpm; poor-burn pops 0 (largest 0 Pa), overrun-cut pops 7 (largest 27906 Pa)
+TICK combo/findings/x001-custom-defaults tick 22.48 thump 26.88
+POP combo/findings/x001-custom-defaults from 3849 rpm: loudest 20 ms 2.54 times the idle's (8.1 dB) at 0.160 s, 3849 rpm; idle 697 rpm; poor-burn pops 0 (largest 0 Pa), overrun-cut pops 6 (largest 24987 Pa)
+TICK combo/findings/x021-diesel-boost-vehicle tick 1.09 thump 1.09
+POP combo/findings/x021-diesel-boost-vehicle from 1328 rpm: loudest 20 ms 1.20 times the idle's (1.6 dB) at 0.020 s, 1329 rpm; idle 1128 rpm; poor-burn pops 0 (largest 0 Pa), overrun-cut pops 0 (largest 0 Pa)
+TICK combo/findings/x026-redline tick 465.72 thump 48.43
+POP combo/findings/x026-redline from 1756 rpm: loudest 20 ms 12.03 times the idle's (21.6 dB) at 0.250 s, 2292 rpm; idle 693 rpm; poor-burn pops 0 (largest 0 Pa), overrun-cut pops 9 (largest 29814 Pa)
+TICK combo/findings/x026-tiny-engine-supercharger tick 256.13 thump 35.68
+POP combo/findings/x026-tiny-engine-supercharger from 3244 rpm: loudest 20 ms 12.57 times the idle's (22.0 dB) at 0.150 s, 3951 rpm; idle 697 rpm; poor-burn pops 0 (largest 0 Pa), overrun-cut pops 25 (largest 27514 Pa)
+TICK combo/findings/x038-boost-tiny-tailpipe tick 13.72 thump 18.22
+POP combo/findings/x038-boost-tiny-tailpipe from 3237 rpm: loudest 20 ms 4.27 times the idle's (12.6 dB) at 0.180 s, 4300 rpm; idle 659 rpm; poor-burn pops 0 (largest 0 Pa), overrun-cut pops 6 (largest 25275 Pa)
+TICK combo/pack/large-diesel-all tick 1.52 thump 1.96
+POP combo/pack/large-diesel-all from 1263 rpm: loudest 20 ms 2.92 times the idle's (9.3 dB) at 0.010 s, 1289 rpm; idle 717 rpm; poor-burn pops 0 (largest 0 Pa), overrun-cut pops 0 (largest 0 Pa)
+TICK combo/pack/turbo-six-custom tick 0.84 thump 1.58
+POP combo/pack/turbo-six-custom from 3967 rpm: loudest 20 ms 1.62 times the idle's (4.2 dB) at 2.170 s, 1179 rpm; idle 1165 rpm; poor-burn pops 0 (largest 0 Pa), overrun-cut pops 0 (largest 0 Pa)
+TICK combo/pack/v8-pops-0-ecu tick 1.21 thump 2.10
+POP combo/pack/v8-pops-0-ecu from 3265 rpm: loudest 20 ms 1.50 times the idle's (3.5 dB) at 0.850 s, 1453 rpm; idle 1188 rpm; poor-burn pops 0 (largest 0 Pa), overrun-cut pops 0 (largest 0 Pa)
+TICK combo/pack/v8-pops-50-ecu tick 1.21 thump 2.10
+POP combo/pack/v8-pops-50-ecu from 3265 rpm: loudest 20 ms 1.50 times the idle's (3.5 dB) at 0.850 s, 1453 rpm; idle 1188 rpm; poor-burn pops 0 (largest 0 Pa), overrun-cut pops 0 (largest 0 Pa)
+TICK combo/turbo-six-mild tick 2.23 thump 4.71
+POP combo/turbo-six-mild from 3537 rpm: loudest 20 ms 3.96 times the idle's (11.9 dB) at 0.550 s, 3142 rpm; idle 800 rpm; poor-burn pops 0 (largest 0 Pa), overrun-cut pops 0 (largest 0 Pa)
+TICK default tick 25.78 thump 23.92
+POP default from 3258 rpm: loudest 20 ms 2.69 times the idle's (8.6 dB) at 0.030 s, 3852 rpm; idle 623 rpm; poor-burn pops 0 (largest 0 Pa), overrun-cut pops 10 (largest 28257 Pa)
+TICK diesel-v8-truck tick 1.40 thump 1.11
+POP diesel-v8-truck from 997 rpm: loudest 20 ms 1.55 times the idle's (3.8 dB) at 2.770 s, 733 rpm; idle 751 rpm; poor-burn pops 0 (largest 0 Pa), overrun-cut pops 0 (largest 0 Pa)
+TICK engines/bike-i4-screamer tick 98.31 thump 31.62
+POP engines/bike-i4-screamer from 7262 rpm: loudest 20 ms 3.90 times the idle's (11.8 dB) at 0.120 s, 7195 rpm; idle 1278 rpm; poor-burn pops 1 (largest 2275 Pa), overrun-cut pops 9 (largest 27358 Pa)
+TICK engines/bike-twin-270 tick 24.67 thump 11.80
+POP engines/bike-twin-270 from 4952 rpm: loudest 20 ms 4.38 times the idle's (12.8 dB) at 0.300 s, 4584 rpm; idle 1260 rpm; poor-burn pops 0 (largest 0 Pa), overrun-cut pops 1 (largest 14287 Pa)
+TICK engines/bike-vtwin-45 tick 6.98 thump 14.72
+POP engines/bike-vtwin-45 from 2831 rpm: loudest 20 ms 5.24 times the idle's (14.4 dB) at 0.000 s, 2821 rpm; idle 953 rpm; poor-burn pops 0 (largest 0 Pa), overrun-cut pops 4 (largest 27054 Pa)
+TICK engines/ref-01-twin-360 tick 3.58 thump 6.63
+POP engines/ref-01-twin-360 from 2739 rpm: loudest 20 ms 2.47 times the idle's (7.9 dB) at 0.000 s, 2486 rpm; idle 1277 rpm; poor-burn pops 0 (largest 0 Pa), overrun-cut pops 0 (largest 0 Pa)
+TICK engines/ref-05-inline-4 tick 27.52 thump 24.53
+POP engines/ref-05-inline-4 from 3089 rpm: loudest 20 ms 2.45 times the idle's (7.8 dB) at 0.170 s, 3167 rpm; idle 844 rpm; poor-burn pops 0 (largest 0 Pa), overrun-cut pops 3 (largest 16715 Pa)
+TICK engines/ref-09-v6-60 tick 40.30 thump 22.27
+POP engines/ref-09-v6-60 from 3507 rpm: loudest 20 ms 3.08 times the idle's (9.8 dB) at 0.340 s, 2770 rpm; idle 768 rpm; poor-burn pops 0 (largest 0 Pa), overrun-cut pops 8 (largest 26272 Pa)
+TICK engines/ref-13-v8-flat tick 41.64 thump 38.29
+POP engines/ref-13-v8-flat from 3868 rpm: loudest 20 ms 3.54 times the idle's (11.0 dB) at 0.140 s, 3944 rpm; idle 1002 rpm; poor-burn pops 0 (largest 0 Pa), overrun-cut pops 10 (largest 28218 Pa)
+TICK engines/rotary-3 tick 5.72 thump 3.22
+POP engines/rotary-3 from 3256 rpm: loudest 20 ms 1.29 times the idle's (2.2 dB) at 1.420 s, 850 rpm; idle 806 rpm; poor-burn pops 0 (largest 0 Pa), overrun-cut pops 7 (largest 28456 Pa)
+TICK engines/two-stroke-kart tick 1.39 thump 1.10
+POP engines/two-stroke-kart from 8745 rpm: loudest 20 ms 4.27 times the idle's (12.6 dB) at 0.000 s, 8928 rpm; idle 2901 rpm; poor-burn pops 0 (largest 0 Pa), overrun-cut pops 0 (largest 0 Pa)
+TICK engines/two-stroke-utility tick 1.35 thump 1.09
+POP engines/two-stroke-utility from 4981 rpm: loudest 20 ms 3.63 times the idle's (11.2 dB) at 2.150 s, 2664 rpm; idle 2858 rpm; poor-burn pops 0 (largest 0 Pa), overrun-cut pops 0 (largest 0 Pa)
+TICK engines/v4-90 tick 15.79 thump 8.49
+POP engines/v4-90 from 2997 rpm: loudest 20 ms 3.12 times the idle's (9.9 dB) at 0.530 s, 2132 rpm; idle 701 rpm; poor-burn pops 0 (largest 0 Pa), overrun-cut pops 4 (largest 29624 Pa)
+TICK engines/vtwin-60 tick 11.74 thump 8.71
+POP engines/vtwin-60 from 2308 rpm: loudest 20 ms 3.48 times the idle's (10.8 dB) at 0.900 s, 1309 rpm; idle 700 rpm; poor-burn pops 0 (largest 0 Pa), overrun-cut pops 3 (largest 22775 Pa)
+TICK exhausts/dual-x-resonated-valved tick 33.49 thump 30.86
+POP exhausts/dual-x-resonated-valved from 3261 rpm: loudest 20 ms 3.93 times the idle's (11.9 dB) at 0.100 s, 4601 rpm; idle 648 rpm; poor-burn pops 0 (largest 0 Pa), overrun-cut pops 14 (largest 26561 Pa)
+TICK exhausts/reference-topology tick 14.52 thump 33.63
+POP exhausts/reference-topology from 3254 rpm: loudest 20 ms 3.18 times the idle's (10.1 dB) at 0.130 s, 4529 rpm; idle 649 rpm; poor-burn pops 0 (largest 0 Pa), overrun-cut pops 10 (largest 25847 Pa)
+TICK first tick 62.97 thump 15.22
+POP first from 3425 rpm: loudest 20 ms 2.97 times the idle's (9.5 dB) at 0.870 s, 1680 rpm; idle 977 rpm; poor-burn pops 0 (largest 0 Pa), overrun-cut pops 0 (largest 0 Pa)
+TICK listeners/v8-trackside tick 2.53 thump 2.09
+POP listeners/v8-trackside from 3264 rpm: loudest 20 ms 1.25 times the idle's (1.9 dB) at 0.190 s, 3455 rpm; idle 1642 rpm; poor-burn pops 0 (largest 0 Pa), overrun-cut pops 0 (largest 0 Pa)
+TICK v10 tick 1.28 thump 1.57
+POP v10 from 4246 rpm: loudest 20 ms 1.29 times the idle's (2.2 dB) at 0.680 s, 2609 rpm; idle 1513 rpm; poor-burn pops 0 (largest 0 Pa), overrun-cut pops 0 (largest 0 Pa)
+TICK archetypes/big-block-74-pushrod-v8 tick 17.50 thump 6.60
+POP archetypes/big-block-74-pushrod-v8 from 2807 rpm: loudest 20 ms 2.93 times the idle's (9.3 dB) at 0.020 s, 1920 rpm; idle 895 rpm; poor-burn pops 0 (largest 0 Pa), overrun-cut pops 0 (largest 0 Pa)
+TICK archetypes/economy-four-15 tick 20.59 thump 24.02
+POP archetypes/economy-four-15 from 3313 rpm: loudest 20 ms 2.92 times the idle's (9.3 dB) at 0.000 s, 2152 rpm; idle 997 rpm; poor-burn pops 0 (largest 0 Pa), overrun-cut pops 0 (largest 0 Pa)
+TICK archetypes/hot-hatch-16-16v tick 14.23 thump 14.41
+POP archetypes/hot-hatch-16-16v from 3604 rpm: loudest 20 ms 2.67 times the idle's (8.5 dB) at 0.000 s, 2357 rpm; idle 1091 rpm; poor-burn pops 0 (largest 0 Pa), overrun-cut pops 0 (largest 0 Pa)
+TICK archetypes/pushrod-v6-38 tick 14.32 thump 9.54
+POP archetypes/pushrod-v6-38 from 2862 rpm: loudest 20 ms 6.99 times the idle's (16.9 dB) at 0.000 s, 1924 rpm; idle 894 rpm; poor-burn pops 0 (largest 0 Pa), overrun-cut pops 0 (largest 0 Pa)
+TICK archetypes/straight-six-32-high-rev tick 4.69 thump 7.68
+POP archetypes/straight-six-32-high-rev from 3995 rpm: loudest 20 ms 3.29 times the idle's (10.3 dB) at 0.000 s, 2619 rpm; idle 1090 rpm; poor-burn pops 0 (largest 0 Pa), overrun-cut pops 0 (largest 0 Pa)
+TICK archetypes/tractor-15-inline-six tick 0.97 thump 1.00
+POP archetypes/tractor-15-inline-six from 964 rpm: loudest 20 ms 2.12 times the idle's (6.5 dB) at 2.110 s, 810 rpm; idle 811 rpm; poor-burn pops 0 (largest 0 Pa), overrun-cut pops 0 (largest 0 Pa)
+TICK archetypes/two-stage-cam-20 tick 8.21 thump 11.28
+POP archetypes/two-stage-cam-20 from 4493 rpm: loudest 20 ms 5.64 times the idle's (15.0 dB) at 0.000 s, 2946 rpm; idle 1138 rpm; poor-burn pops 0 (largest 0 Pa), overrun-cut pops 0 (largest 0 Pa)
+TICK archetypes/v6-35-twin-turbo-pickup tick 68.73 thump 18.48
+POP archetypes/v6-35-twin-turbo-pickup from 3025 rpm: loudest 20 ms 4.34 times the idle's (12.7 dB) at 0.150 s, 2419 rpm; idle 893 rpm; poor-burn pops 0 (largest 0 Pa), overrun-cut pops 0 (largest 0 Pa)
+TICK bike-naked-twin tick 17.36 thump 12.80
+POP bike-naked-twin from 4921 rpm: loudest 20 ms 4.19 times the idle's (12.4 dB) at 0.150 s, 5001 rpm; idle 1231 rpm; poor-burn pops 0 (largest 0 Pa), overrun-cut pops 4 (largest 22647 Pa)
+TICK boost/roots-v8 tick 23.29 thump 17.63
+POP boost/roots-v8 from 3231 rpm: loudest 20 ms 2.47 times the idle's (7.9 dB) at 0.240 s, 4550 rpm; idle 763 rpm; poor-burn pops 0 (largest 0 Pa), overrun-cut pops 6 (largest 26881 Pa)
+TICK cams/cylinder-deactivation tick 21.19 thump 24.61
+POP cams/cylinder-deactivation from 3247 rpm: loudest 20 ms 3.22 times the idle's (10.2 dB) at 0.030 s, 3870 rpm; idle 802 rpm; poor-burn pops 0 (largest 0 Pa), overrun-cut pops 7 (largest 29178 Pa)
+TICK cams/late-intake-closing tick 24.64 thump 33.41
+POP cams/late-intake-closing from 3258 rpm: loudest 20 ms 3.17 times the idle's (10.0 dB) at 0.140 s, 4244 rpm; idle 703 rpm; poor-burn pops 0 (largest 0 Pa), overrun-cut pops 9 (largest 25255 Pa)
+TICK cars/awd-turbo-six tick 25.78 thump 23.92
+POP cars/awd-turbo-six from 3258 rpm: loudest 20 ms 2.69 times the idle's (8.6 dB) at 0.030 s, 3852 rpm; idle 623 rpm; poor-burn pops 0 (largest 0 Pa), overrun-cut pops 10 (largest 28257 Pa)
+TICK combo/findings/x003-h-cold tick 1.98 thump 1.92
+POP combo/findings/x003-h-cold from 3266 rpm: loudest 20 ms 1.32 times the idle's (2.4 dB) at 2.580 s, 1253 rpm; idle 1261 rpm; poor-burn pops 0 (largest 0 Pa), overrun-cut pops 0 (largest 0 Pa)
+TICK combo/findings/x022-supercharger-itb-small-charge tick 5.93 thump 11.16
+POP combo/findings/x022-supercharger-itb-small-charge from 3256 rpm: loudest 20 ms 2.93 times the idle's (9.3 dB) at 0.130 s, 3440 rpm; idle 577 rpm; poor-burn pops 0 (largest 0 Pa), overrun-cut pops 7 (largest 28208 Pa)
+TICK combo/findings/x026-seed298-leak-back tick 0.00 thump 0.00
+POP combo/findings/x026-seed298-leak-back from 0 rpm: loudest 20 ms 0.00 times the idle's (-inf dB) at 0.000 s, 0 rpm; idle 0 rpm; poor-burn pops 0 (largest 0 Pa), overrun-cut pops 0 (largest 0 Pa)
+TICK combo/findings/x029-rotary-tiny-primary tick 2.84 thump 2.23
+POP combo/findings/x029-rotary-tiny-primary from 3212 rpm: loudest 20 ms 2.89 times the idle's (9.2 dB) at 2.830 s, 773 rpm; idle 570 rpm; poor-burn pops 0 (largest 0 Pa), overrun-cut pops 3 (largest 29764 Pa)
+TICK combo/findings/x039-single-blower-blowoff tick 0.00 thump 0.00
+POP combo/findings/x039-single-blower-blowoff from 0 rpm: loudest 20 ms 0.00 times the idle's (-inf dB) at 0.000 s, 0 rpm; idle 0 rpm; poor-burn pops 0 (largest 0 Pa), overrun-cut pops 0 (largest 0 Pa)
+TICK combo/pack/small-four-all tick 3.06 thump 2.67
+POP combo/pack/small-four-all from 4324 rpm: loudest 20 ms 1.81 times the idle's (5.1 dB) at 0.440 s, 2346 rpm; idle 1404 rpm; poor-burn pops 0 (largest 0 Pa), overrun-cut pops 0 (largest 0 Pa)
+TICK combo/pack/turbo-v8-dual-all tick 6.66 thump 2.25
+POP combo/pack/turbo-v8-dual-all from 3455 rpm: loudest 20 ms 2.97 times the idle's (9.4 dB) at 0.380 s, 2040 rpm; idle 1243 rpm; poor-burn pops 0 (largest 0 Pa), overrun-cut pops 0 (largest 0 Pa)
+TICK combo/pack/v8-pops-0 tick 1.64 thump 2.35
+POP combo/pack/v8-pops-0 from 3242 rpm: loudest 20 ms 1.43 times the idle's (3.1 dB) at 1.420 s, 1358 rpm; idle 1225 rpm; poor-burn pops 0 (largest 0 Pa), overrun-cut pops 0 (largest 0 Pa)
+TICK combo/pack/v8-pops-50 tick 3.74 thump 2.41
+POP combo/pack/v8-pops-50 from 3241 rpm: loudest 20 ms 1.41 times the idle's (3.0 dB) at 2.610 s, 1223 rpm; idle 1183 rpm; poor-burn pops 0 (largest 0 Pa), overrun-cut pops 14 (largest 26555 Pa)
+TICK combo/turbo-six tick 0.91 thump 1.69
+POP combo/turbo-six from 3522 rpm: loudest 20 ms 1.65 times the idle's (4.3 dB) at 2.260 s, 1308 rpm; idle 1296 rpm; poor-burn pops 0 (largest 0 Pa), overrun-cut pops 0 (largest 0 Pa)
+TICK diesel-marine-v12 tick 1.05 thump 0.88
+POP diesel-marine-v12 from 946 rpm: loudest 20 ms 3.20 times the idle's (10.1 dB) at 0.050 s, 1086 rpm; idle 854 rpm; poor-burn pops 0 (largest 0 Pa), overrun-cut pops 0 (largest 0 Pa)
+TICK engines/bike-boxer-twin tick 34.78 thump 12.19
+POP engines/bike-boxer-twin from 4431 rpm: loudest 20 ms 4.81 times the idle's (13.6 dB) at 0.260 s, 4154 rpm; idle 1143 rpm; poor-burn pops 0 (largest 0 Pa), overrun-cut pops 5 (largest 29085 Pa)
+TICK engines/bike-single tick 28.57 thump 8.67
+POP engines/bike-single from 5186 rpm: loudest 20 ms 4.98 times the idle's (13.9 dB) at 0.550 s, 4633 rpm; idle 1337 rpm; poor-burn pops 0 (largest 0 Pa), overrun-cut pops 4 (largest 26725 Pa)
+TICK engines/bike-twin-360 tick 22.45 thump 22.33
+POP engines/bike-twin-360 from 4074 rpm: loudest 20 ms 4.28 times the idle's (12.6 dB) at 0.230 s, 3781 rpm; idle 1157 rpm; poor-burn pops 0 (largest 0 Pa), overrun-cut pops 3 (largest 22787 Pa)
+TICK engines/bike-vtwin-90 tick 19.02 thump 5.58
+POP engines/bike-vtwin-90 from 5590 rpm: loudest 20 ms 5.20 times the idle's (14.3 dB) at 0.260 s, 5068 rpm; idle 1104 rpm; poor-burn pops 0 (largest 0 Pa), overrun-cut pops 4 (largest 27975 Pa)
+TICK engines/ref-02-twin-270 tick 2.93 thump 5.43
+POP engines/ref-02-twin-270 from 2038 rpm: loudest 20 ms 2.55 times the idle's (8.1 dB) at 0.010 s, 2878 rpm; idle 1298 rpm; poor-burn pops 0 (largest 0 Pa), overrun-cut pops 0 (largest 0 Pa)
+TICK engines/ref-06-flat-4 tick 15.85 thump 32.22
+POP engines/ref-06-flat-4 from 3049 rpm: loudest 20 ms 2.93 times the idle's (9.3 dB) at 0.170 s, 3142 rpm; idle 792 rpm; poor-burn pops 0 (largest 0 Pa), overrun-cut pops 1 (largest 28714 Pa)
+TICK engines/ref-10-inline-6 tick 29.81 thump 23.95
+POP engines/ref-10-inline-6 from 3510 rpm: loudest 20 ms 2.81 times the idle's (9.0 dB) at 0.020 s, 3720 rpm; idle 721 rpm; poor-burn pops 0 (largest 0 Pa), overrun-cut pops 5 (largest 28703 Pa)
+TICK engines/ref-14-v10-72 tick 15.58 thump 21.60
+POP engines/ref-14-v10-72 from 4163 rpm: loudest 20 ms 2.66 times the idle's (8.5 dB) at 0.010 s, 4323 rpm; idle 955 rpm; poor-burn pops 0 (largest 0 Pa), overrun-cut pops 10 (largest 29782 Pa)
+TICK engines/rotary-4 tick 1078.79 thump 214.68
+POP engines/rotary-4 from 3245 rpm: loudest 20 ms 435.35 times the idle's (52.8 dB) at 2.700 s, 653 rpm; idle 0 rpm; poor-burn pops 0 (largest 0 Pa), overrun-cut pops 8 (largest 29370 Pa)
+TICK engines/two-stroke-mx125 tick 1.21 thump 1.00
+POP engines/two-stroke-mx125 from 6207 rpm: loudest 20 ms 4.17 times the idle's (12.4 dB) at 0.100 s, 7546 rpm; idle 2295 rpm; poor-burn pops 0 (largest 0 Pa), overrun-cut pops 0 (largest 0 Pa)
+TICK engines/v10-90 tick 19.12 thump 28.43
+POP engines/v10-90 from 4159 rpm: loudest 20 ms 2.68 times the idle's (8.6 dB) at 0.000 s, 4325 rpm; idle 709 rpm; poor-burn pops 0 (largest 0 Pa), overrun-cut pops 9 (largest 29921 Pa)
+TICK engines/v6-90-common tick 39.20 thump 24.57
+POP engines/v6-90-common from 3529 rpm: loudest 20 ms 2.27 times the idle's (7.1 dB) at 0.470 s, 2474 rpm; idle 673 rpm; poor-burn pops 0 (largest 0 Pa), overrun-cut pops 6 (largest 28757 Pa)
+TICK engines/vtwin-90 tick 1.77 thump 2.52
+POP engines/vtwin-90 from 2434 rpm: loudest 20 ms 3.38 times the idle's (10.6 dB) at 0.520 s, 1814 rpm; idle 654 rpm; poor-burn pops 0 (largest 0 Pa), overrun-cut pops 0 (largest 0 Pa)
+TICK exhausts/four-4-2-1 tick 15.29 thump 28.61
+POP exhausts/four-4-2-1 from 3261 rpm: loudest 20 ms 2.82 times the idle's (9.0 dB) at 0.370 s, 3250 rpm; idle 632 rpm; poor-burn pops 0 (largest 0 Pa), overrun-cut pops 17 (largest 28487 Pa)
+TICK exhausts/straight-pipes tick 0.90 thump 0.97
+POP exhausts/straight-pipes from 3243 rpm: loudest 20 ms 1.79 times the idle's (5.1 dB) at 0.660 s, 1983 rpm; idle 623 rpm; poor-burn pops 0 (largest 0 Pa), overrun-cut pops 12 (largest 23769 Pa)
+TICK large-diesel tick 0.00 thump 0.00
+POP large-diesel from 0 rpm: loudest 20 ms 0.00 times the idle's (-inf dB) at 0.000 s, 0 rpm; idle 0 rpm; poor-burn pops 0 (largest 0 Pa), overrun-cut pops 0 (largest 0 Pa)
+TICK listeners/v8-tunnel-chase tick 2.07 thump 2.92
+POP listeners/v8-tunnel-chase from 3264 rpm: loudest 20 ms 1.24 times the idle's (1.9 dB) at 2.590 s, 1677 rpm; idle 1642 rpm; poor-burn pops 0 (largest 0 Pa), overrun-cut pops 0 (largest 0 Pa)
+TICK v8 tick 1.39 thump 1.76
+POP v8 from 3264 rpm: loudest 20 ms 1.47 times the idle's (3.4 dB) at 1.030 s, 1777 rpm; idle 1642 rpm; poor-burn pops 0 (largest 0 Pa), overrun-cut pops 0 (largest 0 Pa)
+TICK archetypes/big-bore-70-pushrod-v8 tick 5.31 thump 3.90
+POP archetypes/big-bore-70-pushrod-v8 from 3509 rpm: loudest 20 ms 2.44 times the idle's (7.7 dB) at 0.000 s, 2343 rpm; idle 993 rpm; poor-burn pops 0 (largest 0 Pa), overrun-cut pops 0 (largest 0 Pa)
+TICK archetypes/flat-plane-v8-39-twin-turbo tick 32.35 thump 10.00
+POP archetypes/flat-plane-v8-39-twin-turbo from 4017 rpm: loudest 20 ms 6.06 times the idle's (15.6 dB) at 0.220 s, 3065 rpm; idle 1131 rpm; poor-burn pops 0 (largest 0 Pa), overrun-cut pops 0 (largest 0 Pa)
+TICK archetypes/inline-five-turbo-rally tick 94.09 thump 11.40
+POP archetypes/inline-five-turbo-rally from 3500 rpm: loudest 20 ms 5.15 times the idle's (14.2 dB) at 0.230 s, 2336 rpm; idle 1241 rpm; poor-burn pops 0 (largest 0 Pa), overrun-cut pops 0 (largest 0 Pa)
+TICK archetypes/rotary-twin-13 tick 6.95 thump 6.54
+POP archetypes/rotary-twin-13 from 3992 rpm: loudest 20 ms 2.99 times the idle's (9.5 dB) at 0.050 s, 2826 rpm; idle 982 rpm; poor-burn pops 0 (largest 0 Pa), overrun-cut pops 0 (largest 0 Pa)
+TICK archetypes/straight-six-twin-turbo-30 tick 25.61 thump 12.43
+POP archetypes/straight-six-twin-turbo-30 from 3473 rpm: loudest 20 ms 4.02 times the idle's (12.1 dB) at 0.400 s, 2350 rpm; idle 865 rpm; poor-burn pops 0 (largest 0 Pa), overrun-cut pops 0 (largest 0 Pa)
+TICK archetypes/turbo-four-20-gdi tick 62.97 thump 15.22
+POP archetypes/turbo-four-20-gdi from 3425 rpm: loudest 20 ms 2.97 times the idle's (9.5 dB) at 0.870 s, 1680 rpm; idle 977 rpm; poor-burn pops 0 (largest 0 Pa), overrun-cut pops 0 (largest 0 Pa)
+TICK archetypes/v10-52 tick 8.46 thump 4.31
+POP archetypes/v10-52 from 4350 rpm: loudest 20 ms 5.52 times the idle's (14.8 dB) at 0.020 s, 2891 rpm; idle 1134 rpm; poor-burn pops 0 (largest 0 Pa), overrun-cut pops 0 (largest 0 Pa)
+TICK archetypes/vr6-28 tick 10.59 thump 11.17
+POP archetypes/vr6-28 from 3239 rpm: loudest 20 ms 7.11 times the idle's (17.0 dB) at 0.020 s, 2155 rpm; idle 991 rpm; poor-burn pops 0 (largest 0 Pa), overrun-cut pops 0 (largest 0 Pa)
+TICK bike-small-single tick 28.10 thump 13.64
+POP bike-small-single from 5177 rpm: loudest 20 ms 6.19 times the idle's (15.8 dB) at 0.000 s, 5345 rpm; idle 1328 rpm; poor-burn pops 0 (largest 0 Pa), overrun-cut pops 3 (largest 23102 Pa)
+TICK boost/turbo-four tick 107.13 thump 33.86
+POP boost/turbo-four from 3539 rpm: loudest 20 ms 2.97 times the idle's (9.5 dB) at 0.220 s, 4593 rpm; idle 809 rpm; poor-burn pops 0 (largest 0 Pa), overrun-cut pops 3 (largest 25190 Pa)
+TICK cams/dohc-vvt tick 49.42 thump 37.48
+POP cams/dohc-vvt from 3236 rpm: loudest 20 ms 3.53 times the idle's (11.0 dB) at 0.280 s, 3818 rpm; idle 615 rpm; poor-burn pops 0 (largest 0 Pa), overrun-cut pops 12 (largest 29872 Pa)
+TICK cams/race tick 7.94 thump 6.95
+POP cams/race from 3246 rpm: loudest 20 ms 2.07 times the idle's (6.3 dB) at 0.230 s, 3995 rpm; idle 1611 rpm; poor-burn pops 0 (largest 0 Pa), overrun-cut pops 8 (largest 25269 Pa)
+TICK cars/light-fwd-four tick 25.78 thump 23.92
+POP cars/light-fwd-four from 3258 rpm: loudest 20 ms 2.69 times the idle's (8.6 dB) at 0.030 s, 3852 rpm; idle 623 rpm; poor-burn pops 0 (largest 0 Pa), overrun-cut pops 10 (largest 28257 Pa)
+TICK combo/findings/x004-six-launch tick 7.78 thump 2.11
+POP combo/findings/x004-six-launch from 4000 rpm: loudest 20 ms 3.97 times the idle's (12.0 dB) at 0.310 s, 2570 rpm; idle 1252 rpm; poor-burn pops 0 (largest 0 Pa), overrun-cut pops 0 (largest 0 Pa)
+TICK combo/findings/x024-tiny-engine-huge-inducer tick 184.46 thump 30.13
+POP combo/findings/x024-tiny-engine-huge-inducer from 3250 rpm: loudest 20 ms 9.85 times the idle's (19.9 dB) at 1.820 s, 1659 rpm; idle 685 rpm; poor-burn pops 0 (largest 0 Pa), overrun-cut pops 17 (largest 29325 Pa)
+TICK combo/findings/x026-single-big-blower tick 0.00 thump 0.00
+POP combo/findings/x026-single-big-blower from 0 rpm: loudest 20 ms 0.00 times the idle's (-inf dB) at 0.000 s, 0 rpm; idle 0 rpm; poor-burn pops 0 (largest 0 Pa), overrun-cut pops 0 (largest 0 Pa)
+TICK combo/findings/x036-random103 tick 1.10 thump 3.82
+POP combo/findings/x036-random103 from 0 rpm: loudest 20 ms 9.08 times the idle's (19.2 dB) at 0.100 s, 0 rpm; idle 0 rpm; poor-burn pops 0 (largest 0 Pa), overrun-cut pops 0 (largest 0 Pa)
+TICK combo/findings/x040-intake-tiny-runner tick 26.89 thump 57.10
+POP combo/findings/x040-intake-tiny-runner from 3250 rpm: loudest 20 ms 6.32 times the idle's (16.0 dB) at 0.220 s, 4222 rpm; idle 654 rpm; poor-burn pops 0 (largest 0 Pa), overrun-cut pops 10 (largest 23825 Pa)
+TICK combo/pack/turbo-six-all tick 6.37 thump 1.89
+POP combo/pack/turbo-six-all from 4000 rpm: loudest 20 ms 3.34 times the idle's (10.5 dB) at 0.410 s, 2310 rpm; idle 1252 rpm; poor-burn pops 0 (largest 0 Pa), overrun-cut pops 0 (largest 0 Pa)
+TICK combo/pack/v8-all tick 1.08 thump 1.59
+POP combo/pack/v8-all from 3440 rpm: loudest 20 ms 1.75 times the idle's (4.9 dB) at 0.480 s, 1595 rpm; idle 1252 rpm; poor-burn pops 0 (largest 0 Pa), overrun-cut pops 0 (largest 0 Pa)
+TICK combo/pack/v8-pops-100-ecu tick 1.21 thump 2.10
+POP combo/pack/v8-pops-100-ecu from 3265 rpm: loudest 20 ms 1.50 times the idle's (3.5 dB) at 0.850 s, 1453 rpm; idle 1188 rpm; poor-burn pops 0 (largest 0 Pa), overrun-cut pops 0 (largest 0 Pa)
+TICK combo/pack/v8-vehicle tick 1.64 thump 2.35
+POP combo/pack/v8-vehicle from 3242 rpm: loudest 20 ms 1.43 times the idle's (3.1 dB) at 1.420 s, 1358 rpm; idle 1225 rpm; poor-burn pops 0 (largest 0 Pa), overrun-cut pops 0 (largest 0 Pa)
+TICK combo/turbo-v8-dual tick 1.68 thump 2.62
+POP combo/turbo-v8-dual from 3274 rpm: loudest 20 ms 1.67 times the idle's (4.4 dB) at 1.230 s, 1436 rpm; idle 1230 rpm; poor-burn pops 0 (largest 0 Pa), overrun-cut pops 0 (largest 0 Pa)
+TICK diesel-mechanical-classic tick 1.02 thump 1.08
+POP diesel-mechanical-classic from 1124 rpm: loudest 20 ms 2.84 times the idle's (9.1 dB) at 0.000 s, 1178 rpm; idle 670 rpm; poor-burn pops 0 (largest 0 Pa), overrun-cut pops 0 (largest 0 Pa)
+TICK engines/bike-i4-600 tick 79.17 thump 27.77
+POP engines/bike-i4-600 from 8002 rpm: loudest 20 ms 4.70 times the idle's (13.4 dB) at 0.140 s, 7913 rpm; idle 1311 rpm; poor-burn pops 0 (largest 0 Pa), overrun-cut pops 20 (largest 29372 Pa)
+TICK engines/bike-triple tick 53.93 thump 10.85
+POP engines/bike-triple from 6521 rpm: loudest 20 ms 4.99 times the idle's (14.0 dB) at 0.210 s, 6273 rpm; idle 1254 rpm; poor-burn pops 0 (largest 0 Pa), overrun-cut pops 6 (largest 26551 Pa)
+TICK engines/bike-v4-bigbang tick 48.54 thump 13.61
+POP engines/bike-v4-bigbang from 6459 rpm: loudest 20 ms 4.24 times the idle's (12.5 dB) at 0.220 s, 6186 rpm; idle 1299 rpm; poor-burn pops 1 (largest 8519 Pa), overrun-cut pops 9 (largest 28679 Pa)
+TICK engines/inline-8 tick 51.43 thump 22.69
+POP engines/inline-8 from 3849 rpm: loudest 20 ms 2.96 times the idle's (9.4 dB) at 0.020 s, 4034 rpm; idle 706 rpm; poor-burn pops 0 (largest 0 Pa), overrun-cut pops 5 (largest 28359 Pa)
+TICK engines/ref-03-vtwin-45 tick 8.32 thump 9.76
+POP engines/ref-03-vtwin-45 from 2516 rpm: loudest 20 ms 3.63 times the idle's (11.2 dB) at 0.000 s, 2591 rpm; idle 928 rpm; poor-burn pops 0 (largest 0 Pa), overrun-cut pops 2 (largest 28816 Pa)
+TICK engines/ref-07-xplane-i4 tick 13.27 thump 9.84
+POP engines/ref-07-xplane-i4 from 3120 rpm: loudest 20 ms 2.46 times the idle's (7.8 dB) at 0.160 s, 3042 rpm; idle 1307 rpm; poor-burn pops 0 (largest 0 Pa), overrun-cut pops 4 (largest 29759 Pa)
+TICK engines/ref-11-flat-6 tick 15.51 thump 19.63
+POP engines/ref-11-flat-6 from 3517 rpm: loudest 20 ms 2.85 times the idle's (9.1 dB) at 0.280 s, 2911 rpm; idle 841 rpm; poor-burn pops 0 (largest 0 Pa), overrun-cut pops 2 (largest 18748 Pa)
+TICK engines/ref-15-v12-60 tick 10.54 thump 21.28
+POP engines/ref-15-v12-60 from 4424 rpm: loudest 20 ms 2.94 times the idle's (9.4 dB) at 0.020 s, 4601 rpm; idle 917 rpm; poor-burn pops 0 (largest 0 Pa), overrun-cut pops 15 (largest 28658 Pa)
+TICK engines/triple-tplane tick 17.52 thump 10.15
+POP engines/triple-tplane from 2801 rpm: loudest 20 ms 1.97 times the idle's (5.9 dB) at 0.790 s, 1543 rpm; idle 718 rpm; poor-burn pops 0 (largest 0 Pa), overrun-cut pops 6 (largest 28334 Pa)
+TICK engines/two-stroke-road-twin tick 0.69 thump 1.03
+POP engines/two-stroke-road-twin from 4997 rpm: loudest 20 ms 4.13 times the idle's (12.3 dB) at 0.090 s, 6066 rpm; idle 2088 rpm; poor-burn pops 0 (largest 0 Pa), overrun-cut pops 0 (largest 0 Pa)
+TICK engines/v16-45 tick 56.09 thump 30.18
+POP engines/v16-45 from 4870 rpm: loudest 20 ms 5.25 times the idle's (14.4 dB) at 0.140 s, 4802 rpm; idle 732 rpm; poor-burn pops 0 (largest 0 Pa), overrun-cut pops 20 (largest 28827 Pa)
+TICK engines/v6-90-split tick 32.93 thump 19.47
+POP engines/v6-90-split from 3512 rpm: loudest 20 ms 2.57 times the idle's (8.2 dB) at 0.220 s, 3327 rpm; idle 710 rpm; poor-burn pops 0 (largest 0 Pa), overrun-cut pops 4 (largest 17812 Pa)
+TICK engines/w12 tick 35.36 thump 29.01
+POP engines/w12 from 4421 rpm: loudest 20 ms 2.65 times the idle's (8.5 dB) at 0.340 s, 3352 rpm; idle 707 rpm; poor-burn pops 0 (largest 0 Pa), overrun-cut pops 11 (largest 29984 Pa)
+TICK exhausts/glasspack-straight-through tick 3.94 thump 4.25
+POP exhausts/glasspack-straight-through from 3245 rpm: loudest 20 ms 1.49 times the idle's (3.5 dB) at 2.620 s, 682 rpm; idle 673 rpm; poor-burn pops 0 (largest 0 Pa), overrun-cut pops 6 (largest 28864 Pa)
+TICK exhausts/v8-180-degree tick 21.82 thump 22.59
+POP exhausts/v8-180-degree from 3261 rpm: loudest 20 ms 2.69 times the idle's (8.6 dB) at 0.170 s, 4347 rpm; idle 649 rpm; poor-burn pops 0 (largest 0 Pa), overrun-cut pops 16 (largest 28904 Pa)
+TICK listeners/v8-driver tick 5.45 thump 3.45
+POP listeners/v8-driver from 3264 rpm: loudest 20 ms 1.60 times the idle's (4.1 dB) at 0.640 s, 1904 rpm; idle 1642 rpm; poor-burn pops 0 (largest 0 Pa), overrun-cut pops 0 (largest 0 Pa)
+TICK truck-15l-six-bobtail tick 1.48 thump 1.87
+POP truck-15l-six-bobtail from 1044 rpm: loudest 20 ms 1.72 times the idle's (4.7 dB) at 0.500 s, 1143 rpm; idle 608 rpm; poor-burn pops 0 (largest 0 Pa), overrun-cut pops 0 (largest 0 Pa)
+TICK archetypes/boxer-four-turbo-unequal tick 71.18 thump 6.93
+POP archetypes/boxer-four-turbo-unequal from 3518 rpm: loudest 20 ms 2.06 times the idle's (6.3 dB) at 0.570 s, 1924 rpm; idle 1041 rpm; poor-burn pops 0 (largest 0 Pa), overrun-cut pops 0 (largest 0 Pa)
+TICK archetypes/flat-plane-v8-45 tick 4.73 thump 4.07
+POP archetypes/flat-plane-v8-45 from 4493 rpm: loudest 20 ms 2.36 times the idle's (7.5 dB) at 0.010 s, 2982 rpm; idle 1231 rpm; poor-burn pops 0 (largest 0 Pa), overrun-cut pops 0 (largest 0 Pa)
+TICK archetypes/kei-660-triple-turbo tick 25.33 thump 4.35
+POP archetypes/kei-660-triple-turbo from 4010 rpm: loudest 20 ms 3.01 times the idle's (9.6 dB) at 0.400 s, 2524 rpm; idle 1099 rpm; poor-burn pops 0 (largest 0 Pa), overrun-cut pops 0 (largest 0 Pa)
+TICK archetypes/rotary-twin-na-side-port tick 2.01 thump 8.12
+POP archetypes/rotary-twin-na-side-port from 4482 rpm: loudest 20 ms 3.66 times the idle's (11.3 dB) at 0.000 s, 2908 rpm; idle 1002 rpm; poor-burn pops 0 (largest 0 Pa), overrun-cut pops 0 (largest 0 Pa)
+TICK archetypes/supercharged-v8-62 tick 16.08 thump 8.89
+POP archetypes/supercharged-v8-62 from 3110 rpm: loudest 20 ms 3.54 times the idle's (11.0 dB) at 0.030 s, 2164 rpm; idle 941 rpm; poor-burn pops 0 (largest 0 Pa), overrun-cut pops 0 (largest 0 Pa)
+TICK archetypes/twin-cam-roadster-18 tick 13.33 thump 14.48
+POP archetypes/twin-cam-roadster-18 from 3497 rpm: loudest 20 ms 2.60 times the idle's (8.3 dB) at 0.000 s, 2276 rpm; idle 1097 rpm; poor-burn pops 0 (largest 0 Pa), overrun-cut pops 0 (largest 0 Pa)
+TICK archetypes/v12-65 tick 3.84 thump 4.17
+POP archetypes/v12-65 from 4449 rpm: loudest 20 ms 3.25 times the idle's (10.2 dB) at 0.000 s, 2932 rpm; idle 1127 rpm; poor-burn pops 0 (largest 0 Pa), overrun-cut pops 0 (largest 0 Pa)
+TICK bike-adventure-twin tick 9.46 thump 8.13
+POP bike-adventure-twin from 4430 rpm: loudest 20 ms 4.49 times the idle's (13.0 dB) at 0.230 s, 4289 rpm; idle 1256 rpm; poor-burn pops 0 (largest 0 Pa), overrun-cut pops 2 (largest 29671 Pa)
+TICK bike-superbike tick 37.88 thump 13.71
+POP bike-superbike from 7004 rpm: loudest 20 ms 4.52 times the idle's (13.1 dB) at 0.110 s, 7059 rpm; idle 1283 rpm; poor-burn pops 0 (largest 0 Pa), overrun-cut pops 10 (largest 29779 Pa)
+TICK boost/twin-turbo-v8 tick 92.82 thump 26.76
+POP boost/twin-turbo-v8 from 3236 rpm: loudest 20 ms 3.37 times the idle's (10.6 dB) at 0.140 s, 4842 rpm; idle 732 rpm; poor-burn pops 0 (largest 0 Pa), overrun-cut pops 12 (largest 23008 Pa)
+TICK cams/early-intake-closing tick 32.20 thump 23.07
+POP cams/early-intake-closing from 3258 rpm: loudest 20 ms 3.28 times the idle's (10.3 dB) at 0.420 s, 2944 rpm; idle 511 rpm; poor-burn pops 0 (largest 0 Pa), overrun-cut pops 7 (largest 29397 Pa)
+TICK cams/stock-v8 tick 35.21 thump 34.47
+POP cams/stock-v8 from 3253 rpm: loudest 20 ms 3.17 times the idle's (10.0 dB) at 0.030 s, 3860 rpm; idle 710 rpm; poor-burn pops 0 (largest 0 Pa), overrun-cut pops 7 (largest 28792 Pa)
+TICK cars/rwd-v8-coupe tick 25.78 thump 23.92
+POP cars/rwd-v8-coupe from 3258 rpm: loudest 20 ms 2.69 times the idle's (8.6 dB) at 0.030 s, 3852 rpm; idle 623 rpm; poor-burn pops 0 (largest 0 Pa), overrun-cut pops 10 (largest 28257 Pa)
+TICK combo/findings/x007-heavy-piston tick 6.44 thump 7.03
+POP combo/findings/x007-heavy-piston from 2124 rpm: loudest 20 ms 6.68 times the idle's (16.5 dB) at 0.020 s, 2554 rpm; idle 1736 rpm; poor-burn pops 0 (largest 0 Pa), overrun-cut pops 2 (largest 15622 Pa)
+TICK combo/findings/x025-two-stroke-rotary-silent tick 6.04 thump 1.46
+POP combo/findings/x025-two-stroke-rotary-silent from 3240 rpm: loudest 20 ms 1.84 times the idle's (5.3 dB) at 2.190 s, 1269 rpm; idle 1146 rpm; poor-burn pops 0 (largest 0 Pa), overrun-cut pops 1 (largest 18066 Pa)
+TICK combo/findings/x026-single-small-pipe tick 1.24 thump 0.92
+POP combo/findings/x026-single-small-pipe from 4237 rpm: loudest 20 ms 4.30 times the idle's (12.7 dB) at 0.070 s, 4513 rpm; idle 1642 rpm; poor-burn pops 0 (largest 0 Pa), overrun-cut pops 4 (largest 26197 Pa)
+TICK combo/findings/x038-boost-tiny-primary tick 18.81 thump 19.74
+POP combo/findings/x038-boost-tiny-primary from 3265 rpm: loudest 20 ms 2.55 times the idle's (8.1 dB) at 0.030 s, 3862 rpm; idle 663 rpm; poor-burn pops 0 (largest 0 Pa), overrun-cut pops 8 (largest 26108 Pa)
+TICK combo/large-diesel tick 1.20 thump 1.45
+POP combo/large-diesel from 1330 rpm: loudest 20 ms 1.16 times the idle's (1.3 dB) at 2.910 s, 1201 rpm; idle 1145 rpm; poor-burn pops 0 (largest 0 Pa), overrun-cut pops 0 (largest 0 Pa)
+TICK combo/pack/turbo-six-boost tick 1.12 thump 3.17
+POP combo/pack/turbo-six-boost from 3464 rpm: loudest 20 ms 1.67 times the idle's (4.4 dB) at 1.550 s, 1749 rpm; idle 1176 rpm; poor-burn pops 0 (largest 0 Pa), overrun-cut pops 0 (largest 0 Pa)
+TICK combo/pack/v8-custom tick 1.22 thump 2.06
+POP combo/pack/v8-custom from 3448 rpm: loudest 20 ms 1.56 times the idle's (3.9 dB) at 0.610 s, 1550 rpm; idle 1203 rpm; poor-burn pops 0 (largest 0 Pa), overrun-cut pops 0 (largest 0 Pa)
+TICK combo/pack/v8-pops-100 tick 3.46 thump 2.31
+POP combo/pack/v8-pops-100 from 3240 rpm: loudest 20 ms 1.47 times the idle's (3.3 dB) at 2.380 s, 1250 rpm; idle 1208 rpm; poor-burn pops 0 (largest 0 Pa), overrun-cut pops 29 (largest 28534 Pa)
+TICK combo/small-four tick 0.71 thump 1.35
+POP combo/small-four from 3444 rpm: loudest 20 ms 1.72 times the idle's (4.7 dB) at 2.490 s, 1453 rpm; idle 1237 rpm; poor-burn pops 0 (largest 0 Pa), overrun-cut pops 0 (largest 0 Pa)
+TICK combo/v8 tick 1.64 thump 2.35
+POP combo/v8 from 3242 rpm: loudest 20 ms 1.43 times the idle's (3.1 dB) at 1.420 s, 1358 rpm; idle 1225 rpm; poor-burn pops 0 (largest 0 Pa), overrun-cut pops 0 (largest 0 Pa)
+TICK diesel-pickup-tuned tick 1.66 thump 1.95
+POP diesel-pickup-tuned from 1551 rpm: loudest 20 ms 3.07 times the idle's (9.8 dB) at 1.940 s, 1154 rpm; idle 708 rpm; poor-burn pops 0 (largest 0 Pa), overrun-cut pops 0 (largest 0 Pa)
+TICK engines/bike-i4-crossplane tick 9.71 thump 7.93
+POP engines/bike-i4-crossplane from 6966 rpm: loudest 20 ms 4.32 times the idle's (12.7 dB) at 0.120 s, 6973 rpm; idle 1291 rpm; poor-burn pops 2 (largest 6452 Pa), overrun-cut pops 13 (largest 29047 Pa)
+TICK engines/bike-twin-180 tick 38.19 thump 19.70
+POP engines/bike-twin-180 from 5355 rpm: loudest 20 ms 4.78 times the idle's (13.6 dB) at 0.350 s, 4615 rpm; idle 1203 rpm; poor-burn pops 0 (largest 0 Pa), overrun-cut pops 8 (largest 26456 Pa)
+TICK engines/bike-v4-screamer tick 35.51 thump 15.22
+POP engines/bike-v4-screamer from 7260 rpm: loudest 20 ms 4.20 times the idle's (12.5 dB) at 0.920 s, 4750 rpm; idle 1255 rpm; poor-burn pops 1 (largest 4261 Pa), overrun-cut pops 15 (largest 29294 Pa)
+TICK engines/ref-00-single tick 1.09 thump 1.71
+POP engines/ref-00-single from 2068 rpm: loudest 20 ms 2.94 times the idle's (9.4 dB) at 2.560 s, 1304 rpm; idle 1417 rpm; poor-burn pops 0 (largest 0 Pa), overrun-cut pops 0 (largest 0 Pa)
+TICK engines/ref-04-inline-3 tick 7.68 thump 7.26
+POP engines/ref-04-inline-3 from 2772 rpm: loudest 20 ms 2.03 times the idle's (6.1 dB) at 0.290 s, 2383 rpm; idle 926 rpm; poor-burn pops 0 (largest 0 Pa), overrun-cut pops 1 (largest 20174 Pa)
+TICK engines/ref-08-inline-5 tick 31.22 thump 25.44
+POP engines/ref-08-inline-5 from 3289 rpm: loudest 20 ms 3.22 times the idle's (10.1 dB) at 0.150 s, 3445 rpm; idle 817 rpm; poor-burn pops 0 (largest 0 Pa), overrun-cut pops 2 (largest 26337 Pa)
+TICK engines/ref-12-v8-cross tick 25.28 thump 22.87
+POP engines/ref-12-v8-cross from 3860 rpm: loudest 20 ms 2.16 times the idle's (6.7 dB) at 0.000 s, 4021 rpm; idle 694 rpm; poor-burn pops 0 (largest 0 Pa), overrun-cut pops 3 (largest 24600 Pa)
+TICK engines/ref-16-rotary-2 tick 4.25 thump 3.23
+POP engines/ref-16-rotary-2 from 4515 rpm: loudest 20 ms 2.59 times the idle's (8.3 dB) at 0.130 s, 5017 rpm; idle 1282 rpm; poor-burn pops 4 (largest 9533 Pa), overrun-cut pops 2 (largest 27360 Pa)
+TICK engines/twin-180 tick 15.47 thump 8.69
+POP engines/twin-180 from 2480 rpm: loudest 20 ms 2.99 times the idle's (9.5 dB) at 0.440 s, 2143 rpm; idle 774 rpm; poor-burn pops 0 (largest 0 Pa), overrun-cut pops 2 (largest 22013 Pa)
+TICK engines/two-stroke-triple tick 0.97 thump 1.42
+POP engines/two-stroke-triple from 4010 rpm: loudest 20 ms 2.94 times the idle's (9.4 dB) at 0.840 s, 2987 rpm; idle 2004 rpm; poor-burn pops 0 (largest 0 Pa), overrun-cut pops 0 (largest 0 Pa)
+TICK engines/v4-65 tick 16.88 thump 11.55
+POP engines/v4-65 from 3070 rpm: loudest 20 ms 3.47 times the idle's (10.8 dB) at 0.630 s, 1904 rpm; idle 750 rpm; poor-burn pops 0 (largest 0 Pa), overrun-cut pops 3 (largest 22083 Pa)
+TICK engines/vr6 tick 25.46 thump 19.65
+POP engines/vr6 from 3510 rpm: loudest 20 ms 2.25 times the idle's (7.0 dB) at 0.130 s, 3655 rpm; idle 717 rpm; poor-burn pops 0 (largest 0 Pa), overrun-cut pops 7 (largest 28968 Pa)
+TICK engines/w16 tick 44.51 thump 29.23
+POP engines/w16 from 4867 rpm: loudest 20 ms 4.60 times the idle's (13.3 dB) at 0.020 s, 5078 rpm; idle 729 rpm; poor-burn pops 0 (largest 0 Pa), overrun-cut pops 12 (largest 24172 Pa)
+TICK exhausts/log-manifold tick 32.37 thump 37.17
+POP exhausts/log-manifold from 3261 rpm: loudest 20 ms 2.90 times the idle's (9.2 dB) at 0.660 s, 1961 rpm; idle 648 rpm; poor-burn pops 0 (largest 0 Pa), overrun-cut pops 9 (largest 25158 Pa)
+TICK exhausts/zoomies tick 1.16 thump 1.23
+POP exhausts/zoomies from 3247 rpm: loudest 20 ms 1.94 times the idle's (5.7 dB) at 0.570 s, 2317 rpm; idle 663 rpm; poor-burn pops 0 (largest 0 Pa), overrun-cut pops 8 (largest 28720 Pa)
+TICK listeners/v8-tailpipe tick 2.14 thump 1.96
+POP listeners/v8-tailpipe from 3264 rpm: loudest 20 ms 1.32 times the idle's (2.4 dB) at 2.160 s, 1697 rpm; idle 1642 rpm; poor-burn pops 0 (largest 0 Pa), overrun-cut pops 0 (largest 0 Pa)
+TICK truck-15l-six tick 1.48 thump 1.87
+POP truck-15l-six from 1044 rpm: loudest 20 ms 1.72 times the idle's (4.7 dB) at 0.500 s, 1143 rpm; idle 608 rpm; poor-burn pops 0 (largest 0 Pa), overrun-cut pops 0 (largest 0 Pa)

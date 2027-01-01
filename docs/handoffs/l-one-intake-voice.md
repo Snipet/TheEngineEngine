@@ -1,5 +1,16 @@
 # L: one intake voice (`l-one-intake-voice`, 31 Dec 2026)
 
+**REOPENED, 1 Jan 2027 (the lead, 00:56 UTC): `g-pipe-mean` is withdrawn, so this file is read again on the turbo
+window's tree as it now is.**
+- **The tree, assembled here** (01:00 UTC by `date -u`): 1d41b0ad + N4's 17 by plain `git am` in N4's order (`sim`
+  5cba88a8, `content` 2c648b96, `tests` b569a697, as N4 states them), + `n4-gate-stroke` (`sim` f58b3404) +
+  `n4-four-spring-45` (stack head b9733b36).
+- **v2 over it: one plain `git am`, no fuzz:** the head 01fea188, `sim` f280b567.
+- **On that tree the listener's default cases pass: 40 of 40** (01:02).
+- **VER-G's three readings (as it is / with v2 / with v2 and a cleaner's loss) are VER-G's.** How the cleaner would
+  be done: `docs/handoffs/l-air-cleaner.md`.
+
+
 **The card (the lead, 11:25 UTC, from the owner's report "when I use a turbo, the engine sound is much quieter and
 overpowered by an air sound").** N3 (`n3-turbine-loss.md` sections 9 and 10) found the same pulsing played twice on a
 turbo engine, and adding in phase. The intake's voice is still the stand-in from before the boost machine, turned
