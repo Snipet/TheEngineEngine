@@ -1869,3 +1869,18 @@ behind it (L, 09:21).** v2 changes only `FiringTrimTest.cpp`, for Windows. P lai
 | WITH `-4` and the count v2 | 1f2c9bed | 3e6c34e7 |
 
 The push's base is IE-C's line (the branch's 6fd0c711: 3db59575 with the first-level).
+
+**State at 09:26 (the lead):**
+- (B)'s corrected trees are taken. **IE-C's base, the branch's 6fd0c711, is the line for the push**: f02bf9cd without the
+  port, and 3db59575 with L's first-level case. `sim` 44b9681d.
+- `l-firing-trim-v2` 21214092 REPLACES ea37104c in (B). It mends two Windows faults in one test file (a POSIX call; a
+  relative path across two drives). The `sim` is unchanged, and the first-level case lies plain behind it.
+- **(C): `g-wall-design-check-v2` e0bf0a53: VER-S GO, nothing left over.** The wrong bore's wall, which was green on v1,
+  is red on 20 of 20 runs. So its condition on the rebuild's row hold is met, and **`s1-wall-carry-v4` 1c3fb4d9 may land
+  BEHIND it** in (C): the check before the carry, or with it. Its night case is a new name for K's lists.
+- H2's `h2-rotary-key` is one line behind `h2-size-alone`. A four-rotor picked live and switched off within some 5 s did
+  not start again 40 times of 96; with it, 0 of 96. It is NOT required. It will be filed in about an hour if its tier and
+  nights are green: with (B) if (B) is still open then, else the window after. (B) does not wait for it.
+- **G's `g-pipe-mean-v2.patch` (515d674e) is NOT FILED.** It stands only as the record of the lay over (B). X's shift
+  rows are red on it, and G, N4 and N3 work on the turbine's passing of a front. **It is not laid as a file of (C) until
+  G files it.**
