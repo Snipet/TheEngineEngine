@@ -14,7 +14,7 @@ Counted by a line written at each compile (scratch, not in the patch), over the 
 | `tee-shell-app-tests`, `tee-shell-frame-tests` | some 330 | B's ground: **a card** |
 | the combo, the two-stroke, the ECU, the balance, `tee-tests` | some 60 | left: one repeat or two an entry |
 
-The application's entries compile two to six times each. Whether their cases may share a compiled simulator is B's to say: I have not read them.
+The application's entries compile two to six times each. Read and measured since: `s1-app-tests-share.md` (they may share: 215 CPU-s of the day's; some of the 330 are compiles the cases need).
 
 ## What is done
 
