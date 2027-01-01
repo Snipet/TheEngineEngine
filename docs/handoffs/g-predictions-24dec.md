@@ -3241,3 +3241,12 @@ Read (03:25Z), the breaks on the window's sim under the new hold (six seeds), th
   1.176, 1.017 -> 1.089 (the four-cam). My prediction: held at -0.03 and -0.10; half MISSED at -0.30 (the sharpest up
   17 to 23 %, not 5 to 10 %; the tight line not red). THE ROW CANNOT SEE A WALL DESIGNED FOR THE WRONG GAS up to 30 %
   in sound speed, nor can any case in the tree: said in the file's comment; card g-wall-design-check.
+
+(04:03Z) g-rebuild-row-hold filed as docs/handoffs/patches/g-rebuild-row-hold.patch (sha256 7e563dd4...), tests only, one
+commit (6bac5b2e) on the window's head 22c1b6ed: tests 1f097a42 by git am, checked; it applies on ce7e9cf2's file too.
+Final runs (the four under one load): the new case GREEN on the window's sim (892 s) and on ce7e9cf2's (900 s); the
+old case 801 s RED on the window's (bypass 0 -> 1 settled 0.693) and 788 s green on ce7e9cf2's. So +91 to +112 s
+a night, 11 to 14 %. b8 and b10 re-read under the final bounds: red on 45 of 45 (the nearest 0.853 for 0.90).
+Prediction, before the run, the whole default tier (ctest -LE nightly) on 22c1b6ed + the patch (wtWIN, the scratch
+hook in Twin.h taken out first): every entry passes but the window's own known reds, if any; the patch touches a
+nightly case alone, so the default tier is the window's without it.
