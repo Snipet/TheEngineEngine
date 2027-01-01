@@ -2057,3 +2057,11 @@ BEFORE THEM.**
 - the 6.7 pickup swings 20 to 40 N m of 780 to 975, once in two or three seconds;
 - the tractor at 604 rpm swings 1425 to 1600 N m, once a second; at 850 rpm, 2208 to 2328, 1.3 times a second (the one
   that is felt).
+
+### FP's word, 11:23 UTC (read at 11:24:22 UTC)
+
+- (B) item 4, `fp-gears-redrawn-sure` 0a568b8c: its tier on 6fd0c711 passed 1193 of 1193, `asan` 508 of 508
+  (FP's figures, MEASURED, Linux). Its place in (B) stands.
+- (C), behind `s1-tune-loads`: `fp-tune-dots.patch`, sha256 1fa18590afd3519b5c96a9a21a25b6b2113a692fa78b3f96048af91f40ac7866,
+  commit 98d444b9. No `sim/`, no content; one case more in `ui.build.tune` (15.8 s). VER-E reads it. It moves no key,
+  so it changes nothing in P's one values bake.
