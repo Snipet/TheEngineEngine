@@ -3485,3 +3485,10 @@ Read (06:09:47Z), probes/g-pipe-mean-lug-n4values.txt:
   past it); the port row MISSED: it rises by 0.14 (the bore alone did not lift it, 0.525: the gate at 24.5 mm does, the
   boost with it). So the four's low row was its gate and pipe together, and at N4's values it reads 0.67: inside N3's
   "doubtful under 0.6".
+
+(06:11:20Z) X's point (N3, via X's page 3a): the lug at the lowest speed with the turbine on boost; the hot vee first, then
+the three-into-one six; each trough against its own outlet; red where the form without the law is more than 0.05 of
+the mean under its outlet and the law's form is not. My 1500 rpm had 6 to 22 kPa of boost: not that point. The vee and
+the six at 2000 and 2500 rpm floored, both forms. Prediction: boost 60 to 120 kPa at 2500; the troughs 0.6 to 0.8;
+without the law the vee 0.00 to 0.05 over its outlet, with it 0.05 to 0.15 over: the line NOT red (nothing more than
+0.05 under).
