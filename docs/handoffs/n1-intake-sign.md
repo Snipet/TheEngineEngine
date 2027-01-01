@@ -117,10 +117,14 @@ count 20 and 11. Only bands within 25 dB of that speed's loudest are counted.)
 - **Builds whose sound changes: 117 of 305** (31 archetypes of 31, 7 at the top level of 17, 18 of the 40 in `combo/`,
   13 of 51 engines, 45 of 139 parts, 3 of 3 boost).
 - **The listening pack: 25 of 99 renders.**
-- **Bakes, maps, torque, idle: none.** No sound is read back by the engine.
+- **Torque, idle, and what the baked tables say: none expected.** No sound is read back by the engine, and speed and torque were
+  identical in every pair here. The tables go stale by their stamp all the same (below).
 - **The null test against the reference: not touched,** because model 0 is left. Turning model 0 too would break it by
   rule.
-- **The default tier, without and with the two lines:** running as this is pushed; its result goes here.
+- **The default tier** (on 0e841ee6): without the two lines 1127 of 1127; with them **1126 of 1127**. The one red is
+  `host.sim.bakes`: the tables carry a stamp of the `sim` they were baked on, and any change under `sim/` makes them
+  stale. So the file needs P's bake behind it, like any other. The null test, the listener's cases and the voices' all
+  pass. P7 (0 to 3 red, in the listener's or the intake's voice cases): the count right, the place wrong.
 - **X's judge: NOT RUN.** It judges the heard mix, so its rows on those 18 builds can move either way. They need a night.
 - **L's camera levels:** the seat's and the bay's by the table above, the tailpipe's by 0.1 dB or so. The
   transmissions in `scene.fm` (tau) were fitted by level to the reference's views. A level does not see the sign of one
@@ -140,6 +144,11 @@ count 20 and 11. Only bands within 25 dB of that speed's loudest are counted.)
    change for those.
 5. **If the owner keeps the reference's sound,** then the trumpets are the ones to turn (`itb.fm:89`), so that the house
    has one sign, and the comment in each file should say that it is the reference's and not the physics'.
+
+## The owner's clips (04:11)
+
+Eight were given to the owner in N1's session (none committed): the economy four, the small block, the boxer and the kei,
+from the seat and the tailpipe, before and after, at true levels, on `main` without v2. The owner has not answered yet.
 
 ## Files
 
