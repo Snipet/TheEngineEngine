@@ -1,0 +1,44 @@
+# One compiled player a process (S1, 1 Jan 2027)
+
+Patch: `patches/s1-one-player.patch`, sha256 `4567d697`, tests only, over the window's order with `s1-high-band-day` e04a84b5 (after `h2-recover-means`; sim/ untouched). For the push after the window.
+
+**In short.** The day's tier compiled the simulator 604 times, 2,082 CPU-seconds of it on my machine. Up to 660 of those were a second or later compile in one process. This file takes the simulator's own tests' share: some 208 seconds of entries' time, every line they print the same.
+
+## The count
+
+Counted by a line written at each compile (scratch, not in the patch), over the whole day's tier, 31 Dec 23:25 to 23:48.
+
+| whose | repeats, CPU-s at most | |
+|---|---|---|
+| the exhaust, the core, the vehicle | some 250 | this file |
+| `tee-shell-app-tests`, `tee-shell-frame-tests` | some 330 | B's ground: **a card** |
+| the combo, the two-stroke, the ECU, the balance, `tee-tests` | some 60 | left: one repeat or two an entry |
+
+The application's entries compile two to six times each. Whether their cases may share a compiled simulator is B's to say: I have not read them.
+
+## What is done
+
+`test::keptPlayer()` (`tests/sim/Twin.h`): one player at 48 kHz a process, reset at each taking. That a reset player is a fresh one to the bit is EngineTest's case "a kept player reset is a fresh player, to the bit".
+
+| entry, old against new side by side, four at once | old, s | new, s |
+|---|---|---|
+| `exhaust.engine-2` (11 compiles to 2) | 136 | 67 |
+| `core: the engine's cases, one process` (8 to 3) | 269 | 229 |
+| a bore dragged out and brought back (8 to 1) | 83 | 33 |
+| a big engine at rest (3 to 1) | 26 | 11 |
+| a listed engine's dial dragged at idle (2 to 1) | 21 | 12 |
+| `exhaust.harness` | 82 | 74 |
+| `road: the reference's car coasting` (2 to 1) | 18 | 10 |
+| a bore dragged at full throttle (2 to 1) | 29 | 22 |
+
+In the whole tier, two nights apart in load, `core: the engine's cases`, its longest entry of these, went from 354 s to 257.
+
+**Left with players of their own:** EngineTest's proof itself; `EngineTest.cpp`'s two in the exhaust, alive together; the walk of rebuilds, two alive; night cases alone in their process.
+
+## The proof
+
+The eight entries, old binary and new, on five simulators: the window's stack; the pipes stepped; the volume at 20 a second; the junction's impedance stepped; the throttle 5 % too large at each step of a size. **Every line printed is the same** but for stopwatch figures and the count of assertions, which falls by one for each compile saved. The same cases are red: one in `exhaust.engine-2` on the first and one on the third of the broken four; the other two broken ones are red in none of the eight, old or new.
+
+## Runs
+
+On the window's order with `s1-high-band-day`, this file and `s1-wall-carry-v2` on top (tree 0734718f): the day's tier 1148 passed, 1 failed, 0 skipped of 1149 (1462 s), the one `host.sim.bakes`, the keys stale after an edit of `sim/` (the wall's, not this file's). The exhaust's, the core's, the vehicle's and three of the interface's nights: 74 of 75; the one red is the turbine's (`s1-wall-carry.md`, v2). Lint ok. My container was restarted in the middle of the nights: 50 had ended, all green, and only the 25 that had not were run after. This file alone, without the wall, was not run as a whole tier.

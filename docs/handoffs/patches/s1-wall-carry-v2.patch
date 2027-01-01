@@ -1,0 +1,677 @@
+From 476b904c7b67c942f3a4fc67401c90deac8c773e Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 31 Dec 2026 17:23:57 +0000
+Subject: [PATCH] exhaust: a pipe's wall remade as its gas drifts carries the
+ wave on (no tick at the idle)
+
+The wall's three shelves are designed again each 1.5 m/s of the gas's sound speed. Their states stood
+through it, so the wave stepped in one sample: at the idle a muffler's pipes all together, a tick 13 to
+29e-5 sharp over an idle of 8 to 11e-5, at growing gaps as the exhaust settles. Each shelf's state now
+takes what the new design gives less of the last wave in (Duct::carry); a wall that wakes starts from the
+pipe's last waves out. Only under the builder and
+intake.model's runners (wallWhole 2): the reference's pipes are the same to the bit. The two cases that hold
+the builder laid out as the reference to the reference's exhaust leave the shelves standing (wallWhole 1), a
+difference named beside those they already turn off, and stay identical to the bit; a case
+of its own holds the builder as it ships to the reference: to the bit until the first remake, close after. Another holds which pipes
+carry (VER3).
+
+v2: the same sim/, and a length typed at every moment of a cycle (day and night).
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgRFLCqUWR2wQGFuR6o
+---
+ docs/models/exhaust.md               |   6 +-
+ sim/exhaust/duct.fm                  |  37 ++++-
+ sim/exhaust/exhaust.fm               |   2 +-
+ sim/exhaust/slots.fm                 |   2 +-
+ sim/intake/intake.fm                 |   2 +-
+ tests/sim/exhaust/EngineTest.cpp     |  50 +++++-
+ tests/sim/exhaust/ExhaustTest.cpp    |  82 ++++++++++
+ tests/sim/exhaust/WallRemakeTest.cpp | 218 +++++++++++++++++++++++++++
+ tests/sim/exhaust/harness.fm         |  50 ++++++
+ 9 files changed, 440 insertions(+), 9 deletions(-)
+ create mode 100644 tests/sim/exhaust/WallRemakeTest.cpp
+
+diff --git a/docs/models/exhaust.md b/docs/models/exhaust.md
+index c34c35b2..2c0c2113 100644
+--- a/docs/models/exhaust.md
++++ b/docs/models/exhaust.md
+@@ -35,6 +35,8 @@ dials hold the names: the crossover's kind is `crossKind`, the muffler's `mufKin
+ - **Pipe**: `Duct` (`sim/ref/pipes.fm`): two delay lines read between samples, the wall's loss (Kirchhoff's, three
+   shelves), the flow's loss (from the mean Mach number), optional packing, scattering and a turbine's low-pass; the
+   steady flow passes whole. Headers, collectors' pipes and main pipes steepen their outgoing waves. Reference.
++  As the gas drifts the shelves are designed again every 1.5 m/s of sound speed; the builder's carry the wave over each
++  design (`Duct::carry`, `WallRemakeTest.cpp`), the reference's states stand.
+ - **Node**: `xNode` is the reference's `node()` with one addition: each branch's transmission `t` (a valve): the
+   branch's admittance times `t`; at `t` below 1e-4 the branch is shut and its pipe sees a closed end. With `t = 1` it is
+   the reference's arithmetic, operation for operation. Losses `K 1/2 rho u|u|` on the drive's slow part
+@@ -503,7 +505,7 @@ path from `scopePort`'s primary to its tail, spaced by length, every 128 samples
+ 
+ | Test | Measured |
+ |---|---|
+-| 2: defaults = the reference's topologies | identical to the bit, 17 layouts and three other dial sets |
++| 2: defaults = the reference's topologies | identical to the bit, 17 layouts and three other dial sets (the walls' shelves standing as the reference's, `wallWhole` 1) |
+ | 3: passivity, 50 random topologies | the waves' energy never up more than 2.3 % from one 5 ms window to the next (what the filters hold is not in the measure); under 1e-6 of its peak within 0.71 s |
+ | 4: conservation, 20 element kinds | flow out of the ends against flow in within 0.0073 % (temperatures held; while the gas warms, the volume out runs some 1 % over: the model's flows are volumes) |
+ | 5: 180-degree headers, crossplane V8, 3000 rpm | off-order lines against firing-order lines at each tail: +2.5 dB with a collector a bank, -24.5 / -21.1 dB with 180-degree headers; a flat four's unequal headers -0.5 dB, equal -16.2 dB |
+@@ -525,7 +527,7 @@ nearly all of it the 11 more pipes at the reference's own cost a pipe.
+ | Test | Measured |
+ |---|---|
+ | 1: model 0 is the reference | the null test (tests/sim/NullTest.cpp: every preset and scenario, every layout with a wild cam): identical |
+-| 2: model 1 at its defaults | identical to model 0 to the bit, 17 layouts, 8 s of free revs (start, idle, blips, limiter, overrun, off, a restart): the builder starts its pipes as the reference does at a configure (it is built at every configure, even in model 0, so its pipes carry the same history) and draws its noise from the engine's stream in the reference's order |
++| 2: model 1 at its defaults (the walls' shelves standing as the reference's, `wallWhole` 1) | identical to model 0 to the bit, 17 layouts, 8 s of free revs (start, idle, blips, limiter, overrun, off, a restart): the builder starts its pipes as the reference does at a configure (it is built at every configure, even in model 0, so its pipes carry the same history) and draws its noise from the engine's stream in the reference's order |
+ | 10: card F's turbine | a 2 L four with one turbo, the V8 with two (boost.model 1): the collectors fed into the housings, 65.5 and 46.2 kPa of boost at 4500 rpm full throttle; the downpipe's head swings 16.0 and 16.9 dB less than the collector's end; with the key off the pressures fall away (to 3 and 57 Pa when the engine falls silent and stops computing) |
+ | 11: random topologies while running | ten minutes, the V8 on random pedals, a random description every 4 s (now and then the model switched), under the exhaust's own fade: every sample finite and within full scale, nothing left 6 s after the key is off (numbers printed by the test) |
+ | `content/builds/exhausts/` | every part build loads with no unknown field, starts and plays finite on the builder |
+diff --git a/sim/exhaust/duct.fm b/sim/exhaust/duct.fm
+index 244b7a39..08895dd5 100644
+--- a/sim/exhaust/duct.fm
++++ b/sim/exhaust/duct.fm
+@@ -64,6 +64,8 @@ module Duct
+     float sa1[3];
+     float wsF[3];
+     float wsB[3];
++    float wxF[3];       // each shelf's last waves in (carry)
++    float wxB[3];
+     int wallOn;         // 0: a pipe short and cool enough to lose under half a dB at 10 kHz (a runner): no shelves
+     // a muffler's packing: two shelves that take the highs (porous fill absorbs more the higher the sound, from some
+     // hundreds of Hz to a plateau some kHz up), 0 dB below their corners
+@@ -144,7 +146,9 @@ module Duct
+     float dWall;        // over the V8 kept the V8's runners' wall, the same length and sound speed at another bore)
+     float rWall;
+     float pWall;        // and the outside's pressure its viscosity was taken at (item 15 stage 2: a written pressure re-makes it)
+-    int wallWhole;      // 1: the whole key, where a part runs a model of its own; 0 (as made): the reference's key, the
++    int wallWhole;      // 2: the whole key, where a part runs a model of its own, its shelves carried over each design
++                        // (carry); 1: the key alone, the shelves standing as the reference's (the builder held against
++                        // the reference to the bit: tests/sim/exhaust); 0 (as made): the reference's key, the
+                         // sound speed and length alone (sim/ref/pipes.fm's, its fault of load order kept), so that a
+                         // part's model 0 is the reference on every route. Its owner sets it; reset leaves it
+     float qAbs;         // the flow through it, summed (|m^3/s|), and how many samples
+@@ -184,6 +188,8 @@ module Duct
+             sa1[i] = 0.0f;
+             wsF[i] = 0.0f;
+             wsB[i] = 0.0f;
++            wxF[i] = 0.0f;
++            wxB[i] = 0.0f;
+         }
+         for (int i = 0; i < 2; ++i)
+         {
+@@ -281,6 +287,8 @@ module Duct
+         {
+             wsF[i] = 0.0f;
+             wsB[i] = 0.0f;
++            wxF[i] = 0.0f;
++            wxB[i] = 0.0f;
+         }
+         for (int i = 0; i < 2; ++i)
+         {
+@@ -322,6 +330,25 @@ module Duct
+         bc3 = (tb + 1.0f) * tb * (tb - 1.0f) * 0.16666667f;
+     }
+ 
++    // One of the wall's shelves made again under a wave: its state takes what the new b0 gives less of the last wave in,
++    // so the wave goes on out of it where it was. A shelf that was off (its states whatever they were when it went off)
++    // starts as one the pipe's last waves out have stood in: it passes the lows whole, so at (1 - b0) of them. Until
++    // 31 Dec the states stood, and each remake (every 1.5 m/s of the gas's drift) stepped the wave: a tick at the idle, a
++    // muffler's pipes all in one sample. Only at wallWhole 2: the reference's are left as they were
++    void carry(int i, float b0, int was)
++    {
++        if (was != 0)
++        {
++            wsF[i] += (sb0[i] - b0) * wxF[i];
++            wsB[i] += (sb0[i] - b0) * wxB[i];
++            return;
++        }
++        const float dc = filtFirst != 0 ? 1.0f : 0.0f;
++        const float g = 1.0f / fmaxf(gain, 1.0e-3f);
++        wsF[i] = (1.0f - b0) * ((far - mF) * g + dc * mF);
++        wsB[i] = (1.0f - b0) * ((near - mB) * g + dc * mB);
++    }
++
+     // The wall's loss for this length, bore and gas (its temperature from the sound speed): Kirchhoff's
+     // alpha = sqrt(pi nu f) (1 + (gamma - 1) / sqrt(Pr)) / (a c) nepers a metre, as shelves
+     void wall(float rate)
+@@ -336,6 +363,7 @@ module Duct
+         const float mu = 1.716e-5f * expf(1.5f * logf(t / 273.0f)) * (384.0f / (t + 111.0f));
+         const float nu = mu / (outside() / (287.0f * t));
+         const float kap = 8.6858896f * len * sqrtf(3.14159265f * nu) * 1.394f / (0.5f * diam * c);
++        const int was = wallOn;
+         wallOn = kap * 100.0f > 0.5f ? 1 : 0;
+         for (int i = 0; i < 3; ++i)
+         {
+@@ -346,7 +374,10 @@ module Duct
+             const float iz = sg / k;        // 1 / (k / sqrt(g)): the zero
+             const float ip = 1.0f / (k * sg);   // the pole
+             const float nrm = 1.0f / (1.0f + ip);
+-            sb0[i] = (1.0f + iz) * nrm;
++            const float b0 = (1.0f + iz) * nrm;
++            if (wallWhole > 1 && wallOn != 0)
++                carry(i, b0, was);
++            sb0[i] = b0;
+             sb1[i] = (1.0f - iz) * nrm;
+             sa1[i] = (1.0f - ip) * nrm;
+         }
+@@ -518,6 +549,8 @@ module Duct
+         // the wall
+         for (int i = 0; i < 3 * wallOn; ++i)
+         {
++            wxF[i] = f;
++            wxB[i] = b;
+             const float yf = sb0[i] * f + wsF[i];
+             wsF[i] = sb1[i] * f - sa1[i] * yf;
+             f = yf;
+diff --git a/sim/exhaust/exhaust.fm b/sim/exhaust/exhaust.fm
+index 09d787e7..b8822ba7 100644
+--- a/sim/exhaust/exhaust.fm
++++ b/sim/exhaust/exhaust.fm
+@@ -584,7 +584,7 @@ module Exhaust
+         const float keepP = 0.769f;
+         // the walls' key: the whole under the builder, the reference's under model 0 (Duct::wallWhole), so model 0 is
+         // the reference on every route
+-        const int ww = model != 0 ? 1 : 0;
++        const int ww = model != 0 ? 2 : 0;
+         for (int i = 0; i < MAX_PORTS; ++i)
+             prim[i].wallWhole = ww;
+         for (int k = 0; k < 2; ++k)
+diff --git a/sim/exhaust/slots.fm b/sim/exhaust/slots.fm
+index b7fe0f8d..9f87c19b 100644
+--- a/sim/exhaust/slots.fm
++++ b/sim/exhaust/slots.fm
+@@ -227,7 +227,7 @@ module XBuild
+         rate = rateIn;
+         // (the builder's pipes: the wall's whole key, Duct::wallWhole, from before their first design)
+         for (int i = 0; i < XN_DUCTS; ++i)
+-            net.d[i].wallWhole = 1;
++            net.d[i].wallWhole = 2;
+         // each slot's longest pipe, cold (300 m/s), at this rate, as the reference's init sizes its own
+         const float k = rate / 300.0f;
+         int cap[XN_DUCTS];
+diff --git a/sim/intake/intake.fm b/sim/intake/intake.fm
+index 232b0f96..bd2fd084 100644
+--- a/sim/intake/intake.fm
++++ b/sim/intake/intake.fm
+@@ -239,7 +239,7 @@ module Intake
+             // (G's wall, e7088e2b: under intake.model 1 the runners' walls are keyed on their bore and the rate too, so a
+             // build written over another takes its own; under 0 the reference's key, c and length, so the null holds. Set
+             // here, not in clear(): control() takes model 1 between configures without passing through clear())
+-            run[i].wallWhole = model != 0 ? 1 : 0;
++            run[i].wallWhole = model != 0 ? 2 : 0;
+             run[i].set(lRun, sqrtf(aRun * 1.2732395f), aRun, 350.0f, rate);
+             run[i].extra(0.0f, 1.0f, rate);
+             if (itbs == 1)
+diff --git a/tests/sim/exhaust/EngineTest.cpp b/tests/sim/exhaust/EngineTest.cpp
+index f797ca55..a20b8d38 100644
+--- a/tests/sim/exhaust/EngineTest.cpp
++++ b/tests/sim/exhaust/EngineTest.cpp
+@@ -38,13 +38,16 @@ namespace
+     // Route 1 (the integrator's: initialised over the build, EnginePlayer::reset(rate, true)), on a player of its own:
+     // every pipe designed from the build's own sizes, none from the defaults' before it. Then a free rev's driving:
+     // started, idled, blipped three times, held at full throttle into the limiter, let go
+-    Audio renderRoute1(const EngineBuild& build, double seconds)
++    Audio renderRoute1(const EngineBuild& build, double seconds, bool wallsStand = false)
+     {
+         // (a player kept for route 1 alone: reset to the defaults, the build written, then initialised over it)
+         static EnginePlayer* p = test::enginePlayer(48000.0).release();
+         p->reset();
+         applyBuild(*p, build);
+         p->reset(48000.0, true);
++        std::string error;
++        for (int i = 0; wallsStand && i < 84; ++i)   // (XN_DUCTS)
++            REQUIRE(p->instance().write(p->schema(), "exh.b.net.d[" + std::to_string(i) + "].wallWhole", 1.0, error));
+         Audio a;
+         a.sampleRate = 48000.0;
+         std::vector<float> l(512), r(512);
+@@ -77,6 +80,8 @@ namespace
+ // redesigns it. On that route model 1 laid out as the reference is not the reference's stale exhaust; on route 1 both
+ // design their walls from the build's own bores, and the property, the builder laid out as the reference is the
+ // reference's exhaust, is met there.
++// It is held at wallWhole 1, the builder before the carry; the shipped builder (2) parts from the reference at the first
++// wall remake, by the carry alone (Duct::carry), which ExhaustTest.cpp's second case bounds.
+ static void engineIdentity(bool full);
+ 
+ TEST_CASE("model 1 at its defaults is model 0 in the engine, every layout", "[exhaust][engine][part-1]")
+@@ -105,7 +110,7 @@ static void engineIdentity(bool full)
+         b.values["exhaust.portHeat"] = {0.0};   // (the port's cooling off: the reference has none)
+         b.values["exhaust.valveSolve"] = {0.0}; // (the valves' three fixed passes: the reference's, X-051)
+         b.values["exhaust.flowClose"] = {0.0};  // (the valves' mean flow not closed: the reference's g q)
+-        const Audio m = renderRoute1(b, 8.0);
++        const Audio m = renderRoute1(b, 8.0, true);   // (wallWhole 1: the builder before the carry)
+         const double dl = test::nullDepth(a.left, m.left);
+         const double dr = test::nullDepth(a.right, m.right);
+         worst = std::min(worst, std::min(dl, dr));
+@@ -121,6 +126,47 @@ static void engineIdentity(bool full)
+                 worst > 1.0e8 || std::isinf(worst) ? "none: identical to the bit" : (std::to_string(worst) + " dB").c_str());
+ }
+ 
++// Whose walls' shelves are carried over each design (Duct::wallWhole 2: Duct::carry): the builder's pipes and, under
++// intake.model 1, the runners; under the models 0 the reference's stand (0), or they would leave the reference
++TEST_CASE("the walls are carried in the builder's pipes and the intake model's runners, and in no reference's",
++          "[exhaust][engine][part-2]")
++{
++    EnginePlayer& p = player();
++    const auto read = [&](const std::string& path) {
++        std::string error;
++        double v = -1.0;
++        const bool ok = p.instance().read(p.schema(), path, v, error);
++        INFO(path << ": " << error);
++        REQUIRE(ok);
++        return v;
++    };
++    std::vector<float> l(512), r(512);
++    for (int model : {0, 1})
++    {
++        EngineBuild b = test::engineBuild(p, "v8");
++        b.values["exhaust.model"] = {static_cast<double>(model)};
++        b.values["intake.model"] = {static_cast<double>(model)};
++        p.reset(48000.0);
++        applyBuild(p, b);
++        for (int k = 0; k < 20; ++k)
++            p.process(l.data(), r.data(), 512);
++        INFO("exhaust.model and intake.model " << model);
++        REQUIRE(read("intk.model") == model);
++        for (int i = 0; i < 8; ++i)
++            CHECK(read("intk.run[" + std::to_string(i) + "].wallWhole") == 2.0 * model);
++        int used = 0;
++        for (int i = 0; model == 1 && i < 84; ++i)   // (XN_DUCTS)
++            if (read("exh.b.net.dUse[" + std::to_string(i) + "]") != 0.0)
++            {
++                ++used;
++                CHECK(read("exh.b.net.d[" + std::to_string(i) + "].wallWhole") == 2.0);
++            }
++        CHECK((used > 8) == (model == 1));
++        for (int i = 0; model == 0 && i < 8; ++i)
++            CHECK(read("exh.prim[" + std::to_string(i) + "].wallWhole") == 0.0);
++    }
++}
++
+ namespace
+ {
+     // A random description of the exhaust: tables, sides and every slot's kind (spec.exhaust's paths)
+diff --git a/tests/sim/exhaust/ExhaustTest.cpp b/tests/sim/exhaust/ExhaustTest.cpp
+index 379d05de..9fcf958b 100644
+--- a/tests/sim/exhaust/ExhaustTest.cpp
++++ b/tests/sim/exhaust/ExhaustTest.cpp
+@@ -38,6 +38,10 @@ TEST_CASE("model 1 at its defaults is the reference's exhaust", "[exhaust][refer
+             Rig rig(layout);
+             rig.noise(0.0);
+             rig.set("b.passFix", fix);
++            // at wallWhole 1, the builder before the carry; the shipped builder (2) parts from the reference at the first
++            // wall remake, by the carry alone (Duct::carry; the next case bounds it)
++            for (int i = 0; i < 84; ++i)   // (XN_DUCTS)
++                rig.set("b.net.d[" + std::to_string(i) + "].wallWhole", 1);
+             rig.dials(dialSets[ds][0], dialSets[ds][1], dialSets[ds][2], dialSets[ds][3]);
+             rig.configure();
+             std::vector<float> q = pulses(rig, 3000.0, 1.0, 0.15, 0.01);
+@@ -62,6 +66,84 @@ TEST_CASE("model 1 at its defaults is the reference's exhaust", "[exhaust][refer
+     }
+ }
+ 
++// The builder as it ships (its walls' shelves carried over each design) at the same defaults, every layout: the reference
++// to the bit until the first wall is designed again, then within what the carry takes away, the reference's own steps.
++// Without it a drift of the shipped builder would go unseen, the case above staying green (G, 31 Dec). And the carry adds
++// no tick of its own: over the whole run, each side, the builder's sharpest second difference is no larger than the
++// reference's, a twentieth allowed (G's measure and factor). Every bound was written down before it first ran; one
++// failed and is gone, the largest single difference under 2 % of the loudest (layouts 3 and 4 read 5.2 and 2.5 %): it
++// read the reference's own tick as the builder's
++// Not the cure's whole guard: the sharpest corner of the run is the exhaust pulse's own, so a carry three times too strong
++// stays under the 1.05. WallRemakeTest.cpp's "a pipe's wall made again as its gas drifts does not step the wave in it"
++// (one pipe alone, a slow wave) is the case that is red on it
++TEST_CASE("the shipped builder at its defaults is the reference's exhaust until a wall is designed again, and close after",
++          "[exhaust][reference][wall]")
++{
++    for (int layout = 0; layout < 17; ++layout)
++    {
++        Rig rig(layout);
++        rig.noise(0.0);
++        rig.set("b.passFix", 0);
++        rig.dials(0.5f, 0.5f, 0.0f, 0.5f);
++        rig.configure();
++        const std::vector<float> q = pulses(rig, 3000.0, 1.0, 0.15, 0.01);
++        const std::size_t ports = kPorts, all = q.size() / ports;
++        const auto walls = [&] {
++            std::vector<double> c;
++            for (int i = 0; i < 84; ++i)   // (XN_DUCTS)
++                c.push_back(rig.get("b.net.d[" + std::to_string(i) + "].cWall"));
++            return c;
++        };
++        const std::vector<double> at0 = walls();
++        std::size_t remade = all;                       // the 16 samples in which the first wall is designed again
++        std::vector<float> ship[2], ref[2];
++        for (std::size_t t = 0; t < all;)
++        {
++            const std::size_t m = std::min<std::size_t>(remade == all ? 16 : all, all - t);
++            std::vector<float> part(q.begin() + static_cast<std::ptrdiff_t>(t * ports),
++                                    q.begin() + static_cast<std::ptrdiff_t>((t + m) * ports));
++            std::vector<float> l, r;
++            rig.run(part, l, r, false);
++            ship[0].insert(ship[0].end(), l.begin(), l.end());
++            ship[1].insert(ship[1].end(), r.begin(), r.end());
++            rig.run(part, l, r, true);
++            ref[0].insert(ref[0].end(), l.begin(), l.end());
++            ref[1].insert(ref[1].end(), r.begin(), r.end());
++            if (remade == all && walls() != at0)
++                remade = t;
++            t += m;
++        }
++        std::size_t first = all;
++        double es = 0.0, ss = 0.0;
++        for (std::size_t c = 0; c < 2; ++c)
++            for (std::size_t i = 0; i < all; ++i)
++            {
++                const double x = ref[c][i], d = static_cast<double>(ship[c][i]) - x;
++                if (d != 0.0)
++                    first = std::min(first, i);
++                es += d * d;
++                ss += x * x;
++            }
++        const auto sharpest = [](const std::vector<float>& s) {
++            double most = 0.0;
++            for (std::size_t i = 2; i < s.size(); ++i)
++                most = std::max(most, std::fabs(static_cast<double>(s[i]) - 2.0 * s[i - 1] + s[i - 2]));
++            return most;
++        };
++        const double shipL = sharpest(ship[0]), shipR = sharpest(ship[1]), refL = sharpest(ref[0]), refR = sharpest(ref[1]);
++        std::printf("shipped, layout %2d: a wall first designed again at %zu, the first difference at %zu; then %.1f dB; the "
++                    "sharpest second difference, builder / reference: left %.4f / %.4f, right %.4f / %.4f\n", layout, remade,
++                    first, db(es / ss), shipL, refL, shipR, refR);
++        INFO("layout " << layout);
++        CHECK(remade < all);            // a wall is designed again: the case is not idle
++        CHECK(first >= remade);         // to the bit until then
++        CHECK(first < all);             // and the carry is on
++        CHECK(db(es / ss) < -45.0);
++        CHECK(shipL <= 1.05 * refL);
++        CHECK(shipR <= 1.05 * refR);
++    }
++}
++
+ 
+ namespace
+ {
+diff --git a/tests/sim/exhaust/WallRemakeTest.cpp b/tests/sim/exhaust/WallRemakeTest.cpp
+new file mode 100644
+index 00000000..a444003b
+--- /dev/null
++++ b/tests/sim/exhaust/WallRemakeTest.cpp
+@@ -0,0 +1,218 @@
++// tests/sim/exhaust/WallRemakeTest.cpp: a pipe's wall made again as its gas drifts is not heard (sim/exhaust/duct.fm, carry).
++#include "Rig.h"
++#include "sim/Twin.h"
++
++#include <catch2/catch_test_macros.hpp>
++
++#include <algorithm>
++#include <cmath>
++#include <cstdio>
++#include <string>
++#include <vector>
++
++using namespace tee;
++using namespace tee::test::exhaust;
++
++// The wall's three shelves are designed again each time the gas's sound speed has drifted 1.5 m/s; until 31 Dec their
++// states stood through it, so the wave stepped in one sample: a tick at the idle, six of a muffler's pipes together
++TEST_CASE("a pipe's wall made again as its gas drifts does not step the wave in it", "[exhaust][wall]")
++{
++    std::string error;
++    Rig rig(0);
++    auto* drift = program().function<void(void*, float, float, float, float, int, int, int, float*)>("XTest::probeDrift", error);
++    INFO(error);
++    REQUIRE(drift != nullptr);
++    struct Way
++    {
++        const char* name;
++        float len;
++        float c0;
++        float c1;
++        bool wakes;
++    };
++    // a long pipe's shelves on throughout; a short one's (its loss at the half decibel) waking as it drifts. (Going off
++    // is not held: the shelves' own small lag goes with them, 0.002 of the wave, which no engine measured shows)
++    const Way ways[] = {{"on throughout", 3.0f, 500.0f, 512.0f, false},
++                        {"waking", 0.20f, 380.0f, 640.0f, true}};
++    for (const Way& w : ways)
++        for (int ff = 0; ff < 2; ++ff)
++        {
++            float stood = 0.0f;     // the reference's step in the drift: its states stand
++            for (int whole : {0, 1, 2})
++            {
++                float o[4] = {};
++                drift(rig.instance(), w.len, 60.0f, w.c0, w.c1, whole, ff, 192000, o);
++                std::printf("wall | %s | %s | %s | largest step at rest %.2e, in the drift %.2e | remakes %.0f, on or off %.0f\n",
++                            w.name, ff ? "mean out last" : "mean out first", whole == 2 ? "carried" : whole == 1 ? "standing" : "the reference's", o[0],
++                            o[1], o[2], o[3]);
++                INFO(w.name << ", filtFirst " << ff << ", wallWhole " << whole);
++                CHECK(o[2] >= 7.0f);
++                CHECK((o[3] > 0.0f) == w.wakes);
++                if (whole < 2)
++                {
++                    stood = o[1];
++                    CHECK(stood > 10.0f * o[0]);
++                }
++                else if (w.wakes)
++                    CHECK(o[1] < 0.03f * stood);
++                else
++                    CHECK(o[1] < 1.1f * o[0]);
++            }
++        }
++}
++
++// The same on an engine, over its output's samples: first at idle with its cutout open, its gas cooling, 4 to 34 s. With
++// the states standing (1d41b0ad) four seeds ticked 14 times, 13 to 28e-5 (the sharpest second difference) over an idle of 8 to 11e-5
++TEST_CASE("an idling engine does not tick as its exhaust's gas drifts", "[exhaust][engine][wall][nightly]")
++{
++    EnginePlayer* p = test::enginePlayer(48000.0).release();
++    for (int seed = 0; seed < 4; ++seed)
++    {
++        EngineBuild b = test::engineBuild(*p, "first");
++        b.values["exhaust.bypass"] = std::vector<double>(2, 1.0);
++        p->reset(48000.0);
++        applyBuild(*p, b);
++        std::string error;
++        if (seed > 0)
++            REQUIRE(p->instance().write(p->schema(), "noise.rs", 1.0 + 1000003.0 * seed, error));
++        EnginePlayer::Controls& c = p->controls();
++        c.mode = EnginePlayer::kModeBench;
++        c.throttle = 0.0f;
++        std::vector<float> l(480), r(480);
++        float x1 = 0.0f;
++        float x2 = 0.0f;
++        std::vector<double> tenths;     // each tenth of a second's sharpest second difference, 4 s on
++        double most = 0.0;
++        for (int k = 0; k < 3400; ++k)
++        {
++            c.ignition = k < 100 ? EnginePlayer::kIgnitionStart : EnginePlayer::kIgnitionOn;
++            p->process(l.data(), r.data(), 480);
++            for (float x : l)
++            {
++                most = std::max(most, std::fabs(static_cast<double>(x) - 2.0 * x1 + x2));
++                x2 = x1;
++                x1 = x;
++            }
++            if (k % 10 == 9)
++            {
++                if (k >= 400)
++                    tenths.push_back(most);
++                most = 0.0;
++            }
++        }
++        std::sort(tenths.begin(), tenths.end());
++        const double usual = tenths[tenths.size() / 2];
++        std::printf("tick | seed %d | the sharpest step of a tenth of a second: usual %.1fe-5, most %.1fe-5\n", seed,
++                    usual * 1e5, tenths.back() * 1e5);
++        CHECK(tenths.back() < 2.0 * usual);     // 1.32 to 1.46 times; the states standing, 2.5 to 3.6
++        CHECK(usual > 3.0e-5);          // it runs, and is heard
++    }
++}
++
++// A length typed on a running engine designs the walls of the pipes it moves again at every step of its way, the wave in
++// them. What the first 20 ms of it make, as the exhaust page's listening case hears it (Listen.h): the engine typed less the
++// same engine left alone, its thump (the sharpest corner, its sides 1 ms) in times of the idle's own. Two bounds. The
++// engine's: that case's 0.5 for the two engines it listens to; 1.0 for the V6, which reads 0.82 with no wall carried, over
++// whole stretches of its cycle: how so quiet an idle answers a longer pipe (the case's own V8, 0.78, has 1.0). And the
++// wall's own, which no engine's answer hides: the same engine to the bit until the write, its walls carried after it or left
++// standing (wallWhole 1), the carried's thump over the standing's by no more than 0.05 (written down before it first ran;
++// at most 0.001 over 75 moments), held nightly. It guards a gross fault at the write: the states thrown away at each design
++// read 0.81 on the roadster, red by day. A carry 30 times too strong passes it, its steps small beside the length's: the
++// lone pipe's case above is red at three times
++namespace
++{
++    std::vector<float> lengthTyped(EnginePlayer& p, const char* build, int at, int samples, bool stand = false)
++    {
++        EngineBuild b = test::engineBuild(p, build);
++        b.values["exhaust.mufLen"] = std::vector<double>(2, 0.40);
++        p.reset(48000.0);
++        applyBuild(p, b);
++        EnginePlayer::Controls& c = p.controls();
++        c.mode = EnginePlayer::kModeBench;
++        c.throttle = 0.0f;
++        std::vector<float> l(80), r(80), out;
++        const int before = 3 * 48000;
++        for (int n = 0; n < before + samples; n += 80)
++        {
++            c.ignition = n < 48000 ? EnginePlayer::kIgnitionStart : EnginePlayer::kIgnitionOn;
++            if (n == before + at)
++            {
++                for (std::size_t s = 0; s < 2; ++s)
++                    p.setSpec(static_cast<std::size_t>(p.specIndex("exhaust.mufLen")), 0.80, s);
++                std::string error;
++                for (int i = 0; stand && i < 84; ++i)   // (XN_DUCTS)
++                    REQUIRE(p.instance().write(p.schema(), "exh.b.net.d[" + std::to_string(i) + "].wallWhole", 1.0, error));
++            }
++            p.process(l.data(), r.data(), 80);
++            if (n >= before)
++                out.insert(out.end(), l.begin(), l.end());
++        }
++        return out;
++    }
++
++    double thump(const std::vector<float>& s)
++    {
++        double most = 0.0;
++        for (std::size_t i = 96; i < s.size(); ++i)
++            most = std::max(most, std::fabs(static_cast<double>(s[i]) - 2.0 * s[i - 48] + s[i - 96]));
++        return most;
++    }
++
++    void typedRoundACycle(const char* build, int apart, double bound, bool standing)
++    {
++        EnginePlayer* p = test::keptPlayer();
++        const int cycle = 6000, heard = 960;    // (a cycle of the slowest idle listened to; 20 ms)
++        const std::vector<float> alone = lengthTyped(*p, build, -1, 2 * 48000);
++        const double scrolls = test::field(*p, "boost.mach.scrolls");
++        const double idle = thump(alone);
++        REQUIRE(idle > 0.0);
++        double worst = 0.0, over = -1.0;
++        int where = 0, overAt = 0;
++        const auto made = [&](int at, bool stand) {
++            const std::vector<float> typed = lengthTyped(*p, build, at, at + heard, stand);
++            std::vector<float> d(96, 0.0f);
++            for (int i = at; i < at + heard; ++i)
++                d.push_back(typed[static_cast<std::size_t>(i)] - alone[static_cast<std::size_t>(i)]);
++            return thump(d) / idle;
++        };
++        for (int at = 0; at < cycle; at += apart)
++        {
++            const double x = made(at, false), y = standing ? made(at, true) : x;
++            INFO(build << ", the muffler's length typed " << at << " samples on: " << x << " of the idle's own thump, its walls "
++                       << "standing " << y);
++            CHECK(x > 0.0);
++            CHECK(x < bound);
++            CHECK(x <= y + 0.05);
++            if (x - y > over)
++            {
++                over = x - y;
++                overAt = at;
++            }
++            if (x > worst)
++            {
++                worst = x;
++                where = at;
++            }
++        }
++        std::printf("typed | %s | %.0f scroll(s) | the muffler's length 0.40 to 0.80 m, every %d samples of a cycle: the first 20 ms "
++                    "thump at most %.3f of the idle's own, at %d", build, scrolls, apart, worst, where);
++        if (standing)
++            std::printf("; the walls carried over the walls standing at most %+.3f, at %d", over, overAt);
++        std::printf("\n");
++    }
++}
++
++TEST_CASE("a muffler's length typed at any moment of a cycle does not thump as its walls are designed again",
++          "[exhaust][engine][wall][part-2]")
++{
++    typedRoundACycle("archetypes/v6-35-na", 1200, 1.0, false);
++    typedRoundACycle("archetypes/twin-cam-roadster-18", 1200, 0.5, false);
++}
++
++TEST_CASE("a muffler's length typed at any moment of a cycle does not thump, every 240 samples",
++          "[exhaust][engine][wall][nightly]")
++{
++    typedRoundACycle("archetypes/v6-35-na", 240, 1.0, true);
++    typedRoundACycle("archetypes/twin-cam-roadster-18", 240, 0.5, true);
++    typedRoundACycle("first", 240, 0.5, true);
++}
+diff --git a/tests/sim/exhaust/harness.fm b/tests/sim/exhaust/harness.fm
+index 37a2a8b9..ade479dc 100644
+--- a/tests/sim/exhaust/harness.fm
++++ b/tests/sim/exhaust/harness.fm
+@@ -383,6 +383,56 @@ module XTest
+         }
+     }
+ 
++    // The probe's wall remade while a wave passes (WallRemakeTest.cpp): a pipe len long, 25 mm bore, a slow wave of hz
++    // both ways in it, its gas drifting from c0 to c1 (m/s) a little every 16 samples as the engine's does, over n
++    // samples after as many at rest. whole: the pipe's wallWhole; ff: its filtFirst. Out: [0] the largest step (second
++    // difference) of what leaves either end at rest, [1] the same in the drift, [2] the remakes, [3] the times the wall
++    // went on or off
++    void probeDrift(float len, float hz, float c0, float c1, int whole, int ff, int n, float* out)
++    {
++        const float a = 0.000490874f;
++        probe.wallWhole = whole;
++        probe.set(len, 0.025f, a, c0, rate);
++        probe.extra(0.0f, 1.0f, rate);
++        probe.pack(400.0f, 0.0f, 2000.0f, 0.0f, rate);
++        probe.steep = 0.0f;
++        probe.gain = 0.9f;
++        probe.filtFirst = ff;
++        probe.clear();
++        for (int i = 0; i < 4; ++i)
++            out[i] = 0.0f;
++        float f1 = 0.0f;
++        float f2 = 0.0f;
++        float b1 = 0.0f;
++        float b2 = 0.0f;
++        for (int t = 0; t < 2 * n; ++t)
++        {
++            if (t >= n && t % 16 == 0)
++            {
++                const float was = probe.cWall;
++                const int on = probe.wallOn;
++                probe.set(len, 0.025f, a, c0 + (c1 - c0) * (float)(t - n) / (float)n, rate);
++                out[2] += probe.cWall != was ? 1.0f : 0.0f;
++                out[3] += probe.wallOn != on ? 1.0f : 0.0f;
++            }
++            probe.read();
++            const float sf = fabsf(probe.far - 2.0f * f1 + f2);
++            const float sb = fabsf(probe.near - 2.0f * b1 + b2);
++            f2 = f1;
++            f1 = probe.far;
++            b2 = b1;
++            b1 = probe.near;
++            if (t > n / 2)
++            {
++                const int k = t < n ? 0 : 1;
++                out[k] = fmaxf(out[k], fmaxf(sf, sb));
++            }
++            const float x = 0.2f + sinf(6.28318531f * hz * (float)(t % (int)(rate / hz)) / rate);
++            probe.write(x, 0.7f * x);
++        }
++        probe.wallWhole = 0;
++    }
++
+     // A new topology while running (the engine's fade around it is the owner's): the pipes' heat kept
+     void rebuild()
+     {
+-- 
+2.43.0
+

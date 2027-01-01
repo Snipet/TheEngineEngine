@@ -1,5 +1,31 @@
 # The idle's tick: a pipe's wall designed again under the wave (S1, 31 Dec 2026)
 
+**v2, 1 Jan 2027: `patches/s1-wall-carry-v2.patch`, sha256 `cd3b40ab`, replaces 11dead43. `sim/` is the same to the byte (on the window's order 0f9dbafd); what is new is a case. It lies over the window's order, `s1-high-band-day` e04a84b5 and `s1-one-player` 4567d697. It lands with a VALUES bake and behind `n4-outlet-heat` (the lead, 1 Jan).** What follows the next section is 11dead43's page, as it was.
+
+## v2: the thump it met, the bake's axis, and a typed length
+
+**The red night.** With 11dead43 on the window's order, `ui.build.exhaustnightly` read a thump of 0.659 (bound 0.5): `first.json`, 960 samples on, the muffler's length typed. IE-3 found and named it. Reproduced to the digit. **The cause is not the wall.** In `downpipe()` (`sim/boost/machine.fm`) a twin scroll with one half blowing and the other drawing had its gas's temperature as both ways' heat over their net mass: it stood at its 2500 K stop for over 3 ms. N4's `n4-outlet-heat` bccda863 cures it; I read it, GO. With a trial of the same form and the wall as it is, that moment reads 0.18, and all 25 round the cycle at most 0.18. What the wall did: another run, which met the fault, 1 of 200 (eight engines, 25 moments); without the wall 0 of 200. That is too few to say the wall does not make it likelier.
+
+**The bake's axis.** The wall moves the small-block's knock axis by 4.9e-7 and the V6's by 4.0e-6. A change that means nothing, a wall designed again at 1.49 or 1.51 m/s of drift for 1.5, moves them by 9e-6 to 2.3e-5 and by 1.4e-6 to 1.8e-5, and the same number of cells (1 and 14 of 64). Designed ten times as often, with or without the carry, nothing converges on the carried figure. So it is the bake's scatter, not a truer point. Two builds read; not the kei.
+
+**A typed length, the wall's own case** (`WallRemakeTest.cpp`): the muffler 0.40 to 0.80 m, typed round a cycle, the first 20 ms after it against the same engine left alone. Day: every 1200 samples on `v6-35-na` and `twin-cam-roadster-18`, single scrolls both. Night: every 240, and `first`.
+
+| | thump at most, of the idle's own | bound | the wall carried over the wall standing |
+|---|---|---|---|
+| `v6-35-na` | 0.80 | 1.0 | +0.001 |
+| `twin-cam-roadster-18` | 0.45 | 0.5 | 0.000 |
+| `first` (two scrolls) | 0.14 | 0.5 | 0.000 |
+
+- **The V6's bound of 1.0 was set after its figure was seen, and wants a ruling.** It reads 0.82 with no wall carried, over whole stretches of its cycle: how so quiet an idle answers a longer pipe. The listening case gives its V8 1.0 for 0.78.
+- The last column judges the wall alone: the same engine to the bit until the write, then carried or standing. Its bound, 0.05, was written down before it ran.
+- **What it guards:** the shelves' states thrown away at each design read 0.81 on the roadster: red by day. **What it does not:** a carry 30 times too strong passes, its steps small beside the length's. The lone pipe's case is red at three times.
+
+**G's row.** Its spread is this tick: on 24 seeds each side of `s1-cam-rest`, 12 of 48 built runs were sharper than 12.5e-5, all 12 within 25 ms after a muffler's wall was designed again; with the wall carried, none, and the row inside its old bound on 24 of 24 both sides.
+
+**Runs:** day's tier 1148 of 1149 on tree 0734718f, the one red `host.sim.bakes` (the keys). Nights 74 of 75 (the exhaust, the core, the vehicle, `ui.build`'s exhaust, engine and valves), the one red `ui.build.exhaustnightly` at the moment above, as predicted: the turbine's. **The same entry whole over the same `sim/` with the outlet's cure: green** (421 s), that row 0.36 of its bound. The cure there was my trial of N4's form, not N4's file, which is made for the turbo window. G's row in the night: 1.047.
+
+---
+
 Patch: `patches/s1-wall-carry.patch`, sha256 `11dead43`, over 1d41b0ad; `sim` `7a219f68`. It touches `sim/exhaust/duct.fm`, one word each in `slots.fm`, `exhaust.fm` and `intake/intake.fm`, G's harness, two of G's cases, one new test file and `docs/models/exhaust.md`.
 
 **In short.** An idling engine ticked at growing gaps as its exhaust's gas settled: 36 ticks in 8 engines x 46 s, 13 to 29e-5 sharp over an idle of 8 to 11e-5. With the patch: none. The reference's pipes are the same to the bit. No build's level, speed or torque shifts beyond its own scatter.
