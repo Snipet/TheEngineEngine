@@ -3595,3 +3595,19 @@ one of my own making.
   4.49). The draft passed it. It is the torque move VER-F and N4 read at the foot of the boost; N1's pin, not loosened.
 - exhaust.engine-all: MINE. v2's new engine day cases carried no [part-1]/[part-2] tag. Tagged in the (B) lay.
 - ui.build: green this time.
+
+## 08:37:42Z, 1 Jan: g-pipe-mean v2 over window (B) (the lead's ruling at 07:36: D's three calls), what was run, and the tier's prediction
+
+v2 laid over (B): the window and the row hold, then (B)'s h2-opened-parts-v2, heat-switch-keeps-v2, heat-open-duck-v2
+and heat-angle-glide (sim 15af241d, 283084f0 and b4435b58, as P's table), the wall check with VER-S's two mends, and
+v2 with D's d-valve-laws-b form (valveLaws() also remodel()'s last line). Read there, before the tier:
+- [pipe-mean] 9 of 9, [wall] 3 of 3, X-051 6 of 6, exhaust.engine-all's list empty.
+- D's switch case (boost.model and exhaust.model on at 2.048 s in a running truck-15l-six and diesel-v8-truck, 64
+  against 4096): the same to the bit; RED with two calls (0.131 and 0.168 apart from 2.065 s).
+- The key-off census on (B): 255 of 255 the same to the bit against (B)'s sim b4435b58.
+- X's turbo-six-mild pull red reproduced on (B), eight copies: shift 2-3's excess median 2.41 on (B), 2.85 on v2. The
+  worst step moves from 8.561 to 8.584 s. With the valves on the passes: 2.16. With no pipe's mean: 2.61. With no
+  remake of the wall by the mean: 3.41. With z's moves ramped: 3.58, the step still at 8.585 s. So it is the two
+  together, and neither the wall nor z's bookkeeping. Cause not yet found.
+Prediction for (B)'s default tier: host.sim.bakes and calibration.boost.rest known; host.sim.cases red as on the
+window's head (first at 1503 rpm); no other red.
