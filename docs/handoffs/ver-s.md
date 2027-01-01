@@ -1587,7 +1587,7 @@ Tests only, one case of `RebuildKindTest.cpp`; READ whole; laid on the window's 
 
 The second break is the fault the sound is there for, and G had none of its kind: the 30 % line earns its place. G's b2 to b10 I did not repeat.
 
-**4. The stated limits are acceptable for the row's name.** It asks whether a switched part is the one built from the start. Walls designed for the wrong gas are not a part left unswitched; they would be as wrong in a built engine. The comment says it cannot see them and names the card. My condition is G's own: `g-wall-design-check` should stand before `s1-wall-carry`, which changes how the walls are made, lands.
+**4. The two stated limits: acceptable, as stated and with the card.** bR (a remake to the same gas) is no fault. bW is a true gap against the row's name: a switched engine whose walls suit another gas is NOT the one built from the start, and the row is green. I accept it because what it hides is small by G's figures (at 30 % in sound speed the level moves under 1 %, the sharpest step 17 to 23 %), because the case says it in plain words, and because a check of the walls' own fields, as the flags are read, is the right instrument and not a tighter ear. Condition, which is G's own: `g-wall-design-check` stands before `s1-wall-carry` lands, for that file changes how walls are made. I did not repeat bW.
 
 **5. The night:** four runs side by side here took 677 to 697 s each. G's +91 to +112 s is not checked; with built runs shared it is 402 runs for 360, twelve of them longer, which fits.
 
