@@ -1,0 +1,46 @@
+# FMinus constants for the cabin variants (scene.fm, #if LCAB == n)
+import numpy as np
+c=343.0; L,W,H=2.6,1.45,1.15; fmax=260.0; fl=15.0
+ear=[(1.25,0.37-0.08,0.95),(1.25,0.37+0.08,0.95)]
+def pav(n,r,D):
+    a,b=r
+    if a==b: return np.cos(n*np.pi*a/D)
+    x=np.linspace(a,b,400); return np.cos(n*np.pi*x/D).mean()
+FULL={'floor':[((1.6,2.6),(0,W),(0,0))],'wall':[((0,0),(0,W),(0,0.6))]}
+PART={'floor':[((0.5,2.2),(W/2-0.12,W/2+0.12),(0,0)),((1.6,2.6),(0,W),(0,0))],'wall':[((0,0),(W/2,W),(0,0.6))]}
+V={1:(8.0,FULL),2:(4.0,FULL),3:(8.0,PART)}
+def build(Q,ent):
+    modes=[]
+    for nx in range(6):
+        for ny in range(3):
+            for nz in range(3):
+                f=c/2*np.sqrt((nx/L)**2+(ny/W)**2+(nz/H)**2)
+                if f>fmax or f==0: continue
+                lam=(0.5 if nx else 1)*(0.5 if ny else 1)*(0.5 if nz else 1)
+                cp={e:np.mean([pav(nx,xr,L)*pav(ny,yr,W)*pav(nz,zr,H) for xr,yr,zr in ent[e]]) for e in ent}
+                ce=[np.cos(nx*np.pi*p[0]/L)*np.cos(ny*np.pi*p[1]/W)*np.cos(nz*np.pi*p[2]/H) for p in ear]
+                modes.append((f,lam,cp,ce))
+    modes.sort(key=lambda m:m[0])
+    fr=np.linspace(40,250,400); s=2j*np.pi*fr
+    def Hs(e,k):
+        h=1.0/(s+2*np.pi*fl)
+        for f,lam,cp,ce in modes:
+            w=2*np.pi*f; h=h+cp[e]*ce[k]/lam*s/(s*s+s*w/Q+w*w)
+        return h
+    g=[np.mean(np.abs(Hs(e,0))**2) for e in ('floor','wall')]
+    scale=1.0/np.sqrt(np.mean(g))
+    return modes,scale,Q
+out=[]
+for v,(Q,ent) in V.items():
+    modes,scale,Q=build(Q,ent)
+    out.append(f'#if LCAB == {v}')
+    out.append(f'        cabN = {len(modes)};')
+    out.append(f'        cabScale0 = {scale/(2*np.pi*fl):.7g}f;')
+    for i,(f,lam,cp,ce) in enumerate(modes):
+        w=2*np.pi*f
+        for k in (0,1):
+            out.append(f'        cabM[{k*16+i}].setBandpass({f:.3f}f, {Q:.2f}f, rate);')
+            out.append(f'        cabCf[{i*2+k}] = {scale*Q/w*cp["floor"]*ce[k]/lam:.7g}f;')
+            out.append(f'        cabCw[{i*2+k}] = {scale*Q/w*cp["wall"]*ce[k]/lam:.7g}f;')
+    out.append('#endif')
+print('\n'.join(out))

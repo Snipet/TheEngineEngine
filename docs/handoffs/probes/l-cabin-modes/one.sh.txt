@@ -1,0 +1,7 @@
+#!/bin/sh
+# one.sh build-path red cam flip keep cab
+R=/home/user/TheEngineEngine; S=/tmp/claude-0/s/481496050230/scratchpad/cab; n=$(basename $1 .json); t=$n-c$3-f$4-k$5-b$6
+python3 $S/mk.py $n $3 $2 $S/scen/$t.$$.json
+D="--define LCAB=$6"; [ "$4$5" != 00 ] && D="$D --define N1_FLIP=$4 --define N1_KEEP=$5"
+cd $R && $R/build-release/bin/tee-render --sim $S/$([ "$6" = 0 ] && echo sim || echo simc) --content $R/content --build $1 --scenario $S/scen/$t.$$.json $D --pcm24 --out $S/out/$t.wav --csv $S/out/$t.csv --tel engine.speed,engine.torque,sound.limiter > $S/log/$t.log 2>&1 || echo "$t FAIL $?"
+rm -f $S/scen/$t.$$.json
