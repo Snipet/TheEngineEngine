@@ -548,6 +548,7 @@ baked cell.** P's keys commit closes it, after stage 1 of the chain.
 | 12 | `n1-pipes-ramp-law-v2`, then its rows 44dadf0c | 89dc251f | plain | 8df55945 |
 | 13 | `g-stated-lengths-v4` | b4527add | plain | ce215d5b |
 | 14 | `c-lobe-mean-v2` | 4ba5ff74 | plain, tests only | ce215d5b |
+| 13a | `g-rebuild-row-hold` (G; VER-S reads), tests only, WHEN FILED AND READ; the window is not pushed before it | — | tests' place behind G's v4 | ce215d5b |
 | 15 | `s1-volume-clock` | 9bc5a69d | plain | f74170cc |
 | 15a | `s1-high-band-day` (S1; VER3 GO, `ver3.md` section 7), tests only, in place of the split | e04a84b5 | plain behind 15 | f74170cc |
 | **H2's three** | | | | |
@@ -978,3 +979,21 @@ can then tell a file that moves the engine from one that shifts a sample.
   - `s1-volume-clock`'s VER3 base held 6d2278b0.
   By the rule given for G, they and 15a would leave with it. **That tree lies plain too: without `s1-cam-rest`,
   `v-cam-write`, the clock and 15a, `sim` 2f165341 at 21a, tree 2c5353a8.** The lead rules which.
+
+**REVERSED (the lead, 01:37): `s1-cam-rest` STAYS. The window's tree is 90d2c8d6 again, with the keys made at 01:16
+(`p-window-keys` 41ada483, `sim` faccf7a1).** G ran 48 built runs each side of the door. The sharpest step was
+1.120e-4 before and 1.142e-4 with the file: +2.0 %, paired t 0.45, up in 23 of 48. No growth. The file changes the
+samples of `first`'s built run, not their size. The row's 0.693 is its four fixed seeds' coin, on a row whose spread is
+0.22 a seed where the case holds 0.10. G restates the row as a tests-only file, `g-rebuild-row-hold` (row 13a). Until it
+is in, the row is a NAMED red on 90d2c8d6: 0.693 for 0.70, deterministic, its cause measured.
+**Tried and put aside (01:41): tree 97318104, the window without `s1-cam-rest`, and 2c5353a8, also without `v-cam-write`,
+the clock and 15a. They were put aside because the file is innocent by G's 48 runs, and because leaving it out would
+take three more files with it.** P's chain on 97318104 was stopped after gen1. The day tier on 90d2c8d6 started again
+from a clean build at 01:41.
+
+**For the windows after (noted 01:42):**
+- H2: `h2-opened-parts-v2` 2f828e73, over faccf7a1, `sim` 15af241d. 71ea706f and 070dcefd are withdrawn. HEAT's
+  `heat-switch-keeps` v2 goes over it, then the air conditioner's refile and the rotary file, neither filed yet.
+- N4, for the turbo window before P's bake: `n4-outlet-heat` bccda863, over the 17, `n4-gate-stroke` and
+  `n4-four-spring-45`. It can move only the flat-plane's and the rotary's cells. Those are judged by their nudges: the
+  rod for the flat-plane, the displacement for the rotary.
