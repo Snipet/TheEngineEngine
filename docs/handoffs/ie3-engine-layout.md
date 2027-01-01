@@ -295,7 +295,7 @@ The V6 15 is silenced again, on each. The superbike's is louder than it was on H
 | | Do not run |
 |---|---|
 | This tree, without `h2-rotary-key` | **8 of 448**, all `v6-35-na` made a four-rotor and switched off within 4 s (8 of its 12 there) |
-| With it | to come, on the final tree |
+| With it (`c45be21d`; tree `fc2edd1a`, `sim` `e2052fca`; 11:34 to 11:45 UTC) | **0 of 448** |
 
 **`ui`'s tests on `e6bd69ec`:** day tier 508 of 508, lint 0 (10:43 to 10:47 UTC); **the night 30 of 30,** alone (10:47 to 11:32 UTC; 25,140 MB free before and after; the tree the same before and after).
 
