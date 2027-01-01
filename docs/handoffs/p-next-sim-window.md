@@ -2026,3 +2026,17 @@ then the fourteen; `h2-rotary-key` (about 11:45, after a second whole tier alone
 - G's `g-converter-stated` is to be filed, with the two generated parameter lists (lent).
 - N4's paired-turbo corrections are WITHDRAWN as a card. The vee's two scrolls are held.
 - (C, 10:59) Rows 2 and 3 are taken as two cards of C's, after (B): each moved to simulated time, or to the [timing] entry that runs alone, with the bound said. Not before C's knock-bake file.
+- **The lead names the other two (10:59):**
+  - **row 6** (`WindowPostTest.cpp:155`): **B** takes it. Its paths are `tests/shell/**`, and the margin is wide (M3 read
+    0.28 ms of the 20). A card after (B).
+  - **row 4** (`ValvetrainLabTest.cpp:1058`): **H2** holds it, since the cam's stage and the valve's law are its ground.
+    If it is D's (the three calls of `valveLaws()`), H2 says so at once and hands it on. A card after (B), nothing for
+    (B).
+- **Row 1 is C's, not B's**, as B showed by the trailer of 3961b1fa. B writes it on the lead's lend of
+  `tests/host/EngineTest.cpp` lines 3530 to 3560, in C's form of `:3443`, filed only with C's yes:
+  `b-economy-drop-joined`, at (B)'s head. VER3 reads.
+- **Row 14** (`tests/sim/core/EngineTest.cpp:296`, X-007's 30 s) is wide by design and is left as it is, though four of
+  (B)'s files touch that file. No rider.
+- **K's split of "core: the engine's cases, one process"** (the [flip] and [drag] cases into an entry of their own;
+  `tests/sim/core/CMakeLists.txt`, lent by the lead) goes at the end of (B)'s tests files, beside K's `listen.sim`
+  shards.
