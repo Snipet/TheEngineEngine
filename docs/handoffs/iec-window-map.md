@@ -1,6 +1,6 @@
 # The window over `main`'s `0e841ee6`: what was measured, for its push (IE-C)
 
-*1 Jan 2027, 07:43 UTC. Nothing here is laid for the push yet: it goes on the lead's word. The page of the files is P's ([p-next-sim-window.md](p-next-sim-window.md)). Earlier states of this map are in its history.*
+*1 Jan 2027, 07:43 UTC. **PUSHED by K at 07:48 as `a2c92d63`, run 53109028760:** outside `docs/` it is this page's `6819a64b` and the six files of K's split and lists, read by me at 08:28. The run was going then. The page of the files is P's ([p-next-sim-window.md](p-next-sim-window.md)). Earlier states of this map are in its history.*
 
 **33 files by plain `git am` over `0e841ee6`: tree `6819a64b827997e505ed627c3947e318b6eeb474`, `sim` `faccf7a1`, `content/builds` `8b7ab8f3`.** K and VER3 lay the same to the hash.
 
