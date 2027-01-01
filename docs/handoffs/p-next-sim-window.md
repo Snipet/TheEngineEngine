@@ -1242,3 +1242,15 @@ UTC), then the cam stage band (`kCamBakeVersion` 10).** One values bake goes on 
 
 In that bake, the owner's table of moved cells reads each boosted build against the NEW scatter. P's prediction is
 some 0.2 deg on the turbo four; the night case measures it.
+
+**THE TWO-PART CUT (B) IS WITHDRAWN (the lead, 02:49).** The cut tree has another `sim` (547af1fb, not faccf7a1). It
+would owe its own keys chain and keys commit, and by tonight's rule its own whole night, including X's `combo`, which
+is seven to nine hours. That makes it a tree nobody ran.
+- If the owner has not answered when the window is ready, the DEFAULT is **two parts WHOLE on 5f447ae6**, about 240 min
+  middling against the 233 line. The line is the lead's own two thirds of the job's 350 minutes, not GitHub's limit.
+  Going over by 7 minutes is recorded as an exception with its reason.
+- If the owner says three: three parts whole, the same tree.
+- The cut comes back only if the whole list cannot fit under the job's limit on the slowest class.
+P's cut tree (0993d9b4, with K's split; release build) had been built before the withdrawal reached P. Its
+`ctest --preset nightly -N` counts **296**, matching K's count (`docs/handoffs/probes/p-cut-tree-nightly-N.txt`). It is
+kept for the record only.
