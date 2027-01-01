@@ -2924,3 +2924,19 @@ folder's swap; diesel.brakes by the swap; the face's lowest over its mean floore
   (b) X-051 GREEN on all three (the floors came from z at the mean before the turbine, which none of them has);
   (c) diesel.brakes GREEN on all three (the brake was lost to the pre-turbine mean with steepening);
   (d) the face's lowest over its mean at 0.55 or more floored on all three, as pristine.
+
+Read (00:51Z, 1 Jan), study (a): each remnant of the mend alone on pristine (the six's sound and the face by
+TEE_CORE_SIM; X-051 and diesel.brakes by the folder's swap, checked, the off tree put back and checked at 00:50):
+  | | the six's whole level against today, 0.3/2500, 0.3/red, full/2500, full/red | X-051 | diesel.brakes (matched, 2000) | the face's lowest/mean floored, cruise (four / six / five / flat-plane / hot vee) |
+  | my off form (the whole mend) | +0.5, +5.0, +3.1, +4.4 | red | green, 462 kW | 0.004 / 0.15 / 0.03 / 0.13 / 0.004; cruise 0.20 to 0.49 |
+  | R-after (the pipes after the turbine at their mean) | +0.0, +0.0, +0.2, +0.1 | GREEN | GREEN, 360 kW 265 kPa | 0.61 / 0.72 / 0.66 / 0.74 / 0.71; cruise 0.42 to 0.59 |
+  | R-gain (the valves handed the port's mean) | -0.1, +0.2, -0.5, -0.2 | GREEN | GREEN, 365 kW 269 kPa | 0.66 / 0.76 / 0.71 / 0.78 / 0.75; cruise 0.42 to 0.61 |
+  | R-steep (the key's pipes linear) | -0.1, +0.1, -0.0, +0.0 | GREEN | GREEN, 361 kW 266 kPa | 0.60 / 0.72 / 0.66 / 0.74 / 0.71; cruise 0.42 to 0.60 |
+  (above 2 kHz each remnant within 0.4 dB of today in every row)
+  (a) the six's rise mostly R-gain's: MISSED: no remnant gives it: all three within 0.5 dB of today. THE +3 TO 5 dB
+      IS THE PIPES' MEAN BEFORE THE TURBINE (z at the mean) ITSELF: the same term that takes the face to its floor.
+  (b) X-051 green on all three: HELD. (c) diesel.brakes green on all three: HELD (at pristine's 361 / 266 within 1 %).
+  (d) the face's lowest at 0.55 or more floored on all three: HELD (0.595 to 0.779).
+  So no remnant gives the owner part of what was asked: each keeps every bar and does nothing a level shows. The
+  louder turbo engine and the floor-deep trough are one term; until a rarefaction is bounded as a gas bounds it (road
+  (i)), the one does not come without the other.
