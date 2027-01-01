@@ -20,4 +20,6 @@ The slices under the table say "along gear" and "along pedal" on those two maps;
 
 **Red on** the page as `s1-tune-loads` leaves it (6: the knock limit's at 80 kPa heard 0.04 of the edit the wrong way, the pedal's had no dot, the boost's words, the reference ECU's corner), and on each of: the spark by the load; the knock limit by the load, and by another; the pedal by the foot; the cams by another load; the words; a dot with the reference ECU.
 
-MEASURED, Linux. The Windows look: clean. Lint: ok over S1's refile (67b6ea99, one line of the allow list more than c19e9923). The tier and `asan` run from 11:24 UTC over c19e9923, the same but for that line; their lines follow here. No picture was looked at but by the cases: the words alone change.
+MEASURED, Linux. The Windows look: clean. **What it caught on its first day:** S1's renewal of 11:31 (`s1-cam-light-pedal` 7a7b59e4, `s1-tune-loads` b005c34f) lost the one line that reads the pedal's map between the two files, clean under `git am` and lint: the throttle followed no pedal, and `build.tune.dots` was red on it (an edit of the pedal's map heard 0.000; a full pedal at 0.42 of load). With the line back where 7a7b59e4 has it: green, MEASURED. S1 refiles.
+
+This file goes over S1's next as it is. The tier and `asan` wait for that sum: the run begun at 11:24 was stopped by me, its base being replaced. No picture was looked at but by the cases: the words alone change.
