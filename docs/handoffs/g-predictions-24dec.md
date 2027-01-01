@@ -2974,3 +2974,195 @@ Read (01:08Z, 1 Jan), card (c): HEAT's inline four on pristine, 24 falls: 12 pop
 none the overrun cut: (a) MISSED. The tick 10.9 to 39.4 (my 8 to 16: MISSED high), the thump 7.3 to 8.1 (5 to 10: HELD),
 the loudest 20 ms 0.92 to 1.65 (1.5 to 3: MISSED low). The lift census (166 builds): the overrun cut's pops in 86;
 tick 12.6 or more in 84; loudest 20 ms 10 or more in 3 or 4, not a dozen: MISSED. Written up in g-card-overrun-pop.md.
+
+Prediction (01:19Z, 1 Jan), the red night row (IE-C's night on the window's tree 607e7acd, sim faccf7a1: RebuildKindTest.cpp:202,
+first, exhaust.bypass 0 to 1, 2.5 s on: the sharpest step typed over built 0.693, held 0.70 to 1.30).
+  By reading, my g-stated-lengths-v4 CANNOT act on first: first.json states no length (primLen, colLen, mainLen,
+  mufLen, tailLen all unset), so statesLength() is 0 and net.newLines 0 on every path, the load path included.
+  On ce7e9cf2's sim (d872f13f, the gate's: wtGB's release build; a scratch copy of the row, four seeds by themselves):
+  (a) the ratio reads low here too, under 0.8 (the row on d872f13f: the gate's night passed it, but near; v4 is not in
+      d872f13f and cannot act on first anyway);
+  (b) it is the BUILT run's sharpest step that is large, not the typed run's that is small: in the seeds that read low,
+      the built run's step over its own mean across seeds is 1.3 or more;
+  (c) at the built run's sharpest sample the turbine outlet (boost.mach.dpTemp) stands at its 2500 K ceiling.
+  faccf7a1 is not in my clone: that reading waits on its commit from IE-C.
+
+Read (01:21Z, 1 Jan), the red night row on ce7e9cf2's sim (d872f13f; the gate tree's release build with a scratch copy of
+the row, put back after; builtSo's own runs, four seeds by themselves, the sharpest step 2.5 to 3 s after the write):
+  | seed | built | typed | typed / built | the outlet (dpTemp) at the built run's sharpest; the window's hottest, built / typed |
+  | 0 | 9.64e-5 | 9.73e-5 | 1.009 | 612 K; 2500 / 2311 K |
+  | 1 | 1.314e-4 | 8.53e-5 | 0.650 | 600 K; 1444 / 626 K |
+  | 2 | 1.078e-4 | 7.99e-5 | 0.741 | 254 K; 1158 / 616 K |
+  | 3 | 1.517e-4 | 9.22e-5 | 0.608 | 2500 K (the ceiling); 2500 / 617 K |
+  The mean typed over built 0.752: IN its hold (0.70 to 1.30) on ce7e9cf2, near; the window's night reads 0.693.
+  (a) under 0.8 here too: HELD (0.752).
+  (b) the BUILT run moved, not the typed: HELD as a direction: the typed run's sharpest steady at 8.0 to 9.7e-5, the
+      built run's 9.6e-5 to 1.52e-4. My figure (the built over its own seeds' mean 1.3 or more in the low seeds): MISSED
+      (1.08 to 1.25).
+  (c) the outlet at its 2500 K ceiling at the built run's sharpest sample: in ONE of the three low seeds (3); not in
+      1 (600 K) or 2 (254 K): MISSED as a rule. But the built runs' window runs the outlet far hotter (1158 to 2500 K)
+      than the typed runs' (616 to 2311 K, three of four near 620).
+  So: the built engine (first with bypass 1 from the start, the load path) carries a sharper step 2.5 s on than the
+  typed one, on 1d41b0ad's ancestor's sim already, the hot outlet in its window; the 2500 K moment is the sharpest in
+  one seed of four. My v4 is not in d872f13f and cannot act on first. The window's 0.693 against d872f13f's 0.752 is a
+  move of 0.06, about one of IE-C's 0.05 for the mean: not read here which of the window's files makes it.
+
+Read (01:23Z, 1 Jan), the same row on the window's tree (laid by IE-C's 25 patches over ce7e9cf2 by git am: HEAD^{tree}
+607e7acd, HEAD:sim faccf7a1, both checked; its own release build; the same scratch row, the only change to its sources):
+  | seed | built | typed | typed / built | the outlet at the built run's sharpest; the window's hottest, built / typed |
+  | 0 | 9.06e-5 | 9.56e-5 | 1.056 | 612 K; 613 / 741 K |
+  | 1 | 1.594e-4 | 8.51e-5 | 0.534 | 250 K; 1592 / 1194 K |
+  | 2 | 1.737e-4 | 8.35e-5 | 0.481 | 588 K; 2500 / 2500 K |
+  | 3 | 1.351e-4 | 9.48e-5 | 0.702 | 614 K; 2500 / 1486 K |
+  The mean 0.693: IE-C's night's figure to the digit.
+  Against ce7e9cf2 (01:2x): the typed run's sharpest the same within 7 % in every seed (8.0 to 9.7e-5 there, 8.4 to
+  9.6e-5 here); the BUILT run's grows in seeds 1 and 2 (1.31 -> 1.59, 1.08 -> 1.74 e-4) and falls in 3 (1.52 -> 1.35).
+  So the window moves the BUILT engine's sharpest step 2.5 s on, not the typed one's.
+  The outlet's 2500 K at the built run's sharpest sample: in NO seed on the window (250 to 614 K there); the ceiling is
+  reached elsewhere in the window in seeds 2 and 3. So on this tree IE-C's guess (the 2500 K moment as the step) does
+  not hold; the step is something else in the built engine. Not traced which of the window's files moves it; v4 cannot
+  act on first (it states no length).
+
+(a), said at 01:27: the row on the window's tree is DETERMINISTIC: three runs identical to the digit: red every time.
+The outlet at the built run's sharpest sample AT OR NEAR ITS 250 K FLOOR (the lead, 01:24: the clip's other face):
+ce7e9cf2 seed 2 (254 K); the window seed 1 (250 K). At the 2500 K ceiling: ce7e9cf2 seed 3. The rest 588 to 614 K.
+Prediction (01:26Z, 1 Jan), the walk (IE-C's form): the window's commits over ce7e9cf2, each one touching sim/, in order;
+the built run of seeds 1 and 2 alone, its sound hashed over all 700 blocks and its sharpest step 2.5 s on:
+  (a) the first commit whose hash differs from ce7e9cf2's is h2-starter-back-v3 (a start's path) or s1-cam-rest;
+  (b) the commit at which seed 2's sharpest step climbs past 1.5e-4 is the same one that first changes it (a new start
+      meets the outlet's fault at another moment: a shift of the coin, not a growth), by IE-C's caution.
+
+Read (01:32Z, 1 Jan), the walk (the window's 17 commits over ce7e9cf2 that touch sim/, in order; each one's sim/ swapped
+into the window's worktree and its release build; the built run of seeds 1 and 2, hashed over 700 blocks; HEAD's sim/
+put back and checked; probes/g-bypass-walk.txt):
+  ce7e9cf2 and the next eight (a38687ce .. 86f0bddb): the same two hashes, the same steps (1.31e-4, 1.08e-4).
+  7c205305 (s1-cam-rest, sha256 6d2278b0...: "ecu: with the pedal up near the idle the cams' maps are read at no more
+      than a throttled engine's load"): BOTH hashes change, the steps to 1.59e-4 and 1.74e-4.
+  the seven after it, mine (5fec98c7) among them: the same hashes as 7c205305's: none of them changes a sample of it.
+  (a) the first door h2-starter-back-v3 or s1-cam-rest: HELD (s1-cam-rest). (b) the same door that first changes it
+      is the one where the step climbs: HELD.
+  IE-C's caution, read: TWELVE SEEDS on each side of the door (built and typed; probes/g-bypass-twelve.txt):
+  | | before the door (86f0bddb) | the door (7c205305) |
+  | typed / built, mean of 12 (sd) | 0.903 (0.219) | 0.787 (0.225) |
+  | the case's own four | 0.752 | 0.693 |
+  | the built run's sharpest, mean (sd) | 1.07e-4 (2.1e-5) | 1.26e-4 (4.2e-5) |
+  | the typed run's sharpest, mean (sd) | 9.33e-5 (1.2e-5) | 9.10e-5 (6.2e-6) |
+  | the built run's sharpest at the outlet's clip (<=260 or >=2490 K) | 4 of 12 | 2 of 12 |
+  So the door GROWS the built engine's sharpest step 2.5 s on (by 18 % in the mean, its spread doubled), not only
+  shifts it; the typed engine does not move. The case's four seeds already sat low of the twelve before the door
+  (0.752 against 0.903): the row's edge on ce7e9cf2 is partly its four seeds' draw. The outlet's clip is at the sharpest
+  sample in 4 then 2 of 12: it is in the built engine's steps, not the whole of them. Not read: (b) with the outlet's
+  cure (waits on N4's lines).
+
+CORRECTION (01:34Z, 1 Jan), by IE-C's reading of my twelve: I wrote "the door GROWS the built engine's sharpest step
+(+18 %, its spread doubled), not only shifts it". NOT SHOWN: the built run's sharpest 1.071 to 1.262e-4 is t 1.42
+(Welch), 1.52 paired, up in 8 of 12; a shuffle of the two groups gives as large a difference 17 % of the time; typed
+over built 0.903 to 0.787, t 1.28; seed 10 alone (0.99 to 2.23e-4) carries much of it. What stands: the door is the
+one commit that changes the built run's samples (the hashes). Whether it grows the step or shifts its moment is open.
+And the row's own spread in my twelve is 0.22 a seed where the case holds 0.10 (RebuildKindTest.cpp's spreads, first,
+settled, sharpest): its floor is too near for four seeds; a restatement by measure is the lead's to rule.
+Prediction (01:34Z), 48 built runs a side (seeds 0 to 47, the built run alone, the sharpest step 2.5 s on), before the
+door (86f0bddb's sim) and at it (7c205305's): the mean up by 5 to 20 %, the paired t over 2; up in 60 % of seeds or more.
+
+Read (01:36Z, 1 Jan), 48 built runs a side of the door (seeds 0 to 47; the window's build, its sim/ swapped to 86f0bddb's
+and to 7c205305's, HEAD's put back and checked; probes/g-bypass-48.txt):
+  before: mean 1.120e-4 (sd 3.0e-5), median 9.82e-5; at the door: mean 1.142e-4 (sd 3.7e-5), median 9.47e-5.
+  +2.0 %; paired t 0.45; up in 23 of 48; a paired sign-flip test p 0.67.
+  My prediction (5 to 20 %, t over 2, up in 60 % or more): MISSED: NO GROWTH. IE-C's caution held.
+  So s1-cam-rest changes the built run's samples (a new draw: the hashes) and not its sharpest step's size. The
+  row's 0.693 on the window is the case's four seeds' coin on a row whose own spread (0.22 a seed) the case holds at
+  0.10: at four seeds its floor is too near. The door moved the coin; it did nothing wrong by this row.
+
+## 01:41Z, 1 Jan: g-rebuild-row-hold (the lead's 01:37Z), written BEFORE any of its figures
+
+Read (01:39Z), the door's 48 TYPED runs a side, beside the 48 built (paired by seed; door-48-summary):
+  built 1.120e-4 (sd 3.0e-5) -> 1.142e-4 (3.7e-5): +2.0 %, paired t 0.45, up 23/48, sign-flip p 0.67.
+  typed 9.24e-5 (8.5e-6) -> 9.09e-5 (6.9e-6): -1.6 %, t -1.32, up 19/48, p 0.20.
+  typed / built 0.878 (0.219) -> 0.862 (0.220): -1.8 %, t -0.54, up 25/48, p 0.59.
+  s1-cam-rest moves neither run nor their ratio. NOTE: the ratio's true mean is 0.87, NOT 1.0 (3.8 of its standard
+  errors under 1 at 48 seeds): the typed engine's sharpest step 2.5 s on is steadier and lower than the built one's
+  (sd 8.5e-6 against 3.0e-5). That is a real difference between the two, not the coin; whether it is "something
+  wrong" (a history the rebuild keeps) or the built engine's own rarer events (the outlet's clip at 2500 K) is open.
+
+THE LAW (before the figures). The row must catch a part that a rebuild did NOT switch: the typed engine is then the
+engine built with the OLD value, and its ratio to the new one is built(from) / built(to), per seed; that figure per row
+is measured here beside the null and named the row's break. It must not catch two draws of the same engine: a typed
+engine that is the built one. The flags (every used pipe's packing, scattering, wall: exact) are kept as they are;
+they catch a flag not switched with no noise at all. The sound's hold is for what the flags cannot see.
+The draw: the seeds are fixed, so a night's reading is fixed for a sim; a change to the sim redraws every sample (the
+door did). So "red less than once in some hundreds" is over sims: the chance that N fixed seeds' mean falls outside
+the bound, modelled by the seeds' own spread.
+
+Prediction (before the measure; 24 seeds a row, all 45 rows, both sims, four figures: rms and sharpest, 0.5 s and 2.5 s
+on; the built runs shared between rows of one key and base):
+  1. rms: sd a seed 0.04 or under on every row, both windows, both sims; every row's mean within 0.05 of 1 except the
+     three named transients (0.90 or so, as written).
+  2. sharpest: sd a seed 0.08 to 0.25; first's bypass 0 -> 1 settled the largest (0.22) with its mean 0.87; most rows'
+     mean within 0.10 of 1.
+  3. within two of their own spreads (of the mean of four) of a bound today: first's bypass 0 -> 1 settled sharpest;
+     and 2 to 6 others, all sharpest steps.
+  4. the break (part not switched): rms alone catches it on the rows whose kinds differ in level by over 10 %: most of
+     mufKind and resonator, not the converter's 1 <-> 2 nor primStepAt (their sound alike); there the flags catch it or
+     nothing does. I predict 10 to 20 of the 45 rows have a break the sound cannot see at 24 seeds.
+  5. seeds needed for a false red under 1 in 300 nights across the case's 180 figures: 12 to 24 at the 10 % and 30 %
+     bounds; the case's time scales with them: 1341 s at four seeds now, some 60 to 120 minutes at 12 to 24.
+
+## 01:45Z, 1 Jan: WHY 0.87 (the lead's 01:39Z), before the measure
+
+Two candidates. (i) the outlet's Known: N4's n4-outlet-heat (the downpipe's heat summed over what blows out alone).
+It does not apply by git on ce7e9cf2's machine.fm (its hunk at 944 has another context: turb.work()'s arguments and the
+line numbers); laid BY HAND, the same three edits, on copies of ce7e9cf2's sim (d872f13f) and the window's (faccf7a1),
+whose machine.fm are the same file (law/cure-by-hand-*.diff). (ii) the built engine not settled 2.5 s on: the same
+ratio read 2.5, 5 and 10 s after the write (blocks 650-700, 900-950, 1400-1450), on the sims as they are.
+The read: first's bypass 0 -> 1, 48 seeds (0-47), built and typed, each sim, the sharpest step and rms in the three
+windows and the outlet's hottest and its blocks at the clip.
+Prediction:
+  (i) with the cure: no block at 2500 K on any run; the built run's sharpest falls to the typed one's; the ratio's mean
+      0.95 to 1.02, its spread a seed under 0.12 (from 0.22). So (i) is the Known.
+  (ii) without the cure: the ratio at 5 s and 10 s on stays 0.80 to 0.92 (no drift to 1): it is not the start's tail.
+  If (i) is held and (ii) too, the hold is centred on 1 with a stated allowance on first's bypass 0 -> 1 settled
+  (and any other twin-scroll row the 45-row measure shows off 1), named with N4's file.
+
+(01:48Z) A THIRD candidate, S1's (01:48Z): the spread and the 0.87 are the muffler's and bypass's walls remade (pipes 57,
+58, 62 with 53-55), a tick that falls in the built run's window (6.6 to 8.6 s) and never in the typed run's; cured by
+s1-wall-carry (11dead43, sha256 checked; it applies by git on both sims, its sim hunks alone). Two more arms, the same
+48 seeds and three windows: each sim with s1-wall-carry. Prediction, written before they run: with the wall's cure the
+ratio 2.5 s on is 0.95 to 1.05 with sd under 0.10 on both sims (S1's 24 seeds: 0.086, 0.092); with the outlet's cure
+alone it stays near 0.87 and 0.2 (so of (i) and (iii), (iii) is it). At 5 and 10 s on, as it is: the ratio moves with
+where the ticks fall (S1: typed at 5.4-5.7 and 10.8-11.8 s): at 10 s on (blocks 1400-1450, 14.0-14.5 s) neither ticks.
+
+Read (02:01Z, 1 Jan), WHY 0.87: first's bypass 0 -> 1, built and typed on the same seeds; the sharpest step typed over built,
+mean (sd a seed), and how many seeds outside 0.70 to 1.30. The outlet and wall arms at 48 seeds and 34 of 48 (still
+running); the plain arms at 37 and 38 of 48 (restarted at 01:55 with the walls' remake column). Finished counts follow.
+| arm | 2.5 s on | 5 s on | 10 s on |
+| ce7e9cf2 as it is | 0.901 (0.224), 9/37 | 0.996 (0.068), 0/37 | 1.014 (0.120), 1/37 |
+| ce7e9cf2 + the outlet's cure | 0.868 (0.221), 13/48 | 1.012 (0.069), 0/48 | 0.986 (0.129), 2/48 |
+| ce7e9cf2 + s1-wall-carry | 1.030 (0.083), 0/34 | 0.998 (0.102), 0/34 | 0.996 (0.062), 0/34 |
+| the window as it is | 0.840 (0.225), 9/38 | 1.018 (0.105), 1/38 | 0.996 (0.089), 0/38 |
+| the window + the outlet's cure | 0.886 (0.199), 12/48 | 1.004 (0.081), 0/48 | 0.995 (0.108), 1/48 |
+| the window + s1-wall-carry | 0.981 (0.085), 0/34 | 1.000 (0.086), 0/34 | 0.995 (0.086), 0/34 |
+  The rms typed over built is 0.998 to 1.002 (sd 0.003 to 0.011) in every arm and window: the level is the build's.
+  THE COLUMN (the plain arms, 2.5 s on): the built runs sharper than 1.25e-4: 9 of 37 (ce7e9cf2) and 12 of 38 (the
+  window); EVERY ONE of them has its sharpest sample within 25 ms after a wall of pipes 40 to 80 was remade (a change
+  of the duct's cWall). The typed runs: none sharper than 1.25e-4 on either. Remakes fall inside the window in 15 and
+  16 built runs, and in 13 and 15 typed; the typed run's remakes do not tick (S1: the muffler's 53 to 55 alone).
+  5 s on: 0 sharp; remakes in the window in 2 runs a side.
+  The outlet's cure takes every clip block away (0 of 48 runs, where 30 or more touch a stop as it is, at 250 K
+  mostly) and leaves the ratio where it was: (i) IS NOT IT.
+  My predictions: (i) with the outlet's cure the ratio 0.95 to 1.02, spread under 0.12: MISSED (0.868 and 0.886, 0.22
+  and 0.20). (ii) at 5 and 10 s on, no drift to 1 (0.80 to 0.92): MISSED (1.00 and 1.00 at 5 s on): the
+  ratio is 1 wherever no remake falls in the window. (iii) S1's, with the wall's cure 0.95 to 1.05 and sd under 0.10:
+  HELD (1.030 / 0.083 and 0.981 / 0.085). So the 0.87 and the 0.22 are the walls' remake tick in the built run's
+  window (6.5 to 7.0 s), the Known that s1-wall-carry cures; not the rebuild.
+
+(02:03Z) The finished counts, all six arms at 48 seeds (probes/g-row-why-087.txt, the runs and the script):
+| arm | 2.5 s on | 5 s on | 10 s on |
+| ce7e9cf2 as it is | 0.878 (0.219), 13/48 | 0.987 (0.069), 0/48 | 1.010 (0.111), 1/48 |
+| + the outlet's cure | 0.868 (0.221), 13/48 | 1.012 (0.069), 0/48 | 0.986 (0.129), 2/48 |
+| + s1-wall-carry | 1.017 (0.082), 0/48 | 0.988 (0.091), 0/48 | 0.998 (0.071), 0/48 |
+| the window as it is | 0.862 (0.220), 10/48 | 1.023 (0.100), 1/48 | 0.996 (0.092), 0/48 |
+| + the outlet's cure | 0.886 (0.199), 12/48 | 1.004 (0.081), 0/48 | 0.995 (0.108), 1/48 |
+| + s1-wall-carry | 0.989 (0.088), 0/48 | 0.997 (0.085), 0/48 | 0.992 (0.087), 0/48 |
+  The plain arms at 48 are the door measure's to three places (0.878 / 0.219; 0.862 / 0.220): the probe's reads do not
+  move the engine. The column, 2.5 s on: built runs sharper than 1.25e-4: 13 (ce7e9cf2) and 14 (the window), ALL within
+  25 ms after a wall remake; typed: 0 and 0. The conclusion of the read above stands.

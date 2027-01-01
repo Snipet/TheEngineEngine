@@ -7,7 +7,7 @@ not list. MEASURED: run here. READ: in the code. JUDGEMENT: mine. Linux containe
 
 *The pause of 25 Dec was lifted at 09:29 UTC.* Read since: `g-rebuild-pack` refiled, `n1-pipes-ramp-law`, `g-three-pass-packed` (sections 34 to 36).
 
-**Next (31 Dec):** the turbo window's stack by eighths of a pull (section 55); G's form 3 when filed; the fourth window's whole-cycle listening check (`TEE_LISTEN_EVERY=80`, `TEE_LISTEN_ROOM=0.9`, both cases) on the lead's final order; after the bake, `EngineTest.cpp:636`, `:637` and `:891`.
+**Next (1 Jan):** `ie3-bank-drag` v2 and the pins' table when filed; G's form 3 when filed; the fourth window's whole-cycle listening check (`TEE_LISTEN_EVERY=80`, `TEE_LISTEN_ROOM=0.9`, both cases) on the lead's final order; after the bake, `EngineTest.cpp:636`, `:637` and `:891`.
 
 ## The verdicts
 
@@ -105,6 +105,8 @@ not list. MEASURED: run here. READ: in the code. JUDGEMENT: mine. Linux containe
 | `heat-open-duck.patch` `07fb1036` | By its sound: **GO, openings and quality changes both** (section 62); no verdict on the code |
 | `n4-diesel-110-kw.patch` `4e7e2013`, for the window after the turbo's | By its sound: **GO**; it is still itself, and nothing new is heard where the torque falls (section 64). The figures are not mine to judge |
 | `ie3-layout-6.patch` `a924afc6` | **GO**, as `-5`, read by its difference alone: the same files, every added and removed line the same and in the same order; only the lines around differ (the air conditioner's file is not under it). Then built at P's 20a (1 to 20 over `ce7e9cf2`, `sim` 9ed65767 unmoved): the interface's day tier 506 of 506; every row that takes the focus walked by the keys, in the page's order, none missed (V6, two-stroke, rotary, listed V8; folded and open), the older air conditioner switch among them where it stands today, on a two-stroke too; no word over another; the page looked at, folded and open: right |
+| `ie3-bank-drag-2.patch` `9ef4ccc1`, after `ie3-layout-6` | **GO,** nothing open (section 63, its end) |
+| `ie3-pin-table-carry.patch` `bbd9a367`, after it | **GO,** nothing open (section 63, its end) |
 | `ie3-bank-drag.patch` `75d89375`, after `ie3-layout-5` | **GO WITH** the old number typed back after a drag, before it lands (MEDIUM, this file's own: a V8 is refused); a pin's cell in its table carries nothing (MEDIUM, may follow) (section 63) |
 | `ie3-window-edit.patch` `f42f89e0`, now `ff69e13c` (its message alone changed) | **GO, with** `ie3-window-count.diff` `422daf68` in the same push (section 17) |
 | `iec-valves-softest.patch` `093e2db3`; tests only: `iec-valves-softest-2.patch` `ef820e56`, `iec-valves-cases.patch` `bb6987b2` | **GO**, each (section 14) |
@@ -1944,6 +1946,14 @@ So it is one silence, but **not at the turn: at every step, whichever way, for a
 
 Probe: `docs/handoffs/probes/verg-bank-drag.cpp.txt`. Its first reading of the sound was void (the array's index is a separate argument: nothing had been written) and was run again.
 
+**`ie3-bank-drag-2` `9ef4ccc1` and `ie3-pin-table-carry` `bbd9a367`: GO, both.** MEASURED, 1 Jan, on P's 1 to 20 with `ie3-layout-6` (`sim` 9ed65767, unmoved); the kit's part is VER-F's.
+
+- **The old number typed back: 80 of 80 give the build's bytes as they were;** none refused (20 before), none another engine (4 before).
+- The 72 drags again: 784 places, none off the real crank; undo, redo and back to the start 72 each; the amber right at each.
+- **The pins' table,** every pin of the 18 layouts both ways: dragged a little, dragged far, typed, stepped by a controller, 252 each: none off a real crank's, one undo and one redo each time, 138 of them over the turn; the first number typed back 504 of 504 to the byte.
+- The interface's day tier 508 of 508. Seven breaks of mine, the three that failed nothing before among them: 7 red.
+- By eye, the table with a pin dragged: right; the FIRING drawing follows. LOW, older than these files: at 1280 by 900 the table's cells cut their figures ("99...", "13...", "31..."), so what a pin stands at cannot be read there; its row has it whole.
+
 ## 64. The 2.0 diesel at 110 kW, by its sound
 
 **`n4-diesel-110-kw` `4e7e2013`: GO by its sound. It still sounds like itself, and no step and no tone comes in where the torque starts to fall.** MEASURED, 31 Dec, Linux, over `1d41b0ad` with the turbo window's 17, `n4-gate-stroke` and `n4-four-spring-45` (`sim` f58b3404); heat warm at the start and free; one run each unless said; no ear. LU, K-weighted, as shipped. The tables are not baked for this tree.
@@ -1969,7 +1979,104 @@ Probe: `docs/handoffs/probes/verg-bank-drag.cpp.txt`. Its first reading of the s
 
 Probe: `docs/handoffs/probes/verg-diesel-110.cpp.txt`.
 
-## 65. Not shown
+## 65. Is a turbo's air too loud, or its engine too quiet?
+
+**The engine is too quiet. The air is not too loud: floored, a turbo car's air is no louder than the same engine's without its turbo on any petrol build, and mostly 2 to 18 LU quieter.** The engine falls further, 13 to 21 LU from the seat on ten of them. On five cars (the turbo four, the boxer, the kei, the three, the rotary) the air is then 9 to 11 LU over the engine. **That is the owner's report, both halves.**
+
+*MEASURED, 1 Jan, Linux, on `ce7e9cf2` (`sim` d872f13f); warm at the start, heat free, on the dyno, one run each; no ear. LU, K-weighted, true levels (automatic level off), as at LEVEL 0 but read 50 dB down, so before the output's limit (a loud truck reads over 0). Each source alone by a twin of the simulator with the others silenced at the mix; the engine's own course the same to the digit in every twin; the parts add to the whole within 58 dB. THE STRAIGHTNESS: 6 dB on the level gives 6.00 from the seat, every build and place read. At the tailpipe it gives less for `v8` and the V8 truck alone, of the ten I tried (the output's limit): their figures there are not handed on.*
+
+**The words.** ENGINE: the exhaust (pipes and their walls) with everything mechanical, a diesel's clatter and the cabin's boom. AIR: the old intake voice (the throttle's pulsing, and its hiss), the compressor's pulsing at its inlet, its rush, its whistle (a supercharger's whine), and the valves. Idle; cruise: 0.3 pedal at 2500 rpm, or 0.6 of the redline on a slow diesel; floored at 0.85 and 0.97 of the redline. **The difference is air less engine: bold where the air is over.**
+
+| from the seat | idle | cruise | floored, 0.85: engine, air, **difference** | 0.97 | its parts over the engine at 0.85: old intake, compressor's pulsing, whistle, rush |
+|---|---|---|---|---|---|
+| turbo four 2.0 (and `first`, the same engine) | -45 | -8 | -40, -29, **+11** | **+5** | +6, +6, -6, -20 |
+| boxer four | -47 | -13 | -39, -28, **+11** | **+7** | +5, +6, -6, -24 |
+| kei three | -44 | -4 | -41, -32, **+9** | **+11** | +2, +4, -16, none |
+| three 1.0 | -42 | -6 | -41, -32, **+9** | **+9** | +5, +4, -7, -21 |
+| turbo rotary | -44 | -3 | -40, -31, **+9** | **+10** | +2, +7, -7, -21 |
+| twin-turbo six | -45 | -19 | -34, -40, -6 | **+1** | -12, -15, -12, -25 |
+| hot vee V8 | -49 | -20 | -33, -41, -8 | -4 | -12, -26, -11, -25 |
+| V6 pickup | -49 | -26 | -33, -43, -11 | -8 | -19, -22, -13, -25 |
+| flat-plane V8 3.9 | -60 | -36 | -14, -24, -10 | -11 | -10, none, -25, none |
+| rally five | -61 | -38 | -14, -37, -23 | -25 | none, -29, -30, none |
+| `boost/turbo-four` | -51 | -19 | -33, -35, -2 | -1 | -3, -7, -11, -25 |
+| `boost/twin-turbo-v8` | -50 | -28 | -21, -25, -4 | -12 | -2, -12, -19, none |
+| supercharged V8 6.2 | -30 | -22 | -18, -32, -14 | -10 | -19, -26, -18, none |
+| `boost/roots-v8` | -24 | -19 | -10, -19, -9 | -8 | -11, -23, -11, none |
+| diesel 2.0 | **+4** | **+8** | -34, -34, 0 | 0 | -4, -9, -10, -25 |
+| diesel pickup 6.7 | -18 | **+2** | -29, -38, -9 | -7 | -18, -21, -11, -30 |
+| tractor 15 L | -17 | -19 | -20, -35, -16 | -10 | -21, none, -18, none |
+| marine V12 | -16 | -2 | -6, -32, -26 | -24 | -28, none, none, none |
+| mechanical diesel | -34 | -27 | 21, -24, -45 | -40 | none, none, none, none |
+| tuned pickup | -32 | -38 | 12, -31, -42 | -43 | none, none, none, none |
+| V8 truck | -28 | -29 | 14, -20, -34 | -32 | none, none, none, none |
+| `large-diesel` | -26 | -26 | 12, -18, -30 | -27 | -30, none, none, none |
+| 15 L truck | -35 | -42 | 18, -24, -43 | -43 | none, none, none, none |
+
+**From the tailpipe the air is never over the engine.** Floored it is 14 LU under on the Roots V8 (its whine), 15 to 23 on the kei, the rotary, the three, the four and the 2.0 diesel, 25 to 57 on the rest. The 2.0 diesel's idle alone is level (0).
+
+**The same engine with its turbo taken off** (`boost.kind` Natural, nothing else), which is the nearest sibling there is:
+
+| floored, 0.85 | engine, seat: unblown to blown | air, seat: unblown to blown | engine, tailpipe |
+|---|---|---|---|
+| turbo four 2.0 (and `first`, the same engine) | -25 to -40: **-15** | -23 to -29: -6 | -15 to -20: -4 |
+| boxer four | -25 to -39: **-14** | -21 to -28: -7 | -15 to -14: +0 |
+| kei three | -28 to -41: **-13** | -26 to -32: -6 | -18 to -29: -11 |
+| three 1.0 | -27 to -41: **-14** | -26 to -32: -6 | -19 to -22: -3 |
+| turbo rotary | -27 to -40: **-13** | -25 to -31: -6 | -10 to -23: -12 |
+| twin-turbo six | -14 to -34: **-19** | -25 to -40: -15 | -1 to -20: -20 |
+| hot vee V8 | -15 to -33: **-18** | -32 to -41: -8 | -2 to -15: -13 |
+| V6 pickup | -17 to -33: **-16** | -44 to -43: +0 | -6 to -11: -5 |
+| flat-plane V8 3.9 | 7 to -14: **-21** | -24 to -24: +0 | 18 to 2: -16 |
+| rally five | 2 to -14: **-16** | -26 to -37: -11 | 12 to -4: -16 |
+| `boost/turbo-four` | -26 to -33: **-7** | -17 to -35: -18 | -6 to -5: +0 |
+| `boost/twin-turbo-v8` | -12 to -21: **-10** | -22 to -25: -2 | 6 to 0: -6 |
+| supercharged V8 6.2 | -20 to -18: **+2** | -28 to -32: -3 | -7 to -3: +4 |
+| `boost/roots-v8` | -12 to -10: **+2** | -22 to -19: +4 | 6 to 9: +3 |
+| diesel 2.0 | -23 to -34: **-11** | -28 to -34: -6 | -16 to -19: -3 |
+| diesel pickup 6.7 | -9 to -29: **-20** | -27 to -38: -12 | -2 to -11: -9 |
+| tractor 15 L | -4 to -20: **-16** | -26 to -35: -9 | 2 to -11: -13 |
+
+Shipped unblown engines, from the seat:
+
+| | cruise | 0.85: engine, air, difference |
+|---|---|---|
+| economy four | -12 | -25, -28, -3 |
+| twin-cam four 1.8 | -11 | -32, -20, +12 |
+| unblown rotary | -35 | -6, -29, -23 |
+| straight six 3.2 | -33 | 3, -14, -17 |
+| V6 3.5 | -37 | -18, -40, -22 |
+| four-cam V8 | -25 | -15, -37, -22 |
+| flat-plane V8 4.5 | -26 | 8, -27, -34 |
+| 7.0 V8 | -46 | 8, -37, -45 |
+
+- **A small four without a turbo has its air in front at the top as well** (the twin-cam four by 12). The difference from a turbo four is the level of the engine: -25 and -32 there, -40 here.
+
+**How the air moves with boost** (from the seat, floored, drawn up; the air's level, and over the engine):
+- The turbo four: 2206 rpm, ratio 2.22: -35, +5; 3178 rpm, ratio 2.25: -28, +7; 4166 rpm, ratio 2.29: -30, +5; 5087 rpm, ratio 2.16: -29, +12; 5536 rpm, ratio 2.09: -28, +13.
+- The boxer: 2337 rpm, ratio 1.10: -29, -5; 3326 rpm, ratio 1.32: -24, +4; 4273 rpm, ratio 2.07: -28, +5; 5231 rpm, ratio 2.08: -27, +11; 5715 rpm, ratio 2.11: -27, +11.
+- The three: 2251 rpm, ratio 1.18: -37, -3; 3067 rpm, ratio 1.46: -33, +4; 3957 rpm, ratio 2.09: -30, +14; 4898 rpm, ratio 2.07: -31, +11; 5352 rpm, ratio 2.07: -31, +10.
+- The rotary: 2682 rpm, ratio 1.75: -33, +4; 3757 rpm, ratio 1.80: -38, +1; 4851 rpm, ratio 1.64: -32, +9; 5972 rpm, ratio 1.69: -31, +10; 6536 rpm, ratio 1.71: -31, +9.
+- The six: 2374 rpm, ratio 2.04: -42, -12; 3304 rpm, ratio 2.05: -38, -10; 4255 rpm, ratio 2.07: -38, -6; 5230 rpm, ratio 2.09: -44, -12; 5719 rpm, ratio 2.11: -42, -8.
+- The hot vee: 2282 rpm, ratio 1.29: -36, -9; 3236 rpm, ratio 2.29: -40, -8; 4143 rpm, ratio 2.30: -40, -6; 5086 rpm, ratio 2.33: -42, -8; 5544 rpm, ratio 2.33: -43, -10.
+- **In words: the air hardly moves with boost,** within 5 LU on the boxer as its pressure ratio comes from 1.1 to 2.1. **The engine does: it falls 13 LU over the same pull.** The air comes to the front because the engine leaves it.
+
+**What an owner hears as "an air sound over the engine" (*judgement*, from the figures):**
+- **On the fours, the boxer, the kei, the three and the rotary: the intake's roar.** The old voice and the compressor's pulsing, the same note played twice and adding up (L's find). It is a low tone at the firing's own frequency: some three quarters or more of the air's dB(A) lies under 500 Hz. The whistle stands 6 to 16 LU under the engine on them, and the rush 20.
+- **On the six, the hot vee and the V6: the whistle,** if anything: over half the air's dB(A) is above 1500 Hz. It is 11 to 13 LU under the engine.
+- **Not the blow-off.** At its loudest tenth after the lift it is under the engine on every car: the four -10; the boxer -12; the three -19; the rotary -19; the six -13; the hot vee -13; the V6 -15; the kei -26.
+
+**What it means for the choice (*judgement*):**
+1. **Turning the air down mends the balance and not the complaint.** To stand 6 LU under the engine it would come down by 15 to 17 on those five, and what is left is an engine at -40, where the same engine unblown is at -25 to -28.
+2. **L's one intake voice** takes away the doubled half of the roar. It is right, and alone it leaves those five cars quieter still (section 55).
+3. **The level to raise is the exhaust's.** READ: the listener already brings every layout to one loudness (`listen.fm`, `loudnessOf`), by its firing alone; **it does not know of a turbine.** A turbo engine's exhaust could be brought up there by a fixed figure, in the listener and not in the pipes' physics, so nothing of the engine's running moves. How much of these 13 to 21 LU a real turbine takes I have not measured, and N3 has part of it: the owner's choice is how far to go back.
+4. At the tailpipe the same fall is 0 to 19 LU: a figure fitted from the seat will be too much there on the fours and the boxer. It wants trying at both places.
+
+**Not shown:** the car moving (no tyres, no wind), other cameras, L's file or the turbo window under it, the tables' next bake.
+
+Probe: `docs/handoffs/probes/verg-air-over-engine.cpp.txt`, with the twins' maker.
+
+## 66. Not shown
 
 macOS and Windows; a hand's own pointer (`shell.window.edit` sends SDL's events to a real window); a person's eye or ear; the bore, the stroke or the rod dragged with the engine running; each patch without the others.
 

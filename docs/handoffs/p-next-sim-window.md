@@ -548,6 +548,7 @@ baked cell.** P's keys commit closes it, after stage 1 of the chain.
 | 12 | `n1-pipes-ramp-law-v2`, then its rows 44dadf0c | 89dc251f | plain | 8df55945 |
 | 13 | `g-stated-lengths-v4` | b4527add | plain | ce215d5b |
 | 14 | `c-lobe-mean-v2` | 4ba5ff74 | plain, tests only | ce215d5b |
+| 13a | `g-rebuild-row-hold` (G; VER-S reads), tests only, WHEN FILED AND READ; the window is not pushed before it | — | tests' place behind G's v4 | ce215d5b |
 | 15 | `s1-volume-clock` | 9bc5a69d | plain | f74170cc |
 | 15a | `s1-high-band-day` (S1; VER3 GO, `ver3.md` section 7), tests only, in place of the split | e04a84b5 | plain behind 15 | f74170cc |
 | **H2's three** | | | | |
@@ -911,3 +912,211 @@ chain on tree da9d010b started at 01:09. Those keys are the commit's.
     keys hash the `sim`, the build and the bake's version, so they are the same for both. The chain's diff was applied
     over 607e7acd byte for byte. lint ok (798).
 - The final night (IE-C everything but `combo`, X `combo`) starts on the lead's word, on tree 90d2c8d6.
+
+**20b and 20c, IF THEIR READERS' GO AND NIGHT ARE IN (IE-3, filed 01:02; VER-G and VER-F reading).** They touch `ui/` and
+`tests/ui/` alone:
+- 20b: `ie3-bank-drag-2` 9ef4ccc1;
+- 20c: `ie3-pin-table-carry` bbd9a367.
+P laid them at 01:20 over the window's 20a (commit 8d468d34): both go on plain, `sim` 9ed65767. Then `d-signed-speed`
+goes on plain, `sim` faccf7a1. **P's keys commit 5501c828 then lies the same over them, by cherry-pick, plain:**
+`content/builds` 8b7ab8f3 and `content` 677732ef, as without them, with 58 files. The tree with 20b, 20c and the keys is
+`88ff5605bc9fad4367e9e62576865552e77e21fb`. The keys need no new bake for them.
+
+The day tier on the exact tree 90d2c8d6 (the lead, 01:18) started at 01:19 from a clean build. The free bytes at the
+start were 25,275,305,984.
+
+## A card for the values bake's push: round the knock table's load axis at the bake (S1's thought; C to rule; P, 01:21)
+
+**What S1 measured (through the lead, 01:02).** The setup was one binary, `tee-dyno --bake-spark`, and P's figures to
+the last digit. Then S1 made a change that means nothing: the gas's drift at which a wall is designed again, 1.49 or
+1.51 m/s for 1.5 (`duct.fm:379`), without the wall.
+- The knock axis' y[1] moves as much as the wall moved it, or more:
+  - on the small-block, -1.9e-5 and -2.3e-5 (the wall: -4.9e-7);
+  - on the V6, -1.7e-6 and -1.4e-6 (the wall: +4.0e-6).
+- Cells move for every such change: 1 of 64 on the small-block, up to 0.16 deg; 14 of 64 on the V6, up to 2.4.
+**So any file that changes one sample the rigs play moves these tables that far.** The doors before the wall were "to
+the bit" because they touch no sample the rigs play, not because the bake is steady.
+
+**The proposal.** Round the load axis (and the rpm axis, if it is measured) to a fixed grid at the bake: four or five
+significant digits, or a step of 0.001 atm. An axis that moves by 1e-5 by chance then lies on the same grid. A keys window
+can then tell a file that moves the engine from one that shifts a sample.
+- **What the tie rule then sees:** the cells of a table whose axis is unchanged by rounding are compared cell by cell
+  against their own scatter, as ruled. Today an axis move of 1e-5 makes every cell "changed" in a byte diff, though the
+  rule would call most of them ties. With rounding, the byte diff and the rule agree wherever the axis holds.
+- **What it cannot do:** take away the cells' own scatter (the V6's 14 of 64 stay coins). And if the boosted builds'
+  axis moves by tenths of a per cent for nothing (P's nudge on the kei and the turbo four, after the tier), rounding to
+  four digits will not hold them. Their axis would want a coarser grid, or to be set from the build's stated boost
+  rather than measured.
+- **What it costs:** one bake version (`kKnockBakeVersion` +1, and `kCamBakeVersion` +1 if the cam's axes are rounded
+  too). Every shipped table is re-keyed once, and its cells are baked once on the rounded axes. That is a values bake
+  by itself: every knock table's axis moves by up to its rounding, and its cells by the bake's scatter. So it belongs
+  in the values bake's push, with the tie rule, where the owner's table comes before anything lands. It is not for a keys
+  window. The code is C's (`host/src/Bake.cpp`, where the axis is made). P does not write it.
+
+## `s1-cam-rest` LEAVES THE WINDOW (the lead, 01:33); the tree changes again (P, 01:37 UTC)
+
+- **Why it leaves.** IE-C's first night on the 25 was red on G's `RebuildKindTest.cpp:202`: `first`, with
+  `exhaust.bypass` 0 to 1, typed over built 0.693 for a floor of 0.70 (0.752 on ce7e9cf2), the same to the digit three
+  times. G walked the 17 `sim` commits and found ONE door: `s1-cam-rest`. Over twelve seeds, the built engine's sharpest
+  step grows 18 % and its spread doubles. It goes to the window after, with S1's account of it. H2's `h2-cam-stage-v3`
+  rested on it too, for the values bake's push.
+- **The day tier on 90d2c8d6 was stopped** at 310 of 1152, none red. That tree is superseded.
+- **Without it, laid by trial over ce7e9cf2, everything lies PLAIN.** The `sim` after each group:
+  - D's and the words file: 4eb22308;
+  - the starter's three: f5e14f6d;
+  - `s1-valves-in-place`: daa25015;
+  - `v-cam-write`: daaa0913;
+  - N1's two: 5003522f;
+  - G's and C's: c490ba6d;
+  - the clock and 15a: 17a50c5a;
+  - H2's three: d3fd2a12;
+  - FP's two and 20a: d3fd2a12;
+  - 21a: **c8de3a3d**.
+  The tree is **97318104cceec2fd575b667c9cdc1e806405a92e**, and the keys chain on it started at 01:36.
+- **But two files rest on `s1-cam-rest` by their filings:**
+  - `v-cam-write` was filed over `s1-valves-in-place` then `s1-cam-rest` (`v-cam-write.md`:5). VER3 measured it there,
+    and its page says the V12 dies of far cam writes unless the cam at rest holds the phasers.
+  - `s1-volume-clock`'s VER3 base held 6d2278b0.
+  By the rule given for G, they and 15a would leave with it. **That tree lies plain too: without `s1-cam-rest`,
+  `v-cam-write`, the clock and 15a, `sim` 2f165341 at 21a, tree 2c5353a8.** The lead rules which.
+
+**REVERSED (the lead, 01:37): `s1-cam-rest` STAYS. The window's tree is 90d2c8d6 again, with the keys made at 01:16
+(`p-window-keys` 41ada483, `sim` faccf7a1).** G ran 48 built runs each side of the door. The sharpest step was
+1.120e-4 before and 1.142e-4 with the file: +2.0 %, paired t 0.45, up in 23 of 48. No growth. The file changes the
+samples of `first`'s built run, not their size. The row's 0.693 is its four fixed seeds' coin, on a row whose spread is
+0.22 a seed where the case holds 0.10. G restates the row as a tests-only file, `g-rebuild-row-hold` (row 13a). Until it
+is in, the row is a NAMED red on 90d2c8d6: 0.693 for 0.70, deterministic, its cause measured.
+**Tried and put aside (01:41): tree 97318104, the window without `s1-cam-rest`, and 2c5353a8, also without `v-cam-write`,
+the clock and 15a. They were put aside because the file is innocent by G's 48 runs, and because leaving it out would
+take three more files with it.** P's chain on 97318104 was stopped after gen1. The day tier on 90d2c8d6 started again
+from a clean build at 01:41.
+
+**For the windows after (noted 01:42):**
+- H2: `h2-opened-parts-v2` 2f828e73, over faccf7a1, `sim` 15af241d. 71ea706f and 070dcefd are withdrawn. HEAT's
+  `heat-switch-keeps` v2 goes over it, then the air conditioner's refile and the rotary file, neither filed yet.
+- N4, for the turbo window before P's bake: `n4-outlet-heat` bccda863, over the 17, `n4-gate-stroke` and
+  `n4-four-spring-45`. It can move only the flat-plane's and the rotary's cells. Those are judged by their nudges: the
+  rod for the flat-plane, the displacement for the rotary.
+
+**B's wheel probe behind the keys (IE-C at the lead's word, 01:45):** `b-g29-probe-v4` 009b8235, then `-v5` 5ea06fee.
+P laid both over 5501c828 at 01:52: plain. The tree is **91b169cbf2177c9e0bc727c3507552639e183df4**, IE-C's to the hash.
+`sim` faccf7a1 and `content/builds` 8b7ab8f3 are unmoved. The probe touches `app/`, `shell/`, `docs/controls.md` and
+`tests/shell` alone. P's day tier on 90d2c8d6 stands for everything but the shell's entries; IE-C runs the whole tier on
+91b169cb.
+
+**HEAT for the values bake's push (HEAT, 01:48):** form A is `heat-same-engine-v3` dcad2310, then `heat-predict-start`
+9ca729a7 (unchanged), then `heat-one-road-v3` 7912f03d, filed over main 0429792f.
+- On this window's tree 88ff5605, form A goes on only with `git am -3`; the other two go on plain.
+- Once HEAT's duck (`heat-open-duck-v2`, the window after) lies under it, one-road does not go on: both write `SimHost.cpp`.
+- HEAT lays all three again on that push's base when it stands. P sends HEAT the base.
+
+**20b and 20c (the lead, 01:57):**
+- VER-G: GO on both, nothing open, measured (`ver-g.md` section 63). IE-3's night over both: 30 of 30.
+- Still owed: VER-F's word on the kit's part of `ie3-pin-table-carry`.
+- When it is in, both join. **The tree with 20b, 20c, the keys and B's probe is
+  `5f447ae619b5397d20f1903b8ca49adb54472fcf`** (P laid it at 02:03). Everything goes on plain, with `sim` faccf7a1 and
+  `content/builds` 8b7ab8f3. Without 20b and 20c, the tree is IE-C's 91b169cb.
+- The push: C's mend went out at 01:54 (head 0e841ee6). The window is laid over the mended head once `main` has moved to
+  it. Its `sim` and `content` are ce7e9cf2's, so the hashes stand.
+
+**THE DAY TIER ON 90d2c8d6 (P, a clean build, 01:41:40 to 02:11:36): 1152 OF 1152, rc 0.** The build had 0 warnings
+and lint was ok (798). The worktree was clean before and after. Free bytes went from 24,922,521,600 to 15,406,432,256.
+`host.sim.bakes` passed with the keys. (The lead expected 1151; the count is 1152.) This is the second reading of
+everything but `ui`'s and the shell's entries on the window's tree 5f447ae6, which IE-C runs whole. IE-C confirms the
+tree 5f447ae6 to the hash.
+
+**The count, 1152 for 1151 (P, 02:18):** the entry that is new is **#399, "core: geometry in place: a plenum growing with
+its engine keeps the pressure it stands at"**. It is `s1-high-band-day`'s (15a), a `TEST_CASE` that `ctest -N` lists as
+its own entry, and it passed in the tier (229/1152). It is not `d-signed-speed`'s. That file's one new case ("the
+speed's way: rolling back is under nought ...", `ReverseTest.cpp`) runs inside an existing vehicle entry and adds none
+by `ctest -N`.
+
+**THE BOOSTED BUILDS' AXIS IS SCATTER TO ABOUT A PER CENT (P, measured, 02:22; the lead's 01:02 (2)).** The nudge was
+S1's meaningless one: the wall's redesign drift at `sim/exhaust/duct.fm:379` set to 1.49 or 1.51 for 1.5, on the
+window's `sim` faccf7a1 without the wall. It was run on one binary with `cams.py`, against faccf7a1's own bake. A 1.50
+control (textually different, the same float) gives the same result to the bit on all three builds.
+The knock axis y[1..3], the cells moved (of 64), and their largest move:
+
+| nudge | kei-660-triple-turbo | turbo-four-20-gdi | small-block-57-carb |
+|---|---|---|---|
+| 1.49 | -0.70 / -0.93 / -1.05 %; 4 cells, 0.42 deg | -0.73 / -0.92 / -1.01 %; 29 cells, 3.27 deg; cam 8 | -0.0019 / -0.0027 / -0.0033 %; 1 cell, 0.04 |
+| 1.51 | -0.91 / -1.21 / -1.36 %; 4 cells, 0.43 deg | -0.60 / -0.75 / -0.82 %; 28 cells, 2.70 deg; cam 10 | -0.0023 / -0.0033 / -0.0039 %; 1 cell, 0.02 |
+
+**So the wall's 0.7 % on the kei (and 0.8 % on the turbo four) is inside what a change that means nothing gives.**
+- The boosted builds' load axis is a coin to about 1 %.
+- The turbo four's knock table is a coin in 28 or 29 of 64 cells, up to 3.3 deg.
+- The NA axis is a coin in its 5th to 6th significant digit.
+What this means:
+- **For the owner's table of moved cells in any values bake:** a boosted build's moved cell is read against that depth.
+- **For the rounding card:** four or five digits holds the NA axes. It cannot hold a boosted axis that moves by a per
+  cent for nothing, because a grid coarse enough to hold it would be coarser than the table's purpose. A boosted axis
+  would want to be set from the build's stated boost, not measured from a run. That is C's to weigh.
+The wall still lands with a values bake. Data: `docs/handoffs/probes/p-boosted-axis-nudge.txt`.
+
+## "The axis from the build's stated boost, not measured": the first half of the card (P, 02:30 UTC; for C and N4; rides no window)
+
+**(a) What sets a knock table's load axis today** (`host/src/Bake.cpp`, `knockBake`, read on faccf7a1):
+- The axis is eight loads, evenly spaced from 0.2 atm to `most` (lines 1159 to 1166).
+- `most` is the largest `load` of any valid measured cell, floored at 0.3. It is not a stated figure.
+- A cell's `load` is its point's first field, `engine.manifold`, over 101325 (line 1143): the manifold pressure the
+  predictor's point read.
+- On a turbo, the top step is full pedal with `boost.target` set to the build's own top (lines 1042 to 1044, "boostAuto
+  on"). So `most` is the manifold pressure the gate's loop actually reached at the highest speed that reached it.
+- **So it is a maximum over runs of a closed boost loop.** A 1 % change of a duct's constant moves it about 1 % because
+  the loop's settling and overshoot at the top target move: the measured figure is that sensitive, and the maximum picks
+  whichever point overshot most.
+- On the NA builds it is the wide-open manifold, near 1.0, which a nudge moves only in the 5th digit.
+
+**(b) What "stated" would be, build by build:** 1 + `boost.target` / 101325, the top target the bake itself commands.
+Against today's shipped axis top:
+
+| build | kind | target, kPa | stated top, atm | today's top | today over stated |
+|---|---|---|---|---|---|
+| `boxer-four-turbo-unequal` | Turbo | 100 | 1.9869 | 1.9889 | +0.10 % |
+| `flat-plane-v8-39-twin-turbo` | Twin turbos | 130 | 2.2830 | 2.2756 | -0.33 % |
+| `inline-five-turbo-rally` | Turbo | 130 | 2.2830 | 2.3046 | +0.94 % |
+| `kei-660-triple-turbo` | Turbo | 65 | 1.6415 | 1.6469 | +0.33 % |
+| `rotary-twin-13` | Twin turbos | 70 | 1.6908 | 1.7273 | +2.16 % |
+| `straight-six-twin-turbo-30` | Twin turbos | 100 | 1.9869 | 1.9844 | -0.13 % |
+| `supercharged-v8-62` | Supercharger | 62 | 1.6119 | 1.6094 | -0.16 % |
+| `three-cylinder-10-turbo` | Turbo | 100 | 1.9869 | 1.9883 | +0.07 % |
+| `turbo-four-20-gdi` | Turbo | 120 | 2.1843 | 2.2165 | +1.47 % |
+| `twin-turbo-hot-vee-v8-40` | Twin turbos | 120 | 2.1843 | 2.1867 | +0.11 % |
+| `v6-35-twin-turbo-pickup` | Twin turbos | 100 | 1.9869 | 1.9916 | +0.23 % |
+
+- Nine of the eleven are within 0.35 %.
+- The turbo four (+1.47 %), the rotary (+2.16 %) and the five (+0.94 %) overshoot their own target by more than the
+  nudge's reach. On those three the measured axis is the loop's overshoot, not the build.
+- The supercharger has no loop: its boost is its pulley's, so its `target` field is not what it reaches. Its stated top
+  would come from its ratio, N4's field, and wants N4's word.
+- The NA builds' stated top would be 1.0 against today's 0.990 to 1.016.
+
+**(c) THE TEST, with the axis HELD.** P's prediction: that the cells would still move. P did not write it down before the
+run, so it counts for nothing here. P took the nudged bakes (1.49 and 1.51 at `duct.fm:379`, on faccf7a1, one binary)
+and read every row onto faccf7a1's own axis by the bake's own interpolation (linear, clamped at the ends), against
+faccf7a1's table:
+
+| nudge | build | cells moved, raw | over 0.5 deg, raw | largest, raw | cells moved, axis held | over 0.5 deg, held | largest, held |
+|---|---|---|---|---|---|---|---|
+| 1.49 | kei | 4 | 0 | 0.42 | 5 | 0 | 0.41 |
+| 1.49 | turbo four | 29 | 6 | 3.27 | 33 | 5 | 3.35 |
+| 1.51 | kei | 4 | 0 | 0.43 | 5 | 0 | 0.42 |
+| 1.51 | turbo four | 28 | 8 | 2.70 | 35 | 7 | 2.35 |
+
+**THE CELLS DO NOT HOLD ON A FIXED AXIS: the turbo four still moves 5 to 7 cells by over half a degree, up to 3.35.**
+So the axis is not the cause of the cells' scatter. The cells themselves are coins: each cell's mean retard over a
+boost loop that settles differently. **By the lead's own test, this card is another.** A stated axis would make the
+byte diff of the axis quiet, but it would not make the tables steady.
+Caveat: holding the axis by reading again is not the bake run with its axis pinned. The measured cells' own loads move
+too, and re-reading uses them as they fell. The bake has no door to pin its axis (the axis is made after the
+measuring), so a pinned run needs C's code.
+
+**(d) What it would cost, if it were done anyway:** one `kKnockBakeVersion`. Every boosted table's axis would move once,
+by today-over-stated: up to 2.2 % on the rotary and 1.5 % on the turbo four, and within 0.35 % on nine. Their cells
+would be re-read once, and then bake to the same scatter as now. The NA tables would move by up to 1.6 % (the hot
+hatch's 1.0155) if their top were stated as 1.0. It buys a quiet axis for a keys window and nothing for the cells.
+
+**What the cells want instead (P's reading, for C and N4):** the scatter is per cell, in a closed loop's settling. So
+it is the tie rule's to judge: a cell moves only outside its own nudge range, as ruled at 07:05. The boosted builds'
+ranges will be wide, the turbo four's to 3 deg. The owner's table carries the "within a meaningless nudge's reach"
+column, filled from these nudges. Data: `docs/handoffs/probes/p-boosted-axis-held.txt`.

@@ -1,0 +1,513 @@
+From 24ffd05366946e728dff7e22f6430bd71e7b64ad Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 31 Dec 2026 09:24:30 +0000
+Subject: [PATCH] host: a build in place when the audio starts is the engine it
+ is when opened from the library
+
+The audio's start, its device's or rate's change, a fault's restart and a change of quality make a new instance, and it
+started up on the build in place; a build opened while the sound is on is written over the program's defaults. Init leaves
+state that hangs on the Spec it finds, so one build was two engines, a hair apart. makeLive and the quality's swap start
+up on the defaults now and lay the Spec in after; a section that is other than the defaults moves its rev. The hot reload,
+which carries the whole state, is as it was.
+
+To the bit: launched with, after a device change and opened from the library, eight builds; five apart before. What a build
+sounds like opened from the library does not change; one the application is launched with moves to it.
+
+A value that fails a bounds check in the program's init too (a build with checks) gave the engine up until the application
+was restarted. It starts on the defaults now, so the policy's stop is what a person meets, and START, with the value put
+right, runs it. The checks' flag is the program's, though, not an instance's: a curve worked out on the same value fails beside the
+fresh engine as it starts, for as long as it works, and that was read as the engine's failure, 6 times of 8. So a fresh
+instance is tried again each quarter of a second for as long as it is wanted; after eight the words say it fails, for a
+program that cannot start at all, and go when one does.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgSLu6F6S88BzyErb2B
+---
+ host/include/tee/SimHost.h        |   2 +
+ host/src/SimHost.cpp              |  82 ++++++++++---
+ tests/host/OneRoadTest.cpp        | 190 ++++++++++++++++++++++++++++++
+ tests/shell/app/FaultStopTest.cpp |  90 ++++++++++----
+ 4 files changed, 330 insertions(+), 34 deletions(-)
+ create mode 100644 tests/host/OneRoadTest.cpp
+
+diff --git a/host/include/tee/SimHost.h b/host/include/tee/SimHost.h
+index 23171f96..6bb01720 100644
+--- a/host/include/tee/SimHost.h
++++ b/host/include/tee/SimHost.h
+@@ -350,6 +350,8 @@ namespace tee
+         std::atomic<int> tripKind_{0};        // 1 guard, 2 loop budget, 3 bounds
+         std::atomic<std::uint32_t> refused_{0};
+         int restartsInARow_ = 0;
++        int freshFailed_ = 0;                              // service()'s: fresh instances in a row that failed as they started
++        bool freshAtRest_ = false;                         // (and the one wanted is prepare()'s, not a fault's)
+         std::int64_t lastRestart_ = 0;   // service()'s: the samples at the last restart
+ 
+         // the restart policy (LoadOptions::faultsToStop): the audio thread's count, and what it hands to service()
+diff --git a/host/src/SimHost.cpp b/host/src/SimHost.cpp
+index cc4a479f..2d4db3e4 100644
+--- a/host/src/SimHost.cpp
++++ b/host/src/SimHost.cpp
+@@ -26,6 +26,32 @@ namespace tee
+             return std::chrono::duration<double>(b - a).count();
+         }
+ 
++
++        // A fresh instance starts on the program's defaults, which do not fail; but the flag a check raises is the program's, not
++        // one instance's: another of it (a curve worked out, a bake) that fails on the document's value in that moment stops this one
++        // too, and goes on failing until its work is done. So a fresh instance is tried again each quarter of a second, and never
++        // given up: after this many it is said to fail, for a program that cannot start at all
++        constexpr int kFreshTries = 8;
++        constexpr const char* kFreshFailed = "; a fresh instance failed too: ";
++
++        // Lays the Spec in `from` (a whole instance's memory) over a started instance's, and moves the rev of each section
++        // that is other than init left it: a Spec at its defaults asks for nothing, as a program just started
++        void laySpec(const Fields& fields, const unsigned char* from, unsigned char* data)
++        {
++            std::vector<std::int32_t> revs;
++            for (const Section& s : fields.sections())
++            {
++                const std::size_t before = s.revOffset - s.offset, after = s.revOffset + sizeof(std::int32_t);
++                const bool other = std::memcmp(data + s.offset, from + s.offset, before) != 0
++                                   || std::memcmp(data + after, from + after, s.offset + s.size - after) != 0;
++                std::int32_t rev = 0;
++                std::memcpy(&rev, data + s.revOffset, 4);
++                revs.push_back(rev + (other ? 1 : 0));
++            }
++            std::memcpy(data + fields.spec().offset, from + fields.spec().offset, fields.spec().size);
++            for (std::size_t i = 0; i < revs.size(); ++i)
++                std::memcpy(data + fields.sections()[i].revOffset, &revs[i], 4);
++        }
+     } // namespace
+ 
+     // ---- the controls by name -------------------------------------------------------------------------------------
+@@ -326,15 +352,8 @@ namespace tee
+         resolveValues(live->afterFirst, *sim, options_.afterFirst);   // (a swap's instance has none: as `initial`)
+         resolveEngineSlots(*live, fields);
+ 
+-        // the Spec: what the host has sent (its defaults and every write since), when it is of this program
+         unsigned char* data = static_cast<unsigned char*>(live->instance->data());
+-        {
+-            const std::lock_guard<std::mutex> lock(producers_);
+-            if (generation_ == live->generation && shadow_.size() == live->moduleSize)
+-                std::memcpy(data + fields.spec().offset, shadow_.data() + fields.spec().offset, fields.spec().size);
+-            else
+-                sim->writeDefaults(data);
+-        }
++        sim->writeDefaults(data);
+ 
+         fminus::Program& fm = sim->program().fminus();
+         const ScopedFlushDenormals flush;
+@@ -345,6 +364,15 @@ namespace tee
+         }
+         sim->init()(data, static_cast<float>(rate_));
+         live->begun = true;
++        // the Spec: what the host has sent (its defaults and every write since), when it is of this program. After init and
++        // not before it, so that a build in place when the audio starts, its device changes or a fault restarts it is the
++        // engine it is when it is opened over another: init leaves state that hangs on the Spec it finds
++        // (docs/handoffs/heat-routes.md; tee/Predict.h, startAtBuild: the predictor's road is the same)
++        {
++            const std::lock_guard<std::mutex> lock(producers_);
++            if (generation_ == live->generation && shadow_.size() == live->moduleSize)
++                laySpec(fields, shadow_.data(), data);
++        }
+         // LoadOptions::initial: once, now (a fresh instance: at load, at prepare, after a fault's restart)
+         for (const HeldValue& h : options_.initial)
+         {
+@@ -626,7 +654,10 @@ namespace tee
+         const bool forStart = freshForStart_.load(std::memory_order_acquire);
+         if (restartWanted_.load(std::memory_order_acquire) && sim_ && faultStoppedNow_.load(std::memory_order_acquire)
+             && !forStart)
++        {
+             restartWanted_.store(false, std::memory_order_release);   // stopped by the policy: none until start
++            freshFailed_ = 0;
++        }
+         if (restartWanted_.load(std::memory_order_acquire) && sim_)
+         {
+             // (at most 4 a second of the audio's own clock, as the policy's quiet seconds are: an offline run faster
+@@ -640,7 +671,13 @@ namespace tee
+                 std::string words;
+                 const int kind = tripKind_.exchange(0);
+                 fminus::Program& fm = sim_->program().fminus();
+-                if (forStart)
++                if (freshFailed_ > 0)
++                {
++                    freshForStart_.store(false, std::memory_order_release);
++                    const std::lock_guard<std::mutex> lock(reasonMutex_);
++                    words = stopReason_;   // (tried again: what it restarts for, as first said)
++                }
++                else if (forStart)
+                 {
+                     // the driver's start after the policy's stop: a fresh instance, cranked; the stop's words go
+                     freshForStart_.store(false, std::memory_order_release);
+@@ -668,14 +705,24 @@ namespace tee
+                 std::string errors;
+                 if (Live* fresh = makeLive(sim_, errors))
+                 {
+-                    pendingIsReload_.store(0, std::memory_order_relaxed);
++                    freshFailed_ = 0;
++                    {
++                        const std::lock_guard<std::mutex> lock(reasonMutex_);
++                        stopReason_.resize(freshAtRest_ ? 0 : std::min(stopReason_.size(), stopReason_.find(kFreshFailed)));
++                    }
++                    pendingIsReload_.store(freshAtRest_ ? 1 : 0, std::memory_order_relaxed);
++                    freshAtRest_ = false;
+                     if (Live* old = pending_.exchange(fresh, std::memory_order_acq_rel))
+                         destroyLive(old);
+                 }
+                 else
+                 {
+-                    const std::lock_guard<std::mutex> lock(reasonMutex_);
+-                    stopReason_ += "; a fresh instance failed too: " + errors;
++                    restartWanted_.store(true, std::memory_order_release);
++                    if (++freshFailed_ == kFreshTries)
++                    {
++                        const std::lock_guard<std::mutex> lock(reasonMutex_);
++                        stopReason_ += kFreshFailed + errors;
++                    }
+                 }
+             }
+         }
+@@ -823,7 +870,11 @@ namespace tee
+         resolveHeld(*live, *next, options_.hold);
+         resolveEngineSlots(*live, nf);
+         unsigned char* data = static_cast<unsigned char*>(live->instance->data());
+-        std::memcpy(data + nf.spec().offset, shadow.data() + nf.spec().offset, nf.spec().size);
++        // (a swap, which carries no state, starts as makeLive does: on the defaults, the Spec laid in below)
++        if (carry)
++            std::memcpy(data + nf.spec().offset, shadow.data() + nf.spec().offset, nf.spec().size);
++        else
++            next->writeDefaults(data);
+         {
+             const ScopedFlushDenormals flush;
+             fminus::Program& fm = next->program().fminus();
+@@ -909,7 +960,10 @@ namespace tee
+             stopReason_ = errors;
+         }
+         fadeLeft_ = fadeInLeft_ = 0;
+-        restartWanted_.store(false);
++        // (none could be made: tried again by service(), as after a fault, but to stand as this one would have: not cranked)
++        freshAtRest_ = live_ == nullptr;
++        freshFailed_ = freshAtRest_ ? 1 : 0;
++        restartWanted_.store(freshAtRest_);
+         // (the restart policy from nothing: a new engine)
+         lastRestart_ = 0;
+         faultRun_ = 0;
+diff --git a/tests/host/OneRoadTest.cpp b/tests/host/OneRoadTest.cpp
+new file mode 100644
+index 00000000..584eabcb
+--- /dev/null
++++ b/tests/host/OneRoadTest.cpp
+@@ -0,0 +1,190 @@
++// tests/host/OneRoadTest.cpp: a build is one engine whether the application was launched with it or it was opened from the
++// library, and after the audio's device has changed (docs/handoffs/heat-routes.md). The audio's start makes a new instance;
++// it started up on the build in place, and a build opened while the sound is on is written over the program's defaults:
++// two engines a hair apart. One road now, SimHost::makeLive's. To the bit, a build of each kind, idling and floored.
++#include "Support.h"
++
++#include "tee/Build.h"
++#include "tee/Fields.h"
++#include "tee/Instance.h"
++#include "tee/SimHost.h"
++
++#include <catch2/catch_test_macros.hpp>
++
++#include <cmath>
++#include <cstdio>
++#include <cstring>
++#include <filesystem>
++#include <string>
++#include <vector>
++
++using namespace tee;
++using namespace tee::test;
++
++TEST_CASE("a build in place when the audio starts is the engine it is when opened from the library, to the bit", "[engine][sim][simhost]")
++{
++    std::string error;
++    const auto sim = compiled(std::filesystem::path(TEE_SOURCE_DIR) / "sim", {}, error);
++    REQUIRE(sim != nullptr);
++    enum Road { library, launched, device };
++    const auto sound = [&](const char* name, Road road) {
++        SimHost host;
++        REQUIRE(host.attach(sim, offline(48000.0, 512), error));
++        const auto lay = [&] {
++            Build build(host.fields());
++            std::vector<std::string> warnings;
++            REQUIRE(build.loadFile(std::filesystem::path(TEE_SOURCE_DIR) / "content/builds" / (std::string(name) + ".json"),
++                                   BuildPart::Whole, warnings, error));
++            build.attach(&host);
++            build.flush();
++        };
++        std::vector<float> left(512), right(512), out;
++        SimControls c;
++        c.mode = 0;
++        const auto play = [&](double seconds, bool keep) {
++            for (int i = 0; i < int(seconds * 48000.0 / 512.0); ++i)
++            {
++                host.setControls(c);
++                host.process(left.data(), right.data(), 512);
++                host.service();
++                if (keep)
++                {
++                    out.insert(out.end(), left.begin(), left.end());
++                    out.insert(out.end(), right.begin(), right.end());
++                }
++            }
++        };
++        lay();
++        if (road == device)         // it has run; then the device is opened again
++        {
++            c.ignition = 2;
++            play(1.0, false);
++            c.ignition = 0;
++        }
++        if (road != library)
++            host.prepare(48000.0, 512);
++        c.ignition = 1;
++        play(0.2, true);
++        c.ignition = 2;
++        play(1.3, true);
++        c.ignition = 1;
++        play(1.0, true);
++        c.throttle = 1.0f;
++        play(1.0, true);
++        return out;
++    };
++    for (const char* name : {"engines/vr6", "exhausts/straight-pipes", "bike-cruiser", "first", "archetypes/twin-turbo-hot-vee-v8-40",
++                             "archetypes/diesel-20-common-rail", "engines/two-stroke-mx125", "default"})
++    {
++        INFO(name);
++        const std::vector<float> opened = sound(name, library);
++        double loudest = 0.0;
++        for (float x : opened)
++            loudest = std::fmax(loudest, std::fabs(double(x)));
++        CHECK(loudest > 0.001);
++        for (const Road road : {launched, device})
++        {
++            const std::vector<float> other = sound(name, road);
++            REQUIRE(other.size() == opened.size());
++            long apart = 0;
++            for (std::size_t i = 0; i < opened.size(); ++i)
++                apart += std::memcmp(&opened[i], &other[i], 4) != 0 ? 1 : 0;
++            std::printf("%-42s %-26s %ld samples apart of %zu, the loudest %.3f\n", name,
++                        road == launched ? "in place at the launch" : "after a device change", apart, opened.size(), loudest);
++            CHECK(apart == 0);
++        }
++    }
++}
++
++// makeLive lays the Spec in after init: a value init wrote there would be lost, on every road alike, so the case above would
++// not see it (C's reading). Fails under: any write of the Spec in Engine::init or a package's
++TEST_CASE("the engine's init writes nothing in the Spec, on the defaults and on a build", "[engine][sim][simhost]")
++{
++    std::string error;
++    const auto sim = compiled(std::filesystem::path(TEE_SOURCE_DIR) / "sim", {}, error);
++    REQUIRE(sim != nullptr);
++    const Fields& fields = sim->fields();
++    for (const char* name : {"", "engines/vr6", "archetypes/twin-turbo-hot-vee-v8-40", "archetypes/diesel-20-common-rail",
++                             "engines/two-stroke-mx125", "bike-cruiser"})
++    {
++        INFO(name);
++        Build build(fields);
++        std::vector<std::string> warnings;
++        if (*name != 0)
++            REQUIRE(build.loadFile(std::filesystem::path(TEE_SOURCE_DIR) / "content/builds" / (std::string(name) + ".json"),
++                                   BuildPart::Whole, warnings, error));
++        Instance instance(sim->module());
++        unsigned char* data = static_cast<unsigned char*>(instance.data());
++        sim->writeDefaults(data);
++        for (std::size_t i = 0; i < fields.all().size(); ++i)
++        {
++            const std::vector<unsigned char> b = build.bytes(static_cast<int>(i));
++            if (!b.empty())
++                std::memcpy(data + fields.all()[i].offset, b.data(), b.size());
++        }
++        const unsigned char* spec = data + fields.spec().offset;
++        const std::vector<unsigned char> before(spec, spec + fields.spec().size);
++        sim->init()(data, 48000.0f);
++        CHECK(std::memcmp(before.data(), spec, before.size()) == 0);
++        sim->end()(data);
++    }
++}
++
++// The quality change's half of the same road (VER-S's case): its new engine starts as an opened one does. Fails under: the
++// Spec laid in before init in a swap (112,351 samples apart)
++TEST_CASE("a build after a quality change is the engine it is when opened at that quality, to the bit", "[engine][sim][simhost]")
++{
++    std::string error;
++    const auto sim = compiled(std::filesystem::path(TEE_SOURCE_DIR) / "sim", {}, error);
++    REQUIRE(sim != nullptr);
++    std::vector<float> left(512), right(512);
++    const auto lay = [&](SimHost& host) {
++        Build build(host.fields());
++        std::vector<std::string> warnings;
++        REQUIRE(build.loadFile(std::filesystem::path(TEE_SOURCE_DIR) / "content/builds/engines/vr6.json", BuildPart::Whole, warnings,
++                               error));
++        build.attach(&host);
++        build.flush();
++    };
++    const auto play = [&](SimHost& host, int ignition, float throttle, int blocks, std::vector<float>* out) {
++        SimControls c;
++        c.mode = 0;
++        c.ignition = ignition;
++        c.throttle = throttle;
++        host.setControls(c);
++        for (int i = 0; i < blocks; ++i)
++        {
++            host.process(left.data(), right.data(), 512);
++            host.service();
++            if (out != nullptr)
++                out->insert(out->end(), left.begin(), left.end());
++        }
++    };
++    const auto drive = [&](SimHost& host) {
++        std::vector<float> out;
++        play(host, 0, 0.0f, 40, nullptr);
++        play(host, 2, 0.0f, 130, &out);
++        play(host, 1, 1.0f, 90, &out);
++        return out;
++    };
++    SimHost changed, opened;
++    REQUIRE(changed.attach(sim, offline(48000.0, 512), error));
++    lay(changed);
++    changed.prepare(48000.0, 512);
++    play(changed, 0, 0.0f, 4, nullptr);
++    REQUIRE(changed.setQuality(SimHost::Quality::Economy, error));
++    REQUIRE(opened.attach(changed.sim(), offline(48000.0, 512), error));
++    lay(opened);
++    const std::vector<float> x = drive(changed), y = drive(opened);
++    REQUIRE(x.size() == y.size());
++    long apart = 0;
++    double loudest = 0.0;
++    for (std::size_t i = 0; i < x.size(); ++i)
++    {
++        apart += std::memcmp(&x[i], &y[i], 4) != 0 ? 1 : 0;
++        loudest = std::fmax(loudest, std::fabs(double(y[i])));
++    }
++    std::printf("engines/vr6 after a quality change: %ld samples apart of %zu, the loudest %.3f\n", apart, x.size(), loudest);
++    CHECK(loudest > 0.001);
++    CHECK(apart == 0);
++}
+diff --git a/tests/shell/app/FaultStopTest.cpp b/tests/shell/app/FaultStopTest.cpp
+index 3192a58a..8e29d428 100644
+--- a/tests/shell/app/FaultStopTest.cpp
++++ b/tests/shell/app/FaultStopTest.cpp
+@@ -211,23 +211,16 @@ TEST_CASE("app: the words of an engine its faults stopped, in the room there is,
+ }
+ 
+ // Only a build with checks (--checks) can have it: no instance to run, and neither START, an edit nor another build makes
+-// one, so "press start" would be false. The frame said nothing at its smallest window (24 Dec).
+-TEST_CASE("app: an engine with no instance to run is said to be stopped, and not to press start", "[shell][app]")
++// one, so "press start" would be false. The frame said nothing at its smallest window (24 Dec). Its words alone here: no value of
++// the document brings it about any more, for a fresh instance starts up on the program's defaults (SimHost::makeLive; the next case)
++TEST_CASE("app: the words of an engine with no instance to run never say to press start", "[shell][app]")
+ {
+-    Rig rig(true);
+-    rig.holdStart(0.2);
+-    REQUIRE(rig.runUntil(8.0, [&] { return rig.controls->engineState() == "running"; }));
+-    CHECK(rig.engine.stopped().empty());
+-    REQUIRE(rig.build().set("engine.idleTrim", 750.0));
+-    REQUIRE(rig.runUntil(8.0, [&] { return !rig.engine.stopped().empty(); }));
+-    rig.run(0.2);
+-    const std::string why = rig.engine.stopped();
+-    INFO(why);
+-    CHECK_FALSE(rig.sim().faultStopped());
+-    const std::vector<std::string> forms = app::stopForms(why);
++    const std::vector<std::string> forms = app::stopForms("Engine::process failed a bounds check: engine.fm:3078:21: index 750 out of "
++                                                          "bounds for 'modelUse' of type 'int [11]'; a fresh instance failed too: "
++                                                          "Engine::init failed a bounds check: engine.fm:2410:9: index 750 out of bounds: "
++                                                          "restart the application");
+     REQUIRE(forms.size() == 3);
+     CHECK(forms[0].find("; a fresh instance failed too: ") != std::string::npos);
+-    CHECK(forms[0].find('\n') == std::string::npos);
+     CHECK(forms[1] == "Engine::process failed a bounds check: restart the application");
+     CHECK(forms[2] == "the engine stopped: restart the application");
+     for (const std::string& form : forms)
+@@ -235,13 +228,70 @@ TEST_CASE("app: an engine with no instance to run is said to be stopped, and not
+         CHECK(form.ends_with(": restart the application"));
+         CHECK(form.find("press start") == std::string::npos);
+     }
+-    CHECK(rig.said() == forms[1]);
++}
+ 
+-    // the words are true: the cause put right, and START, run nothing
+-    REQUIRE(rig.build().set("engine.idleTrim", 0.0));
++// A value that fails the program's bounds check, in its init too: a fresh instance failed with it, and nothing but the
++// application's restart ran an engine again. It starts up on the defaults now, so the policy's stop is what a person meets
++TEST_CASE("app: a value that fails the bounds check stops the engine, and put right it starts again", "[shell][app]")
++{
++    Rig rig(true);
++    rig.holdStart(0.2);
++    REQUIRE(rig.runUntil(8.0, [&] { return rig.controls->engineState() == "running"; }));
++    CHECK(rig.engine.stopped().empty());
++    REQUIRE(rig.build().set("engine.idleTrim", 750.0));
++    REQUIRE(rig.runUntil(20.0, [&] { return rig.sim().faultStopped(); }));
++    rig.run(0.2);
++    const std::string why = rig.engine.stopped();
++    INFO(why);
++    CHECK(why.find("a bounds check") != std::string::npos);
++    CHECK(why.find("a fresh instance failed too") == std::string::npos);
++    CHECK(why.ends_with(": press start"));
++    CHECK(app::stopForms(why).back().ends_with(": press start"));
++
++    // START with the value as it is: tried, stopped again, and the screen says why
++    // (two failures at once are what the checks cannot tell apart: a curve worked out on the same value fails beside the fresh
++    // engine as it starts, for as long as it works, and it was given up for good, "restart the application")
++    const auto restarts = [&] {
++        TelemetryFrame t;
++        REQUIRE(rig.sim().telemetry(t));
++        return t.host.restarts;
++    };
++    const std::uint32_t before = restarts();
+     rig.holdStart(1.0);
+-    rig.run(3.0);
+-    CHECK(rig.said() == forms[1]);
++    REQUIRE(rig.runUntil(20.0, [&] { return rig.sim().faultStopped() && restarts() > before; }));      // (tried, and stopped)
++    rig.run(0.2);
++    const std::string again = rig.engine.stopped();
++    INFO(again);
++    CHECK(again.find("a bounds check") != std::string::npos);
++    CHECK(again.ends_with(": press start"));
++    CHECK(std::ranges::count(app::stopForms(again), rig.said()) == 1);
++    CHECK(rig.controls->engineState() != "running");
++
++    // the words are true: the cause put right, and START, run it, as soon as a start takes (the key come back from the last: the
++    // application cranks on by itself until the engine is seen to run, and a press meanwhile is no new one)
++    REQUIRE(rig.runUntil(15.0, [&] { return rig.sim().controls().ignition != 2; }));
++    // (the audio device opened again meanwhile: a new instance too, and it stands)
++    rig.engine.sim->prepare(48000.0, 800);
++    REQUIRE(rig.runUntil(20.0, [&] { double state = -1.0; return rig.sim().readState("ecu.state", state) && state == 0.0; }));
++    rig.run(0.5);
++    CHECK(rig.engine.stopped().empty());
++    REQUIRE(rig.build().set("engine.idleTrim", 0.0));
++    rig.run(0.5);
++    // (a curve begun on the old value may still be at work, and stop this engine as it did the fresh one: 1 time in 24. The screen
++    // says "press start" then, and it is pressed again)
++    for (int press = 0; press < 5 && rig.controls->engineState() != "running"; ++press)
++    {
++        rig.runUntil(15.0, [&] { return rig.sim().controls().ignition != 2; });
++        rig.holdStart(2.0);
++        rig.runUntil(3.0, [&] { return rig.controls->engineState() == "running"; });
++    }
++    REQUIRE(rig.controls->engineState() == "running");
++    rig.run(1.0);
++    CHECK(rig.engine.stopped().empty());
++    double rpm = 0.0, idle = 0.0;
++    REQUIRE(rig.sim().readState("crank.rpm", rpm));
++    REQUIRE(rig.sim().readState("ecu.idleRpm", idle));
++    CHECK(rpm > 0.5 * idle);
+     double loudest = 0.0;
+     for (int i = 0; i < 30; ++i)
+     {
+@@ -249,7 +299,7 @@ TEST_CASE("app: an engine with no instance to run is said to be stopped, and not
+         for (const float v : rig.l)
+             loudest = std::max(loudest, std::fabs(static_cast<double>(v)));
+     }
+-    CHECK(loudest == 0.0);
++    CHECK(loudest > 0.001);
+ }
+ 
+ TEST_CASE("app: an engine its faults stopped: said on the screen, started by START, and the assistant is told", "[shell][app]")
+-- 
+2.43.0
+

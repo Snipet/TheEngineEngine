@@ -1,10 +1,50 @@
-# B: the G29 on Windows without outside software: the probe's two roads (the code: `b-g29-probe-v4.patch`)
+# B: the G29 on Windows without outside software: the probe's two roads (the code: `b-g29-probe-v4.patch`, then `b-g29-probe-v5.patch` over it)
 
 *31 Dec 2026, 14:15 UTC by `date -u` (14:15:45); the lead's four things taken at 14:16 (`date -u` 14:16:39). The lead's card of 10:30 UTC: the probe grown to try both of M3's roads
 (`docs/handoffs/m3-wheel.md`) and print what it finds, so that the owner runs one thing on their machine and we
 know. This page says what it would send to the wheel, whether anything it sends could leave the wheel in a state a
 person must undo, and how that is undone. Read from the code (`shell/input/g29/`, `app/InputProbe.cpp`) and the
 sources M3 names. Nothing here has run on a wheel or on Windows. The code comes after the round, on the lead's word.*
+
+## FOR THE OWNER: the G29 on Windows, step by step (1 Jan, 01:45 UTC by `date -u` 01:45:28)
+
+*Not yet: wait for the lead's word that the build with this in it is ready. Nobody here has tried this on Windows
+or on a real G29.*
+
+**You need:** the Windows build of `main` (the one the lead points you to), the G29 plugged in by USB, and its power
+on. Close Logitech G HUB if it is running. Open a Command Prompt (or PowerShell) in the folder with
+`TheEngineEngine.exe`.
+
+**Step 1: just look (nothing is sent to the wheel).** Do it twice, once with the wheel's switch at each position.
+- Switch at **PS4**:
+
+      TheEngineEngine.exe --probe-input --probe-wheel > wheel-ps4.txt
+
+  For the next minute: press the clutch all the way and let it go, then move the shifter into each gear, one at a
+  time.
+- Switch at **PS3**: the same command, with `> wheel-ps3.txt` at the end, and the same moves.
+
+**Step 2: the switch (only if you want to try it).** Switch at **PS3**. Keep your hands, and anything loose, clear of
+the wheel: it may turn by itself from stop to stop when it reconnects.
+
+    TheEngineEngine.exe --probe-input --probe-wheel --switch > wheel-switch.txt
+
+1. The window shows what it will send, and to which wheel, then asks you to type a word.
+2. Type **SWITCH** and press Enter. Anything else, or nothing for a minute, sends nothing and stops.
+3. It then waits up to 30 s for the wheel to come back, and says one of three things:
+   - **"it took: the wheel came back in its own mode"**: it worked. For the next minute, do the same moves as in
+     step 1 (clutch, then each gear).
+   - **"it did not take: the wheel is there as it was"**: nothing changed. You are done.
+   - **"the wheel did not come back within 30 s"**: do not unplug it yet. Leave it plugged in for half a minute,
+     then run the step 1 command again (without `--switch`, into `wheel-after.txt`). That shows whether it switched
+     late.
+4. Ctrl-C stops it at any time.
+
+**Step 3: put it back.** Unplug the wheel and plug it in again (or move its switch from PS3 to PS4 and back). It then
+starts as it does from the box.
+
+**Step 4: send us the files** (`wheel-ps4.txt`, `wheel-ps3.txt`, `wheel-switch.txt`, and `wheel-after.txt` if you made
+one).
 
 ## What the probe does today, and keeps doing
 
@@ -358,3 +398,32 @@ That run sends nothing and shows which mode the wheel is in: its own (0xC24F: th
 
 The cure is a wait of 30 s in place of 5 (`WheelProbeOptions::comeBackMs`). It costs nothing with a quick wheel. It
 would be a v5, on the lead's word.
+
+## v5: the wait for the wheel 30 s, a line every 5 (1 Jan, 01:40 UTC by `date -u` 01:40:49): FILED
+
+The lead's word of 00:24 on VER-S's LOW. The file is `patches/b-g29-probe-v5.patch` (sha256 5ea06fee), ONE commit,
+57c67df4 (tree f501c32c), over v4's own commit c14c6a7d. A plain `git am` of it over c14c6a7d gives tree f501c32c.
+It lands as v4, then this. It touches B's paths only (`shell/input/g29/WheelProbe.*`, `tests/shell/WheelProbeTest.cpp`).
+
+- **The wait** for the wheel to come back in its own mode: 30 s, where v4 had 5 (`WheelProbeOptions::comeBackMs`).
+  It costs nothing with a quick wheel: the wait ends the moment it is back.
+- **While it waits**, a line every 5 s, so that it is not taken for hung: "wheel: waiting for the wheel to come back:
+  10 of 30 s (the two reports were sent; Ctrl-C ends the probe here, nothing more is sent)".
+- **Ctrl-C during the wait** ends the probe at once: SDL's own handlers are not installed (v2), so nothing more is
+  sent. What was sent is already on the screen (each report's "wrote ..." line) before the wait begins.
+- **The third end's words**, the time and one more sentence: "the wheel did not come back within 30 s, in either
+  mode. Leave it plugged in and run the probe again without --switch: it may have switched late. To undo the switch
+  after that: unplug it and plug it in again (it then starts as it does from the box)".
+- **Cases:** 17 `[wheel][probe]`, green twice. The new one has a wheel away from the computer while Windows sets it
+  up: back at 8 s and at 25 s, it is read as switched, with the lines while it is waited for; back at 31 s, it is not
+  back, with the words above.
+- **Breaks**, each red at its cases:
+  - the wait at 5 s: three cases;
+  - no line while waiting: the new case;
+  - the third end's old words: two cases.
+- **The tier on 57c67df4**, every tree from empty, 01:01 to 01:37 UTC:
+  - lint ok (781 sources);
+  - the `dev` tree with no warning of ours: passed 1139, failed 0, skipped 0 of 1139;
+  - the app tree with no warning of ours: the window step passed 22, failed 0, skipped 0 of 22; its other `shell.`
+    entries passed 43, failed 0, skipped 0 of 43.
+- **The owner's steps above still hold.** With v5 the slow-wheel note under v4 is what the probe itself now says.

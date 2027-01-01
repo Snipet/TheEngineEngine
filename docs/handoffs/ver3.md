@@ -14,6 +14,7 @@
 | 6 | `k-soak-three-parts-v8`; `k-night-lists-two` | `8e58f94d`; `6be9d2aa` | GO both; exactly one is laid | 31 Dec 22:27 |
 | 7 | `s1-high-band-day` | `e04a84b5` | GO | 1 Jan 00:05 |
 | 8 | `h2-starter-back-v3` | `91c3d28d` | GO | 1 Jan 00:25 |
+| 9 | `c-drop-bound` | `50fa4dd6` | GO WITH 1 LOW | 1 Jan 01:36 |
 
 Waiting: `h2-opened-parts` with `heat-switch-keeps` v2, together, on a base that holds `s1-volume-clock`; `h2-starter-back` v3, the difference between its two forms only.
 
@@ -96,3 +97,15 @@ Read for the difference from v2 1fc8ac2c, no more.
 - **The difference:** one line of context, D's `&& ownClutch == 0` at the starter's switch. Every added and removed line is v2's.
 - **With D's file, measured on f5e14f6d:** every build started by the key in a car or on its motorcycle, in neutral and with first asked, the clutch up (bikes and small engines four moments each, the other 237 one). 39 crank in first; 36 run on, all ten motorcycles among them. The three that do not: two diesel pickups, automatics, which lose the starter as they find their gear (on D's page, as before); and `combo/findings/x007-heavy-piston`, a fuzz build, dead in first 4 of 4 with H2's file and without it.
 - **Not run:** the tier and the nights on it (H2: 1137 of 1138, `host.sim.bakes`; 14 of 14).
+
+## 9. `c-drop-bound` `50fa4dd6` (C): GO WITH 1 LOW
+
+One file of tests, for the macOS red of run 53049823445.
+
+- **Base:** ce7e9cf2. `sim` d872f13f unchanged; with it `tests` 61df5b8a. No warning.
+- **The fact it checks** cannot be true if the service waited for the compile (read, `FullRateProgram.cpp`): an object is not ready only while its own compile runs, and the count says whose compile that is.
+- **The second read of `preparing`** is sound: microseconds, against a compile of 7 to 9 s. **`of(economy)`** leaves nothing behind when the case is green.
+- **LOW:** a drop that stalls for seconds without waiting for the compile passes: the wait's step at 2.5 s for 20 ms is green, and would be red under 0.1 s. A backstop of 1.0 s in place of 5.0 would hold it.
+- **Breaks:** the service waiting for the compile, and the destructor joining every compile: each red at 3404, 3405 and 3406.
+- **Run:** the case 3 of 3; the whole entry `host.sim.bakes` once, 27 cases, 116 s, green.
+- **Not run:** macOS; under load (C's 50 of 50 and 5 of 5); the tier. That the red was a late wake-up is C's inference; I have not reproduced it either.
