@@ -1,4 +1,4 @@
-From 198795f284f88d81dbbb2873997efb8aa2938d2c Mon Sep 17 00:00:00 2001
+From c7791674cfb159b84a16e14624d3c679acbbbbdb Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Fri, 1 Jan 2027 09:40:26 +0000
 Subject: [PATCH] exhaust: a build states its converter's own drop, not its
@@ -8,19 +8,19 @@ The converter's loss was one rule for every build (60 Pa s/m x (T/700)^0.7 over 
 so a brick's loss hung on the pipe it sat in: a wider pipe a freer brick, whatever was fitted (N3,
 n3-pipe-bores.md section 7: the real turbo four's two catalysts take 36 to 50 kPa at full power where
 the rule gives it 17.6). g-converter-stated (its page): a field a source can fill.
-- spec.exhaust.convDrop[side] (a) and convDropSq[side] (b), Pa, 0 to 100 kPa each: a real brick's law (N3,
-  n3-brick-loss.md: the EPA's measure of a BMW 3.0 diesel's bricks, fitted to 0.9 kPa), loss = a (Q/0.1)
-  (T/700)^0.7 + b (Q/0.1)^2 (rho/0.5), Q at the brick's own state and rho its gas's just before it by its
-  own pressure and temperature. a is a resistance, 10 a per m^3/s grown with the viscosity as the rule's is;
-  b a loss on the flow's square where the flap's is, 200 b rho. A filter: a alone. Each is the brick's own,
-  stated from its source and never fitted to the engine's pressures (the lead's rule, N1's ask). Read from
-  no bore; the high-flow kind's 0.4 not taken; none ignores them; the kind's absorption of the highs stays
-  the kind's. They glide as the sizes do, and moving between 0 and a value rebuilds (Exhaust::sig). Both 0
-  is the rule, to the bit: 305 of 305 shipped builds hash the same.
-- Cases (ConverterStatedTest.cpp): a alone (6 kPa) is 60000 Pa s/m^3 at 700 K with no square part, and the
-  EPA's SCR brick (a 700, b 640 Pa) 7000 and 200 b rho, to 1e-4, under a derived, a 45 and a 62 mm pipe, as
-  the standard and the high-flow kind, on an unblown engine; nothing as none; first at full load with 10 and
-  20 kPa stated: the pressure before the brick rises in the order of the drop.
+- spec.exhaust.convDrop[side], Pa, 0 to 100 kPa: the brick's drop at 0.1 m^3/s of gas at 700 K. Stated,
+  its loss grows as a real brick's does (N3, n3-brick-loss.md: the EPA's measure of a BMW 3.0 diesel's
+  bricks, loss = a (Q/0.1)(T/700)^0.7 + b (Q/0.1)^2 (rho/0.5), its SCR brick a 0.70 and b 0.64 kPa):
+  0.522 of the stated drop laminar (grown with the viscosity as the rule's is), 0.478 on the flow's square
+  and the gas's density, where the flap's loss goes; at half the stated flow 0.38 of it (the EPA's 0.31 to
+  0.39). spec.exhaust.convLaw[side]: 1 a particulate filter, all laminar. Read from no bore; the high-flow
+  kind's 0.4 not taken; none ignores it; the kind's absorption of the highs stays the kind's. It glides as
+  the sizes do, and moving between 0 and a value rebuilds (Exhaust::sig). 0 is the rule, to the bit: 305 of
+  305 shipped builds hash the same.
+- Cases (ConverterStatedTest.cpp): a stated 6 kPa splits to 31320 Pa s/m^3 at 700 K and its square part to
+  1e-4 (a filter 60000 and none) under a derived, a 45 and a 62 mm pipe, as the standard and the high-flow
+  kind, on an unblown engine; nothing as none; first at full load
+  with 10 and 20 kPa stated: the pressure before the brick rises in the order of the drop.
 - docs/parameters.md and docs/manual/parameters.md: the field's one line each, GENERATED, not written:
   `tee-schema --markdown --out <file>` (the lead's lend, 1 Jan 10:42; regenerate and compare).
 
@@ -30,40 +30,40 @@ Claude-Session: https://claude.ai/code/session_01LFAGgSkq1paVPmFHkoNNei
  docs/manual/parameters.md                 |   2 +
  docs/parameters.md                        |   2 +
  sim/exhaust/exhaust.fm                    |   2 +-
- sim/exhaust/slots.fm                      |  24 +++-
+ sim/exhaust/slots.fm                      |  20 ++-
  sim/spec/exhaust.fm                       |   6 +
- tests/sim/exhaust/ConverterStatedTest.cpp | 149 ++++++++++++++++++++++
- 6 files changed, 181 insertions(+), 4 deletions(-)
+ tests/sim/exhaust/ConverterStatedTest.cpp | 146 ++++++++++++++++++++++
+ 6 files changed, 174 insertions(+), 4 deletions(-)
  create mode 100644 tests/sim/exhaust/ConverterStatedTest.cpp
 
 diff --git a/docs/manual/parameters.md b/docs/manual/parameters.md
-index 269386c8..143499fa 100644
+index 269386c8..50fc2355 100644
 --- a/docs/manual/parameters.md
 +++ b/docs/manual/parameters.md
 @@ -242,6 +242,8 @@
  | `mainLen` | Main pipe length | array | 0 to 5 | 0 | length | The length of each side's main pipe |
  | `mainD` | Main pipe bore | array | 0 to 0.13 | 0 | length | The bore of each side's main pipe. 0: derived; otherwise at least 10 mm: a person's input under it is refused, a value written while running is raised to it |
  | `converter` | Converter | array: None, Standard, High-flow | 0 to 2 | 1 |  | Each side's catalytic converter: none, a standard one, or a high-flow one |
-+| `convDrop` | Converter's drop | array | 0 to 100000 | 0 | pressure | Each side's converter's own loss, its part that grows with the flow and the gas's viscosity: its drop at 0.1 m^3/s of gas at 700 K (a). 0 with the square part 0: the rule, from the main pipe's bore. A particulate filter: this part alone. Stated from the brick's own source, a measured brick's or its maker's sheet, never fitted to the engine's pressures. A single figure at rated flow Q and T splits into a and b by the source's law, loss = a (Q/0.1)(T/700)^0.7 + b (Q/0.1)^2 (rho/0.5) |
-+| `convDropSq` | Converter's square drop | array | 0 to 100000 | 0 | pressure | Each side's converter's own loss, its part that grows with the flow's square and the gas's density: its drop at 0.1 m^3/s of gas at 0.5 kg/m^3 (b). The density is the gas's just before the brick, by its own pressure and temperature. 0 for a particulate filter. A flow-through brick measured (the EPA's SCR brick): a 700 Pa, b 640 Pa |
++| `convDrop` | Converter's drop | array | 0 to 100000 | 0 | pressure | Each side's converter's own pressure drop at 0.1 m^3/s of gas at 700 K. Its loss grows as a real brick's does: part with the flow and the gas's viscosity, part with the flow squared and the gas's density (a filter: with the flow alone). 0: the rule, from the main pipe's bore. State a maker's figure taken at its rated flow |
++| `convLaw` | Converter's law | array: Flow-through, Filter | 0 to 1 | 0 |  | How a stated converter's drop grows with the flow: a flow-through brick (part with the flow, part with its square, as measured bricks do) or a particulate filter (with the flow) |
  | `crossKind` | Crossover kind | choice: None, H, X | 0 to 2 | H |  | A crossover between the two sides: none, an H-pipe (a deeper note) or an X-pipe (a smoother, higher one) |
  | `crossAt` | Crossover at | choice: Head, After main pipe | 0 to 1 | Head |  | Where the crossover joins: near the heads or after the main pipes |
  | `crossD` | Crossover bore | number | 0 to 0.13 | 0 | length | 0: derived (the Crossover dial's area); otherwise at least 10 mm: a person's input under it is refused, a value written while running is raised to it |
 diff --git a/docs/parameters.md b/docs/parameters.md
-index 269386c8..143499fa 100644
+index 269386c8..50fc2355 100644
 --- a/docs/parameters.md
 +++ b/docs/parameters.md
 @@ -242,6 +242,8 @@
  | `mainLen` | Main pipe length | array | 0 to 5 | 0 | length | The length of each side's main pipe |
  | `mainD` | Main pipe bore | array | 0 to 0.13 | 0 | length | The bore of each side's main pipe. 0: derived; otherwise at least 10 mm: a person's input under it is refused, a value written while running is raised to it |
  | `converter` | Converter | array: None, Standard, High-flow | 0 to 2 | 1 |  | Each side's catalytic converter: none, a standard one, or a high-flow one |
-+| `convDrop` | Converter's drop | array | 0 to 100000 | 0 | pressure | Each side's converter's own loss, its part that grows with the flow and the gas's viscosity: its drop at 0.1 m^3/s of gas at 700 K (a). 0 with the square part 0: the rule, from the main pipe's bore. A particulate filter: this part alone. Stated from the brick's own source, a measured brick's or its maker's sheet, never fitted to the engine's pressures. A single figure at rated flow Q and T splits into a and b by the source's law, loss = a (Q/0.1)(T/700)^0.7 + b (Q/0.1)^2 (rho/0.5) |
-+| `convDropSq` | Converter's square drop | array | 0 to 100000 | 0 | pressure | Each side's converter's own loss, its part that grows with the flow's square and the gas's density: its drop at 0.1 m^3/s of gas at 0.5 kg/m^3 (b). The density is the gas's just before the brick, by its own pressure and temperature. 0 for a particulate filter. A flow-through brick measured (the EPA's SCR brick): a 700 Pa, b 640 Pa |
++| `convDrop` | Converter's drop | array | 0 to 100000 | 0 | pressure | Each side's converter's own pressure drop at 0.1 m^3/s of gas at 700 K. Its loss grows as a real brick's does: part with the flow and the gas's viscosity, part with the flow squared and the gas's density (a filter: with the flow alone). 0: the rule, from the main pipe's bore. State a maker's figure taken at its rated flow |
++| `convLaw` | Converter's law | array: Flow-through, Filter | 0 to 1 | 0 |  | How a stated converter's drop grows with the flow: a flow-through brick (part with the flow, part with its square, as measured bricks do) or a particulate filter (with the flow) |
  | `crossKind` | Crossover kind | choice: None, H, X | 0 to 2 | H |  | A crossover between the two sides: none, an H-pipe (a deeper note) or an X-pipe (a smoother, higher one) |
  | `crossAt` | Crossover at | choice: Head, After main pipe | 0 to 1 | Head |  | Where the crossover joins: near the heads or after the main pipes |
  | `crossD` | Crossover bore | number | 0 to 0.13 | 0 | length | 0: derived (the Crossover dial's area); otherwise at least 10 mm: a person's input under it is refused, a value written while running is raised to it |
 diff --git a/sim/exhaust/exhaust.fm b/sim/exhaust/exhaust.fm
-index 09d787e7..57f41f5e 100644
+index 09d787e7..539a12db 100644
 --- a/sim/exhaust/exhaust.fm
 +++ b/sim/exhaust/exhaust.fm
 @@ -1675,7 +1675,7 @@ module Exhaust
@@ -71,15 +71,15 @@ index 09d787e7..57f41f5e 100644
                        + 0.7f * (p->mufSize[s] >= 0.0f ? 1.0f : 0.0f) + 2.9f * on(p->mufLen[s])
                        + 13.7f * (float)p->bypass[s] + 1.3f * on(p->tailLen[s]) + 4.1f * on(p->tailD[s])
 -                      + 17.1f * (float)p->tips[s] + 19.3f * (float)p->exitAt[s]);
-+                      + 17.1f * (float)p->tips[s] + 19.3f * (float)p->exitAt[s] + 23.3f * on(p->convDrop[s] + p->convDropSq[s]));
++                      + 17.1f * (float)p->tips[s] + 19.3f * (float)p->exitAt[s] + 23.3f * on(p->convDrop[s]));
              w *= 1.0173f;
          }
          h += w * (2.0f * (p->primStepAt > 0.01f ? 1.0f : 0.0f) + 5.0f * (float)p->sides + 7.0f * (float)p->crossKind
 diff --git a/sim/exhaust/slots.fm b/sim/exhaust/slots.fm
-index b7fe0f8d..56a7f5f4 100644
+index b7fe0f8d..331b9396 100644
 --- a/sim/exhaust/slots.fm
 +++ b/sim/exhaust/slots.fm
-@@ -1244,11 +1244,24 @@ module XBuild
+@@ -1244,11 +1244,22 @@ module XBuild
              else
                  mp->pack(700.0f, 0.0f, 4000.0f, 0.0f, rate);
              mp->steep = 0.87f / 101325.0f;
@@ -87,26 +87,24 @@ index b7fe0f8d..56a7f5f4 100644
 +            // (a build that states its converter's drop (spec.exhaust.convDrop, at 0.1 m^3/s and 700 K) has the brick's own
 +            // resistance, 10 times it per m^3/s, grown with the viscosity as the rule's is, and not the bore's; the
 +            // high-flow's 0.4 is then not taken: the stated brick is what it is. 0: the rule, to the bit)
-+            // (a build that states its converter's own loss (spec.exhaust.convDrop a, convDropSq b) has the brick's law, a
-+            // real one's (N3, n3-brick-loss.md: the EPA's BMW 3.0 diesel, both sides of each brick over its map, fitted to
-+            // 0.9 kPa): loss = a (Q/0.1)(T/700)^0.7 + b (Q/0.1)^2 (rho/0.5), Q at the brick's own state, rho its gas's just
-+            // before it by its own pressure and temperature. The laminar part a resistance, 10 a per m^3/s grown with the
-+            // viscosity as the rule's is; the square part a loss on the flow's square where the flap's is, kap = 200 b rho.
-+            // Neither reads a bore; the high-flow's 0.4 is not taken: the stated brick is what it is. Both 0: the rule)
-+            const int stated = sp->convDrop[s] > 0.0f || sp->convDropSq[s] > 0.0f ? 1 : 0;
-+            const float rCat = stated != 0 ? sp->convDrop[s] * 10.0f * expf(0.7f * logf(tP / 700.0f))
-+                                           : 60.0f * expf(0.7f * logf(tP / 700.0f)) / aPipe;
-+            const float rhoCat = (outside() + fmaxf(pConv[s], 0.0f)) / (287.0f * fmaxf(tP, 250.0f));
-+            const float kapCat = stated != 0 && conv[s] != 0 ? 200.0f * sp->convDropSq[s] * rhoCat : 0.0f;
++            // (the stated brick's law, a real one's (N3, n3-brick-loss.md: the EPA's BMW 3.0 diesel, both sides of each
++            // brick over its map): loss = a (Q/0.1)(T/700)^0.7 + b (Q/0.1)^2 (rho/0.5), its SCR brick a 0.70 and b 0.64
++            // kPa: the stated drop split so, 0.522 laminar, 0.478 square (at a half of the stated flow 0.38 of it, the
++            // EPA's 0.31 to 0.39); a filter all laminar. The square part is a loss on the flow's square, where the flap's
++            // is: kapCat = 0.478 D / (0.5 x 0.1^2) rho)
++            const int filt = sp->convLaw[s] != 0 ? 1 : 0;
++            const float rCat = sp->convDrop[s] > 0.0f ? sp->convDrop[s] * (filt != 0 ? 10.0f : 5.22f) * expf(0.7f * logf(tP / 700.0f))
++                                                      : 60.0f * expf(0.7f * logf(tP / 700.0f)) / aPipe;
++            const float kapCat = sp->convDrop[s] > 0.0f && filt == 0 && conv[s] != 0 ? sp->convDrop[s] * 95.6f * mp->rho : 0.0f;
              if (kMain[s] >= 0)
              {
                  const int kb = kMain[s];
 -                net.bR[kb] = conv[s] == 1 ? rCat : (conv[s] == 2 ? 0.4f * rCat : 0.0f);
-+                net.bR[kb] = conv[s] == 1 ? rCat : (conv[s] == 2 ? (stated != 0 ? rCat : 0.4f * rCat) : 0.0f);
++                net.bR[kb] = conv[s] == 1 ? rCat : (conv[s] == 2 ? (sp->convDrop[s] > 0.0f ? rCat : 0.4f * rCat) : 0.0f);
                  // the exhaust flap: an orifice of the open area f A and discharge cd (a pipe's 1 open, a sharp
                  // plate's 0.7 shut: judgement), its loss the jet's expansion, K = (1/cd - f)^2 on the orifice's speed
                  // (Borda-Carnot), with a thin plate's 0.2 wide open (judgement, Idelchik's range); the gas
-@@ -1268,13 +1281,14 @@ module XBuild
+@@ -1268,13 +1279,14 @@ module XBuild
                      const float t = vLaw.tOf(r, 1);
                      kap = lossKap(kO, mp->rho * pB / outside(), f * aPipe) * (2.0f / (t * t));
                  }
@@ -122,26 +120,24 @@ index b7fe0f8d..56a7f5f4 100644
                  }
                  // the converter's cone's (and the merging's) flow noise: K 0.6 on the pipe's own speed
                  net.bNin[kb] = 0.6f;
-@@ -1839,6 +1853,8 @@ module XBuild
+@@ -1839,6 +1851,7 @@ module XBuild
          {
              gv.mainLen[s] = glide1(gv.mainLen[s], src->mainLen[s]);
              gv.mainD[s] = glide1(gv.mainD[s], src->mainD[s]);
 +            gv.convDrop[s] = glide1(gv.convDrop[s], src->convDrop[s]);
-+            gv.convDropSq[s] = glide1(gv.convDropSq[s], src->convDropSq[s]);
              gv.resHz[s] = glide1(gv.resHz[s], src->resHz[s]);
              gv.resD[s] = glide1(gv.resD[s], src->resD[s]);
              gv.resVol[s] = glide1(gv.resVol[s], src->resVol[s]);
-@@ -1875,6 +1891,8 @@ module XBuild
+@@ -1875,6 +1888,7 @@ module XBuild
          {
              gs.mainLen[s] = gv.mainLen[s];
              gs.mainD[s] = gv.mainD[s];
 +            gs.convDrop[s] = gv.convDrop[s];
-+            gs.convDropSq[s] = gv.convDropSq[s];
              gs.resHz[s] = gv.resHz[s];
              gs.resD[s] = gv.resD[s];
              gs.resVol[s] = gv.resVol[s];
 diff --git a/sim/spec/exhaust.fm b/sim/spec/exhaust.fm
-index 432e9a68..1eb4fa05 100644
+index 432e9a68..167d90c2 100644
 --- a/sim/spec/exhaust.fm
 +++ b/sim/spec/exhaust.fm
 @@ -69,6 +69,12 @@ module ExhaustSpec
@@ -149,25 +145,25 @@ index 432e9a68..1eb4fa05 100644
          [[ui::help("Each side's catalytic converter: none, a standard one, or a high-flow one")]]
          [[ui::choices("None", "Standard", "High-flow")]] [MAX_SIDES];
 +    float convDrop [[fminus::range(0, 100000)]] [[fminus::default(0)]] [[ui::label("Converter's drop")]]
-+        [[ui::help("Each side's converter's own loss, its part that grows with the flow and the gas's viscosity: its drop at 0.1 m^3/s of gas at 700 K (a). 0 with the square part 0: the rule, from the main pipe's bore. A particulate filter: this part alone. Stated from the brick's own source, a measured brick's or its maker's sheet, never fitted to the engine's pressures. A single figure at rated flow Q and T splits into a and b by the source's law, loss = a (Q/0.1)(T/700)^0.7 + b (Q/0.1)^2 (rho/0.5)")]]
++        [[ui::help("Each side's converter's own pressure drop at 0.1 m^3/s of gas at 700 K. Its loss grows as a real brick's does: part with the flow and the gas's viscosity, part with the flow squared and the gas's density (a filter: with the flow alone). 0: the rule, from the main pipe's bore. State a maker's figure taken at its rated flow")]]
 +        [[ui::quantity("pressure")]] [MAX_SIDES];
-+    float convDropSq [[fminus::range(0, 100000)]] [[fminus::default(0)]] [[ui::label("Converter's square drop")]]
-+        [[ui::help("Each side's converter's own loss, its part that grows with the flow's square and the gas's density: its drop at 0.1 m^3/s of gas at 0.5 kg/m^3 (b). The density is the gas's just before the brick, by its own pressure and temperature. 0 for a particulate filter. A flow-through brick measured (the EPA's SCR brick): a 700 Pa, b 640 Pa")]]
-+        [[ui::quantity("pressure")]] [MAX_SIDES];
++    int convLaw [[fminus::range(0, 1)]] [[fminus::default(0)]] [[ui::label("Converter's law")]]
++        [[ui::help("How a stated converter's drop grows with the flow: a flow-through brick (part with the flow, part with its square, as measured bricks do) or a particulate filter (with the flow)")]]
++        [[ui::choices("Flow-through", "Filter")]] [MAX_SIDES];
      int crossKind [[fminus::range(0, 2)]] [[fminus::default(1)]] [[ui::label("Crossover kind")]]
          [[ui::help("A crossover between the two sides: none, an H-pipe (a deeper note) or an X-pipe (a smoother, higher one)")]]
          [[ui::choices("None", "H", "X")]];
 diff --git a/tests/sim/exhaust/ConverterStatedTest.cpp b/tests/sim/exhaust/ConverterStatedTest.cpp
 new file mode 100644
-index 00000000..897b219b
+index 00000000..5c6cab93
 --- /dev/null
 +++ b/tests/sim/exhaust/ConverterStatedTest.cpp
-@@ -0,0 +1,149 @@
+@@ -0,0 +1,146 @@
 +// tests/sim/exhaust/ConverterStatedTest.cpp: a build states its own converter's loss (G's card g-converter-stated, 1 Jan
 +// 2027; docs/handoffs/g-converter-stated.md). The rule (slots.fm: 60 Pa s/m x (T/700)^0.7 over the main pipe's area)
 +// hangs the brick's loss on the pipe's bore; spec.exhaust.convDrop states the brick's own drop at 0.1 m^3/s of gas at
-+// 700 K, and convDropSq the brick's square part (v2: the two a real brick's law has, N3's EPA source, each stated from
-+// the brick's own source); a filter the first alone; no bore moves it. 0 is the rule, every
++// 700 K, and the loss grows from it as a real brick's does (part with the flow and the viscosity, part with its square
++// and the density: v2, N3's EPA source); a filter (convLaw 1) with the flow alone; no bore moves it. 0 is the rule, every
 +// build the same to the bit (the census of every shipped build's audio, before and after, on the page)
 +#include "Rig.h"
 +#include "sim/Twin.h"
@@ -204,10 +200,10 @@ index 00000000..897b219b
 +
 +    // first with side 0's converter of kind `kind`, its drop `drop` (Pa; 0: the rule) and its main bore `bore` (m; 0:
 +    // derived); at the bench idle (load 0) or at full load at 0.85 of the redline (load 1)
-+    Read run(EnginePlayer& p, int kind, double drop, double bore, int load, const char* build = "first", double dropSq = 0.0)
++    Read run(EnginePlayer& p, int kind, double drop, double bore, int load, const char* build = "first", int law = 0)
 +    {
 +        EngineBuild b = test::engineBuild(p, build);
-+        b.values["exhaust.convDropSq"] = std::vector<double>(2, dropSq);
++        b.values["exhaust.convLaw"] = std::vector<double>(2, static_cast<double>(law));
 +        b.values["exhaust.converter"] = std::vector<double>(2, static_cast<double>(kind));
 +        b.values["exhaust.convDrop"] = std::vector<double>(2, drop);
 +        if (bore > 0.0)
@@ -236,7 +232,7 @@ index 00000000..897b219b
 +        out.t = field(p, "exh.b.heat.tUse[3]");
 +        out.pConv = field(p, "exh.b.pConv[0]");
 +        out.kap = field(p, "exh.b.net.bKf[" + std::to_string(k) + "]");
-+        out.rho = (101325.0 + std::fmax(out.pConv, 0.0)) / (287.0 * std::fmax(out.t, 250.0));   // (the gas's before the brick)
++        out.rho = field(p, "exh.b.net.d[48].rho");
 +        return out;
 +    }
 +
@@ -252,11 +248,11 @@ index 00000000..897b219b
 +    }
 +}
 +
-+// The stated value is the brick's own, by a real brick's law (N3, n3-brick-loss.md: the EPA's measure of a BMW 3.0
-+// diesel's bricks, loss = a (Q/0.1)(T/700)^0.7 + b (Q/0.1)^2 (rho/0.5)): a alone (6 kPa: a filter's, or v1's) is 60000 Pa
-+// s/m^3 at 700 K grown with the viscosity and no square part; the EPA's SCR brick (a 700, b 640 Pa) is 7000 at 700 K and a
-+// square part 200 b rho, rho the gas's just before the brick; the same under a 45 and a 62 mm pipe, and as a high-flow
-+// kind; none, nothing. On an engine with no turbine, where the square part is the node's own loss
++// The stated value is the brick's, by a real brick's law (N3, n3-brick-loss.md: the EPA's measure of a BMW 3.0 diesel's
++// bricks): 6 kPa at the reference flow splits as the EPA's SCR brick's loss, 0.522 laminar (31320 Pa s/m^3 at 700 K,
++// grown with the viscosity) and 0.478 square (95.6 x 6000 x rho Pa per (m^3/s)^2), summing to the stated drop at 0.1 m^3/s
++// of gas at 700 K; a filter all laminar (60000 at 700 K, no square part); the same brick under a 45 and a 62 mm pipe, and
++// as a high-flow kind; none, nothing. On an engine with no turbine, where the square part is the node's own loss
 +TEST_CASE("a stated converter's drop is the brick's own, by a real brick's law, not the pipe's bore's", "[exhaust][engine][converter][part-1]")
 +{
 +    auto player = test::enginePlayer(48000.0);
@@ -266,24 +262,21 @@ index 00000000..897b219b
 +    std::printf("the rule: %.0f Pa s/m^3 at %.0f K (%.0f at 700 K), square %.3g\n", rule.r, rule.t, rule.r / ofT(rule.t), rule.kap);
 +    REQUIRE(rule.t > 300.0);
 +    CHECK(rule.kap == 0.0);
-+    struct Brick
-+    {
-+        double a, b;
-+    };
 +    for (const double bore : {0.0, 0.045, 0.062})
 +        for (const int kind : {1, 2})
-+            for (const Brick br : {Brick{6000.0, 0.0}, Brick{700.0, 640.0}})
++            for (const int law : {0, 1})
 +            {
-+                const Read s = run(p, kind, br.a, bore, 0, na, br.b);
++                const Read s = run(p, kind, 6000.0, bore, 0, na, law);
 +                const double at700 = s.r / ofT(s.t);
-+                const double wantK = 200.0 * br.b * s.rho;
-+                std::printf("kind %d, bore %.3f m, a %.0f b %.0f Pa: %.1f Pa s/m^3 at %.0f K, %.2f at 700 K; square %.5g for %.5g\n", kind, bore, br.a,
-+                            br.b, s.r, s.t, at700, s.kap, wantK);
-+                INFO("kind " << kind << ", a " << br.a << ", b " << br.b << ", bore " << bore);
-+                CHECK(std::fabs(at700 / (10.0 * br.a) - 1.0) < 1.0e-4);
++                const double wantR = law == 0 ? 31320.0 : 60000.0;
++                const double wantK = law == 0 ? 95.6 * 6000.0 * s.rho : 0.0;
++                std::printf("kind %d, law %d, bore %.3f m, 6 kPa stated: %.1f Pa s/m^3 at %.0f K, %.2f at 700 K; square %.4g for %.4g\n", kind, law,
++                            bore, s.r, s.t, at700, s.kap, wantK);
++                INFO("kind " << kind << ", law " << law << ", bore " << bore);
++                CHECK(std::fabs(at700 / wantR - 1.0) < 1.0e-4);
 +                CHECK(std::fabs(s.kap - wantK) <= 1.0e-4 * std::fmax(wantK, 1.0));
 +            }
-+    const Read none = run(p, 0, 700.0, 0.0, 0, na, 640.0);
++    const Read none = run(p, 0, 6000.0, 0.0, 0, na);
 +    CHECK(none.r == 0.0);
 +    CHECK(none.kap == 0.0);
 +}

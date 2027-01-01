@@ -124,3 +124,17 @@ The exponent between a half and the whole is 1.40 (the EPA's 1.35 to 1.45).
 **Its tier: owed,** after g-pipe-mean v3's, which holds the cores.
 
 **N1's cost, named and not mended here (N4's card).** The model's flow at the brick is 15 to 22 % too large today (the volume behind a turbine is taken at the turbine's inlet temperature). A square part feels that twice: some 32 to 48 % too much loss until that card lands. Stated bricks are mended by it without being stated again.
+
+## 10. THE FILE NAMES SET RIGHT (12:13:31Z, during the owner's pause; no message sent)
+
+The lead's 11:54:35 word and my 12:01 file crossed.
+- The lead TAKES the one-number-and-kind form, f9f0d6cf (convDrop with a fixed EPA split and convLaw). N1's GO (11:59, n1-converter-read.md second part) is on it.
+- My 12:01 remake into two fields (a and b) had overwritten it under the same name. As N4 asked, so the readers stay on one file:
+  - **`patches/g-converter-stated-v2.patch` is f9f0d6cf again**, the one ruled and read. Section 9 above describes the other form; this file's is as the lead's 11:54:35 states it.
+  - **The two-field form is kept as `patches/g-converter-stated-v2b-two-fields.patch` (c4e1a0d9)**, not filed, the record only.
+
+**Owed on f9f0d6cf when we resume (each the lead's or N1's):**
+- The help to say that a build writes the maker's figure, its flow, its temperature and the source in its notes, beside "state a maker's figure at its rated flow".
+- convLaw into Exhaust::sig (N1's LOW: a flip on a running engine steps bR within a block).
+- A Known: one diesel's SCR split stands for a petrol three-way brick. N3 (n3-turbo-air-balance.md): a small petrol brick works out at exponent 1.2 against the SCR's 1.43, so this reads some 15 % low at half flow on such a car. No change is asked.
+- Its tier.

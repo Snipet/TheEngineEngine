@@ -639,3 +639,4 @@ v2's filed sum is cut over (B), not over the window's head.
 - VER-G: the thirteen on v3 (the lead passed the diff).
 - L: the four builds on v3 when cut.
 - N3: a run at its exact Ford point (section 8 of its page).
+- (12:13:31Z) The converter's files set right, during the pause: g-converter-stated-v2.patch is f9f0d6cf again (the lead's and N1's); the two-field form is g-converter-stated-v2b-two-fields.patch (c4e1a0d9), the record. See that page's section 10. L's loudness finding (l-gain-census.md) and N3's turbo air balance (n3-turbo-air-balance.md) are read, not acted on.
