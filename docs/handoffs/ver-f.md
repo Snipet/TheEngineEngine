@@ -99,6 +99,7 @@ Linux container, 4 cores, dev build. No window, no macOS, no Windows.*
 | `n4-diesel-110-kw-v3.patch` (`48ff01bb…`), in its place | **GO**: section 101's one thing is mended (section 106) |
 | `n4-rotary-join.patch` (`27165a82…`), turbo window; `n4-low-cases.patch` (`34e6b0f1…`), tests only | **GO** each; the rotary's knock marks are met with C's rule on top, not before (section 106) |
 | The knock bake, before C's file: the V12's lost step at 1456 rpm | no verdict: **the mend is the row's and belongs in the file**; a bar on single steps is added to section 104's bounds (section 107) |
+| The knock bake: my own cap on a false cell | **WITHDRAWN by me: it knocks at part pedal where today's table does not.** The headroom goes, and no cap is needed; ramp width and a count of knocks ruled (section 108) |
 | `b-garage-unsettled-v2.patch` (`f3c6da96…`), over `n4-predict-settled` | **GO**; its cases hold less than they say (section 97) |
 | `b-garage-unsettled-v3.patch` (`3e8c76d9…`), in its place | **GO**: section 97's MEDIUM is closed (section 102) |
 | `b-garage-unsettled-v4.patch` (`d2faf7c6…`), v3 laid over the next window | **GO**: the two files the same to the blob, one line of `CMakeLists.txt` read |
@@ -2842,6 +2843,8 @@ The V12's 1000 rpm row ends at 0.99 atm. With the axis drawn to 1.095 its last t
 - The quarter-pedal loss is in today's table too (360.4). The mend gives it back.
 - On the turbo four the same mend changes nothing held at 1000 and 1300 rpm: torque within 0.1 N m, knocks within 2.
 
+*(WITHDRAWN at 09:00, section 108: this mend, measured in a pull, knocks.)*
+
 **The mend I would pass (JUDGEMENT):** a cell that still knocks after its correction may not stand above the next cell up in load. The correction has not worked there, so its degrees are no reading. A cell whose correction DID stop the knock stays as it is, even above its neighbour: that one is a reading.
 
 ### A mean is not enough: bars on single steps, set before C's file
@@ -2855,3 +2858,30 @@ Section 104's bar, torque down 0.5 % over a pull, passed a table with 7 % gone a
 ### Not read yet
 
 The top rows, which the headroom and the slope raise by up to 11.0° on the turbo four and `first` sixteen: to be read on C's own tables in a pull, as retard taken and torque against today's, with the headroom alone and the slope alone.
+
+## 108. My cap withdrawn; the slope and the headroom; the ramp's width; a count of knocks; no verdict
+
+*Asked by the lead on C's figures. Mine are on my own tables (S1's cure, today's cell rule), not C's.*
+
+### The cap is wrong, and I proposed it
+
+In section 107 I held the V12 at 1000 rpm only, saw that the false cell's degrees save nothing there, and proposed to cut the cell down. **The row's degrees are also what the table gives between 1000 and 2086 rpm, and there they are needed.** MEASURED, pulls at 100 rpm a second from 1000 to 2700, each from five starting speeds (985 to 1015):
+
+| V12 | Quarter pedal: knocks; torque | Pedal 0.35: knocks; torque | Full: knocks; torque |
+|---|---|---|---|
+| Today | 4 to 5; 323 to 324 | 0; 439 | 0; 557.5 |
+| Cured, **no cap, no headroom** | 21 to 28; 328 to 330 | 8 to 13; 444 | **0; 559.8 (+0.4 %)** |
+| Cured, my cap | **61 to 67**; 332 to 334 | **34 to 39**; 449 | 0; 560.4 |
+| Cured, headroom, false cell kept | 15 to 16; 328 | 0 to 1; 432 | 0; **546 (-2.0 %)** |
+
+Full-pedal pulls are from four starts. Held at a quarter pedal the cap knocks from 1600 to 1800 rpm (93 to 301 in the hold), and today's table not once from 1500 to 1800. With no table at all knock control takes 8 to 10° there, which neither neighbouring row's own reading says: **the row between is missing**, and the false 30° at 1000 happens to cover for it.
+
+### The four answers
+
+1. **Slope and headroom: both out. I see no reason to keep either.** With the headroom out the false cell is no longer under full pedal: held, full pedal is within 0.3 % of today's at 1000, 1250 and 1456 or above it, with no cap. So **the V12's lost step should be gone in C's file with the headroom alone.** C to show it in the stepped dyno; I have not run that.
+2. **The ramp stays 0.25 to 1.5. The bound is mine to move, and I move it.** READ from the formula: 0.25 to 2.5 writes 0.99° for a true read of 1.1, and less than the read itself for every read under 1.2. A cell below what the engine was seen to need is wrong, not steady. Nor is it steadier everywhere: it is halved at a read of 1, and two to three times worse from 1.5 to 2. At its steepest today's ramp turns a draw of 0.13 into 0.52°. New bound, for the V6 and the V12: **no cell over 0.5°, save at most 2 of 64 up to 0.75° where the true read is between 0.5 and 1.5.** I set this after seeing C's 0.63 to 0.66, and it is loosened to admit them; the reason is the formula's, not the result's.
+3. **My bar takes a count of knocks, beside the torque. The cap does not pass it.** In a pull, at pedals 0.15, 0.25, 0.35, 0.5 and full: no more knocks than today's by a quarter or by 10, whichever is larger. Over that, the file says the count beside the torque it earns, and the lead rules. C's 82 to 91 against 44 fails; C's 20 against 44 passes. My own cured table (21 to 28 against 4 to 5) would have to be said.
+4. **S1's root question** has one more fact: the need at 1600 to 1800 rpm and a quarter pedal is real in the engine as it stands, retard does cure it there, and no row is measured there.
+
+- **KNOWN, in today's table too:** the false 30° stays at 0.96 atm. Anything that brings full pedal's load from 0.99 down to there at 1000 rpm (thin air, a dirty filter) would meet it. READ, not run.
+- On the turbo four the cap changes little: 17 knocks for 14 at pedal 0.15, 5 for 6 at a quarter (one run each).
