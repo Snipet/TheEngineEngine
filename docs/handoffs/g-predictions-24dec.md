@@ -2858,3 +2858,22 @@ turbine at the outside's, my off form with the valve's gain at the outside's, N3
 NONE holds it on all five; each reads under 0.3 on the four and the hot vee. (X-051 is red on all of them: the floors
 are this trough reaching 1 kPa; z at the mean makes a swing's share of the mean what it was and its absolute size the
 mean's times, my reading at 15:35.)
+
+Read (00:20Z), the face's lowest over its mean while open, by form (the same probe; the five builds four / six / five /
+flat-plane / hot vee; lowest kPa / mean kPa -> the ratio):
+  | pristine 1d41b0ad | 0.55 / 0.71 / 0.67 / 0.73 / 0.68 |
+  | the mend, today's floor | 1.0/242.7 0.004 / 24.4/228.9 0.11 / 1.0/234.6 0.004 / 20.7/268.6 0.08 / 1.0/286.3 0.003 |
+  | the mend, the law | 0.004 / 25.2/228.1 0.11 / 3.2/233.1 0.014 / 29.8/267.9 0.11 / 0.004 |
+  | off, after the turbine at the outside's | 0.004 / 31.3/229.2 0.14 / 5.3/232.8 0.02 / 37.9/267.4 0.14 / 0.004 |
+  | off, the valve's gain at the outside's | 0.004 / 13.9/223.7 0.06 / 1.0/218.1 0.005 / 10.8/256.2 0.04 / 0.003 |
+  | N3's form (d872f13f's sim on 1d41b0ad's tests and content: said) | 0.004 / 18.3/225.3 0.08 / 0.004 / 15.3/263.7 0.06 / 0.004 |
+  | my off form | 0.004 / 0.15 / 0.03 / 0.13 / 0.004 |
+  NONE holds 0.55: HELD as predicted. Every form of the mean, N3's included, takes the four, the five and the hot vee to
+  the 1 kPa floor. The measured troughs (0.58 to 0.82 of the mean, N3's two sources) say a real pipe does not, and
+  pristine (0.55 to 0.73, no mean) does not either. So the trough's depth is not a matter of which pipes take the mean,
+  nor of the valve's gain: it is what z at the mean does to every swing at once (the same share, its absolute size
+  the mean's times), with nothing in the line to bound a rarefaction the way a real gas bounds it.
+  My reading, not shown: the honest cures are (i) the mean in z with the rarefaction bounded where the gas would reverse
+  (the law's rarefaction side, which (iii) showed breaks the brake as built: its speed stalls the trough), or (ii) z at
+  the mean with the line's waves clamped at the face to no lower than a set share of the pipe's mean (a guard with a
+  measured figure under it, 0.55). Neither is built. (ii) is a guard, not physics, and is the lead's to rule.
