@@ -40,7 +40,7 @@ add_test(NAME shell.sim.cases COMMAND tee-shell-tests "[sharedsim]~[nightly]" WO
 set_tests_properties(shell.sim.cases PROPERTIES TIMEOUT 600 LABELS shell ENVIRONMENT "SDL_AUDIODRIVER=dummy")
 # (the cases that compile the program again, a QUALITY change's two: the soak tier's, one process of their own; the
 # window's edits across a QUALITY change are shell.window.edits and shell.window.twostage, nightly too)
-add_test(NAME shell.sim.cases.nightly COMMAND tee-shell-tests "[sharedsim][nightly]" WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
+add_test(NAME shell.sim.cases.nightly COMMAND tee-shell-tests "[sharedsim][nightly]" -d yes WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
 set_tests_properties(shell.sim.cases.nightly PROPERTIES TIMEOUT 600 LABELS "shell;nightly" ENVIRONMENT "SDL_AUDIODRIVER=dummy")
 catch_discover_tests(tee-shell-tests DISCOVERY_MODE PRE_TEST ADD_TAGS_AS_LABELS TEST_SPEC "~[sharedsim]"
   PROPERTIES TIMEOUT 600 ENVIRONMENT "SDL_AUDIODRIVER=dummy")

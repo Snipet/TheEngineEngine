@@ -50,6 +50,6 @@ set_tests_properties("vehicle.clutch.trucks.nightly" PROPERTIES TIMEOUT 900 LABE
 # discovered name and labels, for its limit: some 359 s at -j4 on K's machine, 500 to 720 on the slowest runner class
 # (K, 31 Dec): 900 was at two thirds of it
 add_test(NAME "vehicle.neutral: a manual's paddle into neutral, standing, after a stop and at speed, leaves the engine running"
-         COMMAND tee-tests-vehicle "[neutral][nightly]")
+         COMMAND tee-tests-vehicle "[neutral][nightly]" -d yes)
 set_tests_properties("vehicle.neutral: a manual's paddle into neutral, standing, after a stop and at speed, leaves the engine running"
                      PROPERTIES TIMEOUT 1500 LABELS "vehicle;neutral;nightly")
