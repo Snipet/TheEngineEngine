@@ -2,7 +2,7 @@
 
 Window (C), under the one values bake, beneath C's knock version 9. Ruled by the lead on 1 Jan: one line, 0.65 + pedal, in
 this file now; the number a build gets is baked with the cam band later. How 0.65 was chosen, and why the knock at a light
-pedal is the cams': `s1-knock-no-retard.md`. Filed for its readers; day tier 1170 passed, 1 failed of 1171 (host.sim.bakes, the keys: the bake's); no pin moves; the idle's night entries feet, held, restarts, jolts, moves, heldtwin 6 of 6 (H2 runs "aircon").
+pedal is the cams': `s1-knock-no-retard.md`. Filed for its readers; day tier 1170 passed, 1 failed of 1171 (host.sim.bakes, the keys: the bake's); no pin moves; the idle's night entries feet, held, restarts, jolts, moves, heldtwin 6 of 6 (H2 runs "aircon"); the night's engine cases (braked, late intakes), warm start, phaser and launch 6 of 6. VER-G: GO by sound and feel (`ver-g.md` 84). N1: no pin of theirs at a light pedal.
 
 ## The line, and two things the chosen one did not say
 
@@ -134,5 +134,5 @@ traction or launch control at a full pedal the bound stays open, as before: mean
 V12 at a pedal of 0.15 shows it at 0.94, in the 50 degree column, while the ECU reads the map at 0.80: a person who edits the
 cell under the dot hears nothing change. `s1-cam-rest` had it near the idle only; with this line it is every light pedal. No
 number in the telemetry says what the ECU reads. The cure: `ecu.camLoad` in the telemetry, filled where `ecu.load` is, and the
-two maps' live point drawn by it. It touches `sim/spec/telemetry.fm`, so it lies in a sim window. Offered to the lead as a file
-of its own; not in this patch.
+two maps' live point drawn by it. It touches `sim/spec/telemetry.fm`, so it lies in a sim window. The lead's yes, 10:41:
+`s1-tune-loads`, right behind this one.

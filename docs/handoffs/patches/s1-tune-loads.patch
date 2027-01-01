@@ -1,0 +1,354 @@
+From e4c46771a83a79ec21ecd2ee96c8c85f463c8ff7 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Fri, 1 Jan 2027 10:48:52 +0000
+Subject: [PATCH] telemetry, tune: the live point of each ECU map at the load
+ it is read at: tel.ecu.camLoad, sparkLoad, knockLoad, pedal
+
+TUNE lit the cam maps' cell at the manifold's load, and on a light pedal the ECU reads them lower (0.65 and the pedal): an edit
+under the dot was not heard. The cams' two points go by tel.ecu.camLoad now (the load where a program lacks it). With it the
+loads the spark's map and the knock-limit table are read at (over 1 atm, not over the air outside) and the ECU's own pedal, for
+the page's other points. Told, read by nothing in the simulator: no sound and no table's value moves, only the tables' keys.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgRFLCqUWR2wQGFuR6o
+---
+ docs/models/ecu.md              |  5 ++-
+ docs/ui/tune.md                 |  3 +-
+ sim/combustion/combustion.fm    |  3 +-
+ sim/ecu/ecu.fm                  |  6 +++
+ sim/ecu/ecu1.fm                 |  9 ++++-
+ sim/spec/telemetry.fm           |  4 ++
+ tests/sim/core/MapLoadsTest.cpp | 65 +++++++++++++++++++++++++++++++++
+ tests/ui/views/TuneTests.cpp    | 37 +++++++++++++++++++
+ ui/views/tune/TuneDemo.cpp      | 10 ++++-
+ ui/views/tune/TuneWorkspace.cpp | 11 +++++-
+ 10 files changed, 145 insertions(+), 8 deletions(-)
+ create mode 100644 tests/sim/core/MapLoadsTest.cpp
+
+diff --git a/docs/models/ecu.md b/docs/models/ecu.md
+index 31991362a..7d769fbcb 100644
+--- a/docs/models/ecu.md
++++ b/docs/models/ecu.md
+@@ -151,7 +151,10 @@ stalls under a 400 N m load, and runs down to rest with the key off.
+ `halfBurn`, `peakPressure`, `peakAngle` (cylinder 1's last cycle), `flags` (`ECU_FLAG_*`: 1 limiter, 2 fuel cut, 4
+ spark cut, 8 overrun, 16 launch, 32 flat-shift, 64 anti-lag, 128 nitrous, 256 traction, 512 pit, 1024 knock retard, 2048 over-boost cut),
+ `idleValve`, `idleTarget` (rad/s), `boostTarget` (Pa), `state`, `smoke` (0: the diesel's is not wired yet), `limiter`
+-(1 while a limiter acts), `load` (the maps' y axis now). Exhaust temperature is `exhaust.portTemperature`.
++(1 while a limiter acts), `load` (the maps' y axis now), `camLoad`, `sparkLoad`,
++`knockLoad` (where the cam maps, the spark's and the knock-limit table were read: the cams' at no more than 0.65 and the
++pedal, below a pedal of 0.3; the spark's formula and the knock limit over 1 atm), `pedal` (the pedal map's y axis: the
++driver's, or what a held speed or a blip asks). Exhaust temperature is `exhaust.portTemperature`.
+ 
+ ## Integrated
+ 
+diff --git a/docs/ui/tune.md b/docs/ui/tune.md
+index d851930f3..084134ff4 100644
+--- a/docs/ui/tune.md
++++ b/docs/ui/tune.md
+@@ -43,7 +43,8 @@ selects its part of the ECU (`ecu.limiter`, `ecu.launch`, ...); a lane its secti
+ ## What is derived
+ 
+ The live cell, trail and slices are the map read where the engine is: `engine.speed` across, `ecu.load` down
+-(the boost target's: `car.gear`; the pedal map's: `ctl.throttle`, else the pedal as sent). BAKE asks the simulator for a bake (`FrameServices::bakeMaps`,
++(the cams' maps: `ecu.camLoad`, where the ECU reads them, less than the load on a light pedal; the boost target's:
++`car.gear`; the pedal map's: `ctl.throttle`, else the pedal as sent). BAKE asks the simulator for a bake (`FrameServices::bakeMaps`,
+ `ctl.bakeMaps`) and, when the Scope's `bakeCount` moves, copies `scope.baked*` into the table and turns the formula
+ off, one step of undo; with no way to ask it copies the newest bake there is. Nothing else is computed here.
+ 
+diff --git a/sim/combustion/combustion.fm b/sim/combustion/combustion.fm
+index 079ea00b4..c0517c702 100644
+--- a/sim/combustion/combustion.fm
++++ b/sim/combustion/combustion.fm
+@@ -382,6 +382,7 @@ module Combustion
+         float kRetC = ecu->kRet;
+         if (e1)
+         {
++            ecu->knockLoad = pPlenum / 101325.0f;
+             ecu->one.maps.tune.burnK = burnK;
+             firing = ecu->one.fire(ci);
+             ecu->one.maps.tune.compression = smCR;
+@@ -408,7 +409,7 @@ module Combustion
+                 // (card N2: the baked knock limit, when there is one: best torque less the table at this speed and
+                 // load, the manifold over 1 atm as the formula's own axis)
+                 if (!ecu->spec->maps.knockLimitAuto)
+-                    adv -= fmaxf(ecu->spec->maps.knockLimit.at(rpm * 0.10471976f, pPlenum / 101325.0f), 0.0f);
++                    adv -= fmaxf(ecu->spec->maps.knockLimit.at(rpm * 0.10471976f, ecu->knockLoad), 0.0f);
+             }
+             ecu->askedNow = adv + ecu->one.knock.retard[ci < 16 ? ci : 15];
+             extra = ecu->one.fuelFactor;
+diff --git a/sim/ecu/ecu.fm b/sim/ecu/ecu.fm
+index 71eb18fc8..29bfa2f03 100644
+--- a/sim/ecu/ecu.fm
++++ b/sim/ecu/ecu.fm
+@@ -93,6 +93,7 @@ module Ecu
+     bool offArmed;      // that key went down while it ran
+     float kRet;         // the spark its ECU has taken back for knock, degrees
+     float askedNow;     // the last charge's spark asked (the formula's per charge, before knock's retard), degrees (0: none)
++    float knockLoad;    // where the last charge read the knock-limit table: the manifold over 1 atm (its table in use or not)
+     // ecu.model 1 (card H)
+     Ecu1 one;
+     EcuIn in1;
+@@ -132,6 +133,7 @@ module Ecu
+         spec = specIn;
+         overBoostRef = 0.0f;
+         askedNow = 0.0f;
++        knockLoad = 0.0f;
+         fuelSpec = fuelIn;
+         ctl = ctlIn;
+         tel = telIn;
+@@ -539,6 +541,10 @@ module Ecu
+         tel->state = state;
+         tel->limiter = (one.flags & (ECU_FLAG_LIMITER | ECU_FLAG_LAUNCH | ECU_FLAG_FLAT_SHIFT | ECU_FLAG_PIT)) != 0 ? 1 : 0;
+         tel->load = in->manifold / in->ambient;
++        tel->camLoad = one.camLoad;
++        tel->sparkLoad = one.sparkLoad;
++        tel->knockLoad = knockLoad;
++        tel->pedal = one.pedal;
+     }
+ 
+     // Every map's formula at its breakpoints into the Scope (the host copies them into the build)
+diff --git a/sim/ecu/ecu1.fm b/sim/ecu/ecu1.fm
+index 38f93a293..f96ef1e14 100644
+--- a/sim/ecu/ecu1.fm
++++ b/sim/ecu/ecu1.fm
+@@ -120,6 +120,8 @@ module Ecu1
+                         // extra wets the cold walls and the oil, state.fm), 1 warm
+     float boost;        // Pa over the air
+     float loadAvg;      // the manifold over the outside (0 to 1 and past it, boosted), its firings' ripple smoothed out
++    float sparkLoad;    // where the spark's map is read (its formula: over 1 atm)
++    float camLoad;      // where the cams' maps are read: loadAvg, at no more than the pedal allows
+     float camIn;
+     float camEx;
+     float lift;
+@@ -162,6 +164,8 @@ module Ecu1
+         overBoostT = 0.0f;
+         overBoost = false;
+         loadAvg = 0.0f;
++        sparkLoad = 0.0f;
++        camLoad = 0.0f;
+     }
+ 
+     // The idle speed it asks for, rpm (a stopped engine's too: Ecu::standing): the Spec's, else the layout's; a diesel's, a
+@@ -213,7 +217,8 @@ module Ecu1
+         EcuMapsSpec* m = &set->maps;
+         maps.tune.redRpm = redRpm;
+         maps.tune.idleRpm = idle.target;
+-        sparkBase = maps.read(&m->spark, m->sparkAuto, MAP_SPARK, w, m->sparkAuto ? loadRef : load);
++        sparkLoad = m->sparkAuto ? loadRef : load;
++        sparkBase = maps.read(&m->spark, m->sparkAuto, MAP_SPARK, w, sparkLoad);
+         spark = sparkBase + in->timing;
+         lambda = maps.read(&m->lambda, m->lambdaAuto, MAP_LAMBDA, w, load);
+         fuelFactor = 1.0f / fmaxf(key.enrich, 0.3f);
+@@ -232,7 +237,7 @@ module Ecu1
+         // the 14 builds with a cam map, 3905 held points, for the least torque lost with no more than 30 % of spent gas; it
+         // is one number for all, and costs the high-revving six 7 % at its worst. Past a pedal of 0.35 it lets go of a
+         // boosted load too (3.0 by 0.54: judgement): docs/handoffs/s1-cam-light-pedal.md)
+-        const float camLoad = fminf(loadAvg, 0.65f + pedal + 10.0f * fmaxf(pedal - 0.35f, 0.0f));
++        camLoad = fminf(loadAvg, 0.65f + pedal + 10.0f * fmaxf(pedal - 0.35f, 0.0f));
+         camIn = maps.read(&m->camIn, m->camInAuto, MAP_CAM_IN, wCam, camLoad);
+         // (an intake that closes too late pushes its charge back and idles on a full manifold: at rest it neither idled nor
+         // started (V, 30 Dec: one of 360 degrees on the hot vee), with the map's whole advance it dipped deep. A degree of
+diff --git a/sim/spec/telemetry.fm b/sim/spec/telemetry.fm
+index f98a665b0..6d72f8363 100644
+--- a/sim/spec/telemetry.fm
++++ b/sim/spec/telemetry.fm
+@@ -234,6 +234,10 @@ module EcuTel
+     float smoke [[ui::label("Smoke")]] [[ui::help("A diesel's filter smoke number, 0 to 10")]];
+     int limiter [[ui::label("Limiter")]] [[ui::help("1 while a limiter acts (rev, launch, flat-shift, pit)")]];
+     float load [[ui::label("Load")]] [[ui::quantity("ratio")]] [[ui::help("The maps' y axis now: the manifold over the air outside")]];
++    float camLoad [[ui::label("Cams' load")]] [[ui::quantity("ratio")]] [[ui::help("The cam maps' y axis now: the load, its ripple smoothed out, at no more than the pedal allows")]];
++    float sparkLoad [[ui::label("Spark map's load")]] [[ui::quantity("ratio")]] [[ui::help("The spark map's y axis now: the formula's over 1 atm, a table's over the air outside")]];
++    float knockLoad [[ui::label("Knock limit's load")]] [[ui::quantity("ratio")]] [[ui::help("The knock-limit table's y axis at the last charge: the manifold over 1 atm")]];
++    float pedal [[ui::label("ECU's pedal")]] [[ui::quantity("fraction")]] [[ui::help("The pedal map's y axis now: the driver's, or what a held speed or a blip asks")]];
+     // ---- card D2 (heavy diesels: sim/combustion/heavy.fm): filled while one of its spec.ecu fields is in use on a diesel
+     float riseRate [[ui::label("Pressure rise")]] [[ui::unit("Pa/deg")]] [[ui::help("Cylinder 1's most rate of pressure rise, its last cycle")]];
+     float pressureHf [[ui::label("Combustion noise")]] [[ui::quantity("pressure")]] [[ui::help("Cylinder 1's pressure, high-passed (its second difference), rms over its last cycle")]];
+diff --git a/tests/sim/core/MapLoadsTest.cpp b/tests/sim/core/MapLoadsTest.cpp
+new file mode 100644
+index 000000000..46ecb7687
+--- /dev/null
++++ b/tests/sim/core/MapLoadsTest.cpp
+@@ -0,0 +1,65 @@
++// MapLoadsTest.cpp: where the ECU reads its maps, told in the telemetry for TUNE's live points (tel.ecu: camLoad, sparkLoad,
++// knockLoad, pedal). A point drawn elsewhere has a person edit a cell nobody reads (docs/handoffs/s1-tune-loads.md).
++#include "Engine.h"
++#include "tee/Warm.h"
++
++#include <catch2/catch_approx.hpp>
++
++#include <string>
++
++using Catch::Approx;
++using tee::test::core::Bench;
++
++namespace
++{
++// On the bench at `rpm`, in air of `outside` Pa
++void held(Bench& b, double outside, double rpm, double pedal)
++{
++    std::string error;
++    REQUIRE(b.player().setSpec("env.pressure", outside, error));
++    for (const tee::HeldValue& h : tee::warmEngine())
++        b.player().instance().write(b.player().schema(), h.path, h.value, error);
++    b.start(1.0);
++    b.ctl().mode = 2;
++    b.ctl().dynoSpeed = float(rpm * 3.14159265358979 / 30.0);
++    b.ctl().throttle = float(pedal);
++    b.play(3.0);
++}
++}
++
++TEST_CASE("the telemetry says where the ECU reads the cams' maps and which pedal it acts on", "[core][engine][ecu]")
++{
++    Bench b("archetypes/v12-65");
++    held(b, 101325.0, 1000.0, 0.15);
++    CHECK(b.tel("ecu.load") > 0.85);                        // (the manifold nearly full)
++    CHECK(b.tel("ecu.camLoad") == Approx(0.80).margin(1e-4));
++    CHECK(b.tel("ecu.pedal") == Approx(0.15).margin(1e-4));
++    CHECK(b.tel("ecu.sparkLoad") == Approx(b.tel("ecu.load")).margin(1e-4));
++    // (and the cam stands where its map says at that load)
++    CHECK(b.field("vt.lab.phIn.phase") == Approx(12.5).margin(1.0));
++
++    // A held speed drives the ECU's pedal, the foot up
++    b.ctl().mode = 0;
++    b.ctl().throttle = 0.0f;
++    b.ctl().holdSpeed = float(3000.0 * 3.14159265358979 / 30.0);
++    b.play(3.0);
++    CHECK(b.field("ecu.rpmAvg") > 2700.0);
++    CHECK(b.tel("ecu.pedal") > 0.02);
++}
++
++TEST_CASE("in thin air the telemetry says the spark's formula and the knock limit are read over one atmosphere", "[core][engine][ecu]")
++{
++    std::string error;
++    Bench high("archetypes/v12-65");
++    held(high, 80000.0, 3000.0, 1.0);
++    const double load = high.tel("ecu.load"), over1 = load * 80000.0 / 101325.0;
++    std::printf("80 kPa outside, a full pedal: load %.3f, the spark's %.3f, the knock limit's %.3f, the cams' %.3f\n", load,
++                high.tel("ecu.sparkLoad"), high.tel("ecu.knockLoad"), high.tel("ecu.camLoad"));
++    CHECK(load > 0.9);
++    CHECK(high.tel("ecu.sparkLoad") == Approx(over1).margin(1e-3));         // (on its formula)
++    CHECK(high.tel("ecu.knockLoad") == Approx(over1).margin(0.03));         // (at the last charge: the ripple)
++    CHECK(high.tel("ecu.camLoad") == Approx(load).margin(0.03));
++    REQUIRE(high.player().setSpec("ecu.maps.sparkAuto", 0.0, error));       // a table drawn: over the air outside
++    high.play(0.2);
++    CHECK(high.tel("ecu.sparkLoad") == Approx(high.tel("ecu.load")).margin(1e-4));
++}
+diff --git a/tests/ui/views/TuneTests.cpp b/tests/ui/views/TuneTests.cpp
+index 484250dd1..483559585 100644
+--- a/tests/ui/views/TuneTests.cpp
++++ b/tests/ui/views/TuneTests.cpp
+@@ -106,6 +106,43 @@ namespace
+         return 0;
+     }
+ 
++    // On a light pedal the ECU reads the cams' maps at less than the manifold's load (ecu.camLoad): the lit cell of the intake
++    // cam's table is the one it reads, so that an edit there is heard; the lambda's goes by the load; and with no such number
++    // (an older program) the cam's does too.
++    VIEW_TEST(testTuneCamLive, "tune.camlive")
++    {
++        StageRig rig(tee::ui::makeTuneWorkspace, 1100, 700, 1.0f, 4.6);
++        tee::ui::tunedemo::fillDocument(rig.demo.doc);
++        auto& doc = rig.demo.doc;
++        tee::ui::Map16 m = doc.map(doc.find("ecu.spark"));
++        m.nx = 3;
++        m.ny = 4;
++        for (int i = 0; i < 3; ++i)
++            m.x[i] = 100.0 + 300.0 * i;
++        const double loads[4] = { 0.0, 0.80, 0.95, 2.0 };
++        for (int j = 0; j < 4; ++j)
++            m.y[j] = loads[j];
++        for (const char* p : { "ecu.maps.lambda", "ecu.maps.camIn" })
++            doc.setMap(doc.find(p), m);
++        rig.demo.engine.set("engine.state", 2.0);
++        rig.demo.engine.set("engine.speed", 104.7);
++        rig.demo.engine.set("ecu.load", 0.94);
++        rig.demo.engine.set("ecu.camLoad", 0.80);
++        int c = -1, r = -1;
++        const auto lit = [&](int map) {
++            tee::ui::tuneChoose(*rig.ws, map);
++            rig.settle();
++            tee::ui::MapEdit* e = tee::ui::tuneMapEdit(*rig.ws);
++            return e != nullptr && e->liveCell(c, r) ? r : -1;
++        };
++        CHECK(lit(3) == 1);
++        CHECK(c == 0);
++        CHECK(lit(1) == 2);
++        rig.demo.engine.forget("ecu.camLoad");
++        CHECK(lit(3) == 2);
++        return 0;
++    }
++
+     // A map the build lacks (the boost target, in the demo) says so; ECU values the program lacks draw a dash, not a number.
+     VIEW_TEST(testTuneAbsent, "tune.absent")
+     {
+diff --git a/ui/views/tune/TuneDemo.cpp b/ui/views/tune/TuneDemo.cpp
+index 168fc876f..77afea638 100644
+--- a/ui/views/tune/TuneDemo.cpp
++++ b/ui/views/tune/TuneDemo.cpp
+@@ -110,10 +110,18 @@ namespace tee::ui
+                 const double most = k == 2 || k == 5 ? 3.0 : k == 6 ? 1.5 : 0.4;
+                 return most * std::min(1.0, (t - 4.4) / 0.4) * (t > 5.2 ? std::exp(-(t - 5.2) * 1.2) : 1.0);
+             });
+-        e.addTelemetry("ecu.load", [](const DemoEngine& d) {
++        const auto load = [](const DemoEngine& d) {
+             const double boost = std::min(1.0, std::max(0.0, (d.rpm() - 2600.0) / 2400.0) * d.throttle()) * d.field("boost.level", 80e3);
+             return (28e3 + d.throttle() * (101e3 - 28e3) + boost) / 101325.0;
++        };
++        e.addTelemetry("ecu.load", load);
++        // (the cams' maps are read at no more than the pedal allows: sim/ecu/ecu1.fm)
++        e.addTelemetry("ecu.camLoad", [load](const DemoEngine& d) {
++            return std::min(load(d), 0.65 + d.throttle() + 10.0 * std::max(d.throttle() - 0.35, 0.0));
+         });
++        e.addTelemetry("ecu.sparkLoad", load);
++        e.addTelemetry("ecu.knockLoad", load);
++        e.addTelemetry("ecu.pedal", [](const DemoEngine& d) { return d.throttle(); });
+         e.addTelemetry("ecu.flags", [knocking](const DemoEngine& d) {
+             const double t = d.time();
+             const bool limiter = t >= 6.0 && t < 6.4, overrun = t >= 6.6 && t < 7.4;
+diff --git a/ui/views/tune/TuneWorkspace.cpp b/ui/views/tune/TuneWorkspace.cpp
+index 0399ff6b1..3b440bbb9 100644
+--- a/ui/views/tune/TuneWorkspace.cpp
++++ b/ui/views/tune/TuneWorkspace.cpp
+@@ -41,6 +41,7 @@ namespace tee::ui
+         enum class LiveY
+         {
+             load,      // the manifold over the air outside (a ratio), or the manifold itself on a pressure axis
++            camLoad,   // the load the ECU reads the cams' maps at: less than that on a light pedal
+             gear,
+             pedal,
+         };
+@@ -56,8 +57,8 @@ namespace tee::ui
+             { "Spark advance", { "ecu.maps.spark", "ecu.spark" }, "ecu.maps.sparkAuto", 0.5, LiveY::load },
+             { "Lambda", { "ecu.maps.lambda", "fuel.lambda" }, "ecu.maps.lambdaAuto", 0.01, LiveY::load },
+             { "Boost target", { "ecu.maps.boost", nullptr }, "ecu.maps.boostAuto", 5000.0, LiveY::gear },
+-            { "Intake cam", { "ecu.maps.camIn", nullptr }, "ecu.maps.camInAuto", 1.0, LiveY::load },
+-            { "Exhaust cam", { "ecu.maps.camEx", nullptr }, "ecu.maps.camExAuto", 1.0, LiveY::load },
++            { "Intake cam", { "ecu.maps.camIn", nullptr }, "ecu.maps.camInAuto", 1.0, LiveY::camLoad },
++            { "Exhaust cam", { "ecu.maps.camEx", nullptr }, "ecu.maps.camExAuto", 1.0, LiveY::camLoad },
+             { "Pedal to plate", { "ecu.maps.pedal", nullptr }, "ecu.maps.pedalAuto", 0.02, LiveY::pedal },
+             { "Lift command", { "ecu.maps.lift", nullptr }, "ecu.maps.liftAuto", 0.02, LiveY::load },
+             // Card N2's knock-limit table: baked once for a build by a dyno sweep (card C's), not by the ECU's formulas;
+@@ -78,6 +79,7 @@ namespace tee::ui
+             const char* state = "engine.state";
+             const char* gear = "car.gear";
+             const char* load = "ecu.load";               // the maps' y axis (the manifold over the air outside)
++            const char* camLoad = "ecu.camLoad";         // the cam maps' (absent: ecu.load)
+             const char* pedal = "ctl.throttle";          // the pedal map's y axis (else the controls as sent)
+             const char* lambdaAsked = "ecu.lambdaTarget";
+             const char* lambdaMeasured = "ecu.lambda";   // the sensor
+@@ -646,6 +648,11 @@ namespace tee::ui
+                     if (!std::isfinite(y) && ctx_.app.controls)
+                         y = ctx_.app.controls().throttle;
+                     break;
++                case LiveY::camLoad:
++                    y = l.get(kTel.camLoad);
++                    if (std::isfinite(y))
++                        break;
++                    [[fallthrough]];
+                 case LiveY::load:
+                 {
+                     const double m = l.get(kTel.manifold), ld = l.get(kTel.load);
+-- 
+2.43.0
+
