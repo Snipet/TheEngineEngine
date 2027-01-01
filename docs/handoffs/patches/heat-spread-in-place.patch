@@ -1,0 +1,185 @@
+From c7efb96fb0a812a273d2828692616834564ada0f Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Fri, 1 Jan 2027 07:33:30 +0000
+Subject: [PATCH] engine: an edit in place draws the cylinders the build would
+ have when opened again
+
+Each cylinder burns a little more or less than its neighbours, drawn at a configure from one of two seeds: a build on start-up's
+own dials has the first, every other the second. An edit taken in place (the size, the air's pressure) carries
+a build off those dials and kept the engine as drawn: the same build saved and opened again was another, its cylinders up to
+2.5 % otherwise. Measured on the Default; 118 of the shipped files stand on those dials. They are drawn again when the dials
+cross, at once, with no engine made; the air's temperature, as in the reference, from the next start on. One seed for all would have done it too, and would have moved those files' sound and ended
+the null against the reference, which has both seeds.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgSLu6F6S88BzyErb2B
+---
+ scripts/lint-air.allow            |  2 +-
+ sim/engine.fm                     | 25 ++++++++++++++++-----
+ tests/sim/core/AirTest.cpp        |  8 ++++---
+ tests/sim/core/SameEngineTest.cpp | 37 +++++++++++++++++++++++++++++++
+ 4 files changed, 63 insertions(+), 9 deletions(-)
+
+diff --git a/scripts/lint-air.allow b/scripts/lint-air.allow
+index 34c87baa6..da27d1c78 100644
+--- a/scripts/lint-air.allow
++++ b/scripts/lint-air.allow
+@@ -88,4 +88,4 @@ sim/engine.fm	intk.qThr = two.mIn / (1.18f * (spec.env.pressure / 101325.0f));
+ 
+ # Not an air read by anything: whether the dial still stands where start-up set it (spreadSeed: a build whose dials are all
+ # start-up's own was never configured again after init; docs/handoffs/heat-same-engine.md)
+-sim/engine.fm	&& fabsf(set.ambF - 80.33f) <= 0.25f && spec.env.pressure == 101325.0f;
++sim/engine.fm	&& fabsf(ambF - 80.33f) <= 0.25f && spec.env.pressure == 101325.0f;
+diff --git a/sim/engine.fm b/sim/engine.fm
+index 75f2fa333..6f85d7857 100644
+--- a/sim/engine.fm
++++ b/sim/engine.fm
+@@ -286,6 +286,7 @@ module Engine
+     int line;           // which engine off the line: 0 the one the application plays; any other a seed for another one of
+                         // the same build, for a test (written after init; taken at once by a stopped engine)
+     int lineUse;        // as configured
++    int spreadUse;      // the seed the cylinders' differences were drawn from (drawSpread)
+     // what the layout and the dials made
+     int lastLayout;
+     float lastSize;
+@@ -675,15 +676,26 @@ module Engine
+     // kept so that none of them changes: a build whose dials are start-up's own is not configured again after init, so it
+     // had the stream's first numbers; every other the ninth on, after the eight of init's V8. The dials are compared with
+     // start-up's own values and not with the last configure's (dialsMoved): that would depend on how the build was reached
+-    int spreadSeed()
++    int spreadSeed(float ambF)
+     {
+         if (line != 0)
+             return line;
+         const bool own = set.layout == 12 && set.fuel == 0 && set.asp == 0 && geometry() == 0.0f && fabsf(set.size - 5.76f) <= 0.001f
+-                         && fabsf(set.ambF - 80.33f) <= 0.25f && spec.env.pressure == 101325.0f;
++                         && fabsf(ambF - 80.33f) <= 0.25f && spec.env.pressure == 101325.0f;
+         return own ? 123456789 : 236130416;
+     }
+ 
++    // Each cylinder's own difference, for the build as its dials stand: at every configure, and where an edit taken in place
++    // has carried the dials off start-up's own or back to them (control16). The edit kept the engine as it was drawn, and the
++    // same build saved and opened again was another, its cylinders up to 2.5 % otherwise (VER-S, 1 Jan: the Default's size)
++    void drawSpread(float ambF)
++    {
++        spreadUse = spreadSeed(ambF);
++        spread.rs = spreadUse;
++        for (int c = 0; c < lay.n; ++c)
++            cyl[c].bias = 0.025f * spread.rnd();
++    }
++
+     void configure()
+     {
+         // (another engine has not learned this one's idle air; a small edit's, or the air's, is the same engine. A tenth of
+@@ -797,15 +809,14 @@ module Engine
+         clatSize = expf(0.33333333f * logf(swept / 0.0005f));
+         mech.jBase = fuelUse != 0 ? 2.0f * lay.inertia * expf(1.2f * logf(scale)) : lay.inertia * expf(0.6f * logf(scale));
+         lineUse = line;
+-        spread.rs = spreadSeed();
++        drawSpread(set.ambF);
+         for (int c = 0; c < lay.n; ++c)
+         {
+             Cylinder* cy = &cyl[c];
+             cy->setup(swept, smCR, rodRatio, lay.rotary, lay.cyc);
+             cy->tw = heat.tSurf;
+             cy->diesel = fuelUse;
+-            cy->bias = 0.025f * spread.rnd();
+-            noise.rnd();        // (thrown away: the bias was drawn here, and the burns' scatter goes on from where it did)
++            noise.rnd();        // (thrown away: the bias was drawn here (drawSpread now), and the burns' scatter goes on from where it did)
+             const float a0 = wrapCycle(crank.theta + lay.fire[c], lay.cyc);
+             cy->reset(a0);
+             cy->t = heat.tAmb + 30.0f * heat.warm;
+@@ -1873,6 +1884,10 @@ module Engine
+         if (set.layout != lastLayout || set.fuel != fuelUse || set.asp != aspUse || layoutDue(d16) || (!shapeInPlaceOk() && fabsf(set.size - lastSize) > 0.001f && sizeRest > 0.15f)
+             || (ecu.state == 0 && fabsf(set.ambF - heat.ambSeen) > 0.25f))
+             cutWant |= 1;
++        // (what is to be made again draws them then. The air's temperature is the engine's from its next start on, as all else that
++        // hangs on it is: ambSeen; the reference's too, whose null changes the air under a running engine)
++        if (cutWant == 0 && spreadSeed(heat.ambSeen) != spreadUse)
++            drawSpread(heat.ambSeen);
+         // the dials that shape the pipes and the cams, smoothed
+         exh.smMuf += (set.muffler - exh.smMuf) * kDial;
+         exh.smHdr += (set.headers - exh.smHdr) * kDial;
+diff --git a/tests/sim/core/AirTest.cpp b/tests/sim/core/AirTest.cpp
+index ac55ba4b6..9acf29584 100644
+--- a/tests/sim/core/AirTest.cpp
++++ b/tests/sim/core/AirTest.cpp
+@@ -85,14 +85,16 @@ TEST_CASE("item 15: every pAmb in the program holds the stated air, the schema w
+ }
+ 
+ // A pressure written while the engine RUNS reaches every part at the next 16-sample step, with no configure (a
+-// running engine's dialsMoved() is not read: a configure would redraw every cylinder's bias, engine.fm, so an
+-// unchanged bias says none ran) and the engine still running
++// running engine's dialsMoved() is not read: a configure writes `lineUse`, and nothing else does, so a mark left there
++// says none ran; until 1 Jan the witness was an unchanged bias, which now follows the pressure by itself, drawSpread) and
++// the engine still running
+ TEST_CASE("item 15: a pressure written while running reaches every part within a block, no configure", "[core][engine][air]")
+ {
+     Bench b("default");
+     b.start(0.5);
+     REQUIRE(b.field("ecu.state") == 2.0);
+     const double bias = b.field("cyl[0].bias");
++    b.write("lineUse", 7.0);
+     b.write("spec.env.pressure", kThin);
+     b.play(2.0 * 512.0 / 48000.0);   // two blocks
+     std::vector<std::string> paths;
+@@ -109,7 +111,7 @@ TEST_CASE("item 15: a pressure written while running reaches every part within a
+     std::printf("item 15: written while running, two blocks on: %d fields named pAmb at %.0f Pa; state %g; cylinder 1's bias %.9g "
+                 "against %.9g before\n", read, kThin, b.field("ecu.state"), b.field("cyl[0].bias"), bias);
+     CHECK(b.field("ecu.state") == 2.0);
+-    CHECK(b.field("cyl[0].bias") == bias);
++    CHECK(b.field("lineUse") == 7.0);
+     // The pipes' gas follows too (item 15 stage 2; the lead's ruling of 10 Dec, the case extended): Duct::set, run on every
+     // 16-sample step (Engine::control16's pipes()), takes the impedance and density at the outside, and the wall's
+     // viscosity is re-made at it (pWall): a header and an intake runner, two blocks after the write
+diff --git a/tests/sim/core/SameEngineTest.cpp b/tests/sim/core/SameEngineTest.cpp
+index d6a7aeb9d..b9481a058 100644
+--- a/tests/sim/core/SameEngineTest.cpp
++++ b/tests/sim/core/SameEngineTest.cpp
+@@ -115,6 +115,43 @@ TEST_CASE("the same engine: a size typed there and back while it runs", "[core][
+     }
+ }
+ 
++// What an edit in place leaves is the engine the same build is when it is saved and opened again: the size, the air's pressure and
++// its temperature carry a build off start-up's own dials, and those draw another set of cylinders. The air's temperature is the
++// engine's from its next start on (the reference's rule). Fails under: the draw at a configure alone (the first two rows)
++TEST_CASE("the same engine: a dial moved while it runs, and the build opened again as it then is", "[core][engine][same]")
++{
++    const struct { const char *field; double to; } rows[] = {{"engine.displacement", 0.00634}, {"env.pressure", 91192.5}, {"env.temperature", 312.0},
++                                                             {"engine.boreStroke", 1.12}, {"engine.compression", 9.3}};
++    for (const char* build : {"default", "first", "archetypes/v12-65"})
++        for (const auto& r : rows)
++        {
++            INFO(build << ", " << r.field);
++            const std::vector<double> opened = fresh(build, {{r.field, r.to}});      // (first: one Bench at a time)
++            Bench b(build);
++            b.start(0.5);
++            const double made = b.field("nMade"), was = b.field(std::string("spec.") + r.field);
++            const std::vector<double> before = biases(b);
++            std::string e;
++            REQUIRE(b.player().setSpec(r.field, r.to, e));
++            b.play(1.0);
++            CHECK(b.field("nMade") == made);            // (in place: the engine that ran runs on)
++            if (std::string(r.field) == "env.temperature")
++            {
++                CHECK(biases(b) == before);
++                b.ctl().ignition = tee::EnginePlayer::kIgnitionOff;
++                b.play(4.0);
++                CHECK(b.field("ecu.state") == 0.0);
++                CHECK(biases(b) == opened);
++                continue;
++            }
++            CHECK(biases(b) == opened);
++            REQUIRE(b.player().setSpec(r.field, was, e));
++            b.play(1.0);
++            CHECK(biases(b) == before);                 // (and back)
++            CHECK(b.field("nMade") == made);
++        }
++}
++
+ TEST_CASE("the same engine: a model switched and switched back while it runs", "[core][engine][same]")
+ {
+     // (every model's switch made the engine anew under the fade, the sound's and the voices' as well: each flip dealt the
+-- 
+2.43.0
+

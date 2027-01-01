@@ -1,0 +1,250 @@
+From 5fbff2597e0a24726f8a7bc69f2a7786d422fb84 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Fri, 1 Jan 2027 06:48:59 +0000
+Subject: [PATCH] tests: exhaust: every pipe's wall is made for its own gas,
+ read as the flags are read, after a rebuild and built so
+
+RebuildKindTest's switches hold a rebuild's sound, and that case cannot see a wall designed for the
+wrong gas. G's break bW (the switched engine's walls designed for a sound speed 3, 10 or 30 % under
+its gas's) reads green on every line there, and S1's WallRemakeTest holds that a remake does not step
+the wave, not that the wall suits its gas. Tests only (g-wall-design-check, the lead's card, before
+s1-wall-carry lands).
+- WallDesignTest.cpp: after a rebuild (typed at 4 s, read at 5 s) and built from the start, every used
+  pipe. Its gas is within the remake's reach of the gas its wall was designed for (3 m/s). Its length,
+  bore, rate and outside are as designed (the bore and rate: VER-S's read). Its three shelves equal, to 1e-5, those Duct::wall itself gives that
+  design on a fresh pipe in the harness (XTest::wallShelf: the sim's own code, not a copy). By day one
+  rebuild; by night ten, of every kind the switch case holds, typed and built.
+- Unbroken: every pipe on every row as designed. Under bW at each size: all ten switched engines red
+  on every used pipe by their shelves, the ten built from the start green.
+- RebuildKindTest's comment still says no case in the tree sees this; it is left as it is so that this
+  file applies alone (S1's v4 edits those lines). Its one sentence to name this case is owed by
+  whichever lands after both.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgSkq1paVPmFHkoNNei
+---
+ tests/sim/exhaust/WallDesignTest.cpp | 183 +++++++++++++++++++++++++++
+ tests/sim/exhaust/harness.fm         |  17 +++
+ 2 files changed, 200 insertions(+)
+ create mode 100644 tests/sim/exhaust/WallDesignTest.cpp
+
+diff --git a/tests/sim/exhaust/WallDesignTest.cpp b/tests/sim/exhaust/WallDesignTest.cpp
+new file mode 100644
+index 00000000..f6d22515
+--- /dev/null
++++ b/tests/sim/exhaust/WallDesignTest.cpp
+@@ -0,0 +1,183 @@
++// tests/sim/exhaust/WallDesignTest.cpp: every pipe's wall is made for its own gas, read as the flags are read (G's card
++// g-wall-design-check, 1 Jan 2027). RebuildKindTest's switches hold a rebuild's sound, and its comment says what the
++// sound cannot see: a wall designed for the wrong gas (G's break bW: the switched engine's walls designed for a sound
++// speed 3, 10 or 30 % under its gas's read green on every line there; S1's WallRemakeTest holds that a remake does not
++// step the wave, not that the wall suits its gas). Here, after a rebuild and built from the start, every used pipe:
++// (a) its gas within the remake's reach of the gas its wall was designed for (Duct::wall remakes at 1.5 m/s of drift,
++// checked each 16 samples: 1.5 m/s more allowed between two checks); (b) its length, bore, rate and the outside's
++// pressure as designed (VER-S's read: a remake that kept its first bore, 87 of 296 pipes, was green without the bore);
++// (c) its three shelves equal, to 1e-5, to those Duct::wall itself gives that design, on a fresh pipe in the harness (the
++// sim's own code, not a copy of its formula)
++#include "Rig.h"
++#include "sim/Twin.h"
++
++#include <catch2/catch_test_macros.hpp>
++
++#include <cmath>
++#include <cstdio>
++#include <string>
++#include <utility>
++#include <vector>
++
++using namespace tee;
++
++namespace
++{
++    double field(EnginePlayer& p, const std::string& path)
++    {
++        double v = 0.0;
++        std::string error;
++        if (!p.instance().read(p.schema(), path, v, error))
++            return -1.0e30;
++        return v;
++    }
++
++    struct Checked
++    {
++        int pipes = 0, gas = 0, shape = 0, shelves = 0;
++        std::string first;
++    };
++
++    // Every used pipe of the engine's exhaust builder against its own wall's design
++    Checked check(EnginePlayer& p, test::exhaust::Rig& rig)
++    {
++        std::string error;
++        auto* fw = test::exhaust::program().function<float(void*, float, float, float, float, float, int, int)>("XTest::wallShelf", error);
++        INFO(error);
++        REQUIRE(fw != nullptr);
++        Checked out;
++        for (int i = 0; i < 84; ++i)
++        {
++            const std::string d = "exh.b.net.d[" + std::to_string(i) + "].";
++            if (field(p, "exh.b.net.dUse[" + std::to_string(i) + "]") < 0.5)
++                continue;
++            ++out.pipes;
++            const double c = field(p, d + "c"), cW = field(p, d + "cWall"), len = field(p, d + "len"), lW = field(p, d + "lWall");
++            const double dW = field(p, d + "dWall"), rW = field(p, d + "rWall"), pW = field(p, d + "pWall"), pA = field(p, d + "pAmb");
++            const double po = pA > 0.0 ? pA : 101325.0;
++            bool bad = false;
++            if (std::fabs(c - cW) > 3.0)
++            {
++                ++out.gas;
++                bad = true;
++            }
++            const double diam = field(p, d + "diam"), rate = field(p, d + "rateD");
++            if (std::fabs(len - lW) > 0.002 || std::fabs(diam - dW) > 1.0e-5 || rate != rW || pW != po)
++            {
++                ++out.shape;
++                bad = true;
++            }
++            int off = 0;
++            for (int w = 0; w < 3; ++w)
++                for (int k = 0; k < 3; ++k)
++                {
++                    const char* nm = w == 0 ? "sb0" : (w == 1 ? "sb1" : "sa1");
++                    const double got = field(p, d + nm + "[" + std::to_string(k) + "]");
++                    const double want = fw(rig.instance(), float(cW), float(lW), float(dW), float(rW), float(pW), w, k);
++                    off += std::fabs(got - want) > 1.0e-5 * std::fmax(1.0, std::fabs(want)) ? 1 : 0;
++                }
++            if (off > 0)
++            {
++                ++out.shelves;
++                bad = true;
++            }
++            if (bad && out.first.empty())
++            {
++                char b[200];
++                std::snprintf(b, sizeof b, "d[%d]: c %.2f for its wall's %.2f m/s, len %.4f for %.4f, %d of 9 shelf figures not the design's", i, c, cW, len, lW, off);
++                out.first = b;
++            }
++        }
++        return out;
++    }
++
++    struct Row
++    {
++        const char* file;
++        const char* key;
++        double from;
++        double to;
++    };
++
++    // The build with key at `from`, typed to `to` at 4 s (typed) or built with `to`; read at 5 s
++    Checked run(EnginePlayer& p, test::exhaust::Rig& rig, const Row& r, bool typed)
++    {
++        EngineBuild b = test::engineBuild(p, r.file);
++        b.values[r.key] = std::vector<double>(2, typed ? r.from : r.to);
++        p.reset(48000.0);
++        applyBuild(p, b);
++        EnginePlayer::Controls& c = p.controls();
++        c.mode = EnginePlayer::kModeBench;
++        c.throttle = 0.0f;
++        const bool hotVee = std::string(r.file) == "archetypes/twin-turbo-hot-vee-v8-40";
++        std::vector<float> l(480), rr(480);
++        for (int k = 0; k < 500; ++k)
++        {
++            c.ignition = k < 100 ? EnginePlayer::kIgnitionStart : EnginePlayer::kIgnitionOn;
++            if (hotVee && k >= 100)
++                c.holdSpeed = static_cast<float>(1500.0 * 0.10471976);
++            if (typed && k == 400)
++            {
++                const int ix = p.specIndex(r.key);
++                REQUIRE(ix >= 0);
++                p.setSpec(static_cast<std::size_t>(ix), r.to, 0);
++                p.setSpec(static_cast<std::size_t>(ix), r.to, 1);
++            }
++            p.process(l.data(), rr.data(), 480);
++        }
++        c.holdSpeed = 0.0f;
++        return check(p, rig);
++    }
++
++    const std::vector<Row>& rows()
++    {
++        static const std::vector<Row> all = {{"first", "exhaust.mufKind", 0.0, 1.0},
++                                             {"first", "exhaust.mufKind", 2.0, 3.0},
++                                             {"first", "exhaust.resonator", 0.0, 3.0},
++                                             {"first", "exhaust.resonator", 3.0, 1.0},
++                                             {"first", "exhaust.converter", 0.0, 2.0},
++                                             {"first", "exhaust.bypass", 0.0, 1.0},
++                                             {"first", "exhaust.primStepAt", 0.0, 0.5},
++                                             {"archetypes/twin-turbo-hot-vee-v8-40", "exhaust.crossKind", 0.0, 2.0},
++                                             {"archetypes/four-cam-v8-50", "exhaust.crossKind", 0.0, 2.0},
++                                             {"archetypes/four-cam-v8-50", "exhaust.resonator", 3.0, 2.0}};
++        return all;
++    }
++}
++
++// One rebuild by day: first's muffler typed from the chambered to the straight-through, and the same built so
++TEST_CASE("a rebuild's pipes have walls made for their own gas", "[exhaust][engine][wall][part-1]")
++{
++    auto player = test::enginePlayer(48000.0);
++    test::exhaust::Rig rig(5);
++    const Row r = rows()[0];
++    for (const bool typed : {false, true})
++    {
++        const Checked k = run(*player, rig, r, typed);
++        std::printf("%s %s %.1f -> %.1f %s: %d pipes; gas not the wall's %d, shape %d, shelves %d%s%s\n", r.file, r.key, r.from, r.to,
++                    typed ? "typed" : "built", k.pipes, k.gas, k.shape, k.shelves, k.first.empty() ? "" : "; first: ", k.first.c_str());
++        INFO(r.file << " " << r.key << (typed ? " typed" : " built"));
++        CHECK(k.pipes >= 5);
++        CHECK(k.gas == 0);
++        CHECK(k.shape == 0);
++        CHECK(k.shelves == 0);
++    }
++}
++
++// Every kind of rebuild the switch case holds, typed and built, at night
++TEST_CASE("every kind of rebuild leaves every wall made for its own gas", "[exhaust][engine][wall][nightly]")
++{
++    auto player = test::enginePlayer(48000.0);
++    test::exhaust::Rig rig(5);
++    int bad = 0;
++    for (const Row& r : rows())
++        for (const bool typed : {false, true})
++        {
++            const Checked k = run(*player, rig, r, typed);
++            std::printf("%s %s %.1f -> %.1f %s: %d pipes; gas not the wall's %d, shape %d, shelves %d%s%s\n", r.file, r.key, r.from, r.to,
++                        typed ? "typed" : "built", k.pipes, k.gas, k.shape, k.shelves, k.first.empty() ? "" : "; first: ", k.first.c_str());
++            bad += (k.gas + k.shape + k.shelves) > 0 || k.pipes < 5 ? 1 : 0;
++        }
++    std::printf("of %zu rebuilds typed and built, not every wall made for its own gas: %d\n", rows().size(), bad);
++    CHECK(bad == 0);
++}
+diff --git a/tests/sim/exhaust/harness.fm b/tests/sim/exhaust/harness.fm
+index 37a2a8b9..97155a84 100644
+--- a/tests/sim/exhaust/harness.fm
++++ b/tests/sim/exhaust/harness.fm
+@@ -86,6 +86,23 @@ module XTest
+         return (hi * pp - C * vt.psiOf(pp / pc, ex)) / (C * psiMax);
+     }
+ 
++    // The wall's three shelves Duct::wall gives a pipe of this sound speed (m/s), length (m), bore (m) and rate, its
++    // viscosity taken at the outside pAmb (Pa): a fresh pipe designed so, its shelf i's coefficient (which 0: sb0, 1:
++    // sb1, 2: sa1). For the wall's design check (WallDesignTest.cpp): the sim's own design, not a copy of it
++    float wallShelf(float c, float len, float diam, float rateW, float pAmb, int which, int i)
++    {
++        probe.pAmb = pAmb;
++        probe.c = c;
++        probe.len = len;
++        probe.diam = diam;
++        probe.wall(rateW);
++        if (which == 0)
++            return probe.sb0[i];
++        if (which == 1)
++            return probe.sb1[i];
++        return probe.sa1[i];
++    }
++
+     // The valve's face pressure under a stated outside (X-060's tail; 0 hands it nothing, the guard's 101325)
+     float valveFace(float pAmb, float pl)
+     {
+-- 
+2.43.0
+

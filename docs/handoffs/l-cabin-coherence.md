@@ -167,6 +167,52 @@ they show: the flip moves the nulls, it does not remove them.
   Their depths were read at level 0, so they are squeezed. The cabin card is measured on N1's method at −24 (section 7,
   to come).
 
+## (7) The card's first question: the smallest honest cabin that takes the Driver's flipped count back to 5 (1 Jan)
+
+**The answer: none of the three tried does, and I do not expect one of this kind to.** A cabin is a linear path from
+each way in to the ears, and the nulls are between two coherent sources: the tailpipes, in through the floor, and the
+mouth, in through the firewall. Such a path can move where the two meet in antiphase. It cannot make them stop meeting.
+Measured, it moved them, and on every variant it **raised** today's count as well.
+
+**The method is N1's at level −24,** re-run here, and it reproduces N1's 07:00 table exactly (5 → 10, 14 → 11,
++9.3 / −5.1). Each cabin's whole is compared with the powers of its own four groups through the same cabin, so each
+cabin's own level does not enter the count.
+
+**The cabins (a probe, not a file):** the Driver's floor and firewall paths, as they are, feed the air of a rigid box
+of a car's inside, 2.6 × 1.45 × 1.15 m.
+- Its 16 modes under 260 Hz, with the pressure mode (0,0,0) let out at 15 Hz.
+- Each way in is coupled to a mode by its panel's mean of the mode's shape, each ear by the shape there (x 1.25 m from
+  the firewall, y 0.37 ± 0.08 m, z 0.95 m).
+- Weighted as the modal sum's own terms (Q / w_m / Λ_m), and crossed with today's paths at 250 Hz (LR4).
+- Its level is matched to today's over 40 to 250 Hz: roughly, −9 to +8 LU by build. The count does not hang on it.
+
+| the Driver, 33 builds, level −24 | past −6 dB in some band, today → flipped | under −3 below 250 Hz | predicted (07:30:42) |
+|---|---|---|---|
+| no cabin (today's paths) | 5 → 10 | 14 → 11 | 5 → 10, **right** |
+| 1: whole panels, Q 8 | 8 → 10 | 12 → 15 | 6–9 → 8–11, **right** |
+| 2: whole panels, Q 4 | 10 → 10 | 13 → 14 | as 1 within 2, **right** |
+| 3: the tunnel and the rear floor; the firewall's passenger half; Q 8 | 10 → **17** | 11 → 24 | 6–10 → 7–11: today right, **flipped wrong** |
+
+- **What moved, variant 1 against none:**
+  - mended: the three (flipped −14.6 to −7.7), the pickup diesel (−11.4 to −5.5), the V10 (today −8.5 to −3.1), the kei a
+    little (−16.3 to −15.0);
+  - made deeper: the boxer flipped (−14.7 to −19.0), the hot hatch flipped (−8.8 to −19.3), the roadster flipped (−10.6
+    to −13.4), the economy four today (−6.4 to −13.2).
+- **Variant 3 is the telling one.** Giving the ways in their own shapes makes the two paths differ more in phase, which
+  is what a cabin was hoped to do. It doubles the deep bands under the flip (10 to 17) rather than spreading them.
+- **What this means for the owner:** the flip's cost at the Driver is not a cabin's to carry. The cabin card (d), the
+  airborne modes, stands or falls on its own, as a cabin's sound. It is no mend for the sign, and it should not be
+  written as one. Whether the flip lands is the owner's choice of the physics' sign against today's sound at the seat;
+  the cabin does not decide it.
+- **What was not tried:** a cabin with loss spread in frequency (the seats and trim, frequency-dependent rather than one
+  Q); sources entering at more than two places; the wind and the glass. None of these changes the argument above: a
+  linear path between two coherent sources.
+- **The probe:** `docs/handoffs/probes/l-cabin-modes/`. It holds `scene.diff.txt` (the cabin, under `#if LCAB`, over N1's
+  switch), `gen.py.txt` (the modes and couplings), `mk.py.txt` and `one.sh.txt` (the renders, level −24) and `cmp.py.txt`
+  (the count). The driver is N1's `drive.py` with the cabin's number added. 792 renders, in `out/` (not committed).
+- **A fault of mine on the way:** the three variants' first run died at 07:46 with the container, and I read it at 09:22
+  as slow without looking at the process. It was restarted at 10:54.
+
 ## Sources
 
 - COMSOL, car cabin acoustics model: https://doc.comsol.com/6.1/doc/com.comsol.help.models.aco.car_cabin_acoustics/models.aco.car_cabin_acoustics.pdf

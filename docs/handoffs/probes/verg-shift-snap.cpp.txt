@@ -1,0 +1,85 @@
+#include "Bench.h"
+#include "tee/EnginePlayer.h"
+#include "tee/Fields.h"
+#include "tee/Build.h"
+#include <catch2/catch_test_macros.hpp>
+#include <cstdio>
+#include <cstdlib>
+#include <sstream>
+// The combo judge's pull (tests/sim/combo/Combo.cpp, Kind::Pull) heard from a camera: docs/handoffs/ver-g.md, section 82. VG_JOBS lines: name build(path) camera level nudge(s, every shift later by it) switches(a+b, each ".model" set to 1, or -)
+TEST_CASE("vg pull", "[.vgpull]")
+{
+    std::string e, w; tee::Sim::Options o; auto s = tee::Sim::compile(std::filesystem::path(std::getenv("VG_SIM")) / "sim", o, e); INFO(e); REQUIRE(s != nullptr); auto p = tee::EnginePlayer::create(s, 48000.0, e); REQUIRE(p != nullptr);
+    std::FILE* jf = std::fopen(std::getenv("VG_JOBS"), "r"); REQUIRE(jf); char line[600];
+    while (std::fgets(line, sizeof line, jf))
+    {
+        std::istringstream in(line); std::string name, file, sw; int cam = 0; double level = 0, dT = 0; int lever = 0; if (!(in >> name >> file >> cam >> level >> dT >> sw)) continue; in >> lever;
+        tee::EngineBuild eb; INFO(e); REQUIRE(tee::loadBuild(*p, file, eb, e, w, false)); eb.values["sound.camera"] = { double(cam) }; eb.values["sound.view"] = { double(cam) }; eb.values["sound.level"] = { level }; eb.values["env.temperature"] = { 293.15 };
+        if (sw != "-") { std::istringstream q(sw); std::string one; while (std::getline(q, one, '+')) eb.values[one + ".model"] = { 1.0 }; }
+        p->reset(48000.0); tee::applyBuild(*p, eb); auto& c = p->controls(); c = {}; c.mode = 1; c.ignition = 1;
+        std::FILE* f = std::fopen((std::string(std::getenv("VG_OUT")) + name + ".raw").c_str(), "wb"); std::FILE* g = std::fopen((std::string(std::getenv("VG_OUT")) + name + ".log").c_str(), "w"); REQUIRE((f && g)); float l[48], r[48]; const auto rd = [&](const char* q) { double x = -1; p->instance().read(p->schema(), q, x, w); return x; };
+        for (int k = 0; k < 14000; ++k)
+        {
+            const double t = k * .001; if (k == 250) c.ignition = 2; if (k == 1250) c.ignition = 1; if (k == 3000) { c.shiftUp++; if (lever) c.lever = 1; } if (k == 6500 + int(dT * 1000)) c.shiftUp++; if (k == 8500 + int(dT * 1000)) c.shiftUp++; if (k == 11000) c.shiftDown++;
+            c.throttle = float(t < 3.3 ? 0 : t < 3.5 ? .5 * (t - 3.3) / .2 : t < 4.5 ? .5 : t < 4.6 ? .5 + .5 * (t - 4.5) / .1 : t < 10.5 ? 1 : t < 10.55 ? 1 - (t - 10.5) / .05 : 0); c.brake = float(t < 12 ? 0 : t < 12.2 ? .6 * (t - 12) / .2 : .6); if (t > 13.5) c.clutch = float(std::min(1.0, (t - 13.5) / .2));
+            p->process(l, r, 48); std::fwrite(l, 4, 48, f); std::fwrite(r, 4, 48, f); if (k % 10 == 0) std::fprintf(g, "%.0f %.0f %.0f %.4f\n", rd("crank.omega") * 9.5493, rd("tel.boost.pressure"), rd("tel.car.gear"), rd("tel.boost.flow[0]"));
+        }
+        std::fclose(f); std::fclose(g); std::printf("J %s %s\n", name.c_str(), w.c_str()); std::fflush(stdout); w.clear();
+    }
+}
+
+// ---- the measure (Python):
+// import sys; import numpy as np
+// S='/tmp/claude-0/s/473427993414/scratchpad';sys.path.insert(0,S); from li import kw
+// fc=[1000,1260,1587,2000,2520,3175,4000,5040,6350,8000,10080,12700]
+// def ld(t,n): return np.fromfile(f'{S}/pl/o{t}/{n}.raw','f4').reshape(-1,2).T.astype(float),np.loadtxt(f'{S}/pl/o{t}/{n}.log')
+// def prom(x):
+//     y=kw(x); N=y.shape[1]; F=np.fft.rfft(y,axis=1); f=np.fft.rfftfreq(N,1/48000); E=[]
+//     for c in fc:
+//         G=F*((f>=c/2**(1/6))&(f<c*2**(1/6))); z=np.fft.irfft(G,N,axis=1); E.append((z**2).sum(0)[:N//96*96].reshape(-1,96).mean(1))
+//     E=np.array(E); w=(y**2).sum(0)[:N//96*96].reshape(-1,96).mean(1); w=np.convolve(np.pad(w,25,mode='edge'),np.ones(51)/51,'valid')
+//     P=np.zeros(E.shape)
+//     near=np.full(E.shape,0.)
+//     for k in list(range(-35,-3))+list(range(4,36)): near=np.maximum(near,np.roll(E,k,axis=1))
+//     P=10*np.log10((E+1e-20)/(near+1e-20)); A=10*np.log10((E+1e-20)/(w+1e-20)); return P,A,w
+// if __name__=='__main__':
+//   for n in [l.split()[0] for l in open(S+'/pl/j')]:
+//     d=float([l for l in open(S+'/pl/j') if l.split()[0]==n][0].split()[4])
+//     for t in 'BG':
+//         x,g=ld(t,n); P,A,w=prom(x); ok=A>-45; Q=np.where(ok,P,-99).max(0); tt=np.arange(len(Q))*.002; D2=np.r_[0,0,np.abs(np.diff(x,2,axis=1)).max(0)]; o=[]
+//         for nm,a,b in (('idle',2,2.95),('1-2',6.5+d,6.95+d),('2-3',8.5+d,8.95+d),('pull',7.1+d,8.45+d),('cut',10.5,10.95)):
+//             m=(tt>=a)&(tt<b); i=np.where(m)[0][Q[m].argmax()]; j=P[:,i].argmax(); s=D2[int(a*48000):int(b*48000)]; loc=np.sort(s[:len(s)//480*480].reshape(-1,480).max(1)); o.append(f'{nm} {Q[i]:.1f} dB at {tt[i]:.3f} ({fc[j]} Hz, {A[j,i]:.0f} re whole; {(Q[m]>6).sum()} over 6) corner x{loc[-1]/np.median(loc):.1f}')
+//         lu=lambda a,b:-.691+10*np.log10((kw(x)[:,int(a*48000):int(b*48000)]**2).mean(-1).sum())+24
+//         print(n,t,f'LU pull {lu(7,8.4):.1f}',' | '.join(o))
+// from cl import *
+// import json,sys
+// def shifts(g):
+//     q=g[:,2].copy()
+//     for i in range(1,len(q)):
+//         if q[i]==0 and q[i-1]>0: q[i]=q[i-1]
+//     return {f'{int(q[i])}-{int(q[i+1])}':(i+1)*.01 for i in range(len(q)-1) if q[i+1]==q[i]+1 and q[i]>=1 and i<1040}
+// def read(t,n):
+//     x,g=ld(t,n); P,A,w=prom(x); Q=np.where(A>-30,P,-99).max(0); tt=np.arange(len(Q))*.002; o={}; sh=shifts(g)
+//     for k in ('1-2','2-3'):
+//         if k in sh:
+//             m=np.where((tt>=sh[k]-.1)&(tt<sh[k]+.5))[0]; i=m[Q[m].argmax()]; o[k]=(Q[i],tt[i]-sh[k],fc[P[:,i].argmax()])
+//     far=(tt>4.8)&(tt<10.4)
+//     for s in sh.values(): far&=~((tt>s-.15)&(tt<s+.6))
+//     o['away']=(np.percentile(Q[far],99.9) if far.any() else -99,0,0); return o
+// names=sorted({l.split()[0].rsplit('-',1)[0] for l in open(S+'/pl/jA')}); 
+// def row(ns,ts):
+//     for n in ns:
+//         for k in ('1-2','2-3','away'):
+//             r=[]
+//             for t in ts:
+//                 v=[read_[(t,n,i)].get(k) for i in range(8) if (t,n,i) in read_]; v=[z for z in v if z]
+//                 r.append(f'{t} {np.median([z[0] for z in v]):.1f} ({min(z[0] for z in v):.1f}..{max(z[0] for z in v):.1f}) at {1000*np.median([z[1] for z in v]):+.0f} ms {int(np.median([z[2] for z in v]))} Hz n{len(v)}' if v else t+' -')
+//             print(n.ljust(14),k.ljust(5),' | '.join(r))
+// read_={}
+// import os
+// for f,ts in (('jA','BG'),('jM','M')):
+//     for l in open(f'{S}/pl/{f}'):
+//         n=l.split()[0]; b,i=n.rsplit('-',1)
+//         for t in ts:
+//             if os.path.exists(f'{S}/pl/o{t}/{n}.raw'): read_[(t,b,int(i))]=read(t,n)
+// row([n for n in names if 'inline' in n],'BG')

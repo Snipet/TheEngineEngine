@@ -1,0 +1,19 @@
+import numpy as np,sys,os
+from drive import B,TH,S
+d=lambda x:10**(np.asarray(x)/10); L=lambda x:10*np.log10(x)
+def g(n,f,k,q):
+    p=f'{S}/out/{n}-c4-f{f}-k{k}-b{q}.npz'; return np.load(p) if os.path.exists(p) else None
+def count(n,q):
+    a,f=g(n,0,0,q),g(n,1,0,q); ks=[g(n,0,k,q) for k in (1,2,3,4)]
+    if a is None or f is None or any(k is None for k in ks): return None
+    P=sum(d(k['th']) for k in ks); loud=L(P)>L(P.max(1,keepdims=True))-25
+    qq=[np.where(loud,x['th']-L(P),0) for x in (a,f)]
+    return [(x.min(),int(TH[np.unravel_index(x.argmin(),x.shape)[1]])) for x in qq], a['lu'], f['lu']
+Q=int(sys.argv[1]); names=[os.path.basename(b)[:-5] for b in B]; n0=[0,0]; nq=[0,0]; m=0
+for n in names:
+    c0,cq=count(n,0),count(n,Q)
+    if cq is None: continue
+    m+=1
+    for i in (0,1): n0[i]+=c0[0][i][0]<-6; nq[i]+=cq[0][i][0]<-6
+    print(f'{n:30s} base {c0[0][0][0]:+5.1f}@{c0[0][0][1]:<4d} flip {c0[0][1][0]:+5.1f}@{c0[0][1][1]:<4d} | cab{Q} {cq[0][0][0]:+5.1f}@{cq[0][0][1]:<4d} flip {cq[0][1][0]:+5.1f}@{cq[0][1][1]:<4d} | LU cab-base {np.round(cq[1]-c0[1],1)}')
+print(f'{m} builds: past -6, base {n0[0]} -> flipped {n0[1]}; cabin {Q} {nq[0]} -> flipped {nq[1]}')

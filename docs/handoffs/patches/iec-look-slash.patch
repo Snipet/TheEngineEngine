@@ -1,0 +1,113 @@
+From 906f522d0d52fe68eb18da5674f723f5f8a1739e Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Fri, 1 Jan 2027 09:24:38 +0000
+Subject: [PATCH] scripts: the Windows look names a path's string() sought for
+ a '/'
+
+Run 53109028760 was red on Windows alone: a test left a folder out by
+parent_path().string().find("/combo"), and Windows writes that path with
+backslashes. It compiles everywhere, so the look, which reads for errors
+and warnings, passed it.
+
+The look now reads the text of each changed file as well (every file with
+--all): a path's string() searched for, or held against, a literal with a
+'/' is an error, named by its line. generic_string() is none, nor is a
+comment's. Not seen: a path whose text was kept in a variable first.
+
+"with something found" counts a file once, whichever way it was found.
+Four cases over the small tree: the fault, its cure, a comparison, and a
+text without a slash beside a comment with one.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgT8UWvhw9kMpThwstL
+---
+ scripts/test-windows-look.sh | 10 ++++++++++
+ scripts/windows-look.py      | 26 +++++++++++++++++++++++---
+ 2 files changed, 33 insertions(+), 3 deletions(-)
+
+diff --git a/scripts/test-windows-look.sh b/scripts/test-windows-look.sh
+index d80589fe..adbc1cc3 100755
+--- a/scripts/test-windows-look.sh
++++ b/scripts/test-windows-look.sh
+@@ -75,6 +75,16 @@ try "a source that says it is Linux's is passed over by name" 0 "lock.cpp: passe
+ printf 'int more() { return nosuch; }\n' >> lock.cpp
+ try "and with a fault beside is named" 1 "undeclared identifier 'nosuch'" HEAD
+ back
++# the fault of run 53109028760: a folder sought in a path by Linux's slash
++printf '#include <filesystem>\nbool lock(const std::filesystem::path& p) { return p.parent_path().string().find("/combo") != std::string::npos; }\n' > lock.cpp
++try "a path's string() sought for a slash is named" 1 "lock.cpp:2: error: a path's string() sought for a '/'" HEAD
++sed -i 's/\.string()/.generic_string()/' lock.cpp
++try "its generic_string() is a pass" 0 "1 read, 0 with something found" HEAD
++printf '#include <filesystem>\nbool lock(const std::filesystem::path& p) { return p.string() == "a/b"; }\n' > lock.cpp
++try "held against one, too" 1 "lock.cpp:2: error: a path's string()" HEAD
++printf '#include <filesystem>\nbool lock(const std::filesystem::path& p) { return p.string().find("combo") == 0; }   // not p.string().find("/x")\n' > lock.cpp
++try "a text with no slash is a pass, and a comment's is not read" 0 "1 read, 0 with something found" HEAD
++back
+ printf '#pragma once\nstatic int twice(int x) { return 2 * x; }\nstatic int once() { return 1; }\n' > h.h
+ try "a changed header is read through the source that includes it" 1 "plain.cpp: h.h:3:12: warning: unused function 'once'" HEAD
+ printf '#pragma once\ninline int twice(int x) { return x + x; }\n' > h.h
+diff --git a/scripts/windows-look.py b/scripts/windows-look.py
+index 8bb20bbe..d2718102 100755
+--- a/scripts/windows-look.py
++++ b/scripts/windows-look.py
+@@ -51,6 +51,8 @@ import subprocess
+ import sys
+ 
+ ROOT, KNOWN, DIRECTORY = "", set(), {}
++# a path's string() searched for, or held against, a text with a '/' in it
++PATH_SLASH = re.compile(r'''\bstring\(\)\s*(?:\.\s*(?:find|rfind|starts_with|ends_with|contains)\s*\(|[!=]=)\s*(?:"[^"]*/|'/')''')
+ # cmake/TeeFlags.cmake's own for Windows
+ DEFINES = ["-D_CRT_SECURE_NO_WARNINGS", "-DNOMINMAX", "-D_USE_MATH_DEFINES"]
+ # what CMake defines on Linux alone: zlib, optional (tests/ui/CMakeLists.txt); libcurl and libsecret
+@@ -208,6 +210,19 @@ def not_built():
+     return NOT_BUILT_MAC if MAC else NOT_BUILT
+ 
+ 
++def slashes(name):
++    """The lines of this file that seek or compare a forward slash in a path's own string(): Windows writes `\\` there
++    (run 53109028760: a folder left out by find("/combo") was read on Windows alone). By the text, so generic_string()
++    is none, and a path whose text was kept in a variable first is not seen. Behind a _WIN32 branch it is named too."""
++    try:
++        lines = open(os.path.join(ROOT, name), encoding="utf-8", errors="replace").read().splitlines()
++    except OSError:
++        return []
++    return [f"{name}:{i}: error: a path's string() sought for a '/', which Windows writes '\\': generic_string()"
++            for i, l in enumerate(lines, 1)
++            if PATH_SLASH.search(re.sub(r'("(?:\\.|[^"\\])*")|//.*', lambda m: m[1] or "", l))]   # (no comment's)
++
++
+ def look(clang, entry, name):
+     """One source: (the lines of its errors and warnings, why it is not Windows's to build or None)."""
+     if name in not_built():
+@@ -357,12 +372,17 @@ def main():
+         for f in branches:
+             print(f"windows-look: {f}: read but for its __APPLE__ branch")
+ 
+-        red, away = 0, 0
++        red, away = set(), 0
++        for f in [] if MAC else (tree if o.all else changed):
++            if f.endswith(SOURCE + HEADER) and f not in not_built():
++                for l in slashes(f):
++                    red.add(f)
++                    print(f"windows-look: {l}")
+         for f, (found, why) in zip(want, pool.map(lambda f: look(clang, ours.get(f), f), want)):
+             if why:
+                 away += 1
+                 print(f"windows-look: {f}: passed over: {why}")
+-            red += bool(found)
++            red |= {f} if found else set()
+             for l in found:
+                 print(f"windows-look: {f}: {l.replace(ROOT + os.sep, '')}")
+     for f, why in sorted(unread.items()):
+@@ -372,7 +392,7 @@ def main():
+               "do not take this for a push")
+     print(CANNOT_MAC if MAC else CANNOT)
+     but = f" ({len(branches)} but for their __APPLE__ branch)" if branches else ""
+-    print(f"windows-look: {len(want) - away} read{but}, {red} with something found, {away} passed over, "
++    print(f"windows-look: {len(want) - away} read{but}, {len(red)} with something found, {away} passed over, "
+           f"{len(unread)} NOT READ")
+     sys.exit(1 if red else 2 if unread else 0)
+ 
+-- 
+2.43.0
+

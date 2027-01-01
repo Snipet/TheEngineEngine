@@ -1829,3 +1829,339 @@ and K's listen shards.
 6. the cam band.
 
 C's file is measured once, over S1's. Its time estimate moves for that.
+
+**(B): `h2-size-alone` FILED (H2, 09:17; REQUIRED in (B)): 09c7f21a, patch-id ce4aa60f.** P laid it BOTH WAYS by git over
+the 33 with the head three (09:17). **BOTH PLACES LIE PLAIN and give the same tree**, so the EARLY place holds: right
+after `h2-rotary-idle`, as H2 filed it.
+
+| (B) | `sim` after size-alone (early) | after L's trim | at the end | tree (early = late) |
+|---|---|---|---|---|
+| WITHOUT the shared port (default) | f788f36e (H2's) | 2ad72ee1 | **44b9681d** | **3c134893** |
+| WITH `-4` and the count v2 | f788f36e | d31002f3 | 1f2c9bed | bb9a6a80 |
+
+H2's 3cfc1d47 (with the duck and the glide v2, without L's trim) is not this table's line.
+(B) still to come: HEAT's small duck file and K's listen shards.
+
+**CORRECTION (P, 09:22; IE-C found it): the TREES in P's 09:17 table for `h2-size-alone` were laid on a WRONG BASE.** P
+found "the 33" by searching the log of all refs for C's commit's subject. That picked a stray commit of the same
+subject (44f91e63, tree b6ab637d), not P's own 33 (tree 6819a64b). The `sim` hashes were right: the stray base's `sim`
+is the same. The trees were not. Laid again from 0e841ee6 with the 33 rebuilt and checked (6819a64b), now tagged
+`p-A33` in P's scratch so the base is named, not searched:
+
+| (B) with `h2-size-alone` right after `h2-rotary-idle` | `sim` at the end | tree |
+|---|---|---|
+| WITHOUT the shared port | 44b9681d | **fae0f03f** (IE-C's to the hash; was wrongly 3c134893) |
+| WITH `-4` and the count v2 | 1f2c9bed | **1234128d** (was wrongly bb9a6a80) |
+
+- Early and late places still give the same tree (fae0f03f both), so the early place holds.
+- P's 08:24 table (before `h2-size-alone`: 2ed57d4d, 0d515c66) was on the right base, and P checked it again:
+  2ed57d4d.
+- IE-C's other bases for the same order: over a2c92d63, 5a38f19c; over the branch's 6fd0c711, f02bf9cd (3db59575 with
+  L's `l-firing-trim-first-level` bb858421 behind the trim). **For the push the base is IE-C's line.**
+
+**(B): L's `l-firing-trim-v2` 21214092 (patch-id ee27e959) IN PLACE OF ea37104c, with `l-firing-trim-first-level` bb858421
+behind it (L, 09:21).** v2 changes only `FiringTrimTest.cpp`, for Windows. P laid (B) whole over `p-A33` (6819a64b) at
+09:23: all plain, and the `sim` is as before at every step.
+
+| (B) | `sim` at the end | tree |
+|---|---|---|
+| WITHOUT the shared port | 44b9681d | **74066d67** |
+| WITH `-4` and the count v2 | 1f2c9bed | 3e6c34e7 |
+
+The push's base is IE-C's line (the branch's 6fd0c711: 3db59575 with the first-level).
+
+**State at 09:26 (the lead):**
+- (B)'s corrected trees are taken. **IE-C's base, the branch's 6fd0c711, is the line for the push**: f02bf9cd without the
+  port, and 3db59575 with L's first-level case. `sim` 44b9681d.
+- `l-firing-trim-v2` 21214092 REPLACES ea37104c in (B). It mends two Windows faults in one test file (a POSIX call; a
+  relative path across two drives). The `sim` is unchanged, and the first-level case lies plain behind it.
+- **(C): `g-wall-design-check-v2` e0bf0a53: VER-S GO, nothing left over.** The wrong bore's wall, which was green on v1,
+  is red on 20 of 20 runs. So its condition on the rebuild's row hold is met, and **`s1-wall-carry-v4` 1c3fb4d9 may land
+  BEHIND it** in (C): the check before the carry, or with it. Its night case is a new name for K's lists.
+- H2's `h2-rotary-key` is one line behind `h2-size-alone`. A four-rotor picked live and switched off within some 5 s did
+  not start again 40 times of 96; with it, 0 of 96. It is NOT required. It will be filed in about an hour if its tier and
+  nights are green: with (B) if (B) is still open then, else the window after. (B) does not wait for it.
+- **G's `g-pipe-mean-v2.patch` (515d674e) is NOT FILED.** It stands only as the record of the lay over (B). X's shift
+  rows are red on it, and G, N4 and N3 work on the turbine's passing of a front. **It is not laid as a file of (C) until
+  G files it.**
+
+**(B)'s newest lay, sent to X for `combo`'s night (the lead's ask; P, 09:54).** The base is the branch's 6fd0c711 (tree
+db6e8b5f, `sim` faccf7a1). On it, all plain, in order: `n1-one-bench`, `n1-bench-guard`, `s1-one-player-v2`,
+`h2-opened-parts-v2`, `heat-switch-keeps-v2`, `h2-air-conditioner-v3`, `h2-rotary-idle`, `h2-size-alone`,
+`heat-open-duck-v2`, `l-firing-trim-v2`, `l-firing-trim-first-level`, `heat-angle-glide-v2`, `ie3-bank-glide`.
+**Tree `df9179242b9fc45e1fc71664dd95ff07426730d3`, `sim` 44b9681d**, without the shared port. HEAT's small duck file, K's
+listen shards and H2's optional `h2-rotary-key` are not in it yet.
+
+**(B): HEAT's `heat-duck-stopped` FILED (09:55): e8a40b6a**, right behind the glide v2. It changes `sim`. HEAT's figure,
+laid without L's trim, is `sim` 92ebd8ef, tree c5f4a329. HEAT's tier was 1181 of 1182 (the stale keys). P laid (B) over
+the branch's 6fd0c711 with it at 09:56: all plain, **`sim` 4719dd24, tree `e215639d3729b1973a455d4e458102cb62cffa3b`**,
+without the shared port. This supersedes df917924, the tree sent to X at 09:54, which is one file short.
+
+**THE ONE TREE FOR (B)'s NIGHTS (the lead, 09:57): e215639d** (`e215639d3729b1973a455d4e458102cb62cffa3b`, `sim` 4719dd24,
+`content/builds` 8b7ab8f3). It is (B) over 6fd0c711 with `heat-duck-stopped`, without the port. P's and IE-C's lays
+agree to the hash. X's `combo` night, IE-C's night part A and IE-3's last count all run on it.
+**The `sim` 4719dd24 is the line unless H2 moves it.** What may still change it:
+1. `h2-size-alone`'s NIGHT CASE. VER3 found it at 09:56: green on the shipped seed, red on 2 of 4 other moments on the
+   bench (207 and 218 under a bound of 90). H2 says whether it is a bound too tight or a real dip. A mend of the case
+   moves tests only; a mend of the engine moves `sim` and the nights with it.
+2. `h2-rotary-key`: one line of `sim`, if it is filed in time and read.
+3. K's four shards for `listen.sim` and IE-C's `iec-look-slash`: no `sim`.
+
+**(B) BECOMES FIFTEEN (the lead, 10:10): H2's `h2-rotary-key` is now REQUIRED.**
+- **Why:** VER3 found `h2-size-alone`'s night case ("a four-rotor stays close to its idle", bound 90 rpm) red on 2 of 4
+  other moments of the noise. H2 traced it to A REAL DIP on `engines/rotary-4` on the bench. With a light pedal let go,
+  some turns misfire, some 200 rpm under its idle, and it is back within half a second. It is not the pick and not the
+  key. No shipped build has it, and in the car it is 0 of 48 seeds.
+- **A KNOWN, with its figures. No bound is widened over it.** The case is made anew over seeds and stands in
+  `h2-rotary-key`.
+- **`h2-rotary-key`'s `sim`:** one line for the key, and a comment. A four-rotor picked live and switched off within
+  some 5 s did not start again 40 times of 96; with it, 0 of 96.
+- Its tier and nights run from 10:10; it is to be filed about 11:10. Readers: VER3 and VER-G.
+- **The nights on e215639d (`sim` 4719dd24) go on as they are.** With its filing, H2 gives a census of which shipped
+  builds and night entries are bit for bit the same with and without its line. Only what the line moves is run again on
+  the final tree.
+- **(B)'s list then:** the fifteen, with FP's `fp-gears-redrawn-sure` at the head (asked 10:03, for the Windows red),
+  K's four shards and `iec-look-slash-v2`. P gives the final tree and `sim` when H2 and FP have filed. K's lists go by
+  name on the final tree, where the case's name may be new or renamed (H2 says).
+
+**H2's census for `h2-rotary-key` (the lead, 10:29; `h2.md` item 29), ahead of its filing about 11:10:**
+- (B) with `h2-rotary-key` behind all fourteen, plain: **tree fc2edd1a, `sim` e2052fca**, tests 5a6230a1. H2 matched
+  e215639d itself first.
+- **What the line moves:** what it writes is read in one place only, while the engine cranks. So it reaches only an
+  engine of two rotors or more, on the Maps ECU, opened or picked live, AND started again by the key within seconds.
+- **Measured, every sample of both channels:**
+  - 301 builds of 301 the same to the bit (start, idle, a pedal, stop, start again);
+  - opened live, 32 pairs with all the rotaries: 32 of 32 the same until the key is turned again. After it, 4 differ:
+    the two shipped rotary twins, by some 20 rpm.
+- **So the three nights on e215639d STAND.** Run again on the final tree only:
+  - IE-C: the night entry "core: the idle's rotaries, one process", alone (its case is made anew; 5 to 7 minutes), and
+    `host.sim.nightly`'s one case that could reach the line;
+  - IE-3: the rotaries' picks with the key turned again within seconds, on both ECUs.
+- For K: no new night entry and no renamed case. By day, two new cases in "core: engines opened live, one process".
+- The files still to come (FP's gears case at the head, K's shards, `iec-look-slash-v2`) move no `sim`. **So `sim`
+  e2052fca is (B)'s line from H2's filing on.**
+- P lays it when H2 files, and says whether it matches fc2edd1a and e2052fca.
+- **P's note for (B)'s KEYS:** any `sim` line moves every table's key, so (B)'s keys chain and commit run on e2052fca,
+  not 4d6d8533. Stage 1's trial on 4d6d8533 was keys only. The line acts only while an engine cranks, and the bake's rigs
+  start fresh engines, so P expects keys only again. The chain on the final tree shows it.
+
+**(B)'s keys chain, ruled (the lead, 10:30):** P runs it as soon as H2 has filed `h2-rotary-key` and P has laid it and
+matched `sim` e2052fca (tree fc2edd1a over 6fd0c711). It does not wait for the files still to come, which move no `sim`.
+- **P's expectation, written first: keys only again.** The line acts only while an engine cranks, and the rigs start
+  fresh engines.
+- If any table's VALUE moves, P says so at once: it is then not a keys commit, and it goes to the lead.
+- If a reader (VER3, VER-G) sends H2's file back for a change to its `sim` line, the chain is run again on the new `sim`.
+
+**(B)'s order of laying** (so that K's dry run and the pins' script meet no surprise):
+1. the head's tests-only files: `n1-one-bench`, `n1-bench-guard`, `s1-one-player-v2`, then FP's `fp-gears-redrawn-sure`
+   when filed and read;
+2. the fourteen as they lie;
+3. `h2-rotary-key`;
+4. `ie3-bank-glide`;
+5. K's shards;
+6. `iec-look-slash-v2`;
+7. the keys commit, last.
+
+IE-3's last count on e215639d is in: 1800 picks on ten engines, with the air conditioner off and on: 0 stop, 0 not
+silenced.
+- **FP's `fp-gears-redrawn-sure` FILED (FP, 10:38): 0a568b8c, commit c93e3ba8, base 6fd0c711.** Tests only
+  (`tests/ui/build/GearsTests.cpp`); no `sim`, no content, no entry added or renamed. VER-E reads it. P laid it at the
+  head (4th, after the three) at 10:45, with all behind it plain: `sim` 4719dd24 unmoved, tree 5a71c848 (without the key
+  line).
+- IE-C matches (B)'s fifteen with FP's file and without H2's key: tree `5a71c8487705b395036e204392021f119d6d3e49`,
+  P's to the hash.
+- **`iec-look-slash-v2` 430a0083** (in place of cc8a4da6; VER3: GO, no findings) goes after `ie3-bank-glide` and K's
+  four shards, before P's keys commit. It touches `scripts/windows-look.py` and `scripts/test-windows-look.sh` alone.
+
+**(C): two of HEAT's (HEAT, 10:50).**
+- `heat-spread-in-place` 3ea0cc4d goes straight behind `heat-same-engine-v4`.
+- `heat-one-road-v4` ec21f979 goes behind `heat-predict-start`, replacing 7912f03d.
+- P laid them at 10:56 over (B) as it now stands: 5a71c848, with FP's head file, L's trim and `heat-duck-stopped`, and
+  without H2's key. `n4-predict-settled` went beneath. **All plain:**
+
+| after | `sim` | tree |
+|---|---|---|
+| `n4-predict-settled` | 4719dd24 | f5efa6d7 |
+| `heat-same-engine-v4` | 2e9ce9a7 | 2719ad11 |
+| `heat-spread-in-place` | 6b0b00cb | d5b3511a |
+| `heat-predict-start` | 6b0b00cb | 69767788 |
+| `heat-one-road-v4` | 6b0b00cb | 362d9f59 |
+
+- C's version 9 is not filed, so it is not tried.
+- (C)'s order under the bake becomes: `n4-predict-settled`, form A v4, `heat-spread-in-place`, `heat-predict-start`,
+  (`heat-one-road-v4`, by what lies plain), S1's cam bound, C's v9, the cam band.
+
+**K's clock verdicts, rows 2 to 6: their owners (P, by `git blame` at 6fd0c711 after unshallowing the clone, 10:58).**
+
+| row | line | the check | last written by (commit, date, session) | owner to tell |
+|---|---|---|---|---|
+| 2 | `tests/host/EngineTest.cpp:2766` | `during <= 2.5 * alone + 1.0` | 7f2ddfa1, 25 Nov, C's session | **C** |
+| 3 | `tests/host/SimHostTest.cpp:571` | `hostMicrosMean < 20.0` ("card C's budget") | 82c87b73, 24 Nov, the lead's first landing (SimHost) | **C**, by its comment |
+| 4 | `tests/sim/valvetrain/ValvetrainLabTest.cpp:1058` | `lab8 - ref8 < 170.0` | 6a149cd0, 24 Nov, the lead's first landing (valvetrain) | **the lead names one**: no author's session in the commit |
+| 5 | `tests/sim/boost/SafetyTest.cpp:200` | `best[3] - best[0] < 2000.0` | 3b671718, 24 Nov, the lead's first landing (boost) | **N4**, boost's owner today |
+| 6 | `tests/shell/app/WindowPostTest.cpp:155` | `median < 20.0` | e108bf92, 17 Dec, FG2's session (now idle) | **the lead names one**: FG2 is done |
+
+**For K, the overlap of K's page with (B)'s fifteen:** by each patch's diff headers:
+- `tests/ui/build/GearsTests.cpp` (row (m)) is FP's head file itself.
+- `tests/sim/core/EngineTest.cpp` (row 14, line 296, X-007's 30 s) is touched by `n1-one-bench`, `s1-one-player-v2`,
+  `h2-opened-parts-v2` and `h2-size-alone`. So row 14's mend, if a line, could ride in (B), over those four.
+- **None of rows 2 to 6's five files is touched by any file of (B).**
+
+**(B)'s HEAD as it will lie (the lead, 10:56):** `n1-one-bench`, `n1-bench-guard`, `s1-one-player-v2`,
+`fp-gears-redrawn-sure`, then B's `b-economy-drop-joined` (row 1's mend; tests only; VER3 reads) when filed and read;
+then the fourteen; `h2-rotary-key` (about 11:45, after a second whole tier alone); `ie3-bank-glide`; K's shards;
+`iec-look-slash-v2`; the keys commit last.
+- VER3: `h2-size-alone` GO WITH 1 MEDIUM, 1 LOW (section 21).
+- VER-G: `heat-duck-stopped` GO, and `s1-cam-light-pedal` GO by sound and feel.
+- VER-S: `heat-duck-stopped` GO for its part.
+
+**(C) has grown since 09:07:**
+- `s1-cam-light-pedal` e59c91df (0.65 + pedal), then `s1-tune-loads` c19e9923 (four telemetry numbers; keys alone),
+  then FP's `fp-tune-dots` (to come).
+- HEAT's `heat-spread-in-place` 3ea0cc4d (behind form A v4) and `heat-one-road-v4` ec21f979.
+- **C's ONE file** now carries the knock's raise, the cam's row and part-load column, and the versions, all 10. Its
+  proposal is due at 11:30 and its estimate is 17:00 to 17:30. It lands WITH S1's bound or not at all.
+- G's v2 (515d674e) is NOT FILED and is not to be laid as a file: a shipped build, the 2.0 diesel, surges at a gear change
+  under it. N4 measures it over its own diesel file.
+- G's `g-converter-stated` is to be filed, with the two generated parameter lists (lent).
+- N4's paired-turbo corrections are WITHDRAWN as a card. The vee's two scrolls are held.
+- (C, 10:59) Rows 2 and 3 are taken as two cards of C's, after (B): each moved to simulated time, or to the [timing] entry that runs alone, with the bound said. Not before C's knock-bake file.
+- **The lead names the other two (10:59):**
+  - **row 6** (`WindowPostTest.cpp:155`): **B** takes it. Its paths are `tests/shell/**`, and the margin is wide (M3 read
+    0.28 ms of the 20). A card after (B).
+  - **row 4** (`ValvetrainLabTest.cpp:1058`): **H2** holds it, since the cam's stage and the valve's law are its ground.
+    If it is D's (the three calls of `valveLaws()`), H2 says so at once and hands it on. A card after (B), nothing for
+    (B).
+- **Row 1 is C's, not B's**, as B showed by the trailer of 3961b1fa. B writes it on the lead's lend of
+  `tests/host/EngineTest.cpp` lines 3530 to 3560, in C's form of `:3443`, filed only with C's yes:
+  `b-economy-drop-joined`, at (B)'s head. VER3 reads.
+- **Row 14** (`tests/sim/core/EngineTest.cpp:296`, X-007's 30 s) is wide by design and is left as it is, though four of
+  (B)'s files touch that file. No rider.
+- **K's split of "core: the engine's cases, one process"** (the [flip] and [drag] cases into an entry of their own;
+  `tests/sim/core/CMakeLists.txt`, lent by the lead) goes at the end of (B)'s tests files, beside K's `listen.sim`
+  shards.
+
+**(C), A RULE OF ORDER (the lead, 11:00, on N4's measure of 10:59):** G's pipe's mean (v2, 515d674e, NOT FILED; or the v3
+G is making) **LANDS WITH OR AFTER N4's turbo files and the 2.0 diesel's v3 (`n4-diesel-110-kw-v3`, 48ff01bb), NEVER
+BEFORE THEM.**
+- The shipped 2.0 diesel on v2 surges at its 2-3 gear change 7 times of 8: the boost falls 69 to 72 kPa in 50 ms, and
+  the flow to -27 g/s. VER-G found it, and N4 met it again.
+- N4's diesel on v2: 0 of 8 (a fall of 31 to 33 kPa).
+- N4's tree for it: `main`, the window's 26, (B)'s four, the wall check v2, v2 (`sim` 6e46e0ad), then its 25 turbo files
+  with the diesel's v3 and the predictor: `sim` ef0d1654.
+- **Tied to an open question of the owner's:** the owner may still refuse the 2.0 diesel's change. If they do, G's form
+  cannot land over the shipped diesel as it is.
+
+**KNOWNS, with N4's figures (today's physics, floored and held):**
+- the 2.0 diesel at 1610 rpm swings 238 to 269 N m, about once in two seconds;
+- the 6.7 pickup swings 20 to 40 N m of 780 to 975, once in two or three seconds;
+- the tractor at 604 rpm swings 1425 to 1600 N m, once a second; at 850 rpm, 2208 to 2328, 1.3 times a second (the one
+  that is felt).
+
+### FP's word, 11:23 UTC (read at 11:24:22 UTC)
+
+- (B) item 4, `fp-gears-redrawn-sure` 0a568b8c: its tier on 6fd0c711 passed 1193 of 1193, `asan` 508 of 508
+  (FP's figures, MEASURED, Linux). Its place in (B) stands.
+- (C), behind `s1-tune-loads`: `fp-tune-dots.patch`, sha256 1fa18590afd3519b5c96a9a21a25b6b2113a692fa78b3f96048af91f40ac7866,
+  commit 98d444b9. No `sim/`, no content; one case more in `ui.build.tune` (15.8 s). VER-E reads it. It moves no key,
+  so it changes nothing in P's one values bake.
+
+### HOLD on `s1-tune-loads` b005c34f, FP's word at 11:33 UTC (read at 11:33 UTC)
+
+- P does not lay or bake `s1-tune-loads` b005c34f in (C). It applies clean over `s1-cam-light-pedal` 7a7b59e4, but it
+  deletes the one line in `sim/ecu/ecu1.fm` that reads the pedal's map, so the throttle follows no pedal (FP, MEASURED:
+  the V12 on a full pedal reads 0.42 of load). S1 and the lead are told. P waits for S1's next sum.
+- The light-pedal file FP names is 7a7b59e4; P's card above names e59c91df. P will lay the one S1 last filed, and will
+  match the two before laying.
+- `fp-tune-dots` 1fa18590 stays as filed, behind whatever `s1-tune-loads` becomes.
+
+### (B): `h2-rotary-key` LAID AND MATCHED (11:34 UTC); (B)'s head final (the lead, 11:35)
+
+- `h2-rotary-key.patch` sha256 c45be21dd6e338745832f1822b8bb912eab2ce610f67f937ba208a0dd5588796 (filed 6c1aadc4).
+  Over 6fd0c711 with the fourteen (e215639d) and it: **tree fc2edd1a, `sim` e2052fca**, tests 5a6230a1,
+  `content/builds` 8b7ab8f3 (unchanged). The same tree whether it is laid last or in its place after `h2-size-alone`.
+- With `fp-gears-redrawn-sure` 0a568b8c at item 4: tree 072ef8ec, `sim` e2052fca, either place. Over it, all plain and
+  `sim` e2052fca throughout: `ie3-bank-glide` (613c4539), `k-core-flips-split` (1a3044b9), `k-listen-shards`
+  (62714819), `iec-look-slash-v2` 430a0083 (5768eb29).
+- The lead's head for (B), which P's lay matches: `n1-one-bench`, `n1-bench-guard`, `s1-one-player-v2`,
+  `fp-gears-redrawn-sure`, `b-economy-drop-joined` (to be filed; VER3 reads), the fourteen, `h2-rotary-key`,
+  `ie3-bank-glide`, `k-core-flips-split`, `k-listen-shards`, `iec-look-slash-v2`, then the keys commit.
+  (`k-app-cases-shards` of 24 Dec is not in it; it no longer applies to `tests/shell/CMakeLists.txt`.)
+- (B)'s keys chain on `sim` e2052fca began at 11:34 UTC. P expects keys only.
+
+### The window after (B): its head (the lead, 11:35)
+
+- `b-shared-sim` fc9c0998 (VER-E GO, section 67; two LOWs), IE-3's `ie3-stage-sides-2` 97dab062 and `ie3-listen-bound`
+  785fa044 (tests only; VER-G GO; plain last on e215639d, with the two e6bd69ec), and H2's `h2-size-ports` (VER3's LOW
+  of section 21; written, not built). None is in (B).
+
+### (C): S1's pedal line
+
+- `s1-tune-loads` b005c34f is VOID (VER-E NO-GO HIGH, section 68). Whatever ran over it is void.
+- S1's renewed `s1-cam-light-pedal` is 7a7b59e4; it replaces the e59c91df on P's card above.
+- FP says `s1-tune-loads` 62fbb326 reads the pedal's map again (FP's case). P lays it once S1's and FP's tiers are in,
+  with `fp-tune-dots` 1fa18590 behind it.
+- The lead's ruling for C's one file (11:32) is C's to carry: the raise (knock version 10), the cam's rows by the probe
+  with N1's take-back, one part-load column at load 0.90 (`kCamBakeVersion` 10), spark rows by the probe off, S1's bound
+  beneath (the two together or not at all). C's estimate: 17:00 to 17:30 UTC.
+- HEAT's "a build is pushed whole" comes for (C) over one-road v4; its tier runs on d5a89a41.
+
+### (B)'s keys chain on `sim` e2052fca: KEYS ONLY (11:34 to 11:59 UTC; P's prediction held)
+
+The chain ran on wm, tree 54fd3e2d. That is the fifteen less FP's gears; FP's file has no `sim/`.
+
+| Step | Result |
+|---|---|
+| gen1 | idle 31 of 31, warm and cold (11:37) |
+| `cams.py` | rc 0, kept the formula 0, 1024 s (11:54) |
+| gen2 | idle 31 of 31 (11:58) |
+
+- 58 files under `content/builds`, 141 lines each way. Every change is a key: 57 `knockLimitKey`, 29 `camInKey`,
+  9 `stillKnocking/key`. **No value moved.**
+- `bake-maps.json` sha256 62873fb1e625bbc7ead6429b02f8ffe2f7ae47e632ecdc8ac48495cc21544902.
+- ui.build: 1 of 1 passed, 78.4 s. On 7fa9bcd8 it took 41.7 s, with fresh keys both times; the time is stated only as
+  read.
+- The keys stay in scratch (the diff's sha256 starts c77d63ff) until the keys commit, last in (B), once
+  `b-economy-drop-joined` is filed and laid.
+
+### (C): HEAT's `heat-build-whole` (HEAT, 12:00 UTC)
+
+- `heat-build-whole.patch` sha256 5b10d997618833092beba9295b0b5a56ec920ba1b7880b06adb9e24ec6eb90e5, behind
+  `heat-one-road-v4`. HEAT's figure is tree d5a89a41, `sim` c32be379, laid without L's trim, `n4-predict-settled` or
+  FP's file beneath. It touches `host/`, `sim/engine.fm`, one line each in `shell/files/BuildFiles.cpp` and
+  `assistant/src/Tools.cpp`, and tests.
+- P laid it at 12:01 over (B) as it now stands (tree 5768eb29, `sim` e2052fca: all of (B) less `b-economy-drop-joined`
+  and the keys). **All plain:**
+
+| after | `sim` | tree |
+|---|---|---|
+| `n4-predict-settled` | e2052fca | fc2728c8 |
+| `heat-same-engine-v4` (form A v4) | 9ccb5804 | 456d0529 |
+| `heat-spread-in-place` | e5391873 | 8cd9eb27 |
+| `heat-predict-start` | e5391873 | 5f681ec5 |
+| `heat-one-road-v4` | e5391873 | d0b25d10 |
+| `heat-build-whole` | b2061486 | ab31bc6b |
+
+- It changes `sim`, so it moves (C)'s keys. That is already (C)'s one values bake; it adds no bake.
+
+### PAUSED on the owner's word (the lead, 12:02 UTC): where P stands
+
+- **Done and measured:**
+  - `h2-rotary-key` matches H2's tree fc2edd1a and `sim` e2052fca.
+  - The rest of (B) lays plain as far as it is filed: tree 5768eb29.
+  - (B)'s keys chain on e2052fca changed keys only (see above).
+  - `heat-build-whole` lays plain in (C): tree ab31bc6b.
+- **Running:** nothing. The keys chain ended at 11:59 UTC. P has no reminders or watchers left; the 11:46 one fired
+  and ended.
+- **Kept in scratch, not filed:**
+  - the keys diff `w/WBK/keys-e2052fca.diff` (sha256 starts c77d63ff);
+  - the wm worktree, at tree 54fd3e2d with the keys;
+  - wk2, where (B) and (C) are laid (branch `pc`, tree ab31bc6b).
+  Scratch may be cleared. If it is, the keys chain is run again on `sim` e2052fca, about 25 min.
+- **Exact next step, on the lead's word:**
+  1. When `b-economy-drop-joined` is filed and read, lay it at item 5 and match the tree.
+  2. Make (B)'s keys commit last: 58 files under `content/builds`, keys only, no [soak] line.
+  3. Then (C): lay `s1-cam-light-pedal` 7a7b59e4 and `s1-tune-loads` 62fbb326 (once their tiers are in),
+     `fp-tune-dots` 1fa18590, C's one file (C's estimate 17:00 to 17:30), then P's one values bake.
+- **Owed to others:** nothing. IE-C and X still need "fc2edd1a / e2052fca, keys only". P asked the lead to pass it on,
+  having no session id for either.

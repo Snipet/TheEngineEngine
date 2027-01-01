@@ -539,3 +539,31 @@ the code. **The rule I take from it (the lead's, 30 Dec):** work worth an hour g
 controls were on the stated allow list; the cases' names and how many; the manual's lines for them; whether the
 status line's wording was settled. The rewrite starts by asking the lead and B for anything they kept, then from the
 rulings above.
+
+### 1 Jan, 11:26 UTC (date -u): owed after HEAT's "a build is pushed whole" lands, for the window after (C)
+
+The lead's word of 11:26: a case of mine as a small file, over HEAT's `Build::whole()` line in `set_fields` (placed before
+`beginGesture`, so that it outlives the gesture's guard and holds its take-back). A whole batch of two fields seen by
+the host as ONE block; a batch faulted part-way (`Host::fault`) seen by the host as NONE. Reader: VER-E. My reading
+given to HEAT and the lead (11:26, not run): nothing read back from the engine between the writes; no other tool of
+mine writes fields by a loop.
+
+### 1 Jan, 12:04:50 UTC (date -u): PAUSED on the owner's word (the lead, 12:02:33): where I stand
+
+- **Done and measured:** leg 4 of the application's round pushed (`a-fault-stop-bound`, head 8deb43c6, 30 Dec
+  11:50:57). `fp-cam-refused-v3` e48cdd0d, the assistant's half: GO, measured (FP's 22 over d69e03f9, trees equal to
+  FP's; my break red at ToolsTest.cpp:2408, restored 19 of 19).
+- **Read, not run:** HEAT's `heat-build-whole` 5b10d997, my two parts (the line in `set_fields` before the gesture's
+  guard; its case in ToolsTest.cpp): GO on the read.
+- **Running:** nothing. No wake-ups, watchers or reminders of mine exist.
+- **Exact next step, on the lead's word:** run the whole assistant set and HEAT's case "a batch of fields reaches the
+  engine in one block, and a fault's taking back with it" on tree d5a89a41 (window (B)'s files over 6fd0c711, then
+  HEAT's five and heat-build-whole, in the order on heat-build-whole.md section 5). Report the count and any case that
+  moves, and why. I asked HEAT for window (B)'s `git am` list (12:0x, not yet answered); I need it to build that tree.
+- **Owed:** (a) that run, to the lead. (b) The case owed after window (C) (a whole batch one block, a faulted one none)
+  is HEAT's case above: marked done by it once run, unless the lead wants a second of mine. (c) The manual's
+  `intakeCam` line, in the same window as FP's `fp-cam-refused-v3`, on the lead's call. (d) The lost 0.2.7 screen tools,
+  rewritten only when called (the 30 Dec entry above).
+- **This container:** a pip CMake 4.5.2 (~/.local/bin), the deps cache refilled by scripts/bootstrap-cloud.sh; a
+  scratch worktree with a dev build of the assistant tests. Both are on this disk only; none of it is work of mine
+  (nothing unfiled).

@@ -3093,6 +3093,139 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**1 Jan 2027, 12:05 UTC (the lead, by `date -u`). PAUSED ON THE OWNER's WORD ("Find a place to stop for now to
+preserve usage.", 12:02 UTC). EVERY WORKING SESSION IS TOLD TO STOP AT ITS NEXT SAFE POINT, WRITE ITS PAGE AND SEND NO
+MESSAGE. `main` AT 0e841ee6. THE BRANCH HOLDS NOTHING OUTSIDE `docs/` BEYOND 6fd0c711. NO PUSH OUTSIDE `docs/`, NO
+"[soak]" LINE, NO CANCEL, NO RE-RUN WHILE STOPPED.**
+
+- **THE STOP ORDER (12:02:33, to 25 sessions, the same words):** start nothing new; a run already going whose result
+  window (B) or a filed file needs may run to its end and is then written on its owner's page; any other run stopped
+  by its own id; each session writes where it stands on its own page (docs only); NO message to the lead or to another
+  session; no wake-ups. The lead's own reminder for 12:20 is deleted. Told: K, P, IE-C, X, C, S1, VER-F, G, N4, N3,
+  HEAT, H2, VER-G, VER3, VER-E, VER-S, N1, L, D, V, IE-1, IE-3, FP, A, B. ON RESUMING: read the pages first (`git log`
+  of `docs/handoffs/` since this entry), then the runs, then speak.
+- **CI AS LEFT (12:02:33), running by itself, costing no session:** run 53109028760 (a2c92d63): soak part 2 GREEN
+  (10:36:50); part 1 (164458619018) in progress; Windows and Linux red by the two faults the mend cured. Run
+  53117266904 (the mend, 6fd0c711): platforms, asan, macOS, Linux green; **Windows RED (164484303378):
+  `ui.build.gears.redrawn`, a timing case of `main`'s own**; soak part 2 (164484304154) in progress since 10:36:53;
+  **part 1 (164484303905) still PENDING: so (B) may not be pushed yet.** The scheduled night skips while a soak runs
+  or waits. `main` moves to 6fd0c711 only if the owner allows ONE re-run of that Windows job after the run has ended
+  and it is green (asked 10:04: no answer); otherwise to window (B)'s commit on (B)'s own six.
+- **WINDOW (B), AS LAID BY P, IE-C, K, IE-3 (one tree):** over 6fd0c711: `n1-one-bench`, `n1-bench-guard`,
+  `s1-one-player-v2`, `fp-gears-redrawn-sure` 0a568b8c (VER-E GO), [`b-economy-drop-joined`: C's yes on its form; NOT
+  FILED; VER3 to read], `h2-opened-parts-v2`, `heat-switch-keeps-v2`, `h2-air-conditioner-v3`, `h2-rotary-idle`,
+  `h2-size-alone` 09c7f21a (VER3 GO WITH 1 MEDIUM, 1 LOW; VER-G GO), `h2-rotary-key` c45be21d (VER-G GO; VER3's read
+  open), `heat-open-duck-v2`, `l-firing-trim-v2` 21214092, `l-firing-trim-first-level`, `heat-angle-glide-v2`,
+  `heat-duck-stopped` e8a40b6a (VER-S, VER-G, VER3 GO), `ie3-bank-glide`, `k-core-flips-split` 21399900 and
+  `k-listen-shards` 2ede75c0 (six; VER-E GO), `iec-look-slash-v2` 430a0083 (VER3 GO); P's KEYS COMMIT LAST (its chain
+  on `sim` e2052fca: keys only, no value moved; `bake-maps.json` 62873fb1). Trees: fourteen e215639d (`sim` 4719dd24);
+  with the key fc2edd1a (`sim` e2052fca); nineteen files 5768eb29. MEASURED ON IT: IE-3's 2136 picks, 0 stop; rotors
+  keyed again 0 of 448 (8 without the key); ui's day 508 and night 30; IE-C's night part A first half 112 of 112; X's
+  `combo` night on e215639d under way (36 of 150 at 10:48, no red). OWED BEFORE ITS PUSH: B's file filed and read;
+  VER3 on the key; IE-C's day tier on the final tree with the keys (the first that should read `host.sim.bakes` green)
+  and the three night entries again; IE-3's two minutes of the whole program; K's lists in TWO parts (a recorded
+  exception; three ready beside), its dry run, `iec-pins.py` and the three path checks; the mend's soak part 1
+  STARTED. NOT in (B): N1's shared port (the owner's word), `b-shared-sim` (VER-E GO), IE-3's two test files,
+  `h2-size-ports`: the head of the window after.
+- **WINDOW (C) (the turbo's), AS IT STANDS:** `n4-predict-settled` → `heat-same-engine-v4` → `heat-spread-in-place`
+  3ea0cc4d (VER-S GO) → `heat-predict-start` → `heat-one-road-v4` ec21f979 (VER-S GO) → `heat-build-whole` 5b10d997
+  (B's and A's lines in; readers open) → `s1-cam-light-pedal` 7a7b59e4 (the bound 0.65 + the plate the pedal's map
+  asks; VER-G GO by ear; S1: not ready until its tier over the pair) → `s1-tune-loads` 62fbb326 (**b005c34f is VOID:
+  it took the pedal out of the ECU**) → `fp-tune-dots` 1fa18590 → C's ONE file (the lead's single ruling of 11:32: the
+  raise; the cam's rows with N1's take-back and one part-load column; spark rows off; versions 10; with S1's bound or
+  not at all; the V12 at pedal 0.35 now 0 to 1 knock; COST: the V12's chain 471 s for 150: the cheaper form measured
+  first on three builds; the form that meets VER-F's bar at the least bake time is the file's; estimate 19:00 to
+  19:30). EXHAUST: `g-converter-stated-v2` f9f0d6cf (the real brick's law, one figure and a kind; N1 GO; VER-F to
+  read; a build states its maker's figure, flow and temperature in its notes and is never fitted to our pressure);
+  `g-wall-design-check-v2` e0bf0a53 (VER-S GO) with `s1-wall-carry-v4` behind. **G's PIPE MEAN IS NOT FILED:** v2
+  (515d674e) is the record; v3's candidate (the mean over one engine cycle) mends the late cut; OPEN ON IT: the
+  fixture's 1-2 shift; D's finding (the rally five on its limiter under a perfect vacuum: a case, no clamp); VER-G's
+  thirteen again. ORDER: N4's turbo files, the 2.0 diesel's v3 and its rotor's inertia (1.32e-5, sourced; with them
+  the diesel surges at neither a lift nor a shift) FIRST; the pipe mean with or after. The fallback (no steepening
+  before a turbine) REFUSED at its price.
+- **CARDS AND KNOWNS WRITTEN TODAY:** the surge's forms STOPPED (N4, N3): one card for the day the compressor's map is
+  opened, its head the efficiency low down (0.45 to 0.57 for a real 0.65 to 0.7), with the way back through a stalled
+  wheel, the line's shape and place, the inertia, the volume behind a turbine and its density (both together). Knowns
+  on `main`, heard (VER-G): the three diesels and the hot vee floored and held low down. The vee's two scrolls
+  (303d5130) held for a QUESTION to the owner (`n4-vee-two-scrolls.md`; eight clips in VER-G's session). A knock is
+  silent unless the charge lit before its spark (S1's card; a real ring: 6.5 kHz at 86 mm, hardly heard in a seat).
+  `knock.fm` leaves out that burned gas slows the lighting (C's measure; S1's law). `k-clock-verdicts.md`: 15 test
+  verdicts on a wall clock; rows 2 to 6 cards with owners. Sharded entries carry `--order decl`. An entry's line is
+  judged on the slowest runner class seen (1.38 between today's two).
+- **THE OWNER, AS TOLD, OPEN WITH THEM:** one re-run of the Windows job (the box); the clutch's light is in the window
+  on the branch (form B; pictures of the built thing in FP's session); three long-run jobs; N1's shared port; the
+  intake's sign (the lead now recommends KEEPING today's: no cabin carries the flip: L); the 2.0 diesel's change,
+  grown by the rotor's inertia (G's form hangs on it); trims for the loudest (L and the lead: keep today's gain; clips
+  in L's session; a real engine grows some 30 dB up its revs, ours hardly); fourteen clips in VER-G's session;
+  ENGINE's handles (`--pilot engine`, on `main` since 22 Dec) to be put as "on by default?" once the column's lag is
+  mended (V's grant to IE-3); the trucks' neutral: a real box wants the clutch to the floor at a stand (N3). Taken OFF
+  their list: the pipes' bores (N3 found them).
+
+**1 Jan 2027, 10:04 UTC (the lead, by `date -u`). THE MEND's WINDOWS JOB IS RED BY A TIMING CASE THAT IS ON `main`
+(`ui.build.gears.redrawn`); IE-3's MEND ITSELF IS PROVED THERE. `main` DOES NOT MOVE TO 6fd0c711 BY THE RULE; IT MOVES
+TO WINDOW (B)'s COMMIT UNLESS THE OWNER ALLOWS ONE RE-RUN. NOTHING RUN AGAIN. NO PUSH OUTSIDE `docs/` UNTIL THE MEND's
+SOAK PARTS HAVE STARTED.**
+
+- **RUN 53117266904 ON 6fd0c711:** platforms, asan (09:17:04) and macOS (09:47:57) green; **windows-x64 164484303378
+  RED (09:59:13): 1 of 1157: #1228 `ui.build.gears`: `ui.build.gears.redrawn`: `GearsTests.cpp:509: followed >= 2:
+  1`.** Read by K and by the lead (the job's log; the tree): the case (`tests/ui/build/GearsTests.cpp:467-509`, FP's,
+  24 Dec; unchanged since `main`) sets the final drive four times and counts an edit only where the simulator's answer
+  came AFTER the call returned, then asks for two: on that runner one of four came late. Nothing it judges was wrong.
+  The same entry passed on Windows on a2c92d63 an hour before (44.74 s). **`ui.build.engine` PASSED THERE (49.05 s):
+  `ie3-combo-filter` is proved on Windows.** The application was built, packed and uploaded before the tests. Linux
+  (164484303336) still ran at 10:03; the two soak parts (164484303905, 164484304154) pending behind a2c92d63's.
+- **WHAT FOLLOWS:** not run again (the rule; neither recorded exception fits). `main` moves only to a commit whose
+  jobs are green and which has soaked: SO NOT TO 6fd0c711 as it stands. The lead's question to the owner of 08:45
+  (`main` on a2c92d63's soak and the mend's four fast jobs) is VOID. Put to the owner instead: ONE re-run of that one
+  job, which can only be started once the whole run has ended. Without their word `main` moves to window (B)'s commit
+  when (B)'s own six jobs are green. FP is asked for `fp-gears-redrawn-sure` (tests only: the lateness made the test's
+  to give; its other cases of the same shape listed); reader VER-E; the head of (B). The mend's soak runs all the
+  same: it is the long run of the tree (B) lies on.
+- **WINDOW (B), ONE TREE FOR ALL: e215639d3729b1973a455d4e458102cb62cffa3b, `sim` 4719dd24: fourteen files over
+  6fd0c711** (matched by P, IE-C and IE-3): `n1-one-bench`, `n1-bench-guard`, `s1-one-player-v2`,
+  `h2-opened-parts-v2`, `heat-switch-keeps-v2`, `h2-air-conditioner-v3`, `h2-rotary-idle`, `h2-size-alone` 09c7f21a
+  (VER-G: GO; N1: −4 green over it; IE-3: 336 picks, 0 stop; VER3: a FINDING: its night case, bound 90 rpm, is red on
+  2 of 4 other moments of the noise on the bench (207, 218): H2 says whether bound or engine; not landed as it is),
+  `heat-open-duck-v2`, `l-firing-trim-v2` 21214092 (replaces ea37104c: two Windows faults in its test mended before
+  the push: a POSIX call; a relative path across two drives; VER-G: GO on the difference),
+  `l-firing-trim-first-level`, `heat-angle-glide-v2`, `heat-duck-stopped` e8a40b6a (VER-S: GO for its part: 245 stops,
+  107 wrong without it), `ie3-bank-glide`. TO COME: FP's gears file (head), K's four shards for `listen.sim`,
+  `iec-look-slash-v2` 430a0083 (v1: VER3 GO WITH 1 LOW, section 20), perhaps `h2-rotary-key` (one line; 40 of 96 to
+  0). Running on that tree: IE-C's night part A (after its proof), IE-3's last count, X's `combo` night. The shared
+  port stays out until the owner's word. Before a push: `docs/handoffs/probes/iec-pins.py` and the three path checks
+  (`iec-before-a-push.md`).
+- **WINDOW (C), THE KNOCK AND THE CAM:** (1) S1's bound is **0.65 + pedal** on the cams' load (3905 held points on the
+  14 cam-mapped builds): the V12 held at 1000 rpm lit 1930 charges before the spark in 20 s at pedal 0.10 and 0.15 and
+  796 at 0.20; none with the bound; +55 % (V12), +66 % (mild six), +41 % (the four) at 0.15; it costs the high-rev six
+  6.8 %, the three-cylinder turbo 6.7 % and the economy four 3.5 % at their worst light point: Knowns for this window;
+  a build's own number is baked with the cam band. VER-G: today the V12 there sounds "not well"; even with the bound.
+  (2) VER-F, sections 110 and 111: the bound takes away the accidental cover the false cells gave; A ROW ALONE DOES
+  NOT MEND IT; **the table does not give back what its bake measured** (9.6 degrees at 0.94 atm between loads 0.88 and
+  1.00 reads 6.4): raising the two loads beside a measured point mends the V12 without a row or a bake's time. (3) S1:
+  the rest is the cam's map at part load (its bake measures full load only; at a quarter pedal the V12 wants 10 and 0
+  degrees at 1600 and 1800 and gets the line between 50 and 20). (4) **The lead ruled on the row three times between
+  09:00 and 09:39 and was overtaken each time: that word is set aside until ONE PROPOSAL at 11:30 from C, S1 and VER-F
+  (the raise; the bound; the cam at part load; rows by the probe last).** The bound and C's file land together or not
+  at all. C's estimate: the file about 17:00 to 17:30. (5) Cards for S1 after C's tables: **a knock is silent unless
+  the charge lit before its spark** (`cylinder.fm:655`, `combustion.fm:591`; VER-G); `knock.fm` leaves out that burned
+  gas slows the lighting (N3).
+- **WINDOW (C), THE EXHAUST:** G's v2 (515d674e) over (B) is NOT FILED: X's shift rows are red on the draft and VER-G
+  measures the click as heard (2-3 at the seat 9.6 dB over its surroundings for 4.9). Cause: the form's pulse before
+  the turbine is twice as tall (right: Ford's 5.0 twin-turbo V8 trace, found by N3, swings nearly twice ours still)
+  and steepens to a front; the turbine's housing already spreads it and the pipe behind sharpens it again (N4); N3's
+  rim average makes it worse. **The fixture is a bare pipe: `content/builds/combo/turbo-six-mild.json`, `muffler: 0`,
+  not in the application's list; the shipped twin-turbo six does not click.** X: its bound compares the build with
+  itself on reference pipes and cannot by itself tell gas from fault. DECIDED BY: VER-G's thirteen shipped turbo
+  builds through 1-2 and 2-3 (and one with its muffler dialled to 0): none snaps: v2 as it is and X restates the row
+  with its reason; one snaps: no steepening before a turbine under the key (G has it written) and a card. THE PAIRED
+  TURBOS (`surge-one-page.md`): the hot vee's two scrolls prepared and HELD (303d5130); the rotors' inertia and the
+  line's shape a card not built; surge at steady full load low down is a real cross-plane V8's trait (Ford's was
+  limited by it under 2600): ours lacks a maker's margin. The V6 pickup's wheel is right (N3's 46 mm withdrawn).
+- **ALSO:** `g-wall-design-check-v2` e0bf0a53: VER-S GO; `s1-wall-carry-v4` may land behind it. B's `b-shared-sim`
+  fc9c0998 with VER-E (92 day cases 843 s to 341 s). IE-1's truck hands not filed (the cause by a near miss traced;
+  the tests now judge the margin). `tee-dyno --points 16` never reached the bake, and a map holds 16 speeds at most:
+  mended in C's file.
+
 **1 Jan 2027, 09:10 UTC (the lead, by `date -u`). THE WINDOW's RUN WAS RED ON WINDOWS AND ON LINUX, NEITHER BY A
 FAILED TEST OF THE PRODUCT; A MEND OF FOUR FILES IS PUSHED WITH A SOAK OF ITS OWN: 6fd0c711, RUN 53117266904. `main`
 STAYS AT 0e841ee6. NO PUSH OUTSIDE `docs/` AND NO "[soak]" LINE UNTIL THE MEND's SOAK PARTS HAVE STARTED.**

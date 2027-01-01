@@ -96,6 +96,11 @@
 | `n1-one-bench.patch` | `9aa5e7fb…` | **GO** (section 64); the push after the window |
 | `n1-bench-guard.patch` | `251072d5…` | **GO** (section 64); behind it |
 | `ie3-combo-filter.patch` | `ce4ab246…` | **GO** (section 65) |
+| `fp-gears-redrawn-sure.patch` | `0a568b8c…` | **GO** (section 66) |
+| `b-shared-sim.patch` | `fc9c0998…` | **GO** (section 67) |
+| `s1-tune-loads.patch` | `b005c34f…` (before it `c19e9923…`, `67b6ea99…`) | **NO-GO**: no pedal reaches the plate (section 68) |
+| `k-core-flips-split.patch` | `21399900…` | **GO** (section 69) |
+| `k-listen-shards.patch` | `2ede75c0…` | **GO** (section 69) |
 | `ie1-text-over.patch` | first `048d4926…` (section 9); refiled `353cfcd4…` | READ, right; not run by me; it waits for the open rows |
 
 ## 1. Today's cam stage: IE-C's three (verdict 12:24 UTC)
@@ -2191,4 +2196,58 @@ Laid over 185d5759 in P's order: `d-clutch-state-tel-v4`, `d-starter-own-clutch`
 - **The same set, MEASURED:** of 307 builds the old filter and the new take the same 267. With the paths written in backslashes the new one takes the same 267.
 - **On Windows the relative path is neither empty nor `..`** (READ; tried with Python's Windows paths, not with MSVC): the walk's entries are the folder's own spelling with names appended, and both slashes part a path there. The case's own check goes red on an empty one.
 - **Breaks:** the backslashes not read, `/combo` a prefix again, only `findings` left out, the combo builds let in: four red, the last on the files and checks of the Windows log. **LOW:** the whole path searched in place of the part under the builds fails no test; it matters only in a checkout under a folder named `combo`, where the old filter left every build out.
-- **Ran:** `ui.build.engine` green; `ui.build.*` day and night, 28 of 29 entries ended when this was written, all passed; lint clean. NOT RUN: Windows, the rest of the tier. `asan` was still building.
+- **Ran:** `ui.build.engine` green; `ui.build.*` day and night, 29 of 29 passed; the `ui.` entries under `asan`, 508 of 508; lint clean. NOT RUN: Windows, the rest of the tier.
+
+## 66. `fp-gears-redrawn-sure`, the second red on Windows (written 11:18 UTC, 1 Jan)
+
+**`0a568b8cafbea75682c6aa79e61a8662176a6ab06ad07a06f1b5a852e80b2705`, over 6fd0c711, tests only, `GearsTests.cpp` alone: GO.**
+
+- **The lateness is now the case's own.** What the gate gives while shut is what `ServiceCar` gives while its answer is out: the last car, `current` false (READ against `PlayedCar.cpp`). The bound of two probes after the drag's last build is the service's own law: one being asked, and the last.
+- **Eight breaks of `ServiceCar` and the page, six red:** the car always said to be current; `of()` waiting; the program before drawn; the answer not numbered anew; the drag's first build asked in place of its last; no gears shown while the answer is out.
+- **LOW, the other two are one gap, and it was there before:** the page following a drag as it goes, by the answers to its middle builds, is held by no case. With those answers never shown, or with the page's key made of `current` in place of the answer's number, the old file and the new are green alike.
+- **Under load:** eight at once beside eight busy loops, 69 of 69 green (34 `redrawn`, 22 `late`, 13 `program`).
+- The `ui.` entries under `asan`: 508 of 508. No warning. NOT RUN: Windows; the tier (FP's).
+
+## 67. `b-shared-sim`: the application's tests over one compiled simulator (written 11:35 UTC, 1 Jan)
+
+**`fc9c09981516cdb1d89d6fddf4e51c6070d4c004304ec7772e0ad4db71e3da4d`, plain over 6fd0c711: GO.** One field and one line in `app/`, the rest tests.
+
+- **Can one engine's state reach the next over the shared program? Not found, and by READING there is nowhere for it:** a `Sim` is written once as it is compiled; what runs is each host's own instance. Its one thing that changes is the claim of a program with checks, and no shared rig asks for those. The register of full-rate programs was the process's before, keyed by what the program is, and holds nothing when no one else does.
+- **My own carry-over, harder than the case's, MEASURED in a scratch test:** an engine with every model switched on, driven flat out, 400 dials thrown to their ends, QUALITY changed there and back, **left alive and playing beside the next**; and a second, faulted by a held NaN until the simulator restarted it twice, alive too. The next engine each time: every parameter, and both channels to the sample, as an engine of its own compile. A bake in flight and the listener: READ, and by the bakes' own cases below.
+- **The day's cases:** old 92, new 93, in the declared order; new in random order, seeds 5 and 77; each of the 93 alone: all green. 3,660 checks and 3,735, which is the new case's 21 and one for each of 54 rigs. 784 s and 337 s. **The five night entries, new: 5 of 5.**
+- **The shipped road:** nothing outside the tests sets the field; no flag, settings key or script reaches it (READ). `tee-headless`'s start, rev and stop: the WAV the same to the byte, old and new, and the same sum as on B's page.
+- **Breaks, new file:** the given program not passed on, red; a given program played cold, red; QUALITY carried to the next engine, red in three cases. B's own were not run again.
+- **LOW:** with a program given, `Options::checks` is ignored without a word; the comment asks for a program without them. One REQUIRE in `loadEngine`'s road would say it.
+- **LOW, older than the file:** with the application's engine loaded cold (`so.warm` false) every day case is green, old and new.
+- NOT RUN: the window program (B's), the rest of the tier, Windows, macOS, `asan`.
+
+## 68. `s1-tune-loads`, the page's half
+
+**As renewed at 11:30, `b005c34f3c2cb4c7243c07f7fd3432b3fcb22bf0b6be9bd296789744efbf4792`, over `s1-cam-light-pedal` 7a7b59e4: NO-GO.**
+
+- **HIGH, MEASURED: the throttle is dead on every engine with `ecu.model` 1.** The renewed file takes out of `ecu1.fm` the line that reads the pedal into the plate, and the comment under it. The plate stays 0. Flat out in neutral for 2 s: the V12 1,155 rpm for 8,924, the turbo four 1,040 for 6,867. S1's own two cases are red on it. `s1-cam-light-pedal` 7a7b59e4 alone is sound. Cure: leave that line, change only the declaration of `camLoad`.
+
+**Its page's half, read on the first form `c19e992334dc851d67851bb3ea2c193e25cbc7a56791e5efc639a33501ac0fa0`** (the forms since change nothing of the page):
+
+- The page lights the cam maps' cell at `ecu.camLoad`, and at `ecu.load` where a program lacks it. The trail and the slices go by the same point (READ).
+- **MEDIUM: the exhaust cam's half is held by no case.** With its row put back to the load every case of TUNE is green. `ui.tune.camlive` asks the intake cam alone. Cure: the same question of map 4, its table given too.
+- **Breaks:** the intake cam's row put back, no fallback, another name asked: red. **LOW:** the lift's row by the cams' load fails no case; `fp-tune-dots` draws that one.
+- **READ, no finding:** the ECU reads the cams at the speed averaged over 35 ms and the page goes by the speed now; they part in a hard pull alone.
+- The first filing failed lint at `combustion.fm:385`; the later ones are clean.
+- RAN: `ui.tune.*` and `ui.build.tune*` by day, 12 of 12; the `ui.` entries under `asan`, 509 of 509; S1's two cases of the fields. NOT RUN: the tier; the fields are VER-F's.
+
+## 69. K's two splits for window (B) (written 11:53 UTC, 1 Jan)
+
+Laid at the end of (B) as P has it: fifteen files over 6fd0c711, tree 5a71c848, `sim` 4719dd24, P's to the hash. Both plain, tests only, each one `CMakeLists.txt`. No warning.
+
+**`k-core-flips-split` `21399900900b9f558f84ce4561f78ac7a8694cea23ec345b553f4efb97e86bb5`: GO.**
+
+- By the program's own lists: 99 cases are 85 and 14, none in both; the four day entries are the 141 of `[engine]~[nightly]` to the name. The two filters part the old one by logic, so a case added later cannot fall out between them (READ).
+- Green: 244 s and 127 s alone, the same at -j4. **Known, K's own words:** the first still stands over the 90 s of 01-rules.
+
+**`k-listen-shards` `2ede75c0c5e6549dd706a5e2b7272d7b310c5ce7f384e933f47774a319f9fd22`: GO.**
+
+- The six shards, four cases each, are the 24 to the name. Green: 17 to 37 s at -j4.
+- `--order decl` is needed: without it the shards take 9 cases twice and lose 9 here (K saw 5 and 5; it goes by the seeds).
+- **LOW:** nothing holds that. With `--order decl` lost one day, or the count and the range parted, cases go unrun and every entry stays green. The application's shards have `shell.app.entries` for it; `listen.sim` has no such entry.
+- NOT RUN for either: the rest of the tier, the nights, Windows, macOS.

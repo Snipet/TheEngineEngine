@@ -4,6 +4,7 @@ For the lead's ruling, N4 (`n4.md` sections 67, 68) and G. The lead's order of 0
 READ = I opened the page; EXTRACT = a search's quotation, the page not opened or refused; MEASURED = my run of ours; WORKED OUT = my arithmetic; JUDGEMENT = mine.
 
 ## In short
+- **READ `n3-v8-exhaust-pulse.md` FIRST (added 1 Jan, after 09:20): a real cross-plane twin-turbo V8 was limited by surge at full load below 2600 rpm, its surge line 1.2 to 1.4 times the maker's. Where a line below says nobody measured such a thing, that report has.**
 - **(1) No: a real one rides through such dips.** The flow must stay left of the line long enough to reverse, against the system's own time: surge runs at 3 to 30 Hz. **Ours rides through them too:** its vee stands quiet with dips to 0.86 to 0.89 of the knee.
 - **(2) What measurements say depends on WHERE the pulse enters.** At the OUTLET, as the cylinders draw: the surge line moves slightly LEFT (three laboratories). **At the SHAFT, from uneven exhaust: nobody has measured it that I found; one published model of our very case, two turbos on a cross-plane V8, moves it RIGHT by 250 rpm.** N4's chain is that one.
 - **(3) Simulators solve it as ours does** (the gas's inertia in the duct against a map drawn on past the line, Greitzer's way). GT-Power's users add a lag of two shaft turns. **I put that lag into ours: it mends nothing.**
@@ -140,7 +141,7 @@ Ours (READ in `shaft.fm:34`, MEASURED in the running sim): vee 1.84e-5 kg m2 (co
 ## 8. Our surge line against real maps, the outlet's pipes, and the pair taking turns (the lead's orders of 08:28 and 08:33)
 **In short**
 - **Our surge line stands where real ones do: inside the spread of six published maps of its class.** Against the one wheel nearly the vee's size (Garrett's GT2554R, 42 / 54 mm) ours is already 16 to 25 % further LEFT. **So the line is not our fault, and the C 63 in section 7 proves nothing against it.**
-- **Our V6 pickup's fault is its SIZE:** the real truck's wheel is 46 mm, ours 54.
+- **WITHDRAWN, 1 Jan, after N4's page: "our V6 pickup's fault is its size".** 46 mm is the 2011 to 2012 truck's wheel. Our build carries the 2017 truck's figures (640 to 690 N m), whose wheel is ours: section 11.
 - **The pair taking turns is real, measured, and known to makers:** Audi's 4.0 of 86 x 86 mm has a pipe between the two compressor outlets that "helps prevent compressor surge".
 - **A compressor's own pipe loses little: 0.3 to 0.4 kPa at 0.1 kg/s, as ours does.** More than that needs a cooler for each turbo, which Audi and BMW have and the Ford has not.
 
@@ -215,12 +216,12 @@ Flows in kg/s, corrected. New here: the first two; I read both figures by eye, a
 
 ### What I would do
 1. **Leave the surge line where it is.** Six maps.
-2. **The pickup's wheel: a card,** with its top end to settle.
+2. (Withdrawn: a card for the pickup's wheel; section 11.)
 3. **The vee: its real cousin has two scrolls a bank and the joining pipe.** Two scrolls a bank keep each bank's uneven beat in its own pipe, so that road should change the voice least (JUDGEMENT; nobody has listened). It does not end the surge below 2315 rpm (N4).
 
 ## 9. One page for the lead (MY DRAFT; N4 has not yet agreed it)
 **A. Ours, and wrong against a source**
-1. The V6 pickup's wheel: 54.3 mm for the stock 46. It explains the flutter at 1950 to 2050. Its price at the top is open.
+1. (Withdrawn: the V6 pickup's wheel. Ours is the right one for the truck it stands for; section 11.)
 2. The speed lines' shape left of their peak: real ones are plateaus down to the surge line, then drop (Ohio State, Garrett). Worth some 100 rpm on the vee; on the pickup it ends the surge at 1950 by itself (one run).
 3. The vee's build has one scroll; the engine whose bore and stroke it has is sold with two, a bank each. **Paired as the makers pair them, two scrolls a bank help ours** (N4, MEASURED, G's form: edge 2615 for 2840, 613 N m for 461 in the pull at 2000; still surging from 1790 to 2315). N4's first finding, that they hurt, came of a wrong firing list and is withdrawn (`n4.md` section 70).
 4. How our two compressors are joined: into one volume at once. Right for the Ford. Audi's is another layout, a pipe between the outlets and then a cooler and a throttle to each bank; we cannot build it today (JUDGEMENT, to be checked by N4).
@@ -229,7 +230,7 @@ Flows in kg/s, corrected. New here: the first two; I read both figures by eye, a
 
 **B. The engine's own**
 - The pair taking turns (Linköping MEASURED about 2 Hz; on the Ford one of the two, 3.1 Hz), the cross-plane bank's uneven beat behind it, and a margin that shrinks low down. The Ford's two compressors pass 1.35 to 1.7 times their surge line's flow at full load from 1000 to 1750 rpm (figure 18, by eye). **Our vee at its edge on N4's stack passes 1.3 times its knee, on G's form 1.4: so ours lets go where the Ford still runs.** The Ford's banks fire evenly and the vee's do not; that may be all of it.
-- NOT the engine's: turns at STEADY full load below 2500 rpm. No maker sells that.
+- **Surge at steady full load low down IS a real cross-plane V8's trait** (Ford's 5.0 prototype, `n3-v8-exhaust-pulse.md`). No maker SELLS it; they leave margin. (I had written the opposite.)
 
 **C. What G's form adds:** the edge 2540 to 2840 on the vee (N4; 2475 to 2550 and 2700 to 2775 by my reading), through a larger shaft ripple, 1.5 % for 0.9 (MEASURED). On the pickup a flutter becomes a surge.
 
@@ -269,5 +270,298 @@ Flows in kg/s, corrected. New here: the first two; I read both figures by eye, a
 2. Inertia: for 56 mm 1.3 to 2.5e-5, best 2.5e-5 by Aachen; for 47 / 54 (the exducer 54) 1.1 to 2.1e-5 by the same scaling. WORKED OUT.
 3. **The flow does reverse; the meter cannot show it.** Ohio State says so of its own: the sensor "does not allow measurements when flow is reversed" and read "approximately zero", while the engine's whole air "confirmed that the flow ... was indeed reversed". Linköping's text says its flows reverse and its trace stops at some 3 g/s: the same meter, I take it (JUDGEMENT).
 
+## 11. The pickup's wheel: I was wrong; and the hunting at 5000 rpm (1 Jan, for the one page)
+**Stock compressor wheels of the 3.5 EcoBoost pickup** (sellers and an owners' forum, all EXTRACT, inducer / exducer in mm):
+
+| truck | wheel | its figures |
+|---|---|---|
+| 2011 to 2012 | 35.5 / 46 | 365 hp, 569 N m |
+| 2013 to 2016 | 36.7 / 50.8 | the same |
+| 2017 | 39.3 / 50.8 | 375 hp, about 637 N m |
+| 2018 to 2020 | 40.8 / 51 to 53.4 | |
+| **ours** | **40.3 / 54.3** | its note: 280 to 300 kW, 640 to 690 N m |
+
+- **Our build is the 2017 truck and has its wheel.** Ohio State's engine is the 2011 one. So the wheel is NOT an error of ours, and 46 mm on our build is no correction.
+- What stands: the map's comparison (by area); the ripple and the inertia of section 10 (there our model was put at the 2011 engine's own wheel, flow and ratio).
+- So what quietens the pickup must be something else: N4 finds the two corrections do it at the present size (quiet from 1800).
+
+**The 38 kPa at 5000 rpm with the 46 mm wheel** (N4 could not find it). MEASURED again, `sim` 5cba88a8: it is there at 4500, 4850, 5000 and 5150, after 24 s and after 40, from a start and from 3000 rpm; about 1.3 times a second, boost 200 to 220 kPa, BOTH shafts together, 158 to 186 krpm. On G's form it is not there (209 steady). At 0.85 it dies away; at 1.0 it is absent. Both together and no flow back: the wastegate's control hunting, not surge (JUDGEMENT). It matters to nobody now that the wheel stays.
+
+## 12. What sets a surge's pace: the wheel's torque near no flow, and the way BACK through it (N4's three of 10:40, 1 Jan)
+**In short**
+- **Your suspect, the torque falling to nought with the flow, is what the model that FITS the Ford does too.** So it is not the fault by itself.
+- **FOUND, AGAINST A MEASUREMENT: our way back through a stalled wheel is four to five times too narrow.** Bath blew air backwards through a turning wheel of 41 / 58 mm, all but our vee's. To push the flow back at the line's own peak pressure takes some 0.37 of the choke flow there, 0.52 in Ohio State's model, **0.10 in ours.**
+- **Put right in scratch, with the measured shape, the pair's turns come at 2.0 to 2.8 a second, for the real 2 and 3.1. But only when they take turns; surging together they stay at 10 to 19; and the boost falls too far.** So a true fault, and not the whole cause.
+
+### Torque at low flow
+Ohio State's measured wheel (Dehner's dissertation 2016, figure 3.7, READ by eye; the Ford's, 46 mm): torque over its value at the best flow.
+
+| flow over the best | 0.125 | 0.25 | 0.5 | 1 | 1.65 |
+|---|---|---|---|---|---|
+| **torque, MEASURED** | **0.27** | 0.42 | 0.67 | 1 | 1.3 |
+| so work a kilogram | 2.1 | 1.7 | 1.3 | 1 | 0.8 |
+
+- The extra work a kilogram at low flow IS the recirculation. **Ours has it: some 0.25 at an eighth of the best flow** (WORKED OUT from `efficiency` and `rise`).
+- **At no flow: nobody measured it here.** They ASSUME nought, and the mirror image for reversed flow. With that their engine model gives the Ford's 3.1 Hz and its shaft's swing. The measured points run toward some 0.1, not toward 0 (my eye): room for a little, no more.
+- Gravdahl and Egeland 2000 (READ): |m| r2 sigma U2 by Euler's equation: nought at nought, the same.
+- **One difference:** they mirror the efficiency as well. Ours reads it at the negative flow, where it sits on its floor of 0.3: a wheel with flow going back takes up to twice what the mirror would.
+
+### The Ford's shaft over one turn
+Dehner, figures 5.9 and 5.11 (READ by eye). **It RISES while the flow is back:** from some 122 000 to 127 000 rpm in the 0.14 s, tops at 128 500 as the flow returns, then falls.
+
+| | the shaft's rise while the flow is back |
+|---|---|
+| **the Ford** | **0.3 to 0.4 % in 10 ms** |
+| ours, pickup, 46 mm wheel, 1300 and 1400 rpm | 2.5, 2.2 % |
+| ours, pickup as built, 1950 | 2.0 % |
+
+So yours races six times too fast, as you reckoned. In ours the wheel takes 0.17 to 0.26 of its forward power while the flow is back, at 8 to 15 g/s; theirs passes 45 and then less.
+
+### The way back
+Bath (Powers and others 2021, figure 8, READ by eye), total pressure ratio against corrected flow backwards:
+
+| kg/s back | 0.018 | 0.03 | 0.05 | 0.08 | 0.095 |
+|---|---|---|---|---|---|
+| 115 000 rpm | 1.78 | 1.94 | 2.04 | 2.14 | 2.22 |
+| 85 000 rpm | 1.42 | 1.46 | 1.54 | 1.69 | |
+
+Forward, the same wheel peaks near 2.12 and 1.53 (static, their fitted model). It was steady all along this line, and surged with the valve shut. At high speed the line plunges near no flow. They call the supply heated, so the temperatures they print say nothing of the torque.
+
+**In our file:** `rise`, the branch below nought: c = 1.2 (tauK + 0.03) / phiK^2. **Trial, scratch, not a proposal:** c = (tauK - tau0) / 0.37^2, or / 0.52^2. One run each, G's form:
+
+| | as now | the measured shape | shape and way back 0.37 | 0.52 |
+|---|---|---|---|---|
+| pickup, 46 mm, ratio 1.8, 1400 rpm | 11.7 Hz, back 8 g/s | 6.8, back 10 | 11.8, together, back 42 | **2.4, in turns, back 38** |
+| the same, inertia 1.5 times | 9.8, back 8 | | quiet at 1300 | quiet |
+| vee 0.80 as built, 2100 | | 5.8, back 17 | **2.5, in turns, back 56** | |
+| the same, inertia 1.5 times | | | **2.0, in turns, back 50** | |
+| vee, 2300 | | 10.5, together | 13, together | |
+
+- **Against the Ford and Linköping still wrong:** in those slow turns our boost sinks to 111 to 115 kPa absolute and the shafts to half speed. Theirs stand at 150 to 160 and 95 to 124 krpm. Mirroring the efficiency lifts it (126) and quickens the turns again (4.8).
+- **Two ways of surging, then:** in turns, paced by the shafts; and together, paced by the common volume. The real pairs found did the first, or one alone. Ours too easily does the second. Where I would look: what lets both go at once (one volume right behind both wheels, where the Ford has a duct each and then a Y).
+
+### Helmholtz
+**I do not read it as above 100 Hz.** By `compressor.fm`'s own sizes the pickup's duct is 0.60 m and 11.6 cm2, on 7 L: **29 to 32 Hz** (WORKED OUT). Above the surge's pace, so your conclusion stands: filling, emptying and the shafts. But it is near enough to the 10 to 19 Hz of the two together to have a part in those.
+
 Sources: [Paul 2023](https://www.euroturbo.eu/paper/ETC2023-221.pdf), [Thomasson and Eriksson 2015, page 15 on](https://ep.liu.se/ecp/119/ecp15119.pdf), [Ohio State, the engine and the map](https://mae.osu.edu/sites/default/files/2021-11/J98.pdf), [mild surge](https://mae.osu.edu/sites/default/files/2021-11/J82.pdf), [deep surge](https://mae.osu.edu/sites/default/files/2021-11/J96.pdf), [in three dimensions](https://mae.osu.edu/sites/default/files/2021-12/J105.pdf), [Galindo 2009](https://www.osti.gov/etdeweb/biblio/21227406), [pulsed back pressure](https://www.sciencedirect.com/science/article/abs/pii/S1270963819317808)., [Aachen's rotor](https://www.mdpi.com/2075-4442/5/3/29), [the Holset](https://spiral.imperial.ac.uk/server/api/core/bitstreams/4ca7df3a-f9ac-4bb3-be9d-7a025c3db23c/content), [Bath](https://purehost.bath.ac.uk/ws/files/111523156/GTP_15_1055_Final.pdf), [GT1548](https://doi.org/10.3390/app10217452), [EFR](https://www.borgwarner.com/docs/default-source/iam/boosting-technologies/efr_technical_training_book.pdf), [Audi 920223](https://content.datarunners.net/content/SSP/920223.pdf), [BMW N63TU2](https://ia600902.us.archive.org/26/items/BMWTechnicalTrainingDocuments/ST1511%20N63TU2%20Engine/N63TU2%20Engine.pdf), [BMW N63](https://en.wikipedia.org/wiki/BMW_N63), [BMW M6](https://press.bmwgroup.com/usa/article/detail/T0135219EN_US/introducing-the-all-new-bmw-m6-gran-coupe?language=en_US), [M177](https://en.wikipedia.org/wiki/Mercedes-Benz_M176/M177/M178_engine), [the C 63's wheel](https://www.turborebuild.co.uk/performance-billet-turbocharger-compressor-wheel-fits-borgwarner-kkk-b03g-417-561mm-ext5994-77-blade).
 Section 8: [Ohio State, figures 17 and 18](https://mae.osu.edu/sites/default/files/2021-11/J98.pdf), [GT2554R](https://www.garrettmotion.com/racing-and-performance/performance-catalog/turbo/gt2554r/), [Audi 920493](https://www.vdveer-engineering.nl/documents/ssp-920493-the-audi-4-0l-v8-tfsi-engine-from-the-ea825-series/), [co-surge](https://www.linksic.isy.liu.se/files/ws131111_automotive2.pdf), [the 2.7's cooler](https://www.mishimoto.co.uk/mwdownloads/download/link/id/1865), [the S63's coolers](https://csfrace.com/products/8109-bmw-f1x-m5-m6-twin-charge-air-cooler-set-crinkle-black-finish), [shuffle](https://www.gtr.co.uk/threads/turbo-shuffle-again.102136/).
+Section 12: [Dehner 2016](https://etd.ohiolink.edu/acprod/odb_etd/ws/send_file/send?accession=osu1480364505183253&disposition=inline), [Bath 2021](https://purehost.bath.ac.uk/ws/portalfiles/portal/220167764/TURBO_20_1156.pdf), [Gravdahl 2000](https://tomgra.folk.ntnu.no/papers/Gravdahl_CDC00.pdf).
+
+## 13. Boost by engine speed on a real paired V6; why ours is short of it; the real diesel at an upshift (N4's two questions of 11:09; written 11:26 UTC, 1 Jan)
+**In short**
+- **A maker hardly stays under its line at all.** Ford's 2.7 twin-turbo V6, full pedal, has only 1.15 to 1.3 times its surge line's flow from 1250 to 2000 rpm. What climbs with speed is the line itself, and the boost climbs with it.
+- **Ours has the opposite trouble: below 2000 rpm it cannot make that boost.** Our pickup makes a ratio of 1.18 at 1500 rpm where the Ford makes 1.6, held for a minute or drawn down from 3000. **So a target that climbs with speed would not bite there; the steady shortfall comes first.**
+- **Two causes found in `compressor.fm`, both below the slowest speed line anyone read a map at.** Mending both in scratch gives the pickup +45, +82 and +66 N m at 1500, 1750 and 2000. About half the gap remains.
+- **Real diesels do act at the cut.** Nissan opens the vanes and shuts the recirculation valve; Isuzu opens that valve. VW's book for our 2.0 names no relief valve and says nothing of a shift.
+
+### The Ford, MEASURED by the US EPA (read from their tables)
+2015 F-150, 2.694 L, a turbo a bank, on a dynamometer with its own control unit; the pedal taken from 0 to 100 % at each speed, each point held 30 s. Test data packages "Tier 2 Fuel, Cell 9" and "HD1", Nov 2019, epa.gov. 98 RON fuel. The two cells agree within 3 %.
+
+| rpm | manifold, kPa abs | compressor's ratio (1) | air a turbo, g/s (2) | mean pressure, bar | before the turbine, kPa / C | spark, deg before top |
+|---|---|---|---|---|---|---|
+| 1000 | 116 | 1.21 to 1.25 | 13.5 | 10.7 | 108 / 616 | -1 |
+| 1250 | 137 | 1.42 to 1.47 | 21.4 | 13.4 | 119 / 701 | -2 |
+| 1500 | 153 | 1.59 to 1.64 | 28.4 | 16.3 | 129 / 715 | -1 |
+| 1750 | 179 | 1.85 to 1.90 | 39.5 | 19.4 | 150 / 761 | -1 |
+| 2000 | 198 | 2.05 to 2.10 | 50.1 | 21.0 | 173 / 809 | -1 |
+| 2500 (3) | 191 to 193 | 1.97 to 2.03 | 60 to 62 | 20.5 to 21.3 | 174 to 178 / 830 | 1 to 3 |
+| 3000 (3) | 199 | 2.06 to 2.12 | 80 | 23.1 | 211 / 690 | 4 |
+
+(1) WORKED OUT: 1 to 4 kPa for the cooler and ducts, 0 to 1.5 for the filter: they measured neither. (2) WORKED OUT from fuel and lambda. (3) Steady points at 2500; at 3000 the first seconds after the pedal. Above 2000 their steady points may lie under full load: they say they left the enriched ones out.
+- It bears out the other Ford's (1.3, 1.47, 1.64, 1.8 from 1000 to 1750): **two Ford V6s, one curve.**
+- **A V8's measured curve: section 14** (this line first said none was found: wrong, I had it in a report already read).
+
+### How far under the line
+Its inducer 34.7 mm (two sellers, EXTRACT; no map of it found). Line: Ohio State's, of the sister 3.5's 35.5 mm wheel, MEASURED, deep surge, scaled by area (2 % down).
+
+| rpm | flow over the line's flow | ratio under the line at that flow |
+|---|---|---|
+| 1250 | 1.14 to 1.23 | 0.08 to 0.13 |
+| 1500 | 1.18 to 1.26 | 0.13 to 0.18 |
+| 1750 | 1.20 to 1.26 | 0.15 to 0.2 |
+| 2000 | 1.23 to 1.29 | about 0.2 (line carried past its last reading) |
+| 2500 | 1.6 to 1.7 | not limited |
+
+- Garrett's published lines for such wheels stand further right (section 8): by those the Ford is ON the line at 1500. So it uses what a mild-surge line would forbid.
+- **Wheel for litre (CORRECTED, section 15):** inducer squared per litre a turbo 0.89 mm2 a cc (Ford); ours 0.93 (pickup), 0.87 (the vee AT SIZE 0.8), but 1.09 the vee as shipped, 1.31 the flat-plane, 1.08 the six. The Ford's ratios fit the first two as they are; the others stand nearer their lines at the same ratio.
+
+### Ours against it (MEASURED; scratch, one run a cell; full pedal held 60 s; `sim` 74d13bf6, G's form; today's build files)
+| rpm | the Ford: ratio, bar | pickup | vee |
+|---|---|---|---|
+| 1000 | 1.23, 10.7 | 1.08, 12.3 | 1.03, 9.8 |
+| 1250 | 1.45, 13.4 | 1.12, 13.2 | 1.06, 10.5 |
+| 1500 | 1.61, 16.3 | 1.19, 14.5 | 1.09, 11.3 |
+| 1750 | 1.88, 19.4 | 1.32, 16.2 | 1.13, 12.2 |
+| 2000 | 2.08, 21.0 | 1.72, 20.1 | 1.19, 13.2 |
+
+- N4's stack (5cba88a8) reads 0 to 0.1 lower at the cells run on both. **From above** (spooled at 3000, drawn down, held 12 s; N4's stack): the same: pickup 1.18, 1.31, 1.52, vee 1.19 at 2000. The gate is shut.
+- My section 8 has 494 N m for this pickup at 1750 and this run 451 (437 after 12 s): that was an older copy of the build file, with other cam and knock tables. Run again today it gives 494.
+- **It is not the turbine's size.** At the same pressure ratio ours passes, a litre, some 10 % LESS than the Ford's.
+- **It is the efficiency.** The air's ideal work over the gas's, on mean pressures (WORKED OUT): the Ford 0.81, 0.73, 0.66, 0.58, 0.48 from 1000 to 2000; our pickup 0.28 at 1500, 0.30 at 1750, 0.34 at 2000. Half or less. Mean pressures flatter both, since the pulses carry more.
+
+### Two causes in the compressor's map, both under a tip speed of 230 m/s
+Its notes say the map "claims nothing" there. Our wheels live there below 2000 rpm (30 to 60 krpm).
+1. **The surge line stops falling.** The knee is held at 0.167 of a choke flow that itself never goes under 0.3 of its most. A real surge line goes to nothing with the wheel's speed. **So our vee and flat-plane surge at NO boost:** at 1500 rpm, ratio 1.08, the vee's flow swings from -8 to 68 g/s at 4.2 Hz, air going back a third of the time. (The Ford at 1000 rpm runs steadily, at a flow a wheel's area like ours and a HIGHER ratio.)
+2. **The best efficiency runs away from the engine.** It sits at 4 times the knee's flow there; Garrett's GT2554R has it at 2.4 times the surge line's (section 8). So ours works at 0.45 to 0.57 where such wheels give 0.65 to 0.7.
+
+**Trials (scratch, on N4's stack, NOT a proposal).** First alone: the knee falls with the wheel's speed below that line: the flat-plane's and pickup's run-back goes entirely, the vee's but for 1500 rpm (28 to 38 % of the time down to 3 to 10), and the boost stays as it was. With the second too (the island at most 2.4 knees out):
+
+| rpm, held 60 s | pickup: before | both | vee: before | both |
+|---|---|---|---|---|
+| 1500 | 1.18, 397 N m | 1.30, 442 | (1.08, 355 at 12 s) | 1.12, 380 |
+| 1750 | 1.30, 440 | 1.56, 522 | (1.12, 382 at 12 s) | 1.18, 413 |
+| 2000 | 1.61, 531 | 1.89, 597 | 1.18, 418 | 1.27, 460 |
+
+- The pickup gets about a third to two thirds of the way to the Ford's ratio. **The rest is the turbine's side, not traced:** the wheel's efficiency on a pulse, or the pulse's own energy. The vee stays far off; its one scroll a bank is one known reason.
+- Not tried: the thirteen builds, a table baked, the surge's edges higher up, a sound. The diesel's clatter was why the knee was held still (the file's note): whoever mends it must hear that.
+- **What would settle the first: a map read under 230 m/s.** None of ours goes there.
+
+### The diesel at an upshift
+**What makers do**
+- **Nissan, diesel** (US 2006/0137660, READ): "the variable nozzle 24 is controlled so that it opens upon commencement of fuel cutoff control", to slow the shaft and keep out of surge; the recirculation valve shuts at the cut; its throttle is closed too, which is what makes the vanes needful.
+- **Isuzu, diesel** (US 7047742, READ): at a closed pedal between 500 and 2000 rpm the recirculation valve opens fully, for 3 s, so the charge runs off into the exhaust; it says this saves a separate relief valve. Its drawing of the car without it crosses the surge line.
+- The two do opposite things with that valve: two roads, not a contradiction. A patent shows the fault is real and the cure thought of, not that a car carries it.
+- **VW's EA288, our 2.0** (self-study 820433, READ): vanes, an electric throttle before the charge cooler, two recirculation valves. The throttle shuts at engine stop and regulates during filter cleaning. **No relief valve is named; surge, the overrun and a shift are not mentioned.** The EA288evo shuts its throttle and opens the high-pressure valve on the overrun, to keep the exhaust warm (EXTRACT).
+- A tuned BMW diesel on a bigger turbo does surge violently at a lifted pedal; he cured it with less boost (a forum, EXTRACT).
+
+**Why it mostly needs nothing (WORKED OUT on EPA's BMW N57, 3.0 L, one turbo with vanes, MEASURED full load):**
+
+| rpm | 1000 | 1250 | 1500 | 1750 | 2000 | 2500 | 3000 | 4000 |
+|---|---|---|---|---|---|---|---|---|
+| bar absolute before the cooler | 1.51 | 2.07 | 2.31 | 2.42 | 2.51 | 2.63 | 2.68 | 2.54 |
+| air, g/s | 35 | 60 | 82 | 102 | 121 | 158 | 193 | 239 |
+| vanes, % shut | 95 | 87 | 70 | 64 | 58 | 48 | 38 | 38 |
+
+With the throttle open the engine swallows by its speed, fuel or none. A shift from 4000 to 2500 at unchanged boost lands on 2500's own full-load point, where the car runs all day. Three things spoil that: a throttle that shuts, a recirculation valve that feeds the engine in the fresh air's place, and vanes that close because the boost falls.
+
+**For ours:** it has no throttle and no recirculation, so the vanes are the one thing to look at. They follow the boost's error, and nothing opens them at a cut (READ, `machine.fm`). N4's files already end its surge there (0 of 8, its section 75). If more margin is wanted, the vanes opened at the cut is a real maker's published way; a relief valve is not this engine's.
+
+## 14. Each build's boost by engine speed, from its own engine or its nearest kin (N4's list of 11:10; written 11:30 UTC, 1 Jan)
+Full load; kPa ABSOLUTE in the manifold unless marked. **Bold: a pressure somebody measured.** The rest WORKED OUT from a maker's torque diagram by the two Fords' own pairs of pressure and mean pressure; the spread is the two Fords'. The working's one check: BMW's N54 comes out at 158 to 172, its known 0.6 bar (EXTRACT) is some 161.
+
+| rpm | 1000 | 1250 | 1500 | 1750 | 2000 | 2500 | 3000 | level or falling |
+|---|---|---|---|---|---|---|---|---|
+| **pickup**: Ford 2.7 V6 (EPA) | **116** | **137** | **153** | **179** | **198** | **191** | **199** | level 2000 to 4000 (**194**), **183** at 5000 |
+| **vee**: Ford 5.0 cross-plane V8, 91 RON petrol (1) | **117** | **137** | **184** | **208** | **213** | **228** | **223** | its most at 2500; **179** at 4000, its knock limit |
+| vee: BMW S63TU, 4.4, two scrolls across the banks (2) | 150-160 | 164-180 | 180-197 | level | | | | level to 5750 |
+| vee: BMW S63, the older (2) | 130 | 151-163 | 180-197 | level | | | | level to 5650 |
+| **six**: BMW S55, two turbos, one scroll each (3) | 125 | 145-150 | 168-185 | 198-218 | 200-228 from 1850 | level | level | level to 5500 |
+| six: BMW N54, two turbos, 400 N m (4) | 137 | | 158-172 from 1300 | level | | | | level to 5000 |
+| **flat-plane**: Ferrari 488 (5) | | | | | | | 199-228, top gear | level 3000 to 6000, top gear only |
+| **2.0 diesel**: BMW N57, 3.0, at its own full load (EPA) | **151** | **207** | **231** | **242** | **250** | **261** | **265** | **255** at 3500, **249** at 4000 |
+| the same engine AT OUR 2.0's mean pressure (6) | | | **223** | **236** | **243** | **251** | **255** | **253** at 3500, **243** at 4000 |
+
+(1) US DOE DE-FC26-07NT43276, figure 131, MEASURED by Ford; read by eye, 2 kPa; one scroll a turbo, a bank each, 9.5:1, mixture 0.8. On E85: 118, 133, 193, 243, 284, 295 (2250).
+(2) BMW ST1202, READ: 550 N m at 1000 and 680 from 1500 (the older 440 at 1000). Across the banks: not our vee's layout.
+(3) BMW ST1404, READ: 283 N m at 1000, near a straight line to 550 at 1850.
+(4) BMW ST916, READ: some 320 at 1000, 400 from 1300.
+(5) 760 N m in seventh gear (Ferrari, EXTRACT); lower gears are held down by the control unit: a slope up to 700 at 6250 in the first three (Autozine, READ). One owner's log: 16 psi in seventh, 11 in the lower gears (EXTRACT: some 210 and 177 kPa). **Nothing found under 3000 rpm with a figure.**
+(6) EPA's map read along 20.4 bar (320 N m in 1968 cc), 298 N m at 3500, 258 at 4000. **No figure of VW's own found.** N57's air a litre there: 27, 32, 37, 49, 63 g/s at 1500, 1750, 2000, 2500, 3000. A hobby log of an old 1.9 TDI asks for boost from 1300 and 200 kPa at 2000 (READ).
+
+**The two big diesels (kPa ABOVE the air)**
+
+| engine | figures |
+|---|---|
+| 6.7: Cummins QSB6.7, industrial, 220 hp (a dealer's copy of Cummins' sheet, READ) | **169 at 1500** (949 N m), 164 at 2200 (712 N m) |
+| 6.7: a 2015 Ram's stock turbo on a tuner's dynamometer (READ) | **103 at 1500** (200 hp, 949 N m); 131 at 1750 (300 hp); 165 at 2000 (350); 200 at 2250 (400); 193 at 2500 to 3000 (400) |
+| 15 L: Cummins QSX15, 525 hp, industrial (a dealer's copy, READ) | **188 at 1400** (2440 N m), 192 at 1800, 193 at 2100 |
+
+- **The 6.7's two disagree at the very same torque and speed: 169 and 103.** The one is a working machine's fixed match, the other a pickup with vanes set by the tuner's file. A stock Ram's own log would split them; I found owners' peaks alone. I do not pick.
+- **The 15 L: level from 1400 up. Under 1400 nothing found,** nor for a road truck (X15, DD15).
+
+**What I would trust:** the pickup, the vee from 1000 to 2500, the 2.0 diesel. The six by the S55 within 10 %. The flat-plane below 3000, the 6.7 and the 15 L below 1400: no source, so by the lead's condition nothing is to be proposed there.
+
+**And section 13 stands over all of it:** ours does not reach these pressures below 2000 rpm on the paired builds, so there a target set to them changes nothing yet.
+
+## 15. The turbine's side: why our paired engines make no boost at the foot (the lead's order of 11:26; written 11:37 UTC, 1 Jan)
+**In short**
+- **Put at the Ford's own point, our exhaust offers as much as the Ford's. The fault is how much of it reaches the air: 0.43 of it against the Ford's 0.66.**
+- **Three parts, all ours:** the compressor's efficiency low down (section 13; the largest), the exhaust pulse's height (G's side), and, on the vee and flat-plane as shipped, wheels too big for the engine.
+- With the map mended and 11 % more turbine work, the pickup makes 1.41, 1.77 and 2.02 at 1500, 1750 and 2000 for the Ford's 1.61, 1.88, 2.08. From 1750 the gap is nearly shut.
+- **The turbine's own law is not at fault as far as I can see.** I found no error in `turbine.fm`, and its size is right on the pickup.
+- It feeds on itself: a slow wheel is a poor turbine (blade speed ratio 0.41 at 50 000 rpm, 0.59 at 90 000; best at 0.7). **So small losses cost a great deal of boost,** and small mends return it.
+
+### The balance, shafts HELD at a speed (the simulator's own rotor dynamometer; MEASURED, scratch, N4's stack 5cba88a8 unchanged, one run each)
+| at 1500 rpm | ratio | air a litre, g/s | before the turbine, kPa / C | needed (1) | got: compressor x turbine |
+|---|---|---|---|---|---|
+| **the Ford** | **1.61** | **21.1** | **129 / 715** | **0.66** | **0.66: it runs there** |
+| pickup, held at 90 000 rpm | 1.61 | 23.7 | 138 / 733 | 0.68 | 0.58 x 0.75 = **0.43** |
+| the same, the map mended (section 13) | 1.61 | 23.8 | 138 / 733 | 0.67 | 0.69 x 0.74 = **0.51** |
+| vee as shipped, held at 80 000 | 1.59 | 21.9 | 127 / 713 | 0.93 | 0.49 x 0.79 = **0.38** |
+
+(1) The air's ideal work over the gas's ideal work, both on mean pressures. Bearings' friction, some 5 %, comes on top.
+- At 1750 and a ratio of 1.86 the pickup needs 0.58, just what the Ford uses, and gets 0.62 x 0.71 = 0.44.
+- **The Ford's 0.66 asks much:** with a good compressor (0.70) its turbine gives 0.94 on mean pressures. Only tall pulses do that, and its thermometer, in pulsing gas, probably reads low. So its 0.66 may be some hundredths high (JUDGEMENT).
+
+### The pulse
+Work a pulse gives over the steady flow of the same mean, by a plain nozzle (WORKED OUT from section 1 of `n3-v8-exhaust-pulse.md`; 2000 rpm, 17 bar, outlet 1.07 bar):
+
+| pulse | sd, bar | gain |
+|---|---|---|
+| **Ford's V8, MEASURED trace** | 0.56 | **1.19** |
+| the same shape at our height, G's form | 0.31 | 1.04 |
+| at our height, N4's stack | 0.25 | 1.03 |
+
+- **So the height we lack is worth some 14 % of the turbine's work.** Inside ours the gain is 1.10 at 1500 and 1.04 at 1750 on the pickup, N4's stack; G's form 1.14 and 1.07.
+- G's form thus gives 3 to 6 % more turbine work than N4's stack (MEASURED at four held points). Right way, a third of the way.
+
+### The size
+| | inducer squared a litre, mm2/cc | nozzle a litre, mm2 |
+|---|---|---|
+| **Ford 2.7** | **0.89** (sellers' 34.7 mm) | its flow agrees with the pickup's within 10 % |
+| pickup | 0.93 | 194 |
+| vee as shipped; at size 0.8 | 1.09; 0.87 | 217; 174 |
+| six | 1.08 | 226 |
+| flat-plane | 1.31 | 255 |
+
+The vee and the flat-plane are sized for their peak power; a real flat-plane is too, so I do not call that one wrong.
+
+### What each mend gives (MEASURED; scratch, full pedal held 60 s, N4's stack, one run a cell; NOT A PROPOSAL)
+| ratio, N m | 1500 | 1750 | 2000 |
+|---|---|---|---|
+| **pickup** today | 1.18, 397 | 1.30, 440 | 1.61, 531 |
+| + the map low down, both mends | 1.30, 442 | 1.56, 522 | 1.89, 597 |
+| + 11 % more turbine work (2) | 1.41, 475 | 1.77, 572 | 2.02, 624 |
+| **the Ford 2.7** | **1.61** | **1.88** | **2.08** |
+| **vee at size 0.8** | 1.13, 373 | 1.23, 426 | 1.55, 551 |
+| + the map | 1.18, 401 | 1.33, 471 | 1.77, 624 |
+| + 11 % more turbine work (2) | 1.24, 429 | 1.59, 575 | 1.94, 659 |
+| **Ford's 5.0 V8** (section 14; some) | **1.88** | **2.12** | **2.17** |
+
+(2) `turbEta` 0.80 for 0.72, **only as a stand-in for a taller pulse**: I have no source for 0.80, and it must not be built.
+- **The vee stays far off at 1500.** Three things known to be missing: its two scrolls (Audi's and BMW's have them); the mule's gas is hotter, some 790 C at 1500 for our 680 (late burning on 91 RON); and the pulse. Not parted.
+
+### For the card, each with its source
+| line | source | scratch figure |
+|---|---|---|
+| the knee falls with the wheel's speed under tip Mach 0.67 | a surge line goes to nothing with speed; no map read there | ends the surge at ratio 1.08 but for the vee at 1500; no boost |
+| the best efficiency no more than 2.4 knees out | Garrett GT2554R (section 8), the one map it is read from | with the above, pickup +45, +82, +66 N m |
+| the pulse's height | Ford's V8 trace, DOE | worth some 14 % of turbine work; G's |
+| the vee's two scrolls | Audi 920493 | N4's, section 70 |
+
+**What would change this:** a map of one small wheel read under 230 m/s, and its efficiency there. Everything about the second line rests on one published map carried below its lowest speed.
+
+### One sweep down and up, to settle N4's reading and mine of the first mend (11:39 UTC)
+MEASURED, scratch, N4's stack, shipped builds, full pedal, 3000 to 1000 rpm and back by 250, 3 s to settle and 1.5 s read, one run each. Speeds at which air runs back:
+
+| | today, down / up | knee falling with speed, down / up |
+|---|---|---|
+| pickup | 1000 / 1250 to 2000 | **none / none** |
+| six | 1000 / 1250 to 2250 | **none / none** |
+| vee | 2750 to 1000 / up to 2750 | the same |
+| flat-plane | 2750 to 1000 / up to 3000 | the same |
+
+- **Both of us were right, by engine.** The pickup and the six fall into a surge at 1000 rpm and carry it up to 2000 or 2250 with the pedal down; the mend ends that wholly. The two V8s' surge is another one: it starts at 2750, at boost, and never lets go on the way down; the mend does nothing for it. From rest it did help them (section 13): they keep the state they arrive in.
+- The ratio and the torque are the same within 3 % in both forms at every speed.
+
+### The sweep again on G's exhaust form: my first answer was too wide (11:44 UTC)
+The same sweep, `sim` 74d13bf6 (G's clean form), one run each. **CORRECTION: "the mend ends the pickup's surge wholly" holds on N4's stack only.**
+
+| air runs back, down / up | today | the knee falling with speed |
+|---|---|---|
+| pickup | 1750 to 1000 / up to 2000 | **the same** |
+| six | 1000 / 1250 to 2250 | **none / none** |
+
+**What decides it is where the engine falls in.** On G's form the pickup falls in at 1750 rpm, at a ratio of 1.40: above the part of the map the mend touches. Once in, it stays in. The six falls in at 1000, at 1.09: inside that part, and is cured. So N4's "ends no surge" and mine were two runs of two things, and for the pickup on the exhaust that will ship N4's is the one that counts.
+
+**For N1's warning of 11:54 (the twin scroll's unfed half on some builds makes the gas behind the turbine too small in volume), checked 11:56 UTC:** not in sections 8 to 15, nor in `n3-pipe-bores.md` sections 7 and 8. On both stacks used there (`sim` 5cba88a8 and 74d13bf6) the vee, the six and the flat-plane run with ONE scroll, the unfed half dropped (MEASURED: `turb[t].scrolls` 1, no flow in the other housing). `main` and my older pages read on it are not checked.

@@ -1642,3 +1642,38 @@ Laid on the 32 (tree 55cca74b, HEAT's to the hash) and, for the meeting, over wi
 On `first` every one is the same. `spreadSeed()` has two seeds, one for start-up's own dials. Those edits are taken in place and draw nothing, so the engine keeps the first seed, and the same build opened from a file gets the second. A person meets it so: the program's own V8, its size dragged, saved, and opened again: the cylinders differ among themselves by up to 2.5 % otherwise than before. It concerns every build that has start-up's dials (by HEAT's page 118 of the shipped files); no edit of an angle, for the glide wants a custom layout, which has the second seed already.
 
 It is no worse than today's `main`, which did the same, and v4 changes nothing in it: no reason to hold v4. But "a build is the same engine however it was reached" is not true of these. **The plain cure is one seed for all.** It changes the sound and the tables of those builds once, by what one draw differs from another, and the values bake is the moment when that costs least. The lead's to rule; until then a Known, written in the form's page and in `spreadSeed()`'s comment.
+
+**`g-wall-design-check-v2` (e0bf0a53): GO, nothing left over (1 January, 09:26 UTC).** The difference READ: the bore and the rate beside the length, the day case tagged `[part-1]`, the comment. MEASURED on the 32, day and night cases together: green on the window's `sim` and on `s1-wall-carry-v4`'s; the remake that keeps its first bore, green on v1, is red on 20 of 20 runs; the first length 17 of 20; the wrong gas by 0.3 % and a wrong rate 20 of 20 each. `exhaust.engine-all` green, and `exhaust.engine-1` runs the day case. **So my condition on `g-rebuild-row-hold` is met: `s1-wall-carry` may land behind this file.** The night case is a new entry for `tests/night-parts`.
+
+## HEAT's `heat-duck-stopped` (e8a40b6a): GO for my part, `SimHost.cpp` and its case (1 January, 10:00 UTC)
+
+Laid on window (B) as I could: the 32, then opened-parts v2, switch-keeps v2, conditioner v3, rotary idle, size-alone, duck v2, glide v2, IE-3's case; without L's trim. Linux. The host's four lines READ: where the host plays a stopped engine's silence it now puts the duck's state to rest, so nothing waits for a fall that no longer comes.
+
+**MEASURED, 245 meetings on the stand-in, a stop by three faults at every stage of the duck** (each 5 ms from the opening to 0.85 s after it: the fall, the silence, the rise and past it; opened again once stopped; stopped first and then opened; opened between the faults):
+
+| | With the mend | Without |
+|---|---|---|
+| An edit set while it stands is taken, nothing is heard in the stop, the next start is heard within 50 ms and runs | **245 of 245** | 138 of 245 |
+
+Without it 37 of the 245 held the edit back: 2 with the stop in the first 5 ms after an opening, and 35 where a build was opened again once the engine stood stopped, or between the faults, a wider door than the one on HEAT's page. And the start was late, some 200 ms, for a stop anywhere in the silence, not in the fall alone. HEAT's case is red without the mend, and the duck's other day cases are green with it (11 cases).
+
+The other three parts are others' to read: the glide after an opening (VER3), the pick's memory (VER-G), the calls of 64 and 4096 (D).
+
+## HEAT's `heat-spread-in-place` (3ea0cc4d): GO (1 January, 11:05 UTC)
+
+Laid behind form A v4 on window (B) with the duck's mend, without L's trim; Linux. READ whole. It cures the gap I found in the form, with no seed changed.
+
+- **MEASURED, my table of this morning again:** on `default` a size or a pressure changed as it runs gives now the cylinders of the same build opened; bore over stroke and compression as before; the air's temperature from the next start, as ruled.
+- **305 of 305 shipped files the same to the bit** as without it.
+- **No click where the dials cross:** the size moved by 2 mL, 40 mL and 1.24 L on `default`, idling and on a pedal, free and held, four moments each: the sharpest corner of the next 0.4 s is 0.18 to 1.06 of the sharper side's beside 0.18 to 1.23 without the file, but for one row of 3.35 that is the same in both (the 1.24 L step itself).
+- **A worry of mine that does not hold:** the running engine goes by the air it last took; a remake with the air moved meanwhile does not fall back to the old cylinders (three roads).
+- **Breaks:** the redraw out, 2 red; the redraw by the dial's air and not the engine's, 1 red.
+- **`AirTest.cpp`, item 15's new witness** (a mark that only a configure wipes): right, and it bites: an engine made again by a pressure turns it red (my break).
+
+## HEAT's `heat-one-road-v4` (ec21f979): GO (1 January, 11:05 UTC)
+
+On the same tree. Against v3 READ: in the code only `prepare()`, where the silence is cleared and a restart asked for where no engine could be made; the rest is cases.
+
+- **MEASURED:** its twelve guard cases green. `prepare()` asking for no restart, 1 red; leaving the silence standing, 2 red, both at the case of the audio device opened again.
+- **400 random sequences of 25 steps** on the stand-in (openings, faults, edits, the device opened again well and at a rate where none can be made, keys, pedals; 3527 stops): after the fault is put right every one runs, takes an edit, is heard, and is silenced and heard again by the next opening. This shows that nothing stays stuck for good, and no more: with either break above it stays green too. What guards the two lines is HEAT's case.
+- The retry itself is v3's: 24 of 24 then; not played again here.

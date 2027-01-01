@@ -1,0 +1,81 @@
+diff --git a/sim/exhaust/slots.fm b/sim/exhaust/slots.fm
+index 5270d665..6fb8cdb2 100644
+--- a/sim/exhaust/slots.fm
++++ b/sim/exhaust/slots.fm
+@@ -182,6 +182,18 @@ module XBuild
+     float fEff[XS_SIDES];       // its closing as the gas sees it: smoothstep of the travel less the lift
+     float pFl[XS_SIDES];        // the pressure before it and after it, means over some 30 ms (Pa over the air)
+     float pFa[XS_SIDES];
++    // the pipes' own means where a turbine stands (g-pipe-mean): the collectors', each side's head's and its muffler's
++    // pressure, each followed every 4th sample by a one-pole over one engine cycle (120 / rpm s: a four-stroke's; rpm
++    // floored at 300). No constant of our own: the cycle is the gas's own period, so a cut or a shift (in which a housing
++    // empties to a kPa in some tens of ms) is followed within about a cycle, where the 0.2 s meters above lagged it and the
++    // first pulse after it was born on a pipe set for the pressure before (X's clicks at the mild turbo six's shifts and
++    // cut, 1 Jan); and it moves smoothly (a mean published once a cycle stepped every z at each: worse). The 0.2 s meters
++    // stay for the telemetry and the bangs.
++    float kCyc;                 // the one-pole's step for one engine cycle (120 / rpm s), every 4th sample
++    int mOn;                    // 0 until the first reading: the 0.2 s meters until then
++    float mPre;
++    float mPost[XS_SIDES];
++    float mMuf[XS_SIDES];
+     float kFast;
+     float kLift;
+     Valve vLaw;                 // the valve's compressible flow law (duct.fm: psi's correction, tOf)
+@@ -737,8 +749,13 @@ module XBuild
+         for (int i = 0; i < XH_SECT; ++i)
+             heat.on[i] = 0;
+         pTurb = 0.0f;
++        kCyc = 0.0f;
++        mOn = 0;
++        mPre = 0.0f;
+         for (int s = 0; s < XS_SIDES; ++s)
+         {
++            mPost[s] = 0.0f;
++            mMuf[s] = 0.0f;
+             pConv[s] = 0.0f;
+             pMuf[s] = 0.0f;
+             vPos[s] = byp[s] == 2 ? 1.0f : 0.0f;
+@@ -1094,7 +1111,7 @@ module XBuild
+             for (int h = 0; h < 8; ++h)
+                 turbo = jHouse[h] >= 0 ? 1 : turbo;
+             turbined = turbo;
+-            const float pPre = turbo != 0 ? outside() + fmaxf(pTurb, 0.0f) : 0.0f;
++            const float pPre = turbo != 0 ? outside() + fmaxf(mOn != 0 ? mPre : pTurb, 0.0f) : 0.0f;
+             // (a collector, and the primaries into it, at the collectors' mean only where its chain of collectors ends
+             // at a side whose turbine it feeds; an open stack, or a side with no turbine, at the outside's: g-pipe-mean v2)
+             int colTurb[XS_COLL];
+@@ -1121,8 +1138,8 @@ module XBuild
+             for (int s = 0; s < XS_SIDES; ++s)
+             {
+                 const int on = turbo != 0 && turbSide[s] != 0 ? 1 : 0;
+-                const float pPost = on != 0 ? outside() + fmaxf(pConv[s], 0.0f) : 0.0f;
+-                const float pM = on != 0 ? outside() + fmaxf(pMuf[s], 0.0f) : 0.0f;
++                const float pPost = on != 0 ? outside() + fmaxf(mOn != 0 ? mPost[s] : pConv[s], 0.0f) : 0.0f;
++                const float pM = on != 0 ? outside() + fmaxf(mOn != 0 ? mMuf[s] : pMuf[s], 0.0f) : 0.0f;
+                 for (int o = XO_MAIN; o <= XO_LINK; ++o)
+                     net.d[slot(s, o)].pMean = pPost;
+                 // (a fitted flap stands at the main pipe's head: the pipe is behind it, at the pressure after it)
+@@ -1139,7 +1156,7 @@ module XBuild
+                 for (int s = 0; s < XS_SIDES; ++s)
+                     if (turbo != 0 && turbSide[s] != 0)
+                     {
+-                        sum += outside() + fmaxf(pConv[s], 0.0f);
++                        sum += outside() + fmaxf(mOn != 0 ? mPost[s] : pConv[s], 0.0f);
+                         n += 1;
+                     }
+                 net.d[XD_CROSS].pMean = n > 0 ? sum / (float)n : 0.0f;
+@@ -2194,7 +2211,14 @@ module XBuild
+                 pm = net.arriving(k) + (net.bE[k] == 0 ? net.nearIn[net.bD[k]] : net.farIn[net.bD[k]]);
+             }
+             pMuf[s] += kMean * (pm - pMuf[s]);
++            const float kc = mOn != 0 ? kCyc : 1.0f;
++            mPost[s] += kc * (net.jP[jHead[s]] - mPost[s]);
++            mMuf[s] += kc * (pm - mMuf[s]);
+         }
++        if (nc > 0)
++            mPre += (mOn != 0 ? kCyc : 1.0f) * (pc / (float)nc - mPre);
++        mOn = 1;
++        kCyc = 1.0f - expf(-4.0f * fmaxf(eng.rpm, 300.0f) / (120.0f * rate));
+     }
+ 
+     // ---- the seams (sim/README.md): per sample, after read() and before step() ----

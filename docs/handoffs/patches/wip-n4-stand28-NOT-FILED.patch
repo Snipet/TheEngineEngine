@@ -1,0 +1,1725 @@
+From 820b3fa61e3ebc0938859c69064528669bb2300b Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Fri, 1 Jan 2027 12:04:28 +0000
+Subject: [PATCH] n4: the probes since stand 27 (a stand, not for landing)
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgP54mXF3QfFQFKQhdz
+---
+ docs/handoffs/n4-stand28/foot.diff.txt   |   16 +
+ docs/handoffs/n4-stand28/held58.cpp      |   34 +
+ docs/handoffs/n4-stand28/held59.cpp      |   47 +
+ docs/handoffs/n4-stand28/list            |   84 ++
+ docs/handoffs/n4-stand28/predictions.txt |  211 ++++
+ docs/handoffs/n4-stand28/r2.py           |    8 +
+ docs/handoffs/n4-stand28/run.sh          |    3 +
+ docs/handoffs/n4-stand28/runs.txt        | 1245 ++++++++++++++++++++++
+ 8 files changed, 1648 insertions(+)
+ create mode 100644 docs/handoffs/n4-stand28/foot.diff.txt
+ create mode 100644 docs/handoffs/n4-stand28/held58.cpp
+ create mode 100644 docs/handoffs/n4-stand28/held59.cpp
+ create mode 100644 docs/handoffs/n4-stand28/list
+ create mode 100644 docs/handoffs/n4-stand28/predictions.txt
+ create mode 100644 docs/handoffs/n4-stand28/r2.py
+ create mode 100644 docs/handoffs/n4-stand28/run.sh
+ create mode 100644 docs/handoffs/n4-stand28/runs.txt
+
+diff --git a/docs/handoffs/n4-stand28/foot.diff.txt b/docs/handoffs/n4-stand28/foot.diff.txt
+new file mode 100644
+index 00000000..d0e05282
+--- /dev/null
++++ b/docs/handoffs/n4-stand28/foot.diff.txt
+@@ -0,0 +1,16 @@
++--- /tmp/claude-0/s/034454112059/scratchpad/sg/V2/boost/compressor.fm	2027-01-01 10:39:40.000000000 +0000
+++++ /tmp/claude-0/s/034454112059/scratchpad/sg/FT/boost/compressor.fm	2027-01-01 11:35:44.538147650 +0000
++@@ -112,7 +112,13 @@
++         // only where its maps are (at an idle's few hundred m/s the knee would otherwise move with every firing pulse,
++         // its 16-sample steps sounding between the firing harmonics: the diesel clatter case))
++         phiK = fminf(fmaxf((0.349f + 0.551f * (fmaxf(m, 0.67f) - 1.0f)) * kAr, 0.15f), 0.9f);
+++        // (under the lowest cited speed line the surge line's FLOW falls as the speed to the 1.62: Ohio State's map of the Ford's 46 mm
+++        // wheel, ratios 1.24 to 1.46, n3-surge-pulses.md; a share held of our choke flow, which does not fall so, put it a third to the right at 1.24)
+++        if (m < 0.67f)
+++            phiK = fmaxf(0.16717f * kAr * (0.58773f / (0.3f + 0.42945f * m)) * expf(1.62f * logf(fmaxf(m, 0.02f) / 0.67f)), 0.005f);
++         phiB = phiK + 0.61f * (1.0f - phiK);
+++        // (the best efficiency at most 2.4 of the surge line's flow: Garrett's GT2554R at ratios 1.4 to 2.0, 2.2 to 2.5; n3-surge-pulses.md section 13)
+++        phiB = fminf(phiB, 2.4f * phiK);
++     }
++ 
++     // Every 16 samples: the map at this shaft speed (rad/s) and inlet
+diff --git a/docs/handoffs/n4-stand28/held58.cpp b/docs/handoffs/n4-stand28/held58.cpp
+new file mode 100644
+index 00000000..24da19c8
+--- /dev/null
++++ b/docs/handoffs/n4-stand28/held58.cpp
+@@ -0,0 +1,34 @@
++#include "tee/Sim.h"
++#include "tee/EnginePlayer.h"
++#include "tee/Fields.h"
++#include "tee/Build.h"
++#include <algorithm>
++#include <string>
++#include <filesystem>
++#define INFO(x) (void)0
++#define REQUIRE(x) do { if (!(x)) { std::fprintf(stderr, "fail %s: %s\n", #x, e.c_str()); return 1; } } while (0)
++#include <cstdio>
++#include <cstdlib>
++#include <sstream>
++// The combo judge's pull (tests/sim/combo/Combo.cpp, Kind::Pull) heard from a camera: docs/handoffs/ver-g.md, section 82. VG_JOBS lines: name build(path) camera level nudge(s, every shift later by it) switches(a+b, each ".model" set to 1, or -)
++int main()
++{
++    std::string e, w; tee::Sim::Options o; auto s = tee::Sim::compile(std::filesystem::path(std::getenv("VG_SIM")) / "sim", o, e); INFO(e); REQUIRE(s != nullptr); auto p = tee::EnginePlayer::create(s, 48000.0, e); REQUIRE(p != nullptr);
++    std::FILE* jf = std::fopen(std::getenv("VG_JOBS"), "r"); REQUIRE(jf); char line[600];
++    while (std::fgets(line, sizeof line, jf))
++    {
++        std::istringstream in(line); std::string name, file, sw; int cam = 0; double level = 0, dT = 0; int lever = 0; if (!(in >> name >> file >> cam >> level >> dT >> sw)) continue; in >> lever;
++        tee::EngineBuild eb; INFO(e); REQUIRE(tee::loadBuild(*p, file, eb, e, w, false)); eb.values["sound.camera"] = { double(cam) }; eb.values["sound.view"] = { double(cam) }; eb.values["sound.level"] = { level }; eb.values["env.temperature"] = { 293.15 };
++        if (sw != "-") { std::istringstream q(sw); std::string one; while (std::getline(q, one, '+')) eb.values[one + ".model"] = { 1.0 }; }
++        p->reset(48000.0); tee::applyBuild(*p, eb); auto& c = p->controls(); c = {}; c.mode = 1; c.ignition = 1;
++        std::FILE* f = std::fopen((std::string(std::getenv("VG_OUT")) + name + ".raw").c_str(), "wb"); std::FILE* g = std::fopen((std::string(std::getenv("VG_OUT")) + name + ".log").c_str(), "w"); REQUIRE((f && g)); float l[48], r[48]; const auto rd = [&](const char* q) { double x = -1; p->instance().read(p->schema(), q, x, w); return x; };
++        for (int k = 0; k < 14000; ++k)
++        {
++            const double t = k * .001; if (k == 250) c.ignition = 2; if (k == 1250) c.ignition = 1; if (k == 3000) { c.shiftUp++; if (lever) c.lever = 1; } if (k == 6500 + int(dT * 1000)) c.shiftUp++; if (k == 8500 + int(dT * 1000)) c.shiftUp++; if (k == 11000) c.shiftDown++;
++            c.throttle = float(t < 3.3 ? 0 : t < 3.5 ? .5 * (t - 3.3) / .2 : t < 4.5 ? .5 : t < 4.6 ? .5 + .5 * (t - 4.5) / .1 : t < 10.5 ? 1 : t < 10.55 ? 1 - (t - 10.5) / .05 : 0); c.brake = float(t < 12 ? 0 : t < 12.2 ? .6 * (t - 12) / .2 : .6); if (t > 13.5) c.clutch = float(std::min(1.0, (t - 13.5) / .2));
++            p->process(l, r, 48); std::fwrite(l, 4, 48, f); std::fwrite(r, 4, 48, f); std::fprintf(g, "%.0f %.0f %.0f %.5f %.0f %.3f %.3f %.3f %.0f %.0f %.3f %.0f\n", rd("crank.omega") * 9.5493, rd("tel.boost.pressure"), rd("tel.car.gear"), rd("tel.boost.flow[0]"), rd("tel.boost.shaftSpeed[0]"), rd("tel.boost.ratio[0]"), rd("tel.boost.blowOffValve"), rd("tel.boost.vanes[0]"), rd("tel.boost.turbineIn[0]"), rd("tel.boost.turbineInTemp[0]"), rd("tel.boost.drive[0]"), rd("tel.engine.exhaustTemp"));
++        }
++        std::fclose(f); std::fclose(g); std::printf("J %s %s\n", name.c_str(), w.c_str()); std::fflush(stdout); w.clear();
++    }
++    return 0;
++}
+diff --git a/docs/handoffs/n4-stand28/held59.cpp b/docs/handoffs/n4-stand28/held59.cpp
+new file mode 100644
+index 00000000..179dcec1
+--- /dev/null
++++ b/docs/handoffs/n4-stand28/held59.cpp
+@@ -0,0 +1,47 @@
++// N4's held probe (local, never filed): one build on the engine dyno, full or part pedal, warm; each speed in turn held and
++// read in windows. held BUILD SIMDIR rpm[,rpm..] hold_s window_s pedal nudge(shaft rad/s) [path=value ...]
++#include "tee/Build.h"
++#include "tee/Fields.h"
++#include "tee/Sim.h"
++#include "tee/SimHost.h"
++#include "tee/Telemetry.h"
++#include "tee/Warm.h"
++#include <cstdio>
++#include <cstdlib>
++#include <sstream>
++#include <string>
++#include <vector>
++#include <cmath>
++#include <algorithm>
++int main(int argc, char** argv)
++{
++    if (argc < 8) return 2;
++    std::string err;
++    tee::Sim::Options opt;
++    if (std::getenv("INNER48")) opt.defines["TEE_ENGINE_RATE_48000"] = "1";
++    auto sim = tee::Sim::compile(argv[2], opt, err);
++    if (!sim) { std::fprintf(stderr, "%s\n", err.c_str()); return 1; }
++    const tee::Fields& f = sim->fields();
++    tee::SimHost host;
++    tee::LoadOptions load;
++    load.sim = sim->options();
++    const double SR = std::getenv("RATE") ? std::atof(std::getenv("RATE")) : 48000.0; load.sampleRate = SR; load.maxBlock = 512; load.worker = false;
++    if (!std::getenv("FREE")) load.hold = tee::warmEngine(); load.initial = tee::warmEngine(); if (const char* q0 = std::getenv("LATE")) load.initial.push_back({"lateSeed", 1.0 + 1000003.0 * std::atof(q0)}); if (const char* q1 = std::getenv("RS")) load.initial.push_back({"noise.rs", std::atof(q1)}); if (const char* q2 = std::getenv("EXRS")) load.initial.push_back({"ex.noise.rs", std::atof(q2)}); if (const char* sd = std::getenv("SEED")) { const double q = 1.0 + 1000003.0 * std::atoi(sd); load.initial.push_back({"noise.rs", q}); load.initial.push_back({"ex.noise.rs", q}); std::printf("seed %s: %.0f\n", sd, q); }
++    if (!host.attach(sim, load, err)) { std::fprintf(stderr, "%s\n", err.c_str()); return 1; }
++    tee::Build b(f);
++    std::vector<std::string> w;
++    if (!b.loadFile(argv[1], tee::BuildPart::Whole, w, err)) { std::fprintf(stderr, "%s\n", err.c_str()); return 1; }
++    for (int i = 8; i < argc; ++i)
++    {
++        std::string s = argv[i]; auto e = s.find('=');
++        if (!b.set(s.substr(0, e), std::atof(s.c_str() + e + 1))) { std::fprintf(stderr, "cannot set %s\n", argv[i]); return 1; }
++    }
++    b.attach(&host); std::printf("inner define %s\n", std::getenv("INNER48") ? "48000" : "none");
++    auto T = [&](const char* n) { auto* p = f.find(std::string("tel.") + n); if (!p) { std::fprintf(stderr, "no %s\n", n); std::exit(1); } return p; };
++    // held51 BUILD KSIM rpm x x x x: held 24 s floored, then 2 s read each 64 samples: the compressor's flow over its knee (T0), the ratio, the shaft, the turbine's inlet: mean, sd, least, most
++    const double R = 0.10471976; std::vector<float> l(512), r(512); tee::SimControls c; tee::TelemetryFrame q; const char* N[] = {"boost.efficiency", "boost.ratio", "boost.flow", "boost.shaftSpeed", "boost.turbineIn", "boost.gate", "engine.torque"};
++    auto play = [&](double s, auto&& each) { long k = long(s * SR / 64 + .5); for (long j = 0; j < k; ++j) { host.setControls(c); host.process(l.data(), r.data(), 64); host.service(); if (host.telemetry(q)) each(); } }; auto no = [] {};
++    c.mode = 2; c.dynoSpeed = float(std::atof(argv[3]) * R); play(.25, no); c.ignition = 2; play(1.75, no); c.ignition = 1; play(1, no); c.throttle = 1; play(1, no);
++    // held52 BUILD SIM rpm x x x x: held 24 s floored, then 8 s written each 64 samples: both flows, both shafts, the ratio, torque
++    play(.1, no); host.telemetry(q); std::printf("SZ J %.2f e-6, exducer %.1f mm, turbine %.1f mm\n", q.get(*T("boost.flow"), 0), q.get(*T("boost.efficiency"), 0), q.get(*T("boost.drive"), 0));
++}
+diff --git a/docs/handoffs/n4-stand28/list b/docs/handoffs/n4-stand28/list
+new file mode 100644
+index 00000000..d98ff950
+--- /dev/null
++++ b/docs/handoffs/n4-stand28/list
+@@ -0,0 +1,84 @@
++L /tmp/claude-0/s/034454112059/scratchpad/v2t/content/builds/archetypes/boxer-four-turbo-unequal.json boxer-four-turbo-unequal V2 7000 1500 300
++L /tmp/claude-0/s/034454112059/scratchpad/v2t/content/builds/archetypes/boxer-four-turbo-unequal.json boxer-four-turbo-unequal FT 7000 1500 300
++L /tmp/claude-0/s/034454112059/scratchpad/v2t/content/builds/archetypes/diesel-20-common-rail.json diesel-20-common-rail V2 4240 1000 200
++L /tmp/claude-0/s/034454112059/scratchpad/v2t/content/builds/archetypes/diesel-20-common-rail.json diesel-20-common-rail FT 4240 1000 200
++L /tmp/claude-0/s/034454112059/scratchpad/v2t/content/builds/archetypes/flat-plane-v8-39-twin-turbo.json flat-plane-v8-39-twin-turbo V2 8000 1000 300
++L /tmp/claude-0/s/034454112059/scratchpad/v2t/content/builds/archetypes/flat-plane-v8-39-twin-turbo.json flat-plane-v8-39-twin-turbo FT 8000 1000 300
++L /tmp/claude-0/s/034454112059/scratchpad/v2t/content/builds/archetypes/inline-five-turbo-rally.json inline-five-turbo-rally V2 7000 1500 300
++L /tmp/claude-0/s/034454112059/scratchpad/v2t/content/builds/archetypes/inline-five-turbo-rally.json inline-five-turbo-rally FT 7000 1500 300
++L /tmp/claude-0/s/034454112059/scratchpad/v2t/content/builds/archetypes/kei-660-triple-turbo.json kei-660-triple-turbo V2 8000 1500 400
++L /tmp/claude-0/s/034454112059/scratchpad/v2t/content/builds/archetypes/kei-660-triple-turbo.json kei-660-triple-turbo FT 8000 1500 400
++L /tmp/claude-0/s/034454112059/scratchpad/v2t/content/builds/archetypes/pickup-diesel-67-inline-six.json pickup-diesel-67-inline-six V2 3074 700 150
++L /tmp/claude-0/s/034454112059/scratchpad/v2t/content/builds/archetypes/pickup-diesel-67-inline-six.json pickup-diesel-67-inline-six FT 3074 700 150
++L /tmp/claude-0/s/034454112059/scratchpad/v2t/content/builds/archetypes/rotary-twin-13.json rotary-twin-13 V2 8000 1250 250
++L /tmp/claude-0/s/034454112059/scratchpad/v2t/content/builds/archetypes/rotary-twin-13.json rotary-twin-13 FT 8000 1250 250
++L /tmp/claude-0/s/034454112059/scratchpad/v2t/content/builds/archetypes/straight-six-twin-turbo-30.json straight-six-twin-turbo-30 V2 7000 1000 250
++L /tmp/claude-0/s/034454112059/scratchpad/v2t/content/builds/archetypes/straight-six-twin-turbo-30.json straight-six-twin-turbo-30 FT 7000 1000 250
++L /tmp/claude-0/s/034454112059/scratchpad/v2t/content/builds/archetypes/three-cylinder-10-turbo.json three-cylinder-10-turbo V2 6500 1000 250
++L /tmp/claude-0/s/034454112059/scratchpad/v2t/content/builds/archetypes/three-cylinder-10-turbo.json three-cylinder-10-turbo FT 6500 1000 250
++L /tmp/claude-0/s/034454112059/scratchpad/v2t/content/builds/archetypes/tractor-15-inline-six.json tractor-15-inline-six V2 2014 600 120
++L /tmp/claude-0/s/034454112059/scratchpad/v2t/content/builds/archetypes/tractor-15-inline-six.json tractor-15-inline-six FT 2014 600 120
++L /tmp/claude-0/s/034454112059/scratchpad/v2t/content/builds/archetypes/turbo-four-20-gdi.json turbo-four-20-gdi V2 6800 1000 250
++L /tmp/claude-0/s/034454112059/scratchpad/v2t/content/builds/archetypes/turbo-four-20-gdi.json turbo-four-20-gdi FT 6800 1000 250
++L /tmp/claude-0/s/034454112059/scratchpad/sg/veeOLD.json veeOLD V2 6800 1000 250
++L /tmp/claude-0/s/034454112059/scratchpad/sg/veeOLD.json veeOLD FT 6800 1000 250
++L /tmp/claude-0/s/034454112059/scratchpad/sg/veeNEW.json veeNEW V2 6800 1000 250
++L /tmp/claude-0/s/034454112059/scratchpad/sg/veeNEW.json veeNEW FT 6800 1000 250
++L /tmp/claude-0/s/034454112059/scratchpad/v2t/content/builds/archetypes/v6-35-twin-turbo-pickup.json v6-35-twin-turbo-pickup V2 6000 1000 250
++L /tmp/claude-0/s/034454112059/scratchpad/v2t/content/builds/archetypes/v6-35-twin-turbo-pickup.json v6-35-twin-turbo-pickup FT 6000 1000 250
++T /tmp/claude-0/s/034454112059/scratchpad/v2t/content/builds/archetypes/boxer-four-turbo-unequal.json boxer-four-turbo-unequal V2 7000 2800 300
++T /tmp/claude-0/s/034454112059/scratchpad/v2t/content/builds/archetypes/boxer-four-turbo-unequal.json boxer-four-turbo-unequal FT 7000 2800 300
++T /tmp/claude-0/s/034454112059/scratchpad/v2t/content/builds/archetypes/diesel-20-common-rail.json diesel-20-common-rail V2 4240 1700 200
++T /tmp/claude-0/s/034454112059/scratchpad/v2t/content/builds/archetypes/diesel-20-common-rail.json diesel-20-common-rail FT 4240 1700 200
++T /tmp/claude-0/s/034454112059/scratchpad/v2t/content/builds/archetypes/flat-plane-v8-39-twin-turbo.json flat-plane-v8-39-twin-turbo V2 8000 3200 300
++T /tmp/claude-0/s/034454112059/scratchpad/v2t/content/builds/archetypes/flat-plane-v8-39-twin-turbo.json flat-plane-v8-39-twin-turbo FT 8000 3200 300
++T /tmp/claude-0/s/034454112059/scratchpad/v2t/content/builds/archetypes/inline-five-turbo-rally.json inline-five-turbo-rally V2 7000 2800 300
++T /tmp/claude-0/s/034454112059/scratchpad/v2t/content/builds/archetypes/inline-five-turbo-rally.json inline-five-turbo-rally FT 7000 2800 300
++T /tmp/claude-0/s/034454112059/scratchpad/v2t/content/builds/archetypes/kei-660-triple-turbo.json kei-660-triple-turbo V2 8000 3200 400
++T /tmp/claude-0/s/034454112059/scratchpad/v2t/content/builds/archetypes/kei-660-triple-turbo.json kei-660-triple-turbo FT 8000 3200 400
++T /tmp/claude-0/s/034454112059/scratchpad/v2t/content/builds/archetypes/pickup-diesel-67-inline-six.json pickup-diesel-67-inline-six V2 3074 1230 150
++T /tmp/claude-0/s/034454112059/scratchpad/v2t/content/builds/archetypes/pickup-diesel-67-inline-six.json pickup-diesel-67-inline-six FT 3074 1230 150
++T /tmp/claude-0/s/034454112059/scratchpad/v2t/content/builds/archetypes/rotary-twin-13.json rotary-twin-13 V2 8000 3200 250
++T /tmp/claude-0/s/034454112059/scratchpad/v2t/content/builds/archetypes/rotary-twin-13.json rotary-twin-13 FT 8000 3200 250
++T /tmp/claude-0/s/034454112059/scratchpad/v2t/content/builds/archetypes/straight-six-twin-turbo-30.json straight-six-twin-turbo-30 V2 7000 2800 250
++T /tmp/claude-0/s/034454112059/scratchpad/v2t/content/builds/archetypes/straight-six-twin-turbo-30.json straight-six-twin-turbo-30 FT 7000 2800 250
++T /tmp/claude-0/s/034454112059/scratchpad/v2t/content/builds/archetypes/three-cylinder-10-turbo.json three-cylinder-10-turbo V2 6500 2600 250
++T /tmp/claude-0/s/034454112059/scratchpad/v2t/content/builds/archetypes/three-cylinder-10-turbo.json three-cylinder-10-turbo FT 6500 2600 250
++T /tmp/claude-0/s/034454112059/scratchpad/v2t/content/builds/archetypes/tractor-15-inline-six.json tractor-15-inline-six V2 2014 810 120
++T /tmp/claude-0/s/034454112059/scratchpad/v2t/content/builds/archetypes/tractor-15-inline-six.json tractor-15-inline-six FT 2014 810 120
++T /tmp/claude-0/s/034454112059/scratchpad/v2t/content/builds/archetypes/turbo-four-20-gdi.json turbo-four-20-gdi V2 6800 2720 250
++T /tmp/claude-0/s/034454112059/scratchpad/v2t/content/builds/archetypes/turbo-four-20-gdi.json turbo-four-20-gdi FT 6800 2720 250
++T /tmp/claude-0/s/034454112059/scratchpad/sg/veeOLD.json veeOLD V2 6800 2720 250
++T /tmp/claude-0/s/034454112059/scratchpad/sg/veeOLD.json veeOLD FT 6800 2720 250
++T /tmp/claude-0/s/034454112059/scratchpad/sg/veeNEW.json veeNEW V2 6800 2720 250
++T /tmp/claude-0/s/034454112059/scratchpad/sg/veeNEW.json veeNEW FT 6800 2720 250
++T /tmp/claude-0/s/034454112059/scratchpad/v2t/content/builds/archetypes/v6-35-twin-turbo-pickup.json v6-35-twin-turbo-pickup V2 6000 2400 250
++T /tmp/claude-0/s/034454112059/scratchpad/v2t/content/builds/archetypes/v6-35-twin-turbo-pickup.json v6-35-twin-turbo-pickup FT 6000 2400 250
++H /tmp/claude-0/s/034454112059/scratchpad/v2t/content/builds/archetypes/boxer-four-turbo-unequal.json boxer-four-turbo-unequal V2 7000 2800 300
++H /tmp/claude-0/s/034454112059/scratchpad/v2t/content/builds/archetypes/boxer-four-turbo-unequal.json boxer-four-turbo-unequal FT 7000 2800 300
++H /tmp/claude-0/s/034454112059/scratchpad/v2t/content/builds/archetypes/diesel-20-common-rail.json diesel-20-common-rail V2 4240 1700 200
++H /tmp/claude-0/s/034454112059/scratchpad/v2t/content/builds/archetypes/diesel-20-common-rail.json diesel-20-common-rail FT 4240 1700 200
++H /tmp/claude-0/s/034454112059/scratchpad/v2t/content/builds/archetypes/flat-plane-v8-39-twin-turbo.json flat-plane-v8-39-twin-turbo V2 8000 3200 300
++H /tmp/claude-0/s/034454112059/scratchpad/v2t/content/builds/archetypes/flat-plane-v8-39-twin-turbo.json flat-plane-v8-39-twin-turbo FT 8000 3200 300
++H /tmp/claude-0/s/034454112059/scratchpad/v2t/content/builds/archetypes/inline-five-turbo-rally.json inline-five-turbo-rally V2 7000 2800 300
++H /tmp/claude-0/s/034454112059/scratchpad/v2t/content/builds/archetypes/inline-five-turbo-rally.json inline-five-turbo-rally FT 7000 2800 300
++H /tmp/claude-0/s/034454112059/scratchpad/v2t/content/builds/archetypes/kei-660-triple-turbo.json kei-660-triple-turbo V2 8000 3200 400
++H /tmp/claude-0/s/034454112059/scratchpad/v2t/content/builds/archetypes/kei-660-triple-turbo.json kei-660-triple-turbo FT 8000 3200 400
++H /tmp/claude-0/s/034454112059/scratchpad/v2t/content/builds/archetypes/pickup-diesel-67-inline-six.json pickup-diesel-67-inline-six V2 3074 1230 150
++H /tmp/claude-0/s/034454112059/scratchpad/v2t/content/builds/archetypes/pickup-diesel-67-inline-six.json pickup-diesel-67-inline-six FT 3074 1230 150
++H /tmp/claude-0/s/034454112059/scratchpad/v2t/content/builds/archetypes/rotary-twin-13.json rotary-twin-13 V2 8000 3200 250
++H /tmp/claude-0/s/034454112059/scratchpad/v2t/content/builds/archetypes/rotary-twin-13.json rotary-twin-13 FT 8000 3200 250
++H /tmp/claude-0/s/034454112059/scratchpad/v2t/content/builds/archetypes/straight-six-twin-turbo-30.json straight-six-twin-turbo-30 V2 7000 2800 250
++H /tmp/claude-0/s/034454112059/scratchpad/v2t/content/builds/archetypes/straight-six-twin-turbo-30.json straight-six-twin-turbo-30 FT 7000 2800 250
++H /tmp/claude-0/s/034454112059/scratchpad/v2t/content/builds/archetypes/three-cylinder-10-turbo.json three-cylinder-10-turbo V2 6500 2600 250
++H /tmp/claude-0/s/034454112059/scratchpad/v2t/content/builds/archetypes/three-cylinder-10-turbo.json three-cylinder-10-turbo FT 6500 2600 250
++H /tmp/claude-0/s/034454112059/scratchpad/v2t/content/builds/archetypes/tractor-15-inline-six.json tractor-15-inline-six V2 2014 810 120
++H /tmp/claude-0/s/034454112059/scratchpad/v2t/content/builds/archetypes/tractor-15-inline-six.json tractor-15-inline-six FT 2014 810 120
++H /tmp/claude-0/s/034454112059/scratchpad/v2t/content/builds/archetypes/turbo-four-20-gdi.json turbo-four-20-gdi V2 6800 2720 250
++H /tmp/claude-0/s/034454112059/scratchpad/v2t/content/builds/archetypes/turbo-four-20-gdi.json turbo-four-20-gdi FT 6800 2720 250
++H /tmp/claude-0/s/034454112059/scratchpad/sg/veeOLD.json veeOLD V2 6800 2720 250
++H /tmp/claude-0/s/034454112059/scratchpad/sg/veeOLD.json veeOLD FT 6800 2720 250
++H /tmp/claude-0/s/034454112059/scratchpad/sg/veeNEW.json veeNEW V2 6800 2720 250
++H /tmp/claude-0/s/034454112059/scratchpad/sg/veeNEW.json veeNEW FT 6800 2720 250
++H /tmp/claude-0/s/034454112059/scratchpad/v2t/content/builds/archetypes/v6-35-twin-turbo-pickup.json v6-35-twin-turbo-pickup V2 6000 2400 250
++H /tmp/claude-0/s/034454112059/scratchpad/v2t/content/builds/archetypes/v6-35-twin-turbo-pickup.json v6-35-twin-turbo-pickup FT 6000 2400 250
+diff --git a/docs/handoffs/n4-stand28/predictions.txt b/docs/handoffs/n4-stand28/predictions.txt
+new file mode 100644
+index 00000000..a8306e0a
+--- /dev/null
++++ b/docs/handoffs/n4-stand28/predictions.txt
+@@ -0,0 +1,211 @@
++Wed Dec 30 15:19:27 UTC 2026, before the long holds (240 s, heat pressed) and the hot vee's sizes at 2000 with the heat pressed.
++Boxer 3000, all: does NOT reach 100 kPa in 240 s; settles 325-335 N m both ways. zc alone the same within its seed (petrol: the other three patches do not touch it).
++Three 2500: ship climbs on, 175-185 on every seed; all stays 144-151.
++Four 1786: both trees reach 120 kPa on every seed; all later than ship by 20-40 s.
++Six 1800: ship and all each to one state both ways within 5 N m.
++Hot vee at 2000, pressed: 0.95 585, 0.9 625, 0.85 640, 0.8 656; all surging; the gain of 0.8 over 1.0 about 22 %, not a third.
++Wed Dec 30 15:20:13 UTC 2026, the three diesels WITHOUT the housing's give (R + 1750 + the vanes' loop): torque within 1 % of the four together at every point; the 2.0 at 1750 surges a little more or less, 305-315; pickup 1300 910-920.
++Wed Dec 30 15:20:57 UTC 2026, the rate test (whole engine at 96 and 192 kHz, seed 1, from below, 160 s, heat pressed). If the sag is what held the boost up:
++boxer 3000 ship 398 at 48k (gate) -> under 370 at 96 -> under 345 at 192; zc 325 at 48k, 96 and 192 within 10 N m. Three 2500 ship 163+ -> 154 -> 149; zc 145 +-4.
++If instead both trees move together with the rate, something else in the engine is rate-bound and this test settles nothing.
++Wed Dec 30 15:39:40 UTC 2026, the hot vee's sizes at 2500, 3000 and 6000 with the heat pressed: within 1 % of the 14:01 table; at 2500 0.8 reversed 0.00 on all, 0.85 above 0.02 on one or two seeds of three; at 3000 0.85 and 0.8 reversed 0.00; 6000 none reversed, 0.8 -6 to -7 %.
++Wed Dec 30 15:40:53 UTC 2026: THE RATE TEST ABOVE WAS WRONGLY SET and is struck before it ran: the engine runs at 96 kHz inside whatever the host's rate; every run of N4's was at 96. Now by the INNER rate: 48 (TEE_ENGINE_RATE_48000, the application's Economy), 96 (its Full), 192 (a scratch copy). 3 seeds, from below, 160 s.
++Boxer 3000: ship 48 on the gate, 398-405; ship 96 400 (known); ship 192 330-365; zc 48 and 192 within 10 of 326.
++Three 2500: ship 48 on the gate or near, 185-200; ship 96 173 (known); ship 192 153-163; zc 48 and 192 within 5 of 147.
++The survey, seed 1, 48 against 96, 39 points: ship differs by over 3 % at 5 to 9 points, all petrol and below the gate; zc at no more than 3.
++Wed Dec 30 15:48:04 UTC 2026, READ of 48/192: three as predicted for ship (180, 173, 151), zc 163/147/144 (48 MISSED: moves 11 %); boxer ship 398/400/347,400,402 (192 MISSED on two seeds of three), zc 344/326/321 (48 MISSED).
++Before 384 (3 seeds, 240 s): boxer ship 325-350 on ALL three, zc 316-323; three ship 145-150, zc 141-146. If any boxer seed still reaches the gate at 384 the sag is not the whole of what holds the shipped one up.
++Wed Dec 30 15:56:57 UTC 2026, WHO IS RIGHT ON THE BOXER at 3000 shipped, VER-F 300 (own heat, 300 s) or N4 400 (pressed at 3 and 5 s)? Seed 1, 900 s: own heat; pressed twice; pressed 12 times; the intake pressed too. Prediction: all four end within 5 N m of each other by 900 s, nearer 400; if own heat ends flat at 300 and pressed flat at 400, the engine has two states there and the press chooses.
++Wed Dec 30 16:21:32 UTC 2026. FOUND: a seed at load redraws each cylinder's fixed bias, so a seed is another engine; the application always plays the default draw. Before the table on that draw (seed 0): torque within 2 % of the seeds' mean at every point NOT on a spool knee; boxer 3000 332, three 2500 151, four 1786 below 330; hot vee sizes within 3 %.
++Overshoot, the three against shipped, kPa over target: 2.0 +8 to +20 at 2200 and 3000, settled sooner; pickup and tractor +2 to +8.
++Economy (48 inside) against Full, shipped draw: petrol short of target up to +20 % (boxer to its gate), on target and diesels within 1.5 %.
++Wed Dec 30 16:28:45 UTC 2026. FOUND: the probe HELD tCool, tOil, tSurf at the warm start's; the application does not. Free, the boxer at 3000 is 300 (VER-F's), held 332. Queue restarted free (out11). Before it: free against held: petrol on target -1 to -3 %, short of target -5 to -10 %; diesels -1 to -2 %; the three's gains stand (the 2.0 at 1750 +20 % or more, at 2000 no surge).
++Wed Dec 30 16:29:27 UTC 2026, the rate test FREE, before it: the default boxer shipped 48 >340, 96 300, 192 288-294; the give 48 290-300, 96 285, 192 280-284. The three shipped 160+ / 147 / 141, the give 142-150 / 137 / 134-137. Off the line, free: the boxer spreads 285 to 400, fewer than half on the gate.
++THE BAR (the lead's, 16:28, before the runs): peak no more than 16 % over the settled boost, floored at a held speed, within 5 % in 3 s, the default engine, each vaned build. N4 reads "in 3 s" as from the boost's first reaching 90 % of where it settles.
++Wed Dec 30 16:38:09 UTC 2026, the loop with a base position (open by the speed's share of the design speed), its integral from 0 as a correction (scratch F). 2.0 floored: 2200 peak +8 to +12 %, 3000 +10 to +16 %, 1800 as now; 90 % no later than 0.3 s after the three's.
++Wed Dec 30 16:46:26 UTC 2026, G (wastegate's rule): peaks +1 to +12 % but the 2.0 at 1800 stuck at 122. H: the gain on the measured boost (e - 1), the integral alone carrying the target. Prediction: 2.0 2200 +4 to +10, 3000 +8 to +15, 1800 reaches 140; 90 % up to 0.5 s later.
++Wed Dec 30 16:48:13 UTC 2026, H FAILED (2.0 +22/+23 %). K: G's drain only while the error has more than halved over the loop's integral time. Prediction: as G at 2200 and 3000 within 4 points, 1800 reaches 140 (90 % by 5.5 s), pickup and tractor as G.
++Wed Dec 30 16:51:53 UTC 2026, K FAILED (1800 surges, 3000 +21 %). L: G's drain only within a spool; a spool ends inside 10 % or when the boost has stopped coming for one integral time. Prediction: as G at all but 1800; 1800 reaches 140, 90 % by 6.5 s, peak under +8 %.
++Wed Dec 30 16:53:26 UTC 2026, L good on the 2.0, no trigger on the pickup and tractor (their error stands at 1, pedal shut). M: a spool starts too when the error FALLS by more than the band within the integral's time. Prediction: as G at pickup and tractor within 3 points; the 2.0 as L.
++Wed Dec 30 16:54:58 UTC 2026, M meets the peak everywhere; 1800 slow (90 % at 9.35 s). N: coming = the error fallen by the band within the integral's time, the one test for start and end. Prediction: 1800 90 % by 6.5 s, the rest as M.
++Wed Dec 30 17:06:33 UTC 2026, the case's bounds, before its run: 2.0 2200 and 3000 the lead's bar; pickup 2200 the peak 16 %, its dip no deeper than 9 % (shipped 7.2 to 7.4 at four moments, a 1.5-point margin).
++Wed Dec 30 17:13:05 UTC 2026, the truck's brake at 1500, engaged at 8 moments (4.0 to 6.1 s after the press, 0.3 apart), three loops: prediction: each loop's most shaft spreads 0.95 to 1.01 with the hunt's phase, the mended no higher than the shipped by more than 0.01 in the mean.
++Wed Dec 30 17:19:14 UTC 2026, P: the plenum (0.8 of the displacement, engine.fm's) counted in the loop's delay. Prediction: the truck's gain 0.98 -> 0.4 to 0.5, its brake at 1500 under 0.97 at all 8 moments, no hunt; the seven floored points inside the bar still, 2.0 at 3000 the nearest (+12 to +15 %); 90 % later by up to 0.5 s.
++Wed Dec 30 17:39:22 UTC 2026, X's mild six (boost.model 1, ecu.model 1, sound.model 1), held 4268 rpm full, free, 13 of X's engines and the default. Prediction: ONE spread of settled boost, no gap wider than a third of it: X's two clusters are the lift's sound crossing a line, not two states of the boost.
++Wed Dec 30 19:28 UTC 2026, before the three on N2's five (default, free, 80 s; tips 40 s). The loop's patch needs one hunk's context moved, no line changed. Prediction: with N2's stage law the gains stand: 2.0 at 1750 within 5 % of the three's 310, 1800 and 2000 at 320 with no surge; pickup 1300 still surging, within 3 % of 903; tractor within 1 %; floored peaks inside the bar at the six points that met it, the 2.0 at 3000 nearest it; the pickup's dip at 2200 under 9 %.
++Census, the three against shipped: only diesels with vanes (and any governed diesel the margin touches) move; every petrol the same hash.
++Wed Dec 30 19:33 UTC 2026, FOUND: free, the coolant runs to 420 K at full pedal on the petrols. Before the held runs: hot vee sizes held read 3 to 6 % over the free, the order of the sizes the same, surge no less: 0.8 quiet at 2500, none quiet at 2000. The three held: diesels within 2 % of free, no surge at 1800 and 2000. Economy with the three within 2 % of Full.
++Wed Dec 30 19:45 UTC 2026, the 23 (sim 42261eba; petrols with P's bake), before its runs: free and held within 1 % on every petrol row but the boxer at 3000 (within 4 %); coolant free under 374 K everywhere. The hot vee's sizes within 3 % of main's free plus 3 to 6 %: 0.8 quiet at 2500, no size quiet at 2000. The three on the 23: the diesels' rows within 1 % of main's; overshoot inside the bar as on main, the pickup at 2200 missing in time as on main.
++Wed Dec 30 20:30 UTC 2026, before the hot vee felt as a person feels it (each size on its own tables, the 23; the heat free from the warm start; the pipes settled at the cruise, not at full pedal). (a) held, cruise pedal 0.2 for 40 s, floored: 2000 rpm at 10 s: 1.0 420-450, 0.85 460-520, 0.8 480-540, none at 90 % of its settled boost inside 10 s; 2500: 0.85 and 0.8 at 90 % inside 10 s, 1.0 later. (b) the pull in sixth, the gearbox set to manual so that it holds the gear: at 2000 the three within 10 %; at 2500 0.8 over 1.0 by 10 to 25 %; at 3500 within 5 %.
++Own tables: 1.0's equal P's bake to the digit; 0.85 and 0.8 on their own within 3 % of on 1.0's.
++Wed Dec 30 21:26 UTC 2026, the four on N2's tree (the 23 with N2's five), each on its own tables. one = the shipped file fed as one; match = N2's 3l and 3p.
++Census of N2's five: every turbine build moves (the stage law), no natural or supercharged one; between 40 and 70 of 305.
++Settled: vee one 410-430 at 2000, 540-600 at 2500, 740-770 at 3000; vee match 455-475, 570-620, 730-760. Six one = six match within 1 % but for turbEta; at 1800 both 400-430 (S1's cam in, no misfire). Flat match 760-790 at 3000 for 688 shipped. Four match 240-255 at 1500, 365-380 at 2000.
++Felt: vee match in sixth at 2000 within 5 % of shipped's 410, at 2500 within 10 % of 523. Four match at 2000 from the cruise: 90 % in 5-10 s.
++Gauges: shipped's turbine inlet temperature some 670 K on the vee, some 1050 on N2's tree.
++Wed Dec 30 22:02 UTC 2026, the other nine and first.json, the 23 against the 23 with N2's five, heat held. By N2's 3k and 3p: the kei up at 3000 (75 to 90 on the old base), the same from 3500. Boxer and three DOWN or UP at the boost's coming-in by 5 to 15 % (no sign claimed), all others within 3 % in the middle. The diesels with the three on N2's: 2.0 at 1800 still 320 within 1 %, no air back; 1750 within 5 %; pickup and tractor within 2 %. first.json at 2000 as the four fed as one, down by 25 % or more; at 3500 within 5 %.
++Wed Dec 30 22:46 UTC 2026, smaller housings on N2's tree with their own tables: six 0.40 at 1800 440-460, 2500 575-583, 4500 505-515; vee 0.40 and 0.45 at 2000 445-470, 2500 645-690 (0.45 the more), 3000 700-720, 6000 640-665.
++The header's heat transfer at a third (HEAT's trial, no proposal), settled on the matched builds: vee 2000 510-540, 2500 700-740; six 1800 430-460; four 1500 270-290; flat 2310 650-700. In the pull less: vee 2500 +5 to +10 %.
++Wed Dec 30 23:23 UTC 2026, the page of pulls, today against N2's five and the matches, each on its own bake, at 2000 / 2500 / 3000: boxer +2 / +5 / +12 %; five +2 / +3 / +8; kei 0 / +2 / +4; three +4 / +8 / +12; rotary within 3; V6 +5 / +15 / 0; first.json as the four, +10 / -8 / -8; diesels with the three as in section 28, 0 from N2's.
++Wed Dec 30 23:35 UTC 2026, PROVISIONAL, HEAT's lengths (primLen 0.16 four and vee, 0.13 six; colLen 0.06) under N2's five, the SHIPPED housing (run as one scroll), own tables: held: six 1800 430-480; vee 2000 450-480, 2500 730-760; four 1500 215-235, 2000 300-390. So: not the source's yet on any of the three low down; a housing still to be asked of the four.
++Wed Dec 30 23:39 UTC 2026: the lengths moved before a row was read (HEAT, VER-E's geometry): primLen vee 0.20, six 0.17, four 0.14, colLen 0.06; the predictions above stand for these.
++Wed Dec 30 23:43 UTC 2026, the diesels on short pipes, PROVISIONAL lengths of my own by HEAT's rule (primLen 2.0 0.20, pickup 0.27, tractor 0.36; colLen 0.06), the 23 without and with the three: held with the three 2.0 1500 +3 to +8 %, 1750 317-320, 1800 and 2000 320 the same; shipped 1800 +2 to +8 %, still fluttering; pickup 1300 +2 to +4 %; tractor within 1 %. Floored: peaks up by 0 to 4 points, no hunt, 2.0 at 3000 inside 16 %; 90 % sooner by 0.3 to 1 s at 1800.
++Wed Dec 30 23:50 UTC 2026: the diesels' lengths are HEAT's (pickup 0.32, tractor 0.42 + 0.07), set before a row was read; the predictions stand.
++Wed Dec 30 23:52 UTC 2026, the match, once, on the short pipes (0.75, own bakes): four at 2000: 0.40 372, 0.45 385, 0.50 330; at 1500 240 / 225 / 215; six at 1800: 0.40 520, 0.45 450; vee divided at 2000 490, at 2500 660.
++Wed Dec 30 23:53 UTC 2026, THE CRITERION FOR THE MATCH ON THE SHORT PIPES (the lead's, before its runs): the four: the pull at 2000 and 2500 not under today's (271, 391), no flutter where today has none; of those that pass the one that gives up least at 4500 held; if none passes, say so. The six: no flutter where today has none (1800 held: today none from below). The vee: no flutter at 3000 held.
++Wed Dec 30 23:54 UTC 2026: the clutch held (5000 N m, scratch): the six's seconds to 4000 today 19.4 (slips little), on the lengths 18.0; the rotary reads for the first time. The vee on the lengths at size 0.9: 3000 quiet; 0.8: 2500 quiet too; 2000 flutters on all.
++Thu Dec 31 00:33 UTC 2026, the vee on its lengths, N2's five, shipped scroll as one, own tables: size 0.8: within 2 % of on 1.0's (601 / 710 / 733 / 650), 3000 quiet; 0.75: 2500 quiet, 2000 still flutters, 6000 -2 %; 0.7: 2500 and 3000 quiet, 6000 -4 %. CRITERION, written before: no flutter where today has none; the pull not under today's (410 / 520 / 712 / 706 / 695) by more than 1 % at any speed; of those the least flutter low down; then the least given up at 6000 held (today 657).
++Thu Dec 31 00:36 UTC 2026: the flutter in the pull at four more moments: six today flutters in 1 to 3 of 4 below 2500 (two states), six on the lengths and 0.45 the same; the kei's 2250 and 2500 on the lengths flutter in all 4, today's in none.
++Thu Dec 31 00:56 UTC 2026, the long end of VER-E's ranges (primLen V6 0.22, kei 0.16, three 0.14, six 0.21, colLen 0.06), own tables: the flutter does not go by it on any of the four (a step of 0.02 to 0.04 m is small), the gain stays within 3 %. And N2's five on today's pipes: the V6 from above at 2000 flutters there too (it is the boost that brings it, not the pipe); the kei's 2500 does not.
++Thu Dec 31 01:20 UTC 2026, the loop on short pipes, first a reading: where the vanes hold at the seven points on both pipes against their first place by the match. Prediction: 0.05 to 0.12 more open than the first place on the short pipes at 2200 and 3000, within 0.04 on the long, on the 2.0 alone.
++Thu Dec 31 01:24 UTC 2026: MISSED: the first place is off at 3000 by 0.17 on BOTH pipes (0.75 for 0.92), not by the gas's heat. Three scratch forms, no new law: A the same rule's gains at the engine's speed now (the volumes fill faster), D the rule's PID form (the volumes' lag as the derivative), AD both. Prediction at 2.0 3000 short: A 19 %, 4 s; D 12 %, 2 s; AD the same as D. On the long pipes no worse than 14 % and 2.6 s; the risk in D is the pulses: a ring at 1800, the tractor's brake.
++Thu Dec 31 01:27 UTC 2026: D and AD FAIL (ring on the pickup and the tractor, the 2.0 at 1800). C: AD with one engine cycle in the delay (the charge burns and leaves a cycle on); E: the filed gains at the speed now, with the volumes' lag as the derivative. Prediction: C holds the pickup, still rings the tractor at 1300; E holds all, the 2.0 at 3000 short 17 to 19 %: misses.
++Thu Dec 31 01:30 UTC 2026: C and E as predicted but C holds the tractor too; both 20.7 % at 3000 short. F, G: the same two with the rate taken over the whole delay (the volumes' lag and the dead time: the boost as it will be when the vanes' move arrives). Prediction: 3000 short 15 to 18 %; no ring in F; G safest.
++Thu Dec 31 01:35 UTC 2026: F and G no better at 3000 (20.5): the rate is not the cure. THE CAUSE is the first place. By the shaft's balance (compressor's work at the target over both efficiencies now, the gas's heat, the pressure behind the wheel, the nozzle's own flow law) the vanes' holding place comes out within 0.015 at six of six points, 1800 to 3000, three engines, no number fitted. H: that as the first place, the filed gains; HA with A's gains. Prediction: 3000 short 8 to 13 %, in 2.5 s; 1800 90 % sooner; the bar met at all but the pickup's 2200.
++Thu Dec 31 01:38 UTC 2026: H, HA FAIL (swings of 100 to 180 kPa): the flow now goes with the boost: a second gain. J, JA: the flow the engine would have at the target. Prediction: no ring; 3000 short 8 to 13 %.
++Thu Dec 31 01:42 UTC 2026: J rings too (the efficiencies move with the boost). M, MA: the same balance worked out once at apply, speed by speed, on the build's own maps at the match's own 900 K, only the pressure behind the wheel live. Prediction: the place within 0.05 on the 2.0, 0.10 too open on the pickup (its gas is 817 K); no ring; 3000 short 10 to 15 %.
++Thu Dec 31 01:44 UTC 2026: M is off by 0.05 to 0.32: no a-priori place. AND MY 01:35 'six of six within 0.015' IS WORTH NOTHING: at a steady state the balance restates the measured opening. C2: C with half a cycle, from the inlet's closing to the exhaust's opening, for a whole one. Prediction: 3000 short 16 to 18 %, no ring.
++Thu Dec 31 01:47 UTC 2026: C2 17.1 %, 3.01 s at 3000 short: a hair out; the pickup at 1700 short 3.7 s: out; the long pipes all inside, the pickup at 2200 (2.4 s) for the first time. C3: the derivative's filter a tenth of its time (the usual N = 10) for a fifth. Prediction: 15 to 16.5 %; more ripple in the vanes.
++Thu Dec 31 01:50 UTC 2026: MY 'FROM ABOVE' IS A STEP: 4500 to the speed at once, the pedal floored. Prediction: ramped over 3 and 20 s, and lifted, coasted and floored again, the six, the V6 and the kei stay quiet in most of three moments each; the step's entry is what starts it.
++Thu Dec 31 02:42 UTC 2026, the vee at 2000: the mean point 1.45 of the knee, the two turbos taking turns. Predictions: calm: held quiet by a heavy duct and let go, it falls back into the swing (one state here, unlike the six at 1800); one (both compressors as one): quiet; avg (speeds shared): still swings; the volume small: quiet or nearly, large: worse; a recirculation valve 6 to 10 % open: quiet, for 5 to 10 % of torque; a flatter line left of the knee: less, not gone.
++(stamp corrected: written 02:42, not 02:48) the pair's rule (the faster one's gate by the speeds' difference, SIMC's gain by the plant): prediction: today's vee at 2000 quiet, 485 to 494 N m; 0.80 quiet, 680 to 709; the six at 1800 by a step quiet; ripple opens the gate by 2 to 5 % on the mean; at twice the gain a buzz; with a hair of 0.5 % the same quiet for less.
++Thu Dec 31 02:44:31 UTC 2026 the same rule reading the parting's mean over two turns: prediction: the mean gate 1 % not 5, today 480 to 494 quiet, 0.80 up to 700 if it holds the swing with its longer delay (0.072 s against a swing of 0.2 s: I doubt it at gain 1, 30 % for 0.80).
++Thu Dec 31 02:45:37 UTC 2026 the parting less its learned ripple (no delay): prediction: today 485 to 494 quiet at gain 1; 0.80 quiet near 700 at gain 2, breaks at gain 1.
++Thu Dec 31 02:46:25 UTC 2026 sweep of the raw rule, gain 1, 2, 4 by hair 0.15, 0.3 %: prediction: some pair (2, 0.15) keeps today's quiet above 470; none reaches 650 quiet on 0.80.
++Thu Dec 31 02:47:39 UTC 2026 the raw rule, gain 1 with a hair of 0.15 %, elsewhere: prediction: 0.80 at 2500 quiet at a loss of 40; 6000 within 1 % of as is; the six quiet at a loss of a fifth.
++Thu Dec 31 02:49:59 UTC 2026 the published low-speed line (A: choke's flow alone; B: the knee's share too): prediction: A quiets today's at 2000, B too; 0.80 (tip 293 m/s) as it is at 2000 and 2500; the six at 1800 by a step quiet under B.
++Thu Dec 31 02:52:35 UTC 2026 the boost capped at low speed so the gates stand open, the rule two-sided round it: prediction: with the cap alone it still turns; cap and rule quiet; 0.80 at 2000 at 70 kPa 570 to 600 N m.
++Thu Dec 31 02:54:19 UTC 2026 the ideal cure (one speed) by size: prediction: at 2500 0.75 720, 0.80 725, 1.0 715, all quiet; at 2000 1.0 on its lengths 500.
++Thu Dec 31 02:55:38 UTC 2026 the ceiling elsewhere: prediction: 0.80 at 2500, 110 kPa quiet from 1800 and from 3500 too; 0.75 at 2000 quiet at 90; today's at 2500 quiet nowhere above 60.
++Thu Dec 31 02:57:09 UTC 2026 the pull in sixth from 1500: prediction: the gate rule slows it by a third; the ceiling of 110 kPa on 0.80 costs 0.1 s to 4000 and takes the back away at 2500.
++Thu Dec 31 03:07:03 UTC 2026 CARD 18, the line bent below 309 m/s (g and K held under 161): predictions, before any run: the six quiet at 1800 from every entry; the V6 and the kei quiet too; the vee's 0.80 as it was; every petrol 2 to 10 % MORE torque at its lowest held speeds where it flutters and within 1 % where it does not and is over 300 m/s; from 3000 up within 0.5 %; the pull's time within 3 %, sooner; the diesels' wheels unmoved (their sizing point lies over Mach 0.9), the 2.0 at 1500 moved by under 3 %, the tractor's 900 without back; the loop's peak within 1 point.
++Thu Dec 31 03:54:23 UTC 2026 the tips again: prediction: 2.0 at 3000 breaks on the pushed tree with and without the five (its content or idle changes), not on the 23.
++Thu Dec 31 03:56:41 UTC 2026 the bar by moments: prediction: 2.0 at 3000 on the five breaks in half the moments (a late poke of the ripple over 5 %), the pickup at 1600 in all; today's loop is worse at both.
++Thu Dec 31 04:04:49 UTC 2026 the line AND its efficiency (0.60 at tip Mach 0.47 as drawn, ours 0.71): prediction: the gain of 6 to 15 % off boost is mostly the efficiency my bend gave for nothing: left 0 to 4 %; the six's flutter at 1800 gone from three entries of four still; pulls within 2 % of today.
++Thu Dec 31 04:26:56 UTC 2026 the stack by the other order, sim 5cba88a8, the same tree: prediction: every point the 23's to the last figure (section 39).
++Thu Dec 31 04:54:10 UTC 2026 the four held between 1500 and 2000, 60 s: prediction: new below today from 1650 to 1900 by up to a quarter, above it nowhere there.
++Thu Dec 31 04:59:45 UTC 2026 the four held on A/R 0.40, 0.45: prediction: 0.45 holds 1800 on its gate (over 370) and gives 340 or more at 1750; 0.40 holds from 1700.
++Thu Dec 31 05:40:42 UTC 2026 every petrol held, today and then: prediction: the vee, the V6, the rotary, the flat-plane under today nowhere by over 5 % but the vee at 6000 (1 %); the six at 1800 under today's upper state by 12 %; the five and the boxer level.
++Thu Dec 31 05:59:36 UTC 2026 THE THREE's ONE TRIAL, its threshold the lead's: no cell held 1500 to 3000 with more air back than today, the pull at 2000 and 2500 not under today's. Tried: turbo size 0.70 (both wheels), on the short manifold: the band where it flutters is where the boost is between some 20 and 70 kPa; at 0.70 I expect the gate from 1750 to 1850 rpm, so the band falls to 1500, where today flutters 29 %; and the real engine makes its 170 N m from 1400 to 1500, so a small turbo is its own. Predictions: 2000 and over clean; 1750 a coin, over 11 % if it fails; 6000 3 to 5 % under. Today's pipes with N2's five, read beside: 2250 about 11 % back, so THAT breaks the rule too.
++Thu Dec 31 06:01:49 UTC 2026 the three kept as today's by a line of its build: its turbine stated at A/R 0.41, 1.15 of the matched 0.358, on today's pipes: prediction: today's air back to 3 points, its torque to 4 %, and 1 % under at 5000 or none.
++Thu Dec 31 06:06:32 UTC 2026 the four's length: 0.20 and 0.26 beside 0.14, A/R 0.45, own bakes; the threshold the lead's: held 3000 at 340 or more, the pull at 2000 and 2500 not over 3 % under 0.14's. Prediction: 0.20 makes 329, 0.26 335 at 3000: none; the pull at 2000 5 and 9 % under.
++Thu Dec 31 06:13:41 UTC 2026 the lobes: prediction: on today's long pipes they cross near 3300; with the change at 3600 and its own bake the four makes 370 at 3000 and 355 at 3500 held, from below and from above; between 3300 and 3600 the lobe hangs on the way it came.
++Thu Dec 31 06:18:46 UTC 2026 (A) the phase right for the lobe in use, the change at 3100: the threshold the lead's: no cell over 3 % under today's, by the same way. Prediction: 3000 from above 345 for 350, 1.5 % under; from below 376; 3125 to 3500 2 to 3 % under: it holds, by a hair.
++Thu Dec 31 06:28:54 UTC 2026 the six's 0.40: its threshold the lead's: no cell settled over 5 % under today's, the pull at 2000 and 2500 not over 3 % under 0.45's, no flutter where 0.45 has none. Prediction: 1775 550, 1800 555: it holds the settled, the pull +5 % at 2000 and -1 at 2500, and flutters at 1500 to 1600, where 0.45 has none: fails there.
++Thu Dec 31 06:30:12 UTC 2026 the three at 0.70 on the bent map: prediction: back 25, 30, 22, 15 % at 1500, 1625, 1750, 1875 for 27, 37, 30, 25.
++Thu Dec 31 07:00:51 UTC 2026 the four at 0.46 and 0.47, inside the back pressure's bound (1.69, 1.68 of 1.7): prediction: 0.46 on its gate at 1800 settled and by 15 s from a cruise; 0.47 at 1825; pulls between 0.45's and 0.50's.
++Thu Dec 31 07:43:47 UTC 2026 the pull at 2500, three moments each: prediction: today 388 to 393, 0.47 386 to 390: no difference.
++Thu Dec 31 08:16:19 UTC 2026 the over-boost case's gate: 10, 12, 13, 14, 15, 16 mm on 0.47 and 0.50, cut off and at 150 kPa: prediction: 12 mm 245 and 225 kPa off; 14 mm 215 and 195: 0.50 falls short at 14; 12 passes on both with 10 % of room.
++Thu Dec 31 08:39:38 UTC 2026 the Economy player's case alone, five times on 14384999: prediction: alone's 99.9th 2.8 to 4.5 ms, beside 3.5 to 5.5: green five of five, the least room 0.7 ms. On 1d41b0ad the player alone the same to 0.5 ms.
++Thu Dec 31 08:41:14 UTC 2026 the Economy player before and after, one probe: prediction: alone the same within 0.5 ms; beside: 1d41b0ad's 99.9th 4 ms, the round's 4.5; no block late on either; the round's bake three times longer.
++Thu Dec 31 09:10:31 UTC 2026 THE PREDICTOR's settled, (a) its size: every shipped boosted build, its default curve against a 90 s hold with no settle at five of the curve's own speeds (4th, 7th, 10th, 13th, last), today's tree and the stack: prediction: today a quarter of the points over 1.5 %, none over 6 %, both signs but more over than under; the diesels under 1 % above 1500 and the worst at low speed, where the turbo is slowest; the blower and the rotary under 1 %; the stack the same count within three. The cause: every test in it is a cycle's (1 % a cycle at 6000 rpm is 50 % a second), so it passes at once on any shaft.
++Thu Dec 31 09:11:39 UTC 2026 the five [!mayfail] cases, today and the stack (0.47, 0.80, 0.41, trial bake), each by its own checks: prediction: LayoutTest and RedlineTest pass on both (a mark that can go); H6 and H7 fail on both with the same figures, there is no turbo in them; the gate's passes today and fails on the stack.
++Thu Dec 31 10:09:18 UTC 2026 the gate run again (the first gave no line at all: 34 empty results, the probe's headers were the round's and its libraries the stack's; to be confirmed): same prediction. The twin-scroll case: two builds found, no bit; the flat-plane put back: red.
++Thu Dec 31 11:10:07 UTC 2026 every unsettled point of both trees held 90 s too: prediction: half of them over 1.5 %, the worst 20 to 30 % under (the V6, the three or the pickup on the edge of boost).
++Thu Dec 31 11:10:24 UTC 2026 THE THRESHOLD FOR THE CHOICES ON G's PIPES (the lead's, 11:10, before any run): a choice stands if all of: no held cell, no pull and no boost at the table's speeds more than 5 % either way from what the owner was shown; the order among the sizes shown side by side unchanged (the four's neighbours 0.45 and 0.50 run too, the vee's 0.75 and 1.0, the six's 0.40); spool no later than a tenth; no flutter where that table had none; the tests' bounds unmoved.
++Thu Dec 31 11:12:29 UTC 2026 THE MEND's trial: settled also asks that the mean boost of the last W s stands within X of the absolute pressure of the W before: (0.25 s, 0.3 %), (0.5, 0.3), (0.25, 0.15); prediction: at 0.25 and 0.3 the tops (rotary, four 6700, pickup 2774) come inside 1.5 %, the settled ones over 1.5 % from 8 to 2 or 3; engine time +15 %; the edge points (vee 2100, flat-plane 2340) not helped: they stop at their 8 s with a drift a tenth of what any such rule asks.
++Thu Dec 31 11:44:27 UTC 2026 the 12 and 16 s limits: prediction: of the 27 unsettled points 3 % or more from the hold at 8 s, at least 20 stand nearer it at 16 s; half of all unsettled settle by 16; the curve 25 % longer at 12, 45 % at 16.
++Thu Dec 31 14:06:14 UTC 2026 a still-moving boost given the knock's time (up to 8 s and the settling) under forms 0.5 and 0.25: prediction: unsettled back to some 50 of 320, over 1.5 % at five speeds as without or one less, engine time +8 % over the form alone.
++Thu Dec 31 14:24:22 UTC 2026 the mend at 0.5 s, 0.3 %, a drifting boost held on: EngineTest:1019 and :731 on the stack: prediction: both green, 1019 within 1 %, 731 within 1.5 % of the peak.
++Thu Dec 31 14:32:09 UTC 2026 the mend's prices: prediction: the first curve (6 points) of a turbo petrol 0.3 to 0.8 s later of some 3; refined +20 %; the bake: under 5 % of the boosted petrols' knock cells move, by a step or two of half a degree, the cam's rows none or one; no diesel, no unblown cell. The rotary's row red without the mend and green with.
++Thu Dec 31 14:53:48 UTC 2026 the form in the windows' rule too (0.3 % of the absolute pressure between the two 1 s windows) with 12 s: prediction: today's four at 1733 stays marked or comes within 5 %; no settled point over 5 % on either tree but that one; unsettled 15 to 25; engine time +30 % over as it is.
++Thu Dec 31 16:44:56 UTC 2026 the four at 1733, today and the stack, 240 s unpressed, from below and from above: prediction: today the two do not meet in 240 s (from above holds 380, from below 262): two states kept by the gas's heat; the stack: they meet within 60 s near 292. The two nightlies at 0.25 s: 1019 green, 731 green, by less.
++Thu Dec 31 16:54:38 UTC 2026 the four at 1733 met from both sides near 277 (today) and 307 (the stack) in 240 s: MY PREDICTION MISSED (two states today). Now with the walls fully hot at 2467 first, and the heat pressed at once on arrival as the ribbon does: prediction: pressed at once it stays up near 120 kPa for a minute or more today: a second state held by the hot walls; unpressed it falls within 20 s; the stack falls in both.
++Thu Dec 31 17:05:16 UTC 2026 the gate's hunt, every shipped turbo build at every speed of its curve, floored, pressed at 5 and 7 s, 25 s read: prediction: today 12 points over 10 kPa, the window 6: the four's top gone with its 22 mm gate, the rotary's kept, the flat-plane's at 2787 less; periods 0.3 to 0.6 s; every one with a gate that swings by more than 0.3.
++Thu Dec 31 18:32:02 UTC 2026 CENSUS: prediction half met (today 13 over 10, but only 3 are the gate's; the window 11, the gate's ONE, and that one NEW: the hot vee at 6500, 41 kPa every 0.42 s, today 5). Now the vee 5500 to 6800 at sizes 0.75, 0.80, 1.0, a second moment (LATE): prediction: 0.80 hunts from 6300 up, 0.75 from 6000, 1.0 nowhere.
++Thu Dec 31 18:34:57 UTC 2026 the gate's stroke 40, 45, 60 kPa for 30: prediction: at 45 the vee's 0.80 quiet at 6500, 0.75 half quiet; today's four at 6500 to 6700 under 10 kPa; the rotary halved; at 60 all quiet; the mean boost the same (the loop's integral).
++Thu Dec 31 18:35:37 UTC 2026 X-097's 72 plays at 45 kPa: prediction: B30 14 of 72 to the digit; B45 5 or fewer; the stack at 30 about as B30, at 45 3 or fewer. The whole census at 45: the gate swings at 1 point or none; no point worse by over 3 kPa; torque and held boost within 1 %, but the spring-only diesels' held boost 5 to 10 kPa higher (a wider stroke opens less at the same boost); t90 within 0.1 s.
++Thu Dec 31 18:58:43 UTC 2026 the boost, its calibration and the diesels' cases with the stroke at 45: prediction: calibration.boost.rest (1.70) RED: the four at 6500 holds 86 kPa for 75 with less gate: the ratio 1.68 falls rather, for boost is up more than p3? I say 1.66, green; the over-boost case green, its uncut 246 within 5; gate cases that read a lift at a pressure red if any.
++Thu Dec 31 19:06:14 UTC 2026 the mild six held, spring alone, size 0.5 as X's build has it: prediction: size 0.5 hunts at every stroke to 60, quiet at 90; 0.7 quiet at 45; 1.0 quiet at 30; the lag at 10 ms quiets 0.5 at 30 (the lag is what rings), at 80 ms worse.
++Thu Dec 31 19:08:32 UTC 2026 the lag at 20 and 10 ms for 40, X-097's 72 plays on the window: prediction: 20 ms with 45 kPa: 3 or fewer; 10 ms with 45: 1 or none; 20 ms alone 5; the vee quiet at 20 ms alone.
++Thu Dec 31 19:55:54 UTC 2026 n4-gate-stroke's whole default tier: prediction: all green but G's lengths (EngineTest 867, 934).
++Thu Dec 31 19:57:34 UTC 2026 card 25's two cases: prediction: the cut in after 1.0 s, held 0.1 s under 85 %, 3 or more cycles in 14 s; flat-plane's pairs 360 apart; breaks: never lets go: releases 0; 3 s for 1: latest 3; pairs 1-2, 3-4: 180, red.
++Thu Dec 31 20:17:55 UTC 2026 the control: the 17 without the stroke, unbaked: prediction: the same three reds; the stroke on its own bake: host.sim.bakes and ui.build green.
++Thu Dec 31 20:54:06 UTC 2026 the flat-plane's and the vee's nudges, six a tree: prediction: the flat-plane's 5786 at the top overlaps (a tie); the vee's top row real by its load axis, its cam at 6500 a tie.
++Thu Dec 31 21:12:38 UTC 2026 the four's spring under the 45 kPa stroke: 50 for 60 kPa: prediction: 75 at 6500 and 73 at 6700 as at 30, duty over 0 there, no hunt (under 3 kPa), 2000 and 4000 the same; the kei's 10 for 0: 20 at the top for 26.
++Thu Dec 31 21:36:59 UTC 2026 n4-four-spring-45's whole tier over the stroke: prediction: the three known reds and no other.
++Thu Dec 31 21:54:30 UTC 2026 the 2.0 diesel's relief from 1.2 x target over the 45 kPa stroke, for shut below and wide open above: prediction: at 3940 the swing 22 to under 3 kPa, boost 169 to 172, torque the same (the fuel's own limit, 320), gate 0.03 to 0.1; the other diesels to the bit (never over 1.2).
++Thu Dec 31 22:52:57 UTC 2026 THE 2.0's BOOST OVER ITS TARGET: my guess: it is fuelled for 320 N m to 3800 (127 kW) where the real one has 110 kW: with ecu.powerMax 110000 the boost at 3392 to 3986 falls to 140 to 150 of 161 to 169, torque 300 at 3500, 263 at 4000; below 3280 the same to the bit.
++Thu Dec 31 22:53:58 UTC 2026 the 2.0's nozzle 1.15, 1.3, 1.5 times the matched (its shut stop the same metal), with 110 kW: prediction: 1.3 holds 140 to 3940 with vanes at 0.9; 1500 to 2000 within 2 % (the loop shuts them as far as before).
++Thu Dec 31 23:05:34 UTC 2026 the 2.0 as content: AR 0.68 (matched 0.590; 1.15), vaneMin 0.17 (0.195 of the matched area, the same metal), powerMax 110 kW; BOUNDS written now: held torque from 1500 to 3000 not over 2 % under today's; boost 2000 to 3950 within 3 kPa of 140; swing no larger than today's by over 2 kPa; time to 90 % of the boost no later than a tenth; idle within 5 rpm. Prediction: all hold but the time at 1750, 5 to 15 % later.
++Thu Dec 31 23:25:27 UTC 2026 n4-diesel-110-kw's whole tier: prediction: the three known reds; a case that reads the 2.0's torque or power over 3000 rpm may be red.
++Thu Dec 31 23:43:37 UTC 2026 the vanes' stop's case at 1250: prediction: with 0.17 188 to 193 N m, with 0.30 160 to 168; nudged by the rod within 3 N m.
++Thu Dec 31 23:47:01 UTC 2026 v2's whole tier: the known three.
++Thu Dec 31 23:55:23 UTC 2026 the slow pull (VER-G's: floored 6 s at 1200, 150 rpm/s), nine nudges of the bore: prediction: two ways in the new one at 1400 to 1600: surging as today's or past it, the boost 20 kPa apart; the stop nearer 0.195 gives one way with less boost.
++Fri Jan  1 00:12:34 UTC 2027 today's tree at 180 to 270 rpm/s: prediction: touchy at one or two of them.
++Fri Jan  1 00:27:01 UTC 2027 the five places: prediction: 45 parts and first.json agree; each of three files put back to 60: red.
++Fri Jan  1 00:27:25 UTC 2027 the grid of stops by rates: prediction: 0.22 or 0.23 gives 9 of 9 from 300 up and costs 1250 15 to 20 N m; 0.195 to 0.21 stay coins.
++Fri Jan  1 00:58:59 UTC 2027 the outlet's cure: prediction: held boost and torque of the flat-plane and the rotary within 0.3 %, idle's sound on the flat-plane softer by 0.5 LU or so, its sharpest step less by a third; form B the same within that.
++Fri Jan  1 01:06:48 UTC 2027 the cure's tier, the parts' case on it: prediction: the known three; a flat-plane bound in a listening case may move.
++Fri Jan  1 02:13:40 UTC 2027 THE TURBINE's LOSS BY TERM (the window, the outlet's cure): prediction: base 11 to 15 on the seven; linear theory from each one's own state within 1.5 dB; with the pipes' z at their own pressure the theory gives 7 to 11; the housing's volume to a quarter: under 0.5 dB; the stage's share out: under 1.5; a nozzle 1.3 times: 2 dB less, and its boost late.
++Fri Jan  1 02:42:54 UTC 2027 THE VALVE's FACE on the rough form, floored at 0.85 of the redline, the five (four, six, five, flat-plane, vee); forms: P the window; Z the pipes before the turbine at the collectors' mean; ZG and the valve's gain at it (G's whole before the turbine); B ZG with the face held at 0.28 of the mean; S ZG, the mean over 1 s for 0.2; M ZG, under the mean the face by the gas's law p = P (1 + 0.1296 d / P)^7.71 in place of the line; R the pipe's waves taken as the gas's Riemann variable: no gain, the same law on both sides of the mean. PREDICTION: lowest over mean: P 0.55 to 0.7; Z, ZG under 0.1 on three of five; S the same as ZG; B 0.28 by construction, acting on over 5 %; M 0.2 to 0.35; R 0.35 to 0.5, for without the gain a blowdown's own echo is a third smaller. The chain: a blowdown's compression comes back from the collector's wider end as a rarefaction of the same height, some 180 to 250 degrees after the opening. The loss and the gain in the band: M and R within 1 dB of Z.
++Fri Jan  1 02:52:15 UTC 2027 THE FACE, three ways of reading it: G's probe and X-051's nFloor read the arriving wave's pressure WITH NOTHING FLOWING, outside + 2 b; mine the face with the flow through the valve. Both, and the port's over the whole cycle (shut: the two are one; what a transducer in the port reads). Prediction: 'still' P 0.55 to 0.73 as G's; Z and ZG under 0.1 on four, five, vee, as G's; the whole cycle's lowest: P 0.5 to 0.6; ZG 0.2 to 0.4 (a shut valve sees the same rarefactions doubled); R 0.35 to 0.5.
++Fri Jan  1 03:00:51 UTC 2027 READ: G's reading reproduced (P still 0.62 to 0.75; Z, ZG under nothing on four of five): the floor is the STILL pressure, b's alone, not the port's. And my builds run the PASSES (valveSolve 0): B, M, R's law never reached: void as forms of the law. Again with the converged solve: Pc ZGc Bc Mc Rc. Prediction: ZGc as ZG (still at the 1 kPa floor on five, six, vee); Bc 0.28 acting on 10 to 25 % of open samples; Mc still 0.1 to 0.3, never the floor; Rc 0.38 to 0.5 still, the port's whole cycle 0.58 to 0.8; heard gain and torque of Mc, Rc within 1 dB and 2 % of ZGc.
++Fri Jan  1 03:09:15 UTC 2027 the flat-plane's gain by speed, floored, 3000 to 7600, P, ZG, R (the passes): prediction: between -4 and +6 dB by speed, the mean +2, under the other builds' +3 to +6; no speed-free reason: its pipes' echo lands on its bank's order.
++Fri Jan  1 03:18:06 UTC 2027 READ converged: M (the gas's law under the mean) keeps the still pressure at 0.34 or over and the port at 0.60 or over at all fifteen points, its gain in the band ZG's to 0.1 dB. Now X-051 itself (the three drives) on ZG, M, R; the mean over 1 s (Sc) and each primary's and valve's mean its own port's (Ic); the flat-plane and the vee over nine speeds, converged. Prediction: X-051 ZG red by floors on four, five, flat, vee; M and R floored 0 everywhere, chatter 0 but the kei; Sc, Ic within 0.05 of ZGc: no cure; the flat-plane +1 to +4 by speed.
++Fri Jan  1 03:36:27 UTC 2027 the turbine's loss on Pc, ZGc, Mc at the ten loaded points: prediction: Pc 10 to 14, ZGc 7 to 11, Mc within 0.2 of ZGc.
++Fri Jan  1 03:41:07 UTC 2027 VOID: X-051's case compiles its own tree's sim: my three runs were the window's. Again with the folder bound over (mount, private). Prediction: gF (G's scratch form) red as G read; ZG red on the five's, flat's, vee's pulls; M and gFM floors 0 everywhere, no chatter, no unfinished solve.
++Fri Jan  1 03:42:15 UTC 2027 G's own form (gFc) and the same with the gas's law under the mean (gFMc), converged, my probes: prediction: still at the floor on gF, port 0.5 to 0.75; gFM 0.34 or over, port 0.6.
++Fri Jan  1 03:48:45 UTC 2027 the brakes' cases ([brake]) on g0c, gFc, gFMc (converged) and gF (the passes as shipped): prediction: g0c green; gF as G read it; gFMc no worse than gFc.
++Fri Jan  1 03:55:05 UTC 2027 VER-F's two LOWs held in the outlet's own case: prediction: the outlet 8 to 20 K under 873 by the wheel's work; '- w' out: red; dpMass over the outflow alone: red; the old form still red.
++Fri Jan  1 03:56:14 UTC 2027 THE 13 BOOSTED BUILDS ON G's FORM WITH THE LAW (GL: the window's sim with it, converged where there is a mean) against the window (W), and the window with another seed (N): prediction: held boost within 1 kPa where a gate or vanes work; torque -5 to +4 %; the low speeds before boost -3 to +3 %; drive up 3 to 6 % at the top; the four's 1.70 over (1.76 or so); part pedal and idle within twice the seed's scatter but where there is boost; diesels move least.
++Fri Jan  1 04:22:50 UTC 2027 the points that moved most, held 60 s (six 1750, flat 2400 half pedal, v6 1800 half, vee 2040 half, four 1700): prediction: they come nearer: the law's tree spools sooner, and the settled boost differs by under 5 kPa.
++Fri Jan  1 04:26:19 UTC 2027 what brings the four back: A/R 0.47 to 0.49, 0.51, 0.53: prediction: 1.75 falls 0.03 a step: 0.51 gives 1.69; 1700 rpm loses 5 kPa a step (from 60 to 50: the window's 51).
++Fri Jan  1 04:35:18 UTC 2027 the four, its turbo as it is, the tail at 65 mm, and main and tail at 65: prediction: 1.75 falls to 1.70 with the tail alone, 1.66 with both; 1700 rpm gains 2 to 5 kPa.
++Fri Jan  1 04:44:56 UTC 2027 the flat-plane near 7000: G's form gains +3.8 at 6800 where my rough one gains 1: GL, GLA (its steepening kept), GLB (the pipes after the turbine at the outside's): prediction: the pipes after the turbine are the difference: GLB falls to the rough form's +1; the steepening under 0.5 dB.
++Fri Jan  1 04:46:17 UTC 2027 MISSED: it is the steepening (GLA falls to the rough form's figure, GLB keeps +3.3 or over). The window and the rough form with no steepening (P0, M0): prediction: M0 over P0 is +3.5 to +5 at every speed; P0 over P under 1 dB. NA engines passes against converged (four without its turbo, flat-plane 4.5, economy four, V12; full at 0.85 redline, half): prediction: torque within 0.3 %, every third-octave within 0.5 dB.
++Fri Jan  1 05:06:00 UTC 2027 two reds of GL are G's switch that turns the steepening off (passive housing 1.298; the pump's 760 Hz). GLA keeps the steepening: prediction: X-051 green still; its gain 1 to 3 dB less than GL at 0.85 redline on all five, 0.5 at half speed.
++Fri Jan  1 05:25:36 UTC 2027 the 13 held at full pedal with the steepening kept (GLA): prediction: within 1 % and 2 kPa of GL.
++Fri Jan  1 05:39:42 UTC 2027 G's clean form (C0) and the same with the steepening kept (CK): prediction: C0 red on the two, CK green on all; held points within 1 % of the scratch form's.
++Fri Jan  1 05:45:40 UTC 2027 the 2.0's map, start 1000 to 1600 by 25, five rates, seven bores, today against v3: prediction: today surges always from 1000 to 1600 at 150, coins at 300 and up under 1250; v3 never up to 1225 at every rate, a coin 1237 to 1262 at 150, always above at 150 and 225; at 300 and over hardly anywhere: the region shrinks at the low rates from below and wholly at the high.
++Fri Jan  1 05:58:01 UTC 2027 the four with N3's real pipe, 62 mm inside, main and tail, on the final form: prediction: 1.63 to 1.66 at 6500; its boost over the taper at 6500 by 5 to 10 kPa (at 65: 94 for 76 at 6460): the taper's case red: the gate must be matched with it.
++Fri Jan  1 06:26:39 UTC 2027 the four's exhaust as a whole: pipe 62 / 62, converter 2.7 times, gate 22.3 / 24.5 / 27; on W and on G's form: prediction: at the turbine's outlet 56 to 62 kPa at 6200; the gate 22.3 at 0.9 on W, 0.95 on G's; the ratio at 6500 1.68 on W, 1.75 on G's: so G's stays over 1.7 with the real exhaust; 1700 settled near today's 51 kPa on W, 60 on G's.
++Fri Jan  1 06:33:39 UTC 2027 S1's climb, the four at 1786 and the rotary at 1957, floored, 120 s, as shipped, without the table, without knock control: prediction: the gate shut throughout: under the boost threshold, the target never reached until the end; with the table the climb is there too but its retard small; without control (no retard) the boost stays near 1.4 atm: the loop is retard, T3, boost; gain under 1 at each but long.
++Fri Jan  1 06:36:04 UTC 2027 the rotary's pulls at 250, 500, 1000 rpm/s as it is (x0), pre-spool from 3000 (x1), the wait 0.2 s for 1 (x2), both (x3), both and the transfer half open (x4): prediction: x0 joins at 4900, 5000, 5500; x1 brings the second to 40 to 60 thousand by 4500 and joins at 4700 at 1000; x2 joins at 4700 with a dip of 30 kPa; x3 the least dip.
++Fri Jan  1 06:54:58 UTC 2027 the rotary's wait as a file, its case: prediction: share 0.55 to 0.6 at 5200, over 0.85 at 5300; retard under 1.5; falling: out once or never; held at 4550: in once; with 1 s back: share under 0.2 and 4 to 5.5 degrees: red.
++Fri Jan  1 07:16:49 UTC 2027 the 13 over the whole range, 20 held speeds, W against G's physics (steepening on): prediction: the flat-plane +5 % near 5900, +3 to 4 near 5000, -2 near 4000; the six +3.5 near 5600, +8 at 1750; the others inside 3 %; where the gate works the boost the same.
++Fri Jan  1 07:26:40 UTC 2027 the feet settled 60 s, with a seed beside: prediction: only the six's move stays over the seed's; the hot vee at 2584 comes back to within 1 %.
++Fri Jan  1 07:30:12 UTC 2027 the surge's edge by 50 rpm: prediction: with G's form 50 to 150 rpm higher on the vee and the flat-plane, the six none; the boxer and V6 none.
++Fri Jan  1 07:32:37 UTC 2027 the vee's size on G's form, 0.70, 0.75, 0.85 for 0.80; the flat-plane's 0.95, 0.90 for 1.0: prediction: each 0.05 smaller moves the edge 100 to 150 rpm down; 0.70 brings the vee to W's 2540; top boost held.
++Fri Jan  1 07:39:13 UTC 2027 the vee's compressor, quiet points 2580 (W) and 2900, 3100 (both): prediction: the mean flow over the knee the same within 2 %, its ripple half as large again with G's form, and its least nearer the knee: the pulse crosses, not the mean.
++Fri Jan  1 07:40:19 UTC 2027 the owner's rows, vee 0.80 0.75 0.70, flat-plane 1.0 0.95, W and G: prediction: in the pull G gives the vee -2 to -4 % at 2000 to 2500 and the same at 3000 up; 0.75 and 0.70 faster to 4000; the flat-plane 0.95 +5 to 10 % at 2000 to 2500.
++Fri Jan  1 08:01:47 UTC 2027 CARDS 16, 20: Greitzer's lag on the map left of the knee, 1, 2, 5, 20 turns of the wheel; the line's shut-off 0.97 for 0.88; the duct twice and half as long; on G's physics, the vee and the flat-plane at the owner's sizes: prediction: a lag of 1 or 2 turns (0.5 to 1 ms) moves the edge by under one step, for the dip lasts 5 ms and the co-surge 0.2 s; 20 turns moves it back; 0.97 brings the vee back 100 to 200 rpm; a duct twice as long 100 rpm.
++Fri Jan  1 08:07:07 UTC 2027 the shut-off's share of the line's top 0.55 and 0.70 (theory's zero-flow head (1 - (r1/r2)^2)/2 against the knee's 0.61 gives about a half) and 0.94, on G; 0.70 and 0.97 on today's: prediction: steeper is worse: 0.70 moves the edge up 150 rpm on both trees; the distance between today's and G's stays.
++Fri Jan  1 08:10:41 UTC 2027 READ: a real small compressor under pulses of 200 mbar surges at up to 15 % LESS flow (Galindo): ours at more. Ours has both compressors of a pair into ONE volume with no loss of their own (4 kPa a kg/s, linear): trials on G: one speed for both (ONE); each its own pipe's loss, K m^2: 1.5e5 (1.5 kPa at 0.1 kg/s: a 50 mm pipe with bends), 4e5 (4 kPa: its own cooler too), 8e5: prediction: ONE quiet everywhere; K1 brings the vee's edge back 100 rpm, K4 300 or more: to 2540 or under; the flat-plane likewise; torque at the top -1 % at K4 or held by the gate.
++Fri Jan  1 08:14:00 UTC 2027 the pair's own loss at 2.5e5 (pipe 1.5, its half of the cooler 1.0), without and with the lag of two turns; the six and the V6; the curves: prediction: vee edge 2615 to 2690, with the lag one step lower; flat-plane 2730 to 2805; the six's and V6's swing of 10 gone; torque within 1.5 % of G above the edge.
++Fri Jan  1 08:18:18 UTC 2027 the vee with two scrolls a turbo, pairs 180/540 degrees apart in each bank, size 0.80, on W and G, and with the pair's own pipe loss (K25): prediction: edge on G 2840 to 2390 or lower; the foot +5 to 10 %; the top -1 to -3 %.
++Fri Jan  1 08:21:37 UTC 2027 the two scrolls in a bank: MISSED: the shaft still gets the bank's uneven beats; the edge no better, the torque 7 to 10 % down. Now each turbo fed from BOTH banks (fires 180 degrees apart), one scroll (x1) and two (x2, 360 apart): prediction: on G the edge under 2390 with either, torque of x1 within 2 % of today's above 2600 and +5 to 15 % at 2000 to 2500.
++Fri Jan  1 08:33:11 UTC 2027 the vee as the makers build it (two scrolls, a bank each, pairs 270/450 apart: N3, makers' books): prediction: better torque than my 180/540 pairs by 5 to 10 % at the foot, the edge still over 2700 on G.
++Fri Jan  1 08:37:16 UTC 2027 (0) the line's place: ours against the four published maps of 46 to 49 mm inducers, carried by area: prediction: ours at the knee 0 to 10 % right of their mean. Moved left by 10 and 20 %: the vee's edge on G 2840 to 2600, 2300; the V6 at 1900 quiet with 20 %.
++Fri Jan  1 08:43:25 UTC 2027 the pair's turns on the vee, 2040 and 2312 rpm held, both flows each 64 samples for 8 s, W, G and the makers' layout: prediction: out of step, 1 to 6 Hz, each flow from about 0 to 0.12 kg/s (Linkoping by N3: about 2 Hz, 3 to 90 g/s).
++Fri Jan  1 08:44:32 UTC 2027 the vee swept down from a quiet 3000 and up again, floored, one run without a break (W, G, makers' layout; the pickup G): prediction: surge starts lower going down than it ends going up: 200 to 400 rpm of hysteresis; both turbos in step once deep.
++Fri Jan  1 08:47:57 UTC 2027 the same sweep with one speed for the two shafts (G's form), vee, flat-plane, pickup: prediction: the turns gone on all three; the vee quiet to 2300 and both together under it.
++Fri Jan  1 08:51:12 UTC 2027 Audi's join as a trial: own pipe and cooler a compressor, a pipe between the outlets: none (J0), 45 mm x 0.4 m, 30 mm; down and up, vee as built and in the makers' layout: prediction: J45 as today's one volume within 100 rpm; J0, parted, better: 200 to 400 rpm down, as each then has its cooler's loss of its own.
++Fri Jan  1 08:54:45 UTC 2027 the boost's target 0.8, 0.9, 1.0 bar on the makers' layout, G, down and up: prediction: 0.9 quiet down to 2200, 0.8 to 2000; 660 N m kept from 2200 at 0.95. The pickup at 0.72 at 4400 to 5300: gate at its stop (the turbine small): prediction: a gate a fifth wider ends the hunting.
++Fri Jan  1 08:56:31 UTC 2027 (the three targets were read in Pa: all ran on the gate's spring, 67 kPa; again in Pa.)
++Fri Jan  1 09:00:54 UTC 2027 the target by speed, on the makers' layout (60 to 2000, 75, 95, 108, 120 from 2700; spring 60 or 40), G and W; the pickup with its own; pulls too: prediction: vee quiet from 2000 up, both ways, N m 618, 660, 715, 738, 752 at 2000, 2200, 2400, 2550, 2700; pull at 2250 about 690, not under today's 566; with the spring at 40 quiet at 1900 as well.
++Fri Jan  1 09:04:04 UTC 2027 the vee with a level table (67, 80) against boost.target 80 and the spring alone: prediction: the same edges within 100 rpm: the table's road is not the cause; the falling target's transient is. Then each speed started on its own (held50) under the sloping table.
++Fri Jan  1 09:07:02 UTC 2027 N3's two with a source: the measured line shape (SH), the rotor 1.5 times (I15), both (SI on G, SIW on today's): prediction on the makers' layout, G: edge down 2600 as is; SH 2500, I15 2400, SI 2200; the vee as built 2800 to 2500; flat-plane 2900 to 2700; pickup quiet throughout. The pull to 4000 0.5 s later.
++Fri Jan  1 09:11:09 UTC 2027 both corrections and the makers' layout, with the spring's table (T), a steeper one (V: 70, 85, 105, 115, 120 at 1800, 2000, 2200, 2300, 2400), and level 67, 80, 100: prediction: T quiet from 2000; level 80 to 2000, 100 to 2200; V not quite.
++Fri Jan  1 09:15:37 UTC 2027 floored from a cruise held at 1750, 2000, 2250: as built W and G; makers' layout G; the same with both corrections: prediction: with both, air back in the first 10 s under 5 % at 2000 and 2250, surge at 1750; no slower than today's.
++Fri Jan  1 09:19:34 UTC 2027 the pull, makers' layout, each correction alone (G): prediction: inertia alone 5 % or less of air back; the shape alone as without.
++Fri Jan  1 09:23:59 UTC 2027 the vee's layout as a file: prediction: only the vee's whole build and its parts move; ScrollTest's quad holds; GateTest 0.75 holds; TailJunction's and RebuildKind's vee figures (pipes) may move: they are bounds on its pipes.
++Fri Jan  1 09:28:20 UTC 2027 the scrolls' leak (Ford's 15 mm hole, 1.5 cm2; half of it) and the way round the volute (TN): prediction: the leak takes half of what the second scroll gave at 2000 (613 to 540) and brings some air back into the pull with SI; TN moves the edges under 50 rpm and the shaft's ripple under 5 %: 0.3 ms of a 30 ms beat.
++Fri Jan  1 09:45:39 UTC 2027 X's row (mild six pull, valve+intake+boost; valve+boost+ecu), 17 nudges: my G build against the way round the housing (TN 0.3 ms), and WJ against three times the way (TN3): prediction: TN takes a fifth off shift 2-3's median; TN3 to W's.
++Fri Jan  1 09:52:06 UTC 2027 the other scroll's pulse on ours at 1500 rpm floored, held: no hole, 0.4, 0.75, 1.5 cm2; Ford 0.3 to 0.5: prediction: 0.05, 0.25, 0.4, 0.6: so half the hole.
++Fri Jan  1 09:53:51 UTC 2027 the 13 (the vee in its two scrolls), G's form: the shape alone, with inertia 1.25 and 1.5; 20 held speeds; floored from a cruise at 0.4 of the redline: prediction: above the foot nothing over 1 % on any; the foot of the twins moves most; time to 90 % later by 10 to 15 % at 1.25 and 20 to 30 % at 1.5; the shape alone: no spool change, and surge (swing over 5 kPa) at no new held cell but on the pairs.
++Fri Jan  1 10:32:15 UTC 2027 the flat-plane at 1.25 again: another seed for 1.25 and 1.5, and the sweep down and up at 1.25: prediction: a second state entered at the foot, seen on some seeds of both.
++Fri Jan  1 10:39:55 UTC 2027 G's 515d674e over (B) with my turbo files (sim ef0d1654) against the same without it: prediction: the edges as on my build of its physics within 100 rpm: vee 2800/2900, two scrolls 2600, flat-plane 2900/3000, pickup 2100/2300; the thirteen as section 67 within 1.5 %.
++Fri Jan  1 10:40:32 UTC 2027 a stalled wheel's load, 0.25, 0.5, 1.0 of the knee's power at no flow, G's form as I hold it: pickup, vee as built, flat-plane, down and up: prediction: the turns slower in step (10 Hz to 7, 5, 3), the shaft's swing down to 5 %, recovery sooner going up; at 1.0 the surged wheel may stay down.
++Fri Jan  1 10:48:24 UTC 2027 the stall load with the measured shape, and with 1.5 inertia: pickup, then vee and flat-plane: prediction: pickup 1800: 9.6 to 5 (shape and 0.5), 3.5 (all three, 1.0); quiet to lower speeds only by the inertia.
++Fri Jan  1 11:00:10 UTC 2027 the way back (0.37, Bath), alone, with the shape, with 1.5 inertia, with the mirrored efficiency: pickup, vee, flat-plane, down and up: prediction: the turns at 2 to 4 Hz with the shape; lets go sooner going up by 100 to 200 rpm; the vee's edge the same.
++Fri Jan  1 11:06:42 UTC 2027 the way back 0.37 with the shape and the mirrored efficiency, each wheel its own pipe and cooler (no joint; 45 mm joint): vee, flat-plane: prediction: no locked state; torque at 2000 in surge over 500.
++Fri Jan  1 11:10:57 UTC 2027 the pickup on Ford's own measured climb (30, 47, 64, 80, 80 kPa at 1000 to 2000, 100 from 2500, the last a straight line between), on v2's sum, spring as built (60) and 30: held 1000 to 3000 down and up; floored from a cruise at 1750; the pull: prediction: quiet from 2000 up both ways; still turning at 1750 to 1900; 1 to 2 % of torque at the foot lost; nothing over 2500.
++Fri Jan  1 11:14:11 UTC 2027 THE LINE LOW DOWN: under tip Mach 0.67 our knee's flow is held as a share of choke: 1.33 of Ford's measured surge at ratio 1.24. Put on its measured fall (M^1.62): pickup, vee, two scrolls, flat-plane, six from 1000; the three diesels from their feet: prediction: no surge under ratio 1.3 anywhere; coming up, the pickup quiet throughout, the flat-plane to 2400; the diesels' feet at 1.5 to 1.9 not mended; nothing moves above ratio 1.5 when quiet.
++Fri Jan  1 11:22:39 UTC 2027 the vee's two scrolls on G's sum with my files (its landing stack), as built, and with Ford's leak: twenty held, floored from held cruises, the pull: prediction: as on my G build within 2 %. And every petrol turbo on main swept down and up from 3200 to 1000: prediction: the singles quiet, the pairs as the knowns say.
++Fri Jan  1 11:33:16 UTC 2027 Nissan's vanes at the cut, lag 0.05 and 0.2 s, the 2.0 on v2 with my files: lift and 2-3: prediction: 0.05 s: WORSE or no better at the lift: open vanes take the turbine's drive away sooner and the shaft falls faster; the back flow stays.
++Fri Jan  1 11:35:44 UTC 2027 THE FOOT: both of N3's (the line's fall, the best efficiency at most 2.4 knees out) on G's sum with my files, all thirteen and the vee's two scrolls: eight low speeds from below, a tip-in at 0.4 of the redline, twenty over the range: prediction: +5 to +20 % at 1000 to 2000 on the pairs, the four and the three; nothing above a ratio of 1.9 (under 1 %); peak power within 1 %; tip-in's first second +5 %; the diesels' feet +5 %.
++Fri Jan  1 11:36:13 UTC 2027 G's cycle-mean (v3 candidate) on the 2.0's lift and shift, eight copies, my files and shipped: prediction: the lift's back flow gone with mine, the shaft's fall between (B)'s and v2's.
++Fri Jan  1 11:37:51 UTC 2027 the rotor 1.25 and 1.5 times on G's cycle-mean, and 1.25 on v2, the lift and the shifts: prediction: 1.25 with the cycle-mean 0 of 8; on v2 alone some.
++Fri Jan  1 11:39:01 UTC 2027 the 2.0 stating its rotor, 9.6e-6 kg m2 (Aachen's weighed car diesel rotor, 52 mm, 1.70e-5, by the fifth power to our 46.4): on G's cycle-mean, mine and shipped: prediction: mine 0 of 8; shipped 0 to 3 of 8; time to 90 % from a cruise at 1700 10 to 15 % later.
++Fri Jan  1 11:43:49 UTC 2027 (the last runs' 9.6e-6 was our rule's own 9.5e-6: my wheel was 46.4 where the sim has 49.4 mm; Aachen's by it 13.2e-6, 1.38 of ours.) Again with 13.2e-6: prediction: mine 0 of 8 at the lift on the cycle-mean with 50 g/s least; shipped some; spool 15 % later.
+diff --git a/docs/handoffs/n4-stand28/r2.py b/docs/handoffs/n4-stand28/r2.py
+new file mode 100644
+index 00000000..e17d7bfd
+--- /dev/null
++++ b/docs/handoffs/n4-stand28/r2.py
+@@ -0,0 +1,8 @@
++import numpy as np,glob,sys
++for d in sys.argv[1:]:
++    for nm,a0,st in(('lift',10500,0),('1-2',6500,5),('2-3',8500,5)):
++        R=[]
++        for f in sorted(glob.glob(f'snap/{d}/*.log')):
++            x=np.loadtxt(f); i=int(f.split('.log')[0][-1]); w=x[a0+st*i:a0+st*i+600]; fl=w[:,3]*1e3; p=w[:,1]/1e3
++            R.append((fl.min(),(fl<0).sum(),max(p[k]-p[k+50] for k in range(500)),w[110,4]/w[0,4]))
++        R=np.array(R); print(f'{d:9s} {nm:4s} surges {(R[:,0]<0).sum()} of {len(R)}; flow least {R[:,0].min():.0f} to {R[:,0].max():.0f}; back {R[:,1].max():.0f} ms; boost lost in 50 ms {R[:,2].min():.0f} to {R[:,2].max():.0f}; shaft at 110 ms {R[:,3].mean():.3f}')
+diff --git a/docs/handoffs/n4-stand28/run.sh b/docs/handoffs/n4-stand28/run.sh
+new file mode 100644
+index 00000000..7bcc39fe
+--- /dev/null
++++ b/docs/handoffs/n4-stand28/run.sh
+@@ -0,0 +1,3 @@
++S=/tmp/claude-0/s/034454112059/scratchpad; cd $S/sg
++xargs -a ft/list -P4 -n7 bash -c 'P=/tmp/claude-0/s/034454112059/scratchpad/probe; o=ft/$0.$2.$3; case $0 in L) $P/held50 $1 $3 $4 F $5 $6 x;; T) $P/held23 $1 $3 $5 0 0 0 0;; H) $P/held49 $1 $3 $4 F x x x;; esac > $o 2>&1; true'
++date -u; echo FTDONE
+diff --git a/docs/handoffs/n4-stand28/runs.txt b/docs/handoffs/n4-stand28/runs.txt
+new file mode 100644
+index 00000000..0d45fd9e
+--- /dev/null
++++ b/docs/handoffs/n4-stand28/runs.txt
+@@ -0,0 +1,1245 @@
++mine.B2   lift surges 0 of 8; flow least 48 to 49; back 0 ms; boost lost in 50 ms 26 to 26; shaft at 110 ms 0.936
++mine.B2   1-2  surges 0 of 8; flow least 84 to 92; back 0 ms; boost lost in 50 ms 14 to 18; shaft at 110 ms 0.900
++mine.B2   2-3  surges 0 of 8; flow least 104 to 114; back 0 ms; boost lost in 50 ms 18 to 21; shaft at 110 ms 0.882
++mine.V2   lift surges 8 of 8; flow least -21 to -20; back 39 ms; boost lost in 50 ms 60 to 61; shaft at 110 ms 0.882
++mine.V2   1-2  surges 0 of 8; flow least 52 to 56; back 0 ms; boost lost in 50 ms 24 to 28; shaft at 110 ms 0.843
++mine.V2   2-3  surges 0 of 8; flow least 56 to 59; back 0 ms; boost lost in 50 ms 31 to 33; shaft at 110 ms 0.839
++mine.C3   lift surges 4 of 8; flow least -20 to 41; back 34 ms; boost lost in 50 ms 32 to 57; shaft at 110 ms 0.887
++mine.C3   1-2  surges 0 of 8; flow least 57 to 60; back 0 ms; boost lost in 50 ms 22 to 25; shaft at 110 ms 0.835
++mine.C3   2-3  surges 0 of 8; flow least 58 to 67; back 0 ms; boost lost in 50 ms 30 to 33; shaft at 110 ms 0.833
++mineK.V2  lift surges 0 of 8; flow least 47 to 48; back 0 ms; boost lost in 50 ms 31 to 31; shaft at 110 ms 0.902
++mineK.V2  1-2  surges 0 of 8; flow least 68 to 71; back 0 ms; boost lost in 50 ms 20 to 21; shaft at 110 ms 0.887
++mineK.V2  2-3  surges 0 of 8; flow least 77 to 86; back 0 ms; boost lost in 50 ms 25 to 27; shaft at 110 ms 0.855
++mineK.C3  lift surges 0 of 8; flow least 52 to 52; back 0 ms; boost lost in 50 ms 28 to 29; shaft at 110 ms 0.909
++mineK.C3  1-2  surges 0 of 8; flow least 71 to 74; back 0 ms; boost lost in 50 ms 19 to 20; shaft at 110 ms 0.889
++mineK.C3  2-3  surges 0 of 8; flow least 82 to 91; back 0 ms; boost lost in 50 ms 24 to 25; shaft at 110 ms 0.854
++mine.CJ125 lift surges 0 of 8; flow least 48 to 48; back 0 ms; boost lost in 50 ms 30 to 30; shaft at 110 ms 0.901
++mine.CJ125 1-2  surges 0 of 8; flow least 63 to 69; back 0 ms; boost lost in 50 ms 21 to 25; shaft at 110 ms 0.863
++mine.CJ125 2-3  surges 0 of 8; flow least 72 to 83; back 0 ms; boost lost in 50 ms 27 to 29; shaft at 110 ms 0.844
++mine.CJ150 lift surges 0 of 8; flow least 53 to 53; back 0 ms; boost lost in 50 ms 28 to 29; shaft at 110 ms 0.912
++mine.CJ150 1-2  surges 0 of 8; flow least 71 to 75; back 0 ms; boost lost in 50 ms 18 to 19; shaft at 110 ms 0.890
++mine.CJ150 2-3  surges 0 of 8; flow least 84 to 93; back 0 ms; boost lost in 50 ms 23 to 25; shaft at 110 ms 0.860
++mine.VJ125 lift surges 6 of 8; flow least -20 to 40; back 37 ms; boost lost in 50 ms 32 to 58; shaft at 110 ms 0.893
++mine.VJ125 1-2  surges 0 of 8; flow least 63 to 65; back 0 ms; boost lost in 50 ms 21 to 23; shaft at 110 ms 0.870
++mine.VJ125 2-3  surges 0 of 8; flow least 65 to 76; back 0 ms; boost lost in 50 ms 28 to 31; shaft at 110 ms 0.838
++ship.B0   lift surges 0 of 8; flow least 49 to 50; back 0 ms; boost lost in 50 ms 26 to 27; shaft at 110 ms 0.961
++ship.B0   1-2  surges 0 of 8; flow least 95 to 100; back 0 ms; boost lost in 50 ms 11 to 12; shaft at 110 ms 0.963
++ship.B0   2-3  surges 0 of 8; flow least 113 to 118; back 0 ms; boost lost in 50 ms 24 to 28; shaft at 110 ms 0.885
++ship.V0   lift surges 8 of 8; flow least -24 to -23; back 41 ms; boost lost in 50 ms 60 to 62; shaft at 110 ms 0.912
++ship.V0   1-2  surges 0 of 8; flow least 57 to 60; back 0 ms; boost lost in 50 ms 24 to 25; shaft at 110 ms 0.886
++ship.V0   2-3  surges 7 of 8; flow least -27 to 71; back 22 ms; boost lost in 50 ms 37 to 72; shaft at 110 ms 0.863
++ship.C0   lift surges 8 of 8; flow least -24 to -24; back 36 ms; boost lost in 50 ms 57 to 59; shaft at 110 ms 0.917
++ship.C0   1-2  surges 0 of 8; flow least 59 to 63; back 0 ms; boost lost in 50 ms 23 to 26; shaft at 110 ms 0.878
++ship.C0   2-3  surges 0 of 8; flow least 71 to 77; back 0 ms; boost lost in 50 ms 38 to 40; shaft at 110 ms 0.835
++shipK.C0  lift surges 8 of 8; flow least -24 to -23; back 36 ms; boost lost in 50 ms 57 to 59; shaft at 110 ms 0.917
++shipK.C0  1-2  surges 0 of 8; flow least 62 to 64; back 0 ms; boost lost in 50 ms 23 to 24; shaft at 110 ms 0.884
++shipK.C0  2-3  surges 0 of 8; flow least 74 to 86; back 0 ms; boost lost in 50 ms 37 to 39; shaft at 110 ms 0.838
++== ft/H.boxer-four-turbo-unequal.FT
++PT 0.22 1.00 9.8145 180.9983 112.4586 1.0100 0.0000 1.0000 111.0993 1540.0118 3051.2958 4.42 -26.52
++PT 0.26 1.00 15.4548 200.1680 117.8081 1.0061 0.0000 1.0000 116.7178 1820.0131 3818.2592 4.02 -25.97
++PT 0.30 1.00 24.2548 228.7508 125.9325 0.9989 0.0000 1.0000 125.4684 2100.0134 4766.4476 5.13 -25.75
++PT 0.34 1.00 44.0502 278.7842 142.7213 0.9761 0.0000 1.0000 145.2178 2379.9754 6353.6678 6.11 -25.88
++PT 0.38 1.00 76.9768 351.7156 173.7844 0.9664 0.0000 1.0000 178.0543 2659.9956 8254.4688 5.87 -26.29
++PT 0.42 1.00 100.8431 385.5440 200.5848 0.9817 0.0093 1.0000 201.8140 2939.8599 9350.4300 11.09 -26.78
++PT 0.46 1.00 99.9960 389.0240 207.6853 1.0187 0.0451 1.0000 200.8868 3219.9935 9359.8612 7.93 -27.03
++PT 0.50 1.00 100.0099 399.4162 217.9397 1.0659 0.0939 1.0000 200.8243 3499.9658 9431.0227 7.54 -27.06
++PT 0.54 1.00 100.0010 401.1283 226.2143 1.1037 0.1292 1.0000 200.7119 3779.9577 9498.2043 7.99 -27.23
++PT 0.58 1.00 100.0053 401.8328 234.3771 1.1407 0.1596 1.0000 200.6433 4059.9789 9573.9036 6.49 -27.24
++PT 0.62 1.00 100.0141 403.9333 243.6498 1.1822 0.1907 1.0000 200.5500 4339.9875 9669.8973 6.20 -27.27
++PT 0.66 1.00 100.0047 393.1363 248.8400 1.2054 0.2069 1.0000 200.4558 4619.9554 9728.3629 7.37 -27.60
++PT 0.70 1.00 99.9989 379.4241 252.8357 1.2232 0.2175 1.0000 200.3975 4900.0200 9775.4409 8.07 -27.74
++PT 0.74 1.00 100.0192 369.4805 258.2429 1.2470 0.2321 1.0000 200.3315 5180.0255 9841.6850 8.59 -27.81
++PT 0.78 1.00 100.0156 355.1034 261.6436 1.2620 0.2428 1.0000 200.1514 5460.0366 9882.7398 11.07 -27.76
++PT 0.82 1.00 100.0130 347.9514 267.5485 1.2878 0.2601 1.0000 199.8329 5739.9915 9958.5692 12.78 -27.55
++PT 0.86 1.00 100.0229 347.0096 277.1864 1.3296 0.2805 1.0000 199.7406 6020.0187 10096.7109 11.95 -27.46
++PT 0.90 1.00 100.0195 347.2134 288.1662 1.3766 0.2977 1.0000 199.7503 6300.0247 10275.3680 10.08 -27.37
++PT 0.94 1.00 100.0096 349.4600 300.8194 1.4303 0.3154 1.0000 199.6538 6579.9898 10502.0786 9.03 -27.41
++PT 0.98 1.00 100.0094 345.6240 310.7215 1.4719 0.3291 1.0000 199.5342 6859.9797 10698.9555 8.92 -27.51
++== ft/H.boxer-four-turbo-unequal.V2
++PT 0.22 1.00 5.4120 168.9815 111.4923 1.0426 0.0000 1.0000 106.6962 1539.9800 2327.5216 6.31 -26.65
++PT 0.26 1.00 8.5378 183.3957 115.9301 1.0525 0.0000 1.0000 109.8047 1819.9927 2868.1903 4.08 -26.10
++PT 0.30 1.00 13.1157 199.1658 121.5911 1.0588 0.0000 1.0000 114.3452 2099.9747 3543.5277 4.95 -25.93
++PT 0.34 1.00 23.2321 228.4570 132.2038 1.0561 0.0000 1.0000 124.4297 2379.9581 4683.7280 4.64 -25.97
++PT 0.38 1.00 44.2779 281.5166 152.2505 1.0381 0.0000 1.0000 145.3785 2660.0184 6397.4686 6.61 -26.30
++PT 0.42 1.00 97.4762 377.3970 198.5964 0.9886 0.0008 1.0000 198.4521 2940.4391 9208.1776 23.25 -26.87
++PT 0.46 1.00 100.0130 388.5758 207.7295 1.0188 0.0456 1.0000 200.9038 3220.0227 9360.6253 8.25 -27.04
++PT 0.50 1.00 100.0188 399.4945 217.9372 1.0658 0.0940 1.0000 200.8331 3500.0069 9431.3553 7.60 -27.06
++PT 0.54 1.00 100.0148 401.4900 226.2438 1.1038 0.1286 1.0000 200.7253 3780.0605 9498.8582 7.83 -27.22
++PT 0.58 1.00 100.0133 401.8771 234.4178 1.1409 0.1597 1.0000 200.6514 4060.0481 9574.3539 6.41 -27.24
++PT 0.62 1.00 100.0114 404.1378 243.6486 1.1822 0.1907 1.0000 200.5473 4340.0100 9669.7498 6.31 -27.27
++PT 0.66 1.00 100.0035 392.8894 248.8380 1.2054 0.2067 1.0000 200.4547 4619.9783 9728.3136 8.66 -27.60
++PT 0.70 1.00 100.0048 379.4642 252.8495 1.2233 0.2174 1.0000 200.4033 4899.9988 9775.7738 8.22 -27.74
++PT 0.74 1.00 100.0143 369.5375 258.2304 1.2470 0.2320 1.0000 200.3266 5180.0500 9841.4237 8.45 -27.81
++PT 0.78 1.00 100.0174 355.2838 261.6347 1.2620 0.2429 1.0000 200.1533 5460.0420 9882.7501 10.90 -27.76
++PT 0.82 1.00 100.0168 347.8986 267.5822 1.2880 0.2603 1.0000 199.8365 5740.0501 9958.8641 12.96 -27.55
++PT 0.86 1.00 100.0143 347.0194 277.2008 1.3297 0.2806 1.0000 199.7321 6020.0259 10096.3321 11.79 -27.46
++PT 0.90 1.00 100.0121 347.0059 288.1591 1.3766 0.2979 1.0000 199.7431 6300.0208 10275.0709 10.09 -27.38
++PT 0.94 1.00 100.0109 349.7037 300.8240 1.4304 0.3156 1.0000 199.6550 6579.9870 10501.8718 8.91 -27.41
++PT 0.98 1.00 100.0083 345.5813 310.7164 1.4719 0.3296 1.0000 199.5332 6859.9781 10698.8586 9.06 -27.51
++== ft/H.diesel-20-common-rail.FT
++PT 0.22 1.00 24.9588 143.4858 144.0204 1.1384 0.0000 0.2300 126.2608 932.8690 6891.6199 9.66 -37.96
++PT 0.26 1.00 37.0234 163.0539 172.5905 1.2435 0.0000 0.2300 138.3001 1102.3056 8569.4219 12.61 -38.09
++PT 0.30 1.00 67.2929 205.9370 234.1781 1.3830 0.0000 0.2324 168.5476 1272.1307 11423.5716 20.95 -37.26
++PT 0.34 1.00 77.7573 224.6903 250.4483 1.3916 0.0000 0.2639 178.9932 1441.5465 12246.0385 24.71 -36.82
++PT 0.38 1.00 89.2893 247.2915 266.3824 1.3898 0.0000 0.3014 190.4940 1611.1820 13188.4193 28.80 -35.87
++PT 0.42 1.00 140.5667 320.4148 300.2476 1.2331 0.0000 0.3762 241.7727 1780.7658 15176.2513 8.66 -34.26
++PT 0.46 1.00 140.3376 320.3483 287.2602 1.1793 0.0000 0.4348 241.5133 1950.3836 15206.0373 7.81 -33.61
++PT 0.50 1.00 140.5465 320.1631 277.7475 1.1376 0.0000 0.4956 241.6967 2119.9669 15280.6186 6.59 -33.25
++PT 0.54 1.00 140.8275 320.0972 269.9289 1.1026 0.0000 0.5580 241.9422 2289.5728 15373.0129 7.26 -32.98
++PT 0.58 1.00 140.6860 320.0620 264.9672 1.0812 0.0000 0.6174 241.7730 2459.2127 15468.2533 6.45 -32.70
++PT 0.62 1.00 141.1303 320.1471 261.9397 1.0649 0.0000 0.6780 242.1809 2628.7948 15615.0559 7.52 -32.41
++PT 0.66 1.00 140.9674 320.1294 259.3199 1.0530 0.0000 0.7394 241.9785 2798.4083 15757.5876 7.08 -31.94
++PT 0.70 1.00 141.2500 320.0823 257.2268 1.0414 0.0000 0.8000 242.2238 2967.9796 15923.6882 8.38 -31.53
++PT 0.74 1.00 141.0433 319.7974 255.5465 1.0335 0.0000 0.8572 241.9776 3137.5989 16089.4861 8.12 -31.09
++PT 0.78 1.00 141.4616 317.5482 255.7273 1.0303 0.0000 0.9132 242.3511 3307.2291 16322.6568 8.46 -30.84
++PT 0.82 1.00 139.9085 302.0588 257.4257 1.0418 0.0000 0.9468 240.7544 3476.8362 16471.6252 7.50 -30.90
++PT 0.86 1.00 139.0810 287.9839 263.4825 1.0674 0.0000 0.9662 239.8667 3646.4232 16742.7561 8.36 -31.03
++PT 0.90 1.00 139.7212 275.3525 269.0433 1.0845 0.0000 0.9912 240.4360 3816.0418 17105.3291 9.02 -30.90
++PT 0.94 1.00 143.1860 263.5059 281.1915 1.1144 0.0000 1.0000 243.8392 3985.6269 17738.5651 7.93 -30.57
++PT 0.98 1.00 107.0813 76.1343 302.1585 1.4093 0.0000 0.6510 207.8175 4155.2116 15199.0910 21.44 -35.23
++== ft/H.diesel-20-common-rail.V2
++PT 0.22 1.00 16.3049 132.3058 138.9864 1.1797 0.0000 0.2300 117.6112 932.9043 5580.2764 8.79 -37.75
++PT 0.26 1.00 31.5499 157.0010 168.3435 1.2640 0.0000 0.2300 132.8429 1102.2778 7741.3835 9.75 -37.71
++PT 0.30 1.00 57.2219 193.0188 220.9589 1.3884 0.0000 0.2329 158.4822 1272.0720 10564.0965 18.60 -37.51
++PT 0.34 1.00 67.7828 212.8292 236.6257 1.3921 0.0000 0.2652 169.0241 1441.5032 11501.6272 22.11 -36.48
++PT 0.38 1.00 89.3631 247.0077 266.3816 1.3892 0.0000 0.3014 190.5674 1611.1488 13184.6532 29.05 -35.85
++PT 0.42 1.00 140.4486 320.2483 299.8194 1.2319 0.0000 0.3765 241.6546 1780.8161 15170.8905 9.04 -34.26
++PT 0.46 1.00 140.3959 320.2398 287.1145 1.1784 0.0000 0.4354 241.5717 1950.4337 15208.8048 7.21 -33.61
++PT 0.50 1.00 140.6455 319.9889 277.4193 1.1357 0.0000 0.4969 241.7957 2119.9875 15285.1953 7.81 -33.26
++PT 0.54 1.00 140.5445 320.3021 270.1019 1.1046 0.0000 0.5564 241.6594 2289.5819 15359.8573 6.99 -33.01
++PT 0.58 1.00 140.8551 320.2656 265.2260 1.0815 0.0000 0.6177 241.9418 2459.2006 15477.4314 6.45 -32.70
++PT 0.62 1.00 140.9295 319.9366 261.8647 1.0655 0.0000 0.6776 241.9804 2628.8135 15605.7579 7.43 -32.42
++PT 0.66 1.00 141.1698 320.2289 259.9320 1.0546 0.0000 0.7378 242.1802 2798.4200 15768.5243 6.65 -31.97
++PT 0.70 1.00 141.1171 320.0398 257.4431 1.0428 0.0000 0.7980 242.0910 2967.9933 15917.4170 7.30 -31.55
++PT 0.74 1.00 141.2233 319.8493 255.2973 1.0318 0.0000 0.8591 242.1574 3137.6012 16097.1045 9.06 -31.08
++PT 0.78 1.00 140.9825 317.2891 255.5416 1.0317 0.0000 0.9108 241.8729 3307.2324 16295.6306 7.18 -30.89
++PT 0.82 1.00 139.7159 301.8795 257.6099 1.0434 0.0000 0.9442 240.5619 3476.7655 16461.2901 6.90 -30.93
++PT 0.86 1.00 139.1394 288.0655 263.5926 1.0676 0.0000 0.9651 239.9251 3646.3924 16743.7697 9.89 -31.03
++PT 0.90 1.00 139.3845 274.9374 269.1826 1.0866 0.0000 0.9893 240.0993 3816.0097 17087.8449 10.38 -30.92
++PT 0.94 1.00 142.0495 263.2845 279.8324 1.1143 0.0000 1.0000 242.7055 3985.6579 17662.9636 8.70 -30.59
++PT 0.98 1.00 107.2428 75.9730 302.1642 1.4082 0.0000 0.6513 207.9787 4155.2191 15208.2682 21.55 -35.23
++== ft/H.flat-plane-v8-39-twin-turbo.FT
++PT 0.22 1.00 45.1997 535.4694 122.5409 0.8328 0.0000 1.0000 146.3462 1759.9656 6533.5329 0.98 -16.23
++PT 0.26 1.00 69.1851 625.9230 140.8689 0.8214 0.0000 1.0000 170.2204 2080.0602 7984.6812 1.46 -16.42
++PT 0.30 1.00 73.7532 634.7700 153.9041 0.8721 0.0000 1.0000 174.5312 2399.9582 8694.8542 28.80 -16.04
++PT 0.34 1.00 113.7844 728.3614 195.1055 0.8990 0.0000 1.0000 214.2608 2720.0057 10729.3082 44.77 -15.91
++PT 0.38 1.00 129.9941 789.1007 201.2456 0.8601 0.1096 1.0000 230.5567 3040.0101 10683.7604 2.03 -14.80
++PT 0.42 1.00 130.0139 787.1040 207.3756 0.8846 0.1603 1.0000 230.4209 3360.0156 10720.5217 2.03 -13.97
++PT 0.46 1.00 130.0090 785.5736 214.1212 0.9115 0.2089 1.0000 230.2493 3679.9404 10767.9916 1.78 -13.09
++PT 0.50 1.00 130.0040 770.7266 219.6184 0.9334 0.2454 1.0000 230.0995 3999.9934 10813.3815 1.74 -12.32
++PT 0.54 1.00 130.0036 755.4860 225.2113 0.9554 0.2786 1.0000 229.9405 4319.9736 10866.5846 2.12 -12.32
++PT 0.58 1.00 130.0186 740.1147 231.1135 0.9785 0.3086 1.0000 229.7866 4639.9985 10927.0139 2.12 -12.11
++PT 0.62 1.00 130.0163 742.5933 239.9968 1.0133 0.3508 1.0000 229.5315 4960.0111 11025.3032 2.67 -11.53
++PT 0.66 1.00 130.0055 747.1899 249.6763 1.0510 0.3897 1.0000 229.2570 5280.0238 11142.9907 2.10 -11.67
++PT 0.70 1.00 130.0133 732.6633 255.5861 1.0736 0.4093 1.0000 229.0850 5600.0331 11226.3749 1.61 -11.14
++PT 0.74 1.00 129.9999 723.0920 262.7262 1.1010 0.4303 1.0000 228.8378 5919.9890 11332.9733 2.30 -10.42
++PT 0.78 1.00 129.9906 717.2669 270.6253 1.1311 0.4530 1.0000 228.5549 6239.9895 11461.3192 2.85 -10.81
++PT 0.82 1.00 129.9882 700.3881 276.2688 1.1524 0.4680 1.0000 228.3107 6559.9953 11561.0076 3.54 -11.51
++PT 0.86 1.00 130.0112 687.0213 282.8713 1.1771 0.4863 1.0000 227.9832 6880.0060 11683.5316 4.57 -12.15
++PT 0.90 1.00 130.0101 678.8884 292.1425 1.2116 0.5094 1.0000 227.6020 7199.9527 11873.2878 4.95 -12.90
++PT 0.94 1.00 130.0095 674.5964 303.6735 1.2544 0.5325 1.0000 227.2660 7520.0047 12137.2442 4.13 -13.15
++PT 0.98 1.00 129.9989 666.5176 313.7289 1.2913 0.5501 1.0000 226.9550 7839.9915 12404.7939 3.94 -13.60
++== ft/H.flat-plane-v8-39-twin-turbo.V2
++PT 0.22 1.00 22.5635 444.0936 116.2821 0.9350 0.0000 1.0000 123.7449 1760.0209 4688.7953 0.52 -16.71
++PT 0.26 1.00 35.8934 502.7108 126.6716 0.9184 0.0000 1.0000 136.9953 2080.0416 5875.5703 0.87 -16.94
++PT 0.30 1.00 73.8731 635.4385 153.2971 0.8689 0.0000 1.0000 174.8246 2400.1595 8246.1022 5.59 -16.07
++PT 0.34 1.00 113.9519 728.6796 195.2634 0.8989 0.0001 1.0000 214.4290 2720.2567 10746.5609 45.14 -15.95
++PT 0.38 1.00 129.9913 790.0858 201.1879 0.8599 0.1101 1.0000 230.5539 3039.9836 10683.6122 2.40 -14.79
++PT 0.42 1.00 129.9976 788.0807 207.5905 0.8855 0.1610 1.0000 230.4047 3359.9538 10720.6833 2.49 -13.96
++PT 0.46 1.00 130.0053 785.6658 214.0881 0.9114 0.2089 1.0000 230.2458 3679.9726 10767.7542 1.63 -13.07
++PT 0.50 1.00 130.0106 771.2934 219.6818 0.9336 0.2451 1.0000 230.1062 4000.0154 10813.9491 1.81 -12.31
++PT 0.54 1.00 130.0226 755.8963 225.2899 0.9556 0.2790 1.0000 229.9593 4320.0471 10867.5548 2.21 -12.35
++PT 0.58 1.00 130.0157 739.4143 231.2486 0.9791 0.3087 1.0000 229.7838 4640.0272 10927.8830 2.62 -12.15
++PT 0.62 1.00 130.0219 742.5518 240.0387 1.0134 0.3508 1.0000 229.5370 4960.0076 11025.9675 2.74 -11.53
++PT 0.66 1.00 130.0094 746.8866 249.7234 1.0511 0.3889 1.0000 229.2607 5279.9864 11143.5551 1.56 -11.67
++PT 0.70 1.00 130.0065 732.2382 255.5986 1.0737 0.4089 1.0000 229.0800 5600.0213 11226.1840 1.65 -11.16
++PT 0.74 1.00 130.0075 723.0976 262.7469 1.1011 0.4298 1.0000 228.8453 5919.9885 11333.3752 2.02 -10.38
++PT 0.78 1.00 129.9893 717.4303 270.5648 1.1308 0.4532 1.0000 228.5536 6239.9763 11460.4053 2.85 -10.78
++PT 0.82 1.00 129.9932 700.3337 276.3635 1.1528 0.4673 1.0000 228.3155 6559.9837 11562.1606 3.75 -11.52
++PT 0.86 1.00 130.0098 687.3950 282.9873 1.1776 0.4862 1.0000 227.9818 6880.0101 11685.2427 4.47 -12.15
++PT 0.90 1.00 130.0041 678.9395 292.1556 1.2117 0.5095 1.0000 227.5958 7199.9576 11872.4644 5.47 -12.91
++PT 0.94 1.00 129.9995 674.6602 303.7002 1.2546 0.5330 1.0000 227.2564 7520.0020 12136.7169 4.09 -13.14
++PT 0.98 1.00 130.0100 666.7546 313.7792 1.2914 0.5500 1.0000 226.9659 7840.0054 12406.2299 3.96 -13.58
++== ft/H.inline-five-turbo-rally.FT
++PT 0.22 1.00 24.4206 239.7149 116.7796 0.9264 0.0000 1.0000 125.6887 1539.9728 4857.6667 0.75 -19.32
++PT 0.26 1.00 38.9380 274.4767 126.4937 0.8988 0.0000 1.0000 140.1745 1819.9130 6090.4730 1.03 -18.50
++PT 0.30 1.00 61.3209 323.4053 142.7058 0.8735 0.0000 1.0000 162.5085 2100.0493 7553.4411 1.88 -18.00
++PT 0.34 1.00 84.0306 359.9362 163.3575 0.8763 0.0000 1.0000 185.1687 2380.0720 8743.0611 2.46 -16.59
++PT 0.38 1.00 130.0016 426.7211 202.8939 0.8703 0.0213 1.0000 231.0456 2660.0336 10653.8071 2.38 -15.56
++PT 0.42 1.00 130.0293 426.7725 209.0842 0.8956 0.0674 1.0000 231.0098 2940.0339 10679.2300 3.64 -15.34
++PT 0.46 1.00 129.9799 417.3785 213.6796 0.9144 0.0958 1.0000 230.9059 3219.9741 10701.7018 3.09 -14.62
++PT 0.50 1.00 130.0082 413.2390 220.0049 0.9399 0.1372 1.0000 230.8787 3499.9737 10742.6231 2.99 -14.75
++PT 0.54 1.00 129.9998 415.6629 227.6871 0.9709 0.1812 1.0000 230.7829 3780.0377 10801.3970 3.23 -15.16
++PT 0.58 1.00 130.0067 423.8650 237.1880 1.0090 0.2294 1.0000 230.6479 4059.9922 10888.3482 5.73 -14.63
++PT 0.62 1.00 130.0149 423.2585 244.7794 1.0387 0.2645 1.0000 230.5023 4339.9707 10967.8628 8.07 -14.62
++PT 0.66 1.00 130.0021 417.8039 251.4768 1.0647 0.2936 1.0000 230.1932 4619.9736 11043.6155 10.79 -14.84
++PT 0.70 1.00 129.9995 405.7815 256.3390 1.0835 0.3099 1.0000 230.2619 4900.0015 11099.4636 8.12 -14.05
++PT 0.74 1.00 130.0039 401.1678 263.6899 1.1122 0.3328 1.0000 230.2942 5180.0254 11190.1629 6.09 -13.75
++PT 0.78 1.00 130.0117 392.9685 269.5761 1.1349 0.3505 1.0000 230.2549 5460.0300 11274.0157 4.97 -14.28
++PT 0.82 1.00 129.9949 390.4013 278.0645 1.1677 0.3741 1.0000 230.1338 5739.9578 11400.8456 4.51 -13.81
++PT 0.86 1.00 130.0172 387.0061 286.9295 1.2017 0.3967 1.0000 230.0389 6019.9428 11545.9242 4.29 -14.14
++PT 0.90 1.00 130.0049 383.4952 296.2612 1.2372 0.4181 1.0000 229.9032 6300.0087 11714.2994 4.30 -14.38
++PT 0.94 1.00 129.9965 380.1070 306.0192 1.2741 0.4387 1.0000 229.7586 6579.9726 11910.1543 4.27 -13.85
++PT 0.98 1.00 130.0085 378.0605 317.1315 1.3157 0.4588 1.0000 229.6094 6859.9946 12160.9121 4.77 -14.15
++== ft/H.inline-five-turbo-rally.V2
++PT 0.22 1.00 12.5602 210.0783 113.9240 0.9981 0.0000 1.0000 113.8365 1540.0222 3515.4977 0.57 -19.57
++PT 0.26 1.00 19.8452 228.0951 120.0800 0.9881 0.0000 1.0000 121.0983 1819.9442 4403.5591 0.83 -18.78
++PT 0.30 1.00 31.2248 254.3456 129.4054 0.9727 0.0000 1.0000 132.4418 2100.0606 5494.0403 1.64 -18.25
++PT 0.34 1.00 49.0429 285.6798 143.0169 0.9465 0.0000 1.0000 150.2235 2380.0437 6822.3625 2.10 -16.71
++PT 0.38 1.00 130.0193 427.0946 202.9291 0.8703 0.0212 1.0000 231.0632 2660.0095 10654.4931 2.82 -15.56
++PT 0.42 1.00 130.0115 426.1806 209.1278 0.8958 0.0657 1.0000 230.9922 2940.0331 10678.6463 3.65 -15.37
++PT 0.46 1.00 130.0131 417.3257 213.7107 0.9144 0.0952 1.0000 230.9391 3219.9538 10702.8679 3.23 -14.63
++PT 0.50 1.00 130.0166 412.9271 220.0523 0.9401 0.1369 1.0000 230.8872 3499.9961 10743.0006 2.98 -14.76
++PT 0.54 1.00 130.0003 415.9953 227.6531 0.9708 0.1817 1.0000 230.7835 3779.9812 10801.3686 4.17 -15.15
++PT 0.58 1.00 130.0234 424.0119 237.2091 1.0090 0.2288 1.0000 230.6647 4059.9946 10888.9429 5.98 -14.63
++PT 0.62 1.00 130.0114 423.0164 244.7607 1.0387 0.2644 1.0000 230.4987 4339.9636 10967.6997 7.60 -14.63
++PT 0.66 1.00 129.9989 417.4228 251.4944 1.0648 0.2933 1.0000 230.1900 4619.9622 11043.6010 10.90 -14.84
++PT 0.70 1.00 129.9950 405.8699 256.3725 1.0837 0.3096 1.0000 230.2574 4900.0193 11099.3958 8.74 -14.05
++PT 0.74 1.00 129.9966 400.9704 263.6559 1.1121 0.3326 1.0000 230.2869 5180.0414 11189.7770 6.33 -13.75
++PT 0.78 1.00 130.0246 393.1077 269.5784 1.1348 0.3507 1.0000 230.2677 5460.0434 11274.3821 4.88 -14.27
++PT 0.82 1.00 129.9938 390.4035 278.0657 1.1677 0.3741 1.0000 230.1326 5739.9367 11400.8484 5.03 -13.81
++PT 0.86 1.00 130.0163 387.0707 286.9213 1.2016 0.3965 1.0000 230.0396 6019.9294 11545.8423 4.39 -14.14
++PT 0.90 1.00 129.9995 383.3984 296.2616 1.2372 0.4187 1.0000 229.8977 6300.0269 11714.2909 4.50 -14.38
++PT 0.94 1.00 129.9942 380.3214 306.0244 1.2741 0.4387 1.0000 229.7563 6579.9645 11909.9408 4.28 -13.85
++PT 0.98 1.00 130.0081 378.1460 317.1337 1.3157 0.4590 1.0000 229.6090 6859.9915 12160.8931 4.50 -14.15
++== ft/H.kei-660-triple-turbo.FT
++PT 0.22 1.00 10.5439 58.1907 113.2310 1.0090 0.0000 1.0000 111.8463 1759.9807 5969.4838 8.01 -35.57
++PT 0.26 1.00 16.7671 63.5764 118.5017 0.9996 0.0000 1.0000 118.0625 2079.9645 7531.6607 8.63 -35.09
++PT 0.30 1.00 29.1723 72.5130 127.8722 0.9750 0.0000 1.0000 130.4547 2400.0100 9762.8214 6.71 -34.53
++PT 0.34 1.00 46.1238 83.3643 141.6946 0.9542 0.0000 1.0000 147.3858 2720.0309 12173.6347 7.21 -34.88
++PT 0.38 1.00 64.9559 95.0094 158.9886 0.9467 0.0217 1.0000 166.1916 3040.0015 14332.4178 7.74 -34.19
++PT 0.42 1.00 64.9870 94.6274 163.5081 0.9715 0.0616 1.0000 166.2036 3359.9908 14414.1539 7.53 -33.79
++PT 0.46 1.00 64.9744 94.3608 168.3670 0.9981 0.1026 1.0000 166.1694 3680.0438 14508.0992 7.71 -33.70
++PT 0.50 1.00 64.6710 94.3587 173.3520 1.0267 0.1433 1.0000 165.8385 3999.9757 14596.1765 6.87 -32.84
++PT 0.54 1.00 58.5721 92.2515 174.4899 1.0698 0.1925 1.0000 159.7152 4320.0022 14105.5558 6.78 -32.98
++PT 0.58 1.00 52.1802 86.5418 172.9140 1.1027 0.2249 1.0000 153.3086 4640.0014 13481.8663 6.76 -32.72
++PT 0.62 1.00 45.7973 82.8989 173.0617 1.1486 0.2615 1.0000 146.8969 4960.0161 12857.6283 7.91 -32.78
++PT 0.66 1.00 36.6890 73.8541 166.6676 1.1791 0.2853 1.0000 137.7612 5279.9795 11677.6082 10.66 -32.82
++PT 0.70 1.00 30.3450 68.1657 163.3050 1.2104 0.3170 1.0000 131.4193 5600.0073 10798.6598 8.48 -32.57
++PT 0.74 1.00 24.6030 64.2561 161.7552 1.2515 0.3521 1.0000 125.6652 5920.0022 9968.7526 7.54 -33.34
++PT 0.78 1.00 21.5045 62.0796 163.3059 1.2921 0.3782 1.0000 122.5373 6239.9807 9558.5908 6.99 -33.20
++PT 0.82 1.00 21.1494 63.2127 170.9003 1.3494 0.3893 1.0000 122.1299 6560.0176 9745.9127 8.41 -33.51
++PT 0.86 1.00 20.5052 64.8115 180.5125 1.4243 0.3975 1.0000 121.4221 6880.0013 9951.3593 8.88 -33.89
++PT 0.90 1.00 19.8671 64.0287 186.8316 1.4758 0.3983 1.0000 120.7320 7199.9962 10060.9284 9.03 -33.63
++PT 0.94 1.00 19.3674 62.5057 191.8790 1.5167 0.3995 1.0000 120.1573 7519.9990 10154.4837 9.98 -34.18
++PT 0.98 1.00 18.9818 60.6167 196.2551 1.5509 0.4023 1.0000 119.6798 7839.9892 10251.9366 11.23 -34.20
++== ft/H.kei-660-triple-turbo.V2
++PT 0.22 1.00 8.2678 56.5414 112.8703 1.0267 0.0000 1.0000 109.5703 1760.0120 5323.5605 8.03 -35.73
++PT 0.26 1.00 13.0339 61.0212 117.6058 1.0245 0.0000 1.0000 114.3311 2080.0067 6695.4811 8.30 -35.17
++PT 0.30 1.00 19.8466 66.2196 124.4596 1.0218 0.0000 1.0000 121.1300 2399.9567 8242.6395 9.59 -34.50
++PT 0.34 1.00 30.6718 73.2550 134.5646 1.0131 0.0000 1.0000 131.9415 2720.0086 10030.6710 6.80 -35.03
++PT 0.38 1.00 60.8657 92.2402 159.4147 0.9735 0.0000 1.0000 162.1040 3039.9811 13907.8831 7.30 -34.52
++PT 0.42 1.00 65.0035 94.0949 166.3498 0.9883 0.0397 1.0000 166.2207 3360.0176 14411.1072 7.34 -34.04
++PT 0.46 1.00 64.9656 93.8993 170.6556 1.0118 0.0830 1.0000 166.1613 3679.9984 14502.1708 7.75 -33.90
++PT 0.50 1.00 64.6592 94.0181 175.2159 1.0379 0.1290 1.0000 165.8274 3999.9668 14590.5225 6.78 -32.97
++PT 0.54 1.00 58.6023 91.9615 175.7388 1.0773 0.1823 1.0000 159.7454 4320.0200 14106.0887 7.13 -33.01
++PT 0.58 1.00 52.1692 86.4107 173.3282 1.1055 0.2202 1.0000 153.2976 4640.0126 13479.3662 7.04 -32.74
++PT 0.62 1.00 45.8033 83.1347 172.1102 1.1421 0.2720 1.0000 146.9023 4960.0229 12862.9477 7.81 -32.70
++PT 0.66 1.00 36.6551 74.3309 164.3458 1.1627 0.3132 1.0000 137.7279 5279.9803 11677.5472 10.75 -32.62
++PT 0.70 1.00 30.3206 68.9674 160.0060 1.1856 0.3652 1.0000 131.3940 5600.0022 10799.8083 8.57 -32.26
++PT 0.74 1.00 25.1468 65.7664 157.4947 1.2123 0.4285 1.0000 126.2042 5920.0071 10076.2056 6.89 -32.84
++PT 0.78 1.00 24.9572 65.5961 160.9307 1.2364 0.4608 1.0000 125.9792 6239.9773 10215.1801 7.06 -32.63
++PT 0.82 1.00 25.5449 67.4312 167.3853 1.2731 0.4942 1.0000 126.5117 6559.9948 10592.5468 8.04 -32.82
++PT 0.86 1.00 25.9849 69.8609 175.0444 1.3181 0.5281 1.0000 126.8873 6879.9866 11020.4791 8.51 -33.06
++PT 0.90 1.00 26.0097 69.3230 179.5083 1.3458 0.5439 1.0000 126.8561 7199.9905 11266.8993 8.78 -32.71
++PT 0.94 1.00 26.0660 68.1572 183.5411 1.3703 0.5590 1.0000 126.8494 7520.0109 11491.6569 9.91 -33.17
++PT 0.98 1.00 26.0904 67.1076 187.5301 1.3939 0.5743 1.0000 126.7709 7839.9983 11728.4209 11.35 -33.06
++== ft/H.pickup-diesel-67-inline-six.FT
++PT 0.22 1.00 45.1117 560.8105 201.1808 1.3700 0.0000 0.1959 146.3672 676.2844 5451.4526 14.68 -34.32
++PT 0.26 1.00 57.6460 646.9191 220.4763 1.3823 0.0000 0.2345 158.8662 799.2168 6168.0676 21.93 -32.18
++PT 0.30 1.00 66.0496 709.0886 234.1731 1.3928 0.0000 0.2728 167.2379 922.2100 6622.0051 23.10 -31.45
++PT 0.34 1.00 74.7611 767.1873 246.1070 1.3899 0.0000 0.3163 175.9102 1045.2545 7043.5009 24.88 -29.59
++PT 0.38 1.00 82.3379 816.1140 256.9022 1.3900 0.0000 0.3583 183.4470 1168.1420 7373.3317 28.26 -28.23
++PT 0.42 1.00 97.0463 900.4268 276.6770 1.3854 0.0000 0.4008 198.1043 1291.1362 7971.1581 32.80 -27.17
++PT 0.46 1.00 143.1087 976.7301 341.8215 1.3870 0.0000 0.4206 244.1512 1414.0643 9045.3778 63.45 -27.90
++PT 0.50 1.00 178.7120 989.5544 392.0685 1.3866 0.0000 0.4432 279.6999 1536.9767 9831.2660 1.95 -29.04
++PT 0.54 1.00 191.4839 994.1744 409.9303 1.3842 0.0000 0.4761 292.3927 1659.9866 10147.4334 2.75 -28.97
++PT 0.58 1.00 199.9402 999.5390 417.6233 1.3682 0.0000 0.5137 300.7771 1782.8629 10367.4762 2.35 -28.50
++PT 0.62 1.00 200.2622 1009.2672 402.0814 1.3138 0.0000 0.5722 301.0305 1905.8635 10415.6424 2.43 -27.72
++PT 0.66 1.00 200.4342 1016.7177 390.2745 1.2723 0.0000 0.6310 301.1269 2028.8084 10475.1567 3.26 -27.52
++PT 0.70 1.00 200.2039 1020.8778 381.7841 1.2433 0.0000 0.6861 300.8138 2151.7911 10539.3814 2.32 -27.07
++PT 0.74 1.00 200.3323 1024.4823 375.3360 1.2196 0.0000 0.7399 300.8588 2274.7786 10620.4111 3.14 -26.44
++PT 0.78 1.00 200.4687 1026.4402 370.4586 1.2009 0.0000 0.7937 300.9144 2397.7342 10715.6934 3.17 -25.85
++PT 0.82 1.00 200.2434 1024.9385 368.2792 1.1926 0.0000 0.8383 300.6082 2520.6650 10811.4333 2.24 -25.47
++PT 0.86 1.00 200.2419 1023.7236 367.8135 1.1888 0.0000 0.8811 300.5162 2643.6538 10927.8472 3.45 -25.18
++PT 0.90 1.00 200.4583 1019.6831 368.4243 1.1872 0.0000 0.9282 300.6252 2766.5756 11081.6746 3.62 -24.68
++PT 0.94 1.00 200.0515 1012.1492 371.0507 1.1947 0.0000 0.9645 300.1129 2889.5485 11236.4890 2.79 -24.10
++PT 0.98 1.00 132.5700 355.7003 327.4230 1.3632 0.0000 0.7646 232.7946 3012.5240 9241.8059 17.59 -28.27
++== ft/H.pickup-diesel-67-inline-six.V2
++PT 0.22 1.00 28.8791 494.0644 181.3846 1.3897 0.0000 0.1968 130.1518 676.2444 4359.5363 10.77 -34.94
++PT 0.26 1.00 40.8141 574.7100 196.9116 1.3814 0.0000 0.2396 142.0576 799.2759 5196.0178 16.63 -32.58
++PT 0.30 1.00 54.4300 658.1406 217.4743 1.3901 0.0000 0.2760 155.6354 922.2852 5998.4042 18.56 -31.00
++PT 0.34 1.00 65.7892 725.8106 233.5008 1.3898 0.0000 0.3172 166.9543 1045.1777 6594.3346 21.23 -29.67
++PT 0.38 1.00 80.0275 804.8447 253.3780 1.3886 0.0000 0.3588 181.1418 1168.0222 7256.0598 27.64 -28.23
++PT 0.42 1.00 96.9389 900.5712 276.7677 1.3862 0.0000 0.4006 197.9926 1291.0294 7969.2110 33.04 -27.15
++PT 0.46 1.00 142.3127 976.7168 340.7982 1.3874 0.0000 0.4205 243.3558 1414.0307 9023.2876 62.47 -27.90
++PT 0.50 1.00 171.1409 988.5226 381.8976 1.3881 0.0000 0.4451 272.1321 1536.9871 9645.3976 34.20 -28.95
++PT 0.54 1.00 191.2993 992.2792 409.7083 1.3843 0.0000 0.4760 292.2088 1659.9880 10143.2299 2.51 -28.98
++PT 0.58 1.00 199.9814 999.2703 417.3946 1.3673 0.0000 0.5141 300.8183 1782.8378 10368.2632 2.16 -28.49
++PT 0.62 1.00 200.3390 1010.3654 402.1024 1.3135 0.0000 0.5727 301.1068 1905.8822 10417.6079 2.26 -27.71
++PT 0.66 1.00 200.3433 1017.2891 390.0569 1.2720 0.0000 0.6313 301.0361 2028.8271 10473.1900 4.04 -27.52
++PT 0.70 1.00 200.3002 1022.7008 381.6394 1.2424 0.0000 0.6868 300.9083 2151.8011 10541.6765 2.75 -27.05
++PT 0.74 1.00 200.4146 1025.7116 374.9235 1.2179 0.0000 0.7411 300.9413 2274.7663 10621.9729 3.45 -26.43
++PT 0.78 1.00 200.3932 1026.1711 370.7560 1.2022 0.0000 0.7925 300.8391 2397.7835 10713.9013 2.95 -25.86
++PT 0.82 1.00 200.2916 1026.2131 368.2842 1.1924 0.0000 0.8386 300.6561 2520.6752 10812.5423 2.67 -25.47
++PT 0.86 1.00 200.2832 1023.2166 367.5487 1.1878 0.0000 0.8821 300.5575 2643.6291 10928.7346 3.12 -25.17
++PT 0.90 1.00 200.2618 1020.3240 368.6301 1.1887 0.0000 0.9266 300.4290 2766.6076 11076.9877 2.87 -24.69
++PT 0.94 1.00 200.1059 1011.5410 371.2059 1.1950 0.0000 0.9640 300.1673 2889.5430 11237.8563 3.03 -24.10
++PT 0.98 1.00 132.3784 354.6806 327.1782 1.3633 0.0000 0.7644 232.6036 3012.5217 9235.4721 17.66 -28.28
++== ft/H.rotary-twin-13.FT
++PT 0.22 1.00 70.0011 287.9567 161.8543 0.9331 0.0159 1.0000 171.0992 1760.0889 10441.6159 7.74 -31.08
++PT 0.26 1.00 70.0197 305.2584 172.4864 0.9894 0.0585 1.0000 170.9981 2079.9818 10571.3268 8.11 -29.86
++PT 0.30 1.00 70.0044 313.8225 182.5983 1.0412 0.0920 1.0000 170.8124 2400.0596 10728.2166 12.29 -28.92
++PT 0.34 1.00 69.9973 308.2972 189.7797 1.0787 0.1075 1.0000 170.7990 2719.9793 10843.5406 7.95 -29.36
++PT 0.38 1.00 69.9893 304.5220 197.9230 1.1197 0.1294 1.0000 170.6468 3039.9754 11000.7506 10.20 -29.90
++PT 0.42 1.00 70.0048 307.8190 208.8170 1.1733 0.1549 1.0000 170.4842 3360.0136 11237.8559 12.32 -30.16
++PT 0.46 1.00 69.9986 310.1706 220.0463 1.2275 0.1757 1.0000 170.4044 3679.9940 11527.9647 8.74 -30.76
++PT 0.50 1.00 70.0024 305.5900 229.3419 1.2712 0.1636 1.0000 170.2497 4000.0145 11790.2064 7.13 -30.90
++PT 0.54 1.00 70.0092 313.9569 244.9927 1.3413 0.1403 1.0000 169.9222 4319.9998 12356.6608 11.70 -30.72
++PT 0.58 1.00 55.9850 303.9717 223.6902 1.3219 0.0003 1.0000 155.5136 4640.0097 11032.9799 20.38 -30.11
++PT 0.62 1.00 56.7842 319.5471 242.5708 1.4024 0.0150 1.0000 155.9044 4960.0091 11879.7947 23.13 -30.38
++PT 0.66 1.00 56.4045 309.2981 249.1089 1.4349 0.0189 1.0000 155.5619 5279.9854 12219.2610 20.24 -30.47
++PT 0.70 1.00 56.1069 297.4152 253.8066 1.4578 0.0233 1.0000 155.2739 5599.9735 12534.1260 16.50 -30.54
++PT 0.74 1.00 55.6117 294.9288 263.3512 1.5008 0.0332 1.0000 154.6004 5919.9891 13495.8438 15.26 -30.05
++PT 0.78 1.00 54.7597 288.9601 272.5962 1.5484 0.0363 1.0000 153.5005 6239.9911 14220.1589 15.54 -29.89
++PT 0.82 1.00 54.1127 278.3142 278.8188 1.5825 0.0371 1.0000 152.7312 6560.0170 14534.1481 14.82 -29.62
++PT 0.86 1.00 53.3424 269.7796 286.7003 1.6242 0.0381 1.0000 151.7786 6880.0012 14942.9342 15.00 -29.78
++PT 0.90 1.00 52.4929 261.8939 295.3350 1.6702 0.0387 1.0000 150.7511 7200.0189 15372.1798 14.90 -29.77
++PT 0.94 1.00 51.4640 255.0273 304.5482 1.7192 0.0378 1.0000 149.5092 7520.0047 15819.2060 15.26 -30.30
++PT 0.98 1.00 50.8495 247.1015 313.2934 1.7633 0.0354 1.0000 148.7067 7839.9505 16227.0405 16.40 -30.27
++== ft/H.rotary-twin-13.V2
++PT 0.22 1.00 69.8091 284.7607 165.1005 0.9530 0.0000 1.0000 170.9056 1760.1393 10426.5626 12.47 -31.46
++PT 0.26 1.00 70.0121 303.2534 174.6666 1.0020 0.0499 1.0000 170.9904 2080.0340 10568.7223 8.42 -30.03
++PT 0.30 1.00 69.9951 312.8719 183.8977 1.0488 0.0872 1.0000 170.8028 2399.9766 10725.8417 12.71 -29.01
++PT 0.34 1.00 69.9980 307.8736 190.4899 1.0828 0.1048 1.0000 170.7991 2720.0052 10842.1773 8.15 -29.41
++PT 0.38 1.00 69.9946 304.5964 198.1345 1.1209 0.1285 1.0000 170.6520 3039.9769 11000.7056 10.48 -29.92
++PT 0.42 1.00 70.0220 307.9753 208.5335 1.1716 0.1558 1.0000 170.5015 3360.0329 11240.0301 12.15 -30.15
++PT 0.46 1.00 69.9993 310.4531 219.6840 1.2254 0.1768 1.0000 170.4043 3679.9831 11529.1693 8.92 -30.74
++PT 0.50 1.00 70.0097 305.3151 229.2912 1.2708 0.1636 1.0000 170.2570 4000.0150 11791.1719 6.56 -30.91
++PT 0.54 1.00 70.0118 313.7442 245.0151 1.3414 0.1397 1.0000 169.9238 4320.0171 12356.7841 11.06 -30.74
++PT 0.58 1.00 55.5520 303.0430 223.3319 1.3235 0.0002 1.0000 155.0829 4640.0215 11077.9496 20.11 -30.18
++PT 0.62 1.00 56.2299 317.5364 242.7110 1.4086 0.0119 1.0000 155.3572 4960.0046 11892.9204 23.42 -30.44
++PT 0.66 1.00 55.9147 307.8046 249.1553 1.4404 0.0162 1.0000 155.0820 5280.0278 12251.6104 20.13 -30.48
++PT 0.70 1.00 55.7050 296.2792 253.8624 1.4626 0.0206 1.0000 154.8841 5600.0051 12602.4898 16.59 -30.55
++PT 0.74 1.00 55.3116 294.0136 263.8833 1.5077 0.0294 1.0000 154.3081 5920.0036 13611.3434 15.18 -30.07
++PT 0.78 1.00 54.4466 287.4318 273.5096 1.5578 0.0316 1.0000 153.1960 6240.0136 14295.0529 15.42 -29.92
++PT 0.82 1.00 53.8088 276.9252 279.7559 1.5920 0.0323 1.0000 152.4385 6560.0314 14607.2973 15.02 -29.66
++PT 0.86 1.00 52.9833 267.9491 287.6030 1.6346 0.0334 1.0000 151.4327 6879.9912 15012.9577 14.88 -29.84
++PT 0.90 1.00 52.1451 260.0573 296.1015 1.6796 0.0337 1.0000 150.4199 7200.0176 15430.9145 14.76 -29.81
++PT 0.94 1.00 51.1380 253.4369 305.5865 1.7302 0.0333 1.0000 149.1922 7519.9984 15885.1977 15.21 -30.33
++PT 0.98 1.00 50.3147 245.3658 313.4524 1.7721 0.0325 1.0000 148.1872 7840.0237 16248.1956 15.50 -30.28
++== ft/H.straight-six-twin-turbo-30.FT
++PT 0.22 1.00 63.3373 485.3067 151.7680 0.9142 0.0000 1.0000 164.4171 1540.0437 9688.2242 2.92 -24.89
++PT 0.26 1.00 88.2633 548.4703 180.4521 0.9411 0.0000 1.0000 189.2214 1819.9764 11681.7194 10.68 -24.58
++PT 0.30 1.00 100.0212 579.3621 195.0456 0.9562 0.0313 1.0000 200.8999 2100.1207 12411.1785 11.13 -23.80
++PT 0.34 1.00 100.0079 588.4374 195.7879 0.9589 0.0959 1.0000 200.8415 2379.9775 12043.8780 2.56 -23.05
++PT 0.38 1.00 99.9987 579.0443 199.2020 0.9745 0.1370 1.0000 200.7779 2660.0229 12084.4110 2.31 -22.70
++PT 0.42 1.00 100.0179 581.1912 203.6406 0.9947 0.1777 1.0000 200.7310 2940.0465 12138.0624 2.00 -22.22
++PT 0.46 1.00 100.0217 580.9155 208.2963 1.0156 0.2158 1.0000 200.6616 3220.0280 12198.2585 2.06 -21.28
++PT 0.50 1.00 100.0027 569.9073 212.0490 1.0324 0.2452 1.0000 200.5765 3500.0348 12250.7729 2.38 -21.47
++PT 0.54 1.00 100.0079 555.9533 216.3399 1.0514 0.2731 1.0000 200.5086 3780.0465 12315.0775 2.46 -21.23
++PT 0.58 1.00 100.0021 552.5232 222.6843 1.0793 0.3083 1.0000 200.4018 4060.0205 12417.0178 2.62 -21.78
++PT 0.62 1.00 100.0084 541.1520 227.9533 1.1026 0.3340 1.0000 200.3225 4340.0089 12505.8002 1.98 -21.91
++PT 0.66 1.00 100.0094 541.6762 235.9273 1.1373 0.3649 1.0000 200.1837 4619.9860 12653.4525 2.05 -21.56
++PT 0.70 1.00 100.0012 525.8223 239.7543 1.1538 0.3790 1.0000 200.1031 4899.9988 12733.3230 1.57 -22.24
++PT 0.74 1.00 99.9968 514.9862 244.9363 1.1761 0.3968 1.0000 199.9973 5180.0161 12842.1589 1.88 -21.39
++PT 0.78 1.00 100.0058 506.1048 251.5052 1.2042 0.4150 1.0000 199.8833 5460.0101 12987.9571 2.10 -21.61
++PT 0.82 1.00 100.0100 497.8570 257.9013 1.2312 0.4320 1.0000 199.7512 5740.0149 13143.5086 2.44 -21.28
++PT 0.86 1.00 100.0021 490.1252 265.5771 1.2636 0.4508 1.0000 199.5774 6020.0233 13337.2289 3.12 -20.92
++PT 0.90 1.00 100.0019 482.1858 274.1819 1.2996 0.4709 1.0000 199.3891 6300.0353 13576.6026 3.90 -20.98
++PT 0.94 1.00 100.0069 472.8039 281.7365 1.3306 0.4884 1.0000 199.2015 6580.0012 13812.7677 4.55 -20.35
++PT 0.98 1.00 100.0043 462.4705 288.7981 1.3595 0.5040 1.0000 198.9877 6859.9859 14053.0562 5.60 -20.57
++== ft/H.straight-six-twin-turbo-30.V2
++PT 0.22 1.00 31.0435 396.5487 132.3310 0.9936 0.0000 1.0000 132.2050 1539.9646 6912.4347 1.55 -24.47
++PT 0.26 1.00 96.2832 564.2797 186.3097 0.9323 0.0000 1.0000 197.2300 1819.8169 11968.5740 17.92 -24.65
++PT 0.30 1.00 100.0116 579.3028 195.0009 0.9560 0.0308 1.0000 200.8904 2100.0526 12411.4772 10.71 -23.81
++PT 0.34 1.00 100.0094 588.6083 195.8567 0.9593 0.0963 1.0000 200.8431 2380.0004 12044.3674 2.55 -23.04
++PT 0.38 1.00 99.9969 578.3224 199.3086 0.9751 0.1373 1.0000 200.7761 2660.0456 12085.1302 2.24 -22.71
++PT 0.42 1.00 100.0040 582.0493 203.8825 0.9959 0.1784 1.0000 200.7170 2940.0052 12139.4413 1.94 -22.21
++PT 0.46 1.00 100.0115 580.8822 208.0454 1.0144 0.2157 1.0000 200.6514 3220.0623 12195.2493 2.04 -21.28
++PT 0.50 1.00 100.0148 570.3132 212.0393 1.0323 0.2449 1.0000 200.5885 3499.9901 12251.3043 2.69 -21.47
++PT 0.54 1.00 100.0137 556.4502 216.4577 1.0520 0.2734 1.0000 200.5143 3780.0430 12316.5215 2.65 -21.22
++PT 0.58 1.00 100.0022 553.0948 222.5282 1.0786 0.3082 1.0000 200.4019 4059.9916 12415.2503 2.25 -21.78
++PT 0.62 1.00 100.0080 541.5330 227.8748 1.1022 0.3342 1.0000 200.3220 4340.0209 12504.6852 2.27 -21.91
++PT 0.66 1.00 100.0037 542.0455 236.0537 1.1379 0.3654 1.0000 200.1780 4619.9896 12655.3771 1.89 -21.55
++PT 0.70 1.00 99.9993 525.5818 239.7789 1.1539 0.3789 1.0000 200.1012 4900.0071 12733.6365 1.66 -22.24
++PT 0.74 1.00 99.9965 514.7017 245.2393 1.1775 0.3970 1.0000 199.9972 5179.9988 12847.7236 1.87 -21.40
++PT 0.78 1.00 100.0170 506.3584 251.5606 1.2044 0.4149 1.0000 199.8945 5460.0092 12989.3376 2.17 -21.61
++PT 0.82 1.00 100.0034 497.8985 257.9178 1.2313 0.4316 1.0000 199.7446 5739.9934 13143.2825 2.69 -21.29
++PT 0.86 1.00 100.0050 489.7990 265.5292 1.2633 0.4504 1.0000 199.5807 6020.0280 13336.3636 2.90 -20.93
++PT 0.90 1.00 100.0113 482.8994 273.9462 1.2984 0.4710 1.0000 199.3983 6300.0091 13571.4329 4.19 -20.97
++PT 0.94 1.00 100.0089 472.5706 281.7302 1.3306 0.4879 1.0000 199.2037 6579.9990 13812.7618 4.46 -20.35
++PT 0.98 1.00 99.9999 462.2000 288.8578 1.3599 0.5043 1.0000 198.9834 6859.9661 14055.6485 5.20 -20.57
++== ft/H.three-cylinder-10-turbo.FT
++PT 0.22 1.00 12.3214 100.7453 114.9975 1.0095 0.0000 1.0000 113.6161 1429.7304 5595.4706 8.08 -33.50
++PT 0.26 1.00 17.7877 108.8471 119.9505 1.0037 0.0000 1.0000 119.0761 1690.1463 6818.1270 8.54 -33.13
++PT 0.30 1.00 25.4385 117.7068 126.8725 0.9966 0.0000 1.0000 126.7121 1949.8591 8093.7631 10.71 -33.09
++PT 0.34 1.00 43.8637 136.7925 141.1637 0.9670 0.0000 1.0000 145.1161 2210.0932 10378.0416 7.45 -32.40
++PT 0.38 1.00 74.4493 162.2450 166.9877 0.9424 0.0000 1.0000 175.6651 2469.9983 13301.5486 9.61 -32.89
++PT 0.42 1.00 100.0626 179.4035 193.4316 0.9501 0.0125 1.0000 201.2409 2729.9415 15261.1202 9.63 -32.87
++PT 0.46 1.00 100.0243 179.5131 199.1377 0.9764 0.0534 1.0000 201.1748 2990.0486 15337.4820 9.92 -32.14
++PT 0.50 1.00 100.0453 178.4420 205.6064 1.0057 0.0997 1.0000 201.1646 3249.9323 15441.7782 9.44 -32.04
++PT 0.54 1.00 100.0082 176.8626 211.0465 1.0304 0.1343 1.0000 201.0993 3509.9736 15540.1742 8.08 -32.03
++PT 0.58 1.00 99.9996 175.7341 217.2850 1.0583 0.1698 1.0000 201.0531 3769.9072 15663.8881 9.10 -31.35
++PT 0.62 1.00 100.0235 176.4548 224.8883 1.0918 0.2059 1.0000 201.0368 4029.9531 15832.0003 8.40 -31.20
++PT 0.66 1.00 99.9913 173.3001 230.1341 1.1150 0.2276 1.0000 200.9789 4289.9371 15956.5876 8.43 -31.22
++PT 0.70 1.00 100.0034 173.1362 237.5384 1.1472 0.2565 1.0000 200.9413 4549.9945 16147.8625 8.63 -31.14
++PT 0.74 1.00 99.9998 168.3148 241.7080 1.1651 0.2739 1.0000 200.8969 4809.9679 16263.7748 10.78 -30.93
++PT 0.78 1.00 100.0073 164.5724 246.1561 1.1840 0.2896 1.0000 200.8370 5070.0504 16392.7292 13.72 -31.28
++PT 0.82 1.00 100.0033 162.7021 252.3344 1.2104 0.3082 1.0000 200.7986 5329.9597 16586.0192 12.48 -31.24
++PT 0.86 1.00 100.0186 160.8746 259.8601 1.2425 0.3281 1.0000 200.7910 5590.0151 16827.2859 10.76 -30.97
++PT 0.90 1.00 100.0171 157.8371 266.3050 1.2696 0.3420 1.0000 200.7504 5850.0079 17060.5891 10.47 -31.26
++PT 0.94 1.00 100.0097 155.4654 273.3117 1.2989 0.3579 1.0000 200.6969 6110.0010 17332.6620 10.32 -31.33
++PT 0.98 1.00 99.9983 154.4605 282.5275 1.3370 0.3780 1.0000 200.6206 6369.9395 17732.2274 10.78 -31.13
++== ft/H.three-cylinder-10-turbo.V2
++PT 0.22 1.00 9.5226 97.7168 114.2956 1.0287 0.0000 1.0000 110.8181 1429.7226 4940.6096 8.37 -33.62
++PT 0.26 1.00 14.4472 104.8152 118.8328 1.0230 0.0000 1.0000 115.7377 1690.1679 6191.4262 8.44 -33.19
++PT 0.30 1.00 19.5533 111.4934 124.6528 1.0271 0.0000 1.0000 120.8307 1949.8223 7129.8117 9.55 -33.21
++PT 0.34 1.00 29.4817 122.4701 134.2324 1.0213 0.0000 1.0000 130.7434 2210.0773 8586.9277 6.75 -32.55
++PT 0.38 1.00 50.0770 141.3167 152.1578 0.9981 0.0000 1.0000 151.3093 2469.9213 11081.5226 8.91 -33.04
++PT 0.42 1.00 100.7907 179.6772 193.9218 0.9491 0.0127 1.0000 201.9688 2729.8136 15309.7488 11.66 -32.87
++PT 0.46 1.00 100.0281 179.5665 199.0614 0.9760 0.0531 1.0000 201.1786 2989.9339 15337.2092 8.90 -32.14
++PT 0.50 1.00 100.0476 178.4805 205.5727 1.0055 0.1000 1.0000 201.1670 3249.9173 15441.7475 9.34 -32.04
++PT 0.54 1.00 99.9973 176.8906 211.0502 1.0304 0.1339 1.0000 201.0883 3509.9516 15539.4217 8.58 -32.03
++PT 0.58 1.00 100.0111 175.7569 217.2722 1.0582 0.1696 1.0000 201.0648 3769.9322 15664.2751 8.96 -31.35
++PT 0.62 1.00 99.9807 176.6254 224.8756 1.0920 0.2072 1.0000 200.9940 4029.9205 15829.2546 8.66 -31.18
++PT 0.66 1.00 99.9926 173.4292 230.0890 1.1148 0.2277 1.0000 200.9806 4289.9111 15956.4079 8.99 -31.21
++PT 0.70 1.00 99.9990 172.9378 237.5455 1.1473 0.2565 1.0000 200.9368 4550.0084 16147.6836 8.75 -31.14
++PT 0.74 1.00 100.0166 168.9188 241.8222 1.1656 0.2746 1.0000 200.9136 4809.9852 16265.9588 10.91 -30.92
++PT 0.78 1.00 99.9984 164.5015 246.1144 1.1839 0.2892 1.0000 200.8281 5070.0179 16391.5089 13.81 -31.28
++PT 0.82 1.00 100.0071 162.6039 252.3269 1.2104 0.3074 1.0000 200.8023 5329.9583 16586.5810 12.57 -31.25
++PT 0.86 1.00 99.9991 160.7427 259.8157 1.2424 0.3275 1.0000 200.7718 5589.9878 16825.3426 10.82 -30.98
++PT 0.90 1.00 100.0102 158.0527 266.2883 1.2696 0.3431 1.0000 200.7432 5850.0057 17060.0345 9.94 -31.25
++PT 0.94 1.00 99.9960 155.3938 273.2921 1.2989 0.3572 1.0000 200.6833 6109.9918 17331.4090 10.34 -31.33
++PT 0.98 1.00 99.9994 154.3724 282.5708 1.3372 0.3775 1.0000 200.6217 6369.9398 17733.2929 10.53 -31.14
++== ft/H.tractor-15-inline-six.FT
++PT 0.22 1.00 53.1196 1219.8553 211.1095 1.3636 0.0000 0.1962 154.3698 443.3984 5396.3841 15.67 -33.54
++PT 0.26 1.00 64.7893 1416.1484 231.6439 1.3908 0.0000 0.2299 166.0103 523.8426 5958.7270 22.70 -31.81
++PT 0.30 1.00 75.3617 1596.3255 246.3620 1.3893 0.0000 0.2709 176.5468 604.0970 6428.7314 26.62 -29.79
++PT 0.34 1.00 86.1599 1767.5752 262.2796 1.3930 0.0000 0.3128 187.3104 684.9780 6869.0831 27.16 -28.92
++PT 0.38 1.00 125.5257 1957.3044 318.0921 1.3968 0.0000 0.3446 226.6518 765.3866 7912.0478 51.14 -28.40
++PT 0.42 1.00 172.0856 2246.3380 382.7624 1.3917 0.0000 0.3769 273.1654 845.8235 8918.1415 75.56 -27.54
++PT 0.46 1.00 220.1015 2447.8381 449.7480 1.3883 0.0000 0.4035 321.1223 926.4494 9782.1288 5.40 -26.87
++PT 0.50 1.00 243.9338 2586.2717 483.5478 1.3877 0.0000 0.4389 344.8702 1007.0500 10251.3240 4.15 -25.76
++PT 0.54 1.00 262.8690 2710.8829 507.1714 1.3779 0.0000 0.4786 363.7176 1087.6304 10643.3954 4.15 -24.81
++PT 0.58 1.00 261.0982 2763.1810 483.7965 1.3191 0.0000 0.5412 361.8694 1168.0862 10712.7903 4.23 -23.74
++PT 0.62 1.00 260.5884 2789.8982 474.5340 1.2939 0.0000 0.5919 361.2775 1248.7207 10834.5893 2.86 -24.11
++PT 0.66 1.00 260.5068 2808.2472 469.7971 1.2795 0.0000 0.6378 361.1143 1329.1911 10991.7356 2.45 -23.56
++PT 0.70 1.00 260.1427 2814.4051 470.0925 1.2798 0.0000 0.6774 360.6619 1409.8054 11183.3248 2.51 -23.11
++PT 0.74 1.00 259.1463 2785.2373 472.5751 1.2883 0.0000 0.7114 359.5753 1490.3000 11394.8028 2.49 -23.04
++PT 0.78 1.00 249.3161 2722.3894 450.9729 1.2624 0.0000 0.7658 349.6749 1570.8966 11425.4696 4.08 -23.27
++PT 0.82 1.00 238.5263 2651.2389 428.1983 1.2352 0.0000 0.8232 338.8216 1651.5098 11428.2671 2.79 -23.18
++PT 0.86 1.00 227.7457 2590.9477 406.6872 1.2101 0.0000 0.8825 327.9746 1732.0823 11439.6837 2.57 -23.04
++PT 0.90 1.00 216.4842 2512.4565 385.6669 1.1869 0.0000 0.9433 316.6495 1812.5944 11431.7286 3.17 -22.78
++PT 0.94 1.00 206.2046 2419.3093 369.9013 1.1750 0.0000 0.9952 306.3035 1893.1694 11450.0440 2.73 -22.66
++PT 0.98 1.00 175.8987 1177.2577 400.5605 1.4120 0.0000 0.7589 276.0713 1973.7286 10384.5993 17.15 -27.03
++== ft/H.tractor-15-inline-six.V2
++PT 0.22 1.00 36.5678 1080.1878 190.7016 1.3795 0.0000 0.1963 137.8347 443.3222 4485.2152 11.78 -34.91
++PT 0.26 1.00 52.7454 1316.2381 214.2917 1.3871 0.0000 0.2316 153.9797 523.8144 5389.8387 19.39 -32.05
++PT 0.30 1.00 67.0849 1516.3937 235.1412 1.3913 0.0000 0.2717 168.2824 604.0372 6069.7466 24.27 -29.99
++PT 0.34 1.00 85.8311 1761.5375 261.7243 1.3926 0.0000 0.3126 186.9820 684.9936 6856.2771 27.16 -28.87
++PT 0.38 1.00 125.6647 1953.2242 317.5875 1.3925 0.0000 0.3432 226.7982 765.4016 7863.6009 57.86 -28.55
++PT 0.42 1.00 172.6505 2247.4047 383.5293 1.3915 0.0000 0.3766 273.7308 845.8661 8929.9465 75.12 -27.56
++PT 0.46 1.00 220.0651 2449.2790 449.7449 1.3885 0.0000 0.4033 321.0861 926.4366 9781.4538 4.82 -26.87
++PT 0.50 1.00 244.5850 2590.5598 484.1620 1.3869 0.0000 0.4391 345.5213 1006.9983 10262.5229 4.46 -25.75
++PT 0.54 1.00 262.8747 2713.9805 507.5811 1.3790 0.0000 0.4781 363.7233 1087.5965 10643.6085 3.37 -24.82
++PT 0.58 1.00 261.1708 2761.9879 483.8908 1.3190 0.0000 0.5414 361.9419 1168.1020 10714.1483 4.38 -23.70
++PT 0.62 1.00 260.7336 2794.0065 474.5145 1.2933 0.0000 0.5925 361.4223 1248.6663 10838.0450 2.98 -24.10
++PT 0.66 1.00 260.7098 2811.2726 469.5506 1.2781 0.0000 0.6390 361.3167 1329.1872 10996.2838 3.05 -23.55
++PT 0.70 1.00 260.6270 2819.5043 468.9832 1.2751 0.0000 0.6805 361.1460 1409.8088 11190.8485 3.22 -23.08
++PT 0.74 1.00 259.1042 2785.0346 471.8117 1.2864 0.0000 0.7129 359.5329 1490.3197 11394.3151 2.42 -23.03
++PT 0.78 1.00 249.2277 2721.5536 451.0353 1.2629 0.0000 0.7653 349.5865 1570.8716 11424.0817 3.77 -23.28
++PT 0.82 1.00 238.6841 2656.9508 428.3457 1.2351 0.0000 0.8229 338.9790 1651.4386 11431.9601 3.23 -23.17
++PT 0.86 1.00 227.3050 2582.5916 406.7705 1.2120 0.0000 0.8804 327.5350 1732.0904 11426.8917 2.73 -23.07
++PT 0.90 1.00 216.6837 2516.5570 386.3909 1.1883 0.0000 0.9420 316.8483 1812.6152 11438.8786 2.76 -22.79
++PT 0.94 1.00 206.2597 2421.8236 370.0137 1.1752 0.0000 0.9952 306.3583 1893.1844 11452.6760 2.43 -22.66
++PT 0.98 1.00 176.0945 1179.1364 400.8855 1.4121 0.0000 0.7589 276.2664 1973.7457 10392.1453 17.52 -27.02
++== ft/H.turbo-four-20-gdi.FT
++PT 0.22 1.00 57.1661 283.5893 149.6234 0.9394 0.0000 1.0000 158.3901 1495.8367 9211.4640 4.39 -26.96
++PT 0.26 1.00 113.9266 364.4873 206.0359 0.9503 0.0000 1.0000 215.0686 1768.2128 12646.3733 14.78 -26.93
++PT 0.30 1.00 119.9861 382.3271 218.8721 0.9802 0.0857 1.0000 221.0817 2039.9642 12986.4693 4.78 -26.71
++PT 0.34 1.00 119.9923 390.5929 228.3866 1.0211 0.1736 1.0000 221.0361 2311.9901 13053.2954 4.74 -26.28
++PT 0.38 1.00 119.9822 384.6773 236.2747 1.0548 0.2448 1.0000 220.9787 2584.0621 13120.8272 5.02 -25.69
++PT 0.42 1.00 119.9737 384.0063 243.0314 1.0836 0.3156 1.0000 220.9166 2855.9816 13184.0583 6.52 -25.00
++PT 0.46 1.00 120.0204 327.8593 229.6703 1.0273 0.2318 1.0000 221.0173 3127.9756 13065.9156 9.63 -25.89
++PT 0.50 1.00 120.0142 331.8303 239.6262 1.0699 0.3030 1.0000 220.9315 3399.9875 13152.6577 9.48 -26.62
++PT 0.54 1.00 120.0244 341.4738 252.3664 1.1238 0.3869 1.0000 220.7595 3672.0835 13288.2887 12.28 -26.98
++PT 0.58 1.00 120.0040 347.5310 265.0843 1.1778 0.4528 1.0000 220.6573 3944.0117 13448.5779 11.01 -26.97
++PT 0.62 1.00 120.0281 349.8125 277.5287 1.2299 0.5058 1.0000 220.6842 4215.9640 13633.1066 7.82 -27.08
++PT 0.66 1.00 120.0261 345.6592 286.2998 1.2665 0.5366 1.0000 220.6379 4488.0408 13781.8479 7.36 -27.35
++PT 0.70 1.00 115.1269 331.3164 285.3779 1.2904 0.5614 1.0000 215.6943 4760.0100 13617.5523 8.54 -27.60
++PT 0.74 1.00 110.0453 320.7973 286.4952 1.3248 0.5949 1.0000 210.5259 5032.0034 13485.2266 9.34 -27.81
++PT 0.78 1.00 104.8903 308.7122 286.5166 1.3562 0.6307 1.0000 205.1711 5304.0197 13330.0630 12.64 -27.71
++PT 0.82 1.00 97.1294 298.7342 285.8046 1.4026 0.6858 1.0000 197.0182 5575.9883 13074.1167 15.51 -27.37
++PT 0.86 1.00 89.3529 289.2885 286.4858 1.4592 0.7400 1.0000 189.2913 5847.9899 12862.3137 13.72 -26.97
++PT 0.90 1.00 82.6008 275.7674 284.7674 1.5006 0.7811 1.0000 182.6586 6120.0104 12638.1012 11.26 -27.09
++PT 0.94 1.00 77.1972 273.2306 290.0342 1.5682 0.8370 1.0000 177.2172 6391.9738 12711.3169 9.22 -27.25
++PT 0.98 1.00 73.3775 270.3614 295.1941 1.6246 0.8861 1.0000 173.3202 6663.9628 12959.6259 8.54 -27.33
++== ft/H.turbo-four-20-gdi.V2
++PT 0.22 1.00 24.9992 221.7011 129.7792 1.0231 0.0000 1.0000 126.2596 1495.9484 6204.9898 3.80 -27.07
++PT 0.26 1.00 89.3560 334.4785 185.8220 0.9680 0.0000 1.0000 190.5222 1768.2786 11338.1482 16.35 -26.85
++PT 0.30 1.00 120.0019 381.7586 218.8699 0.9801 0.0852 1.0000 221.0975 2039.9878 12987.2154 4.69 -26.71
++PT 0.34 1.00 119.9927 390.2887 228.3270 1.0209 0.1731 1.0000 221.0366 2311.9075 13052.9972 4.95 -26.29
++PT 0.38 1.00 120.0188 384.4611 236.2745 1.0546 0.2442 1.0000 221.0152 2584.0390 13122.3750 5.12 -25.70
++PT 0.42 1.00 120.0071 383.5326 243.0570 1.0835 0.3138 1.0000 220.9505 2855.9677 13185.6550 6.55 -25.02
++PT 0.46 1.00 120.0012 328.2814 229.6428 1.0273 0.2318 1.0000 220.9978 3127.9351 13064.9196 9.38 -25.89
++PT 0.50 1.00 120.0156 331.9725 239.6592 1.0701 0.3026 1.0000 220.9327 3400.0096 13152.8874 9.56 -26.61
++PT 0.54 1.00 120.0286 341.4535 252.3724 1.1239 0.3840 1.0000 220.7643 3672.0463 13288.7354 12.28 -27.00
++PT 0.58 1.00 120.0112 347.5226 265.1468 1.1780 0.4523 1.0000 220.6640 3944.0424 13449.4448 10.62 -26.97
++PT 0.62 1.00 120.0221 350.1609 277.5154 1.2299 0.5062 1.0000 220.6784 4215.9649 13632.7912 7.87 -27.07
++PT 0.66 1.00 120.0202 345.5397 286.2847 1.2665 0.5365 1.0000 220.6319 4488.0350 13781.4512 6.79 -27.36
++PT 0.70 1.00 115.1344 331.3887 285.3485 1.2902 0.5617 1.0000 215.7018 4759.9699 13617.5360 8.23 -27.60
++PT 0.74 1.00 110.0375 320.4657 286.4759 1.3248 0.5953 1.0000 210.5180 5031.9921 13484.8112 9.84 -27.81
++PT 0.78 1.00 104.8762 308.6230 286.4775 1.3561 0.6303 1.0000 205.1571 5304.0013 13329.1887 12.34 -27.72
++PT 0.82 1.00 97.1286 298.7827 285.7915 1.4026 0.6863 1.0000 197.0181 5575.9848 13073.9242 15.52 -27.37
++PT 0.86 1.00 89.3565 289.3163 286.4998 1.4593 0.7406 1.0000 189.2949 5847.9956 12862.7316 13.73 -26.97
++PT 0.90 1.00 82.5920 275.7502 284.7498 1.5006 0.7815 1.0000 182.6497 6119.9890 12637.5320 11.30 -27.09
++PT 0.94 1.00 77.1916 273.1076 290.0448 1.5683 0.8369 1.0000 177.2116 6391.9739 12710.9001 9.20 -27.25
++PT 0.98 1.00 73.3900 270.3159 295.1664 1.6243 0.8864 1.0000 173.3327 6663.9596 12960.6052 8.47 -27.33
++== ft/H.v6-35-twin-turbo-pickup.FT
++PT 0.22 1.00 36.4941 456.1306 128.1147 0.9256 0.0000 1.0000 137.7251 1319.9918 7405.8797 1.20 -22.73
++PT 0.26 1.00 45.9848 489.4561 139.7374 0.9431 0.0000 1.0000 147.1705 1560.0029 8470.8589 5.16 -23.83
++PT 0.30 1.00 75.5484 572.7548 166.9850 0.9364 0.0000 1.0000 176.6508 1799.9856 10795.8427 7.22 -23.63
++PT 0.34 1.00 99.9851 628.1093 194.1761 0.9540 0.0175 1.0000 200.9918 2040.0098 12321.2587 9.68 -24.08
++PT 0.38 1.00 99.9882 640.4903 196.3771 0.9635 0.0919 1.0000 200.9425 2280.0390 11969.9157 2.03 -23.43
++PT 0.42 1.00 100.0011 634.7324 202.4813 0.9916 0.1343 1.0000 200.8858 2519.9865 12025.0988 2.08 -23.25
++PT 0.46 1.00 100.0231 631.7123 208.7092 1.0199 0.1721 1.0000 200.8409 2760.0265 12090.4403 1.37 -23.23
++PT 0.50 1.00 99.9901 628.2008 214.8066 1.0475 0.2068 1.0000 200.7375 2999.9586 12161.1317 1.56 -22.50
++PT 0.54 1.00 99.9996 627.9357 222.1761 1.0805 0.2447 1.0000 200.6467 3240.0196 12257.1803 1.47 -22.53
++PT 0.58 1.00 100.0099 624.3452 229.0902 1.1111 0.2761 1.0000 200.5606 3479.9745 12358.8984 1.77 -22.53
++PT 0.62 1.00 100.0030 616.3865 235.8316 1.1408 0.3021 1.0000 200.4588 3719.9724 12463.1359 1.76 -22.42
++PT 0.66 1.00 100.0117 616.8580 244.8487 1.1802 0.3329 1.0000 200.3398 3960.0115 12618.2317 2.38 -22.47
++PT 0.70 1.00 100.0051 603.8114 250.5786 1.2050 0.3507 1.0000 200.2472 4200.0170 12725.9688 1.71 -22.20
++PT 0.74 1.00 99.9953 598.9598 258.6289 1.2398 0.3723 1.0000 200.1163 4439.9609 12885.5227 2.32 -22.54
++PT 0.78 1.00 100.0058 585.1052 264.0580 1.2630 0.3837 1.0000 200.0469 4680.0290 13000.5545 1.93 -22.84
++PT 0.82 1.00 100.0006 569.5330 268.6909 1.2827 0.3933 1.0000 199.9706 4920.0498 13104.2985 1.55 -23.02
++PT 0.86 1.00 100.0121 557.8969 275.1336 1.3100 0.4047 1.0000 199.8830 5159.9846 13254.0290 1.78 -22.62
++PT 0.90 1.00 100.0073 545.4247 281.5753 1.3371 0.4164 1.0000 199.7736 5399.9881 13414.8496 2.04 -22.46
++PT 0.94 1.00 100.0117 532.8826 287.5352 1.3619 0.4278 1.0000 199.6762 5640.0449 13578.2133 2.14 -22.58
++PT 0.98 1.00 99.9964 519.6635 294.0090 1.3886 0.4387 1.0000 199.5332 5879.9761 13767.7354 2.00 -22.74
++== ft/H.v6-35-twin-turbo-pickup.V2
++PT 0.22 1.00 18.6086 396.8471 121.7380 1.0112 0.0000 1.0000 119.8567 1319.9901 5353.8739 0.66 -22.79
++PT 0.26 1.00 31.5250 446.5674 132.9690 0.9957 0.0000 1.0000 132.7319 1560.0708 6926.5491 0.87 -23.88
++PT 0.30 1.00 74.0507 567.7553 165.7334 0.9377 0.0000 1.0000 175.1634 1800.0369 10423.9628 8.30 -23.67
++PT 0.34 1.00 100.0063 627.6794 194.1591 0.9538 0.0181 1.0000 201.0128 2039.9666 12321.6096 9.90 -24.07
++PT 0.38 1.00 99.9931 640.5464 196.3633 0.9635 0.0916 1.0000 200.9474 2279.9267 11970.1696 2.22 -23.44
++PT 0.42 1.00 100.0138 635.2472 202.5350 0.9918 0.1345 1.0000 200.8984 2520.0434 12025.9863 2.13 -23.24
++PT 0.46 1.00 100.0021 632.1135 208.6644 1.0198 0.1723 1.0000 200.8200 2760.0096 12089.1575 1.52 -23.22
++PT 0.50 1.00 100.0099 629.2517 214.8300 1.0476 0.2073 1.0000 200.7574 2999.9472 12162.2583 1.41 -22.49
++PT 0.54 1.00 100.0011 627.9912 222.1517 1.0804 0.2451 1.0000 200.6481 3240.0331 12256.9855 1.80 -22.52
++PT 0.58 1.00 100.0013 624.1772 229.2343 1.1118 0.2761 1.0000 200.5520 3479.9689 12360.0597 1.64 -22.54
++PT 0.62 1.00 100.0053 616.5919 235.9255 1.1413 0.3023 1.0000 200.4612 3720.0013 12464.0575 1.73 -22.42
++PT 0.66 1.00 100.0163 616.8085 244.8875 1.1804 0.3327 1.0000 200.3444 3960.0071 12619.2179 2.99 -22.47
++PT 0.70 1.00 99.9990 604.2650 250.8317 1.2062 0.3517 1.0000 200.2409 4200.0116 12729.3987 2.16 -22.19
++PT 0.74 1.00 100.0047 598.4903 258.5701 1.2395 0.3724 1.0000 200.1257 4439.9398 12884.8816 2.37 -22.55
++PT 0.78 1.00 100.0120 585.4141 264.0409 1.2629 0.3836 1.0000 200.0529 4680.0260 13000.2297 2.08 -22.84
++PT 0.82 1.00 100.0006 569.6138 268.6921 1.2827 0.3925 1.0000 199.9705 4919.9705 13105.3992 1.77 -23.02
++PT 0.86 1.00 100.0113 557.4829 275.0169 1.3095 0.4047 1.0000 199.8823 5160.0270 13251.5348 1.87 -22.62
++PT 0.90 1.00 100.0115 545.6966 281.6202 1.3373 0.4163 1.0000 199.7776 5400.0215 13415.3033 1.77 -22.45
++PT 0.94 1.00 100.0136 532.8373 287.4657 1.3616 0.4271 1.0000 199.6782 5640.0013 13576.8574 1.69 -22.58
++PT 0.98 1.00 100.0020 520.0329 293.9566 1.3883 0.4386 1.0000 199.5387 5879.9821 13766.4271 2.30 -22.74
++== ft/H.veeNEW.FT
++PT 0.22 1.00 59.6187 584.1048 145.0075 0.8965 0.0000 1.0000 160.7439 1496.0007 9386.2122 20.24 -24.26
++PT 0.26 1.00 83.6713 663.6860 175.8530 0.9486 0.0000 1.0000 184.6638 1767.9386 11136.6596 26.21 -24.48
++PT 0.30 1.00 112.0105 721.6076 209.5201 0.9746 0.0238 1.0000 212.8636 2039.8953 12907.0919 38.08 -23.90
++PT 0.34 1.00 116.4207 739.8610 219.4388 0.9984 0.0734 1.0000 217.2005 2312.0477 13094.7502 37.76 -23.45
++PT 0.38 1.00 120.0007 753.7535 219.5634 0.9810 0.1710 1.0000 220.7912 2584.0044 12558.3710 1.80 -22.77
++PT 0.42 1.00 120.0114 749.1357 227.7720 1.0159 0.2059 1.0000 220.7064 2855.9831 12620.5902 1.55 -22.61
++PT 0.46 1.00 120.0108 745.7131 235.7983 1.0498 0.2383 1.0000 220.5974 3128.0367 12706.2746 1.44 -22.47
++PT 0.50 1.00 120.0105 737.0172 243.7603 1.0832 0.2660 1.0000 220.4865 3400.1011 12803.9757 2.01 -22.27
++PT 0.54 1.00 120.0017 718.7030 250.2537 1.1105 0.2837 1.0000 220.3843 3672.0226 12889.9990 2.51 -21.90
++PT 0.58 1.00 119.9994 704.8814 258.1651 1.1436 0.3029 1.0000 220.2709 3944.0204 13003.4645 2.59 -21.17
++PT 0.62 1.00 119.9916 701.4054 268.5182 1.1866 0.3259 1.0000 220.1134 4215.9929 13170.9383 2.64 -20.94
++PT 0.66 1.00 120.0229 692.9171 278.6316 1.2281 0.3484 1.0000 219.9920 4487.9780 13361.7250 2.86 -21.34
++PT 0.70 1.00 120.0046 684.3443 289.5884 1.2731 0.3689 1.0000 219.8020 4760.0183 13586.5129 2.64 -21.04
++PT 0.74 1.00 120.0017 679.6623 301.8876 1.3233 0.3883 1.0000 219.6113 5031.9937 13875.0047 2.37 -20.92
++PT 0.78 1.00 120.0043 667.9758 311.6699 1.3628 0.4002 1.0000 219.4719 5303.9920 14146.7682 1.49 -21.15
++PT 0.82 1.00 120.0194 644.9821 317.1417 1.3849 0.4059 1.0000 219.3990 5576.0228 14303.0195 1.82 -21.21
++PT 0.86 1.00 119.9963 625.7224 323.1021 1.4090 0.4140 1.0000 219.2353 5847.9532 14496.2382 3.04 -21.09
++PT 0.90 1.00 120.0011 610.0271 330.2264 1.4372 0.4225 1.0000 219.0195 6119.9913 14764.1582 4.02 -20.97
++PT 0.94 1.00 120.0021 594.8320 336.6905 1.4628 0.4331 1.0000 218.7419 6392.0096 15041.6989 5.31 -20.79
++PT 0.98 1.00 120.0049 580.5755 343.6254 1.4898 0.4463 1.0000 218.3241 6663.9771 15413.0297 6.62 -20.72
++== ft/H.veeNEW.V2
++PT 0.22 1.00 49.8404 555.9861 140.0068 0.9224 0.0000 1.0000 151.0265 1496.0439 8455.7249 6.63 -24.48
++PT 0.26 1.00 81.5815 657.9047 171.8845 0.9295 0.0000 1.0000 182.5816 1767.9147 10995.0908 25.24 -24.37
++PT 0.30 1.00 111.9989 722.3676 209.4205 0.9742 0.0246 1.0000 212.8531 2039.9677 12906.3092 38.07 -23.88
++PT 0.34 1.00 116.2582 740.8902 219.4141 0.9988 0.0729 1.0000 217.0338 2312.1021 13083.5688 37.60 -23.42
++PT 0.38 1.00 119.9951 753.7511 219.6303 0.9813 0.1712 1.0000 220.7856 2584.0271 12558.4591 1.28 -22.76
++PT 0.42 1.00 119.9871 750.2256 227.7751 1.0161 0.2061 1.0000 220.6820 2855.9539 12619.6605 1.42 -22.60
++PT 0.46 1.00 120.0023 745.2989 235.5146 1.0486 0.2382 1.0000 220.5890 3128.0160 12703.4270 1.60 -22.47
++PT 0.50 1.00 120.0035 737.2172 243.8758 1.0838 0.2662 1.0000 220.4797 3399.9762 12805.3291 1.97 -22.28
++PT 0.54 1.00 119.9937 718.8373 250.4079 1.1112 0.2839 1.0000 220.3763 3671.9633 12891.6606 2.20 -21.90
++PT 0.58 1.00 120.0013 704.9180 258.1615 1.1435 0.3030 1.0000 220.2727 3944.0347 13003.6537 2.61 -21.16
++PT 0.62 1.00 119.9953 701.6705 268.3783 1.1860 0.3261 1.0000 220.1171 4216.0044 13169.0852 2.83 -20.94
++PT 0.66 1.00 120.0228 693.0041 278.6696 1.2283 0.3485 1.0000 219.9917 4488.0035 13361.9880 2.62 -21.33
++PT 0.70 1.00 120.0049 684.9863 289.6580 1.2734 0.3693 1.0000 219.8023 4760.0350 13587.6298 2.83 -21.03
++PT 0.74 1.00 119.9938 679.5836 301.9804 1.3237 0.3888 1.0000 219.6034 5031.9769 13877.7332 2.66 -20.92
++PT 0.78 1.00 119.9940 667.8608 311.7172 1.3631 0.4007 1.0000 219.4618 5304.0010 14146.8035 1.53 -21.14
++PT 0.82 1.00 120.0119 644.8355 317.2863 1.3855 0.4064 1.0000 219.3914 5575.9988 14308.1266 1.68 -21.21
++PT 0.86 1.00 119.9904 625.1754 323.0276 1.4087 0.4139 1.0000 219.2296 5847.9995 14492.9146 2.90 -21.10
++PT 0.90 1.00 119.9960 610.1522 330.2964 1.4376 0.4227 1.0000 219.0143 6120.0073 14767.5723 4.16 -20.97
++PT 0.94 1.00 120.0004 594.2478 336.7056 1.4629 0.4325 1.0000 218.7403 6391.9782 15042.0989 5.33 -20.79
++PT 0.98 1.00 120.0010 580.2275 343.5480 1.4895 0.4464 1.0000 218.3203 6663.9931 15409.3789 6.70 -20.71
++== ft/H.veeOLD.FT
++PT 0.22 1.00 31.6614 434.6345 126.5586 0.9487 0.0000 1.0000 132.8909 1496.1056 6765.1528 6.54 -23.85
++PT 0.26 1.00 63.6543 540.7001 152.3555 0.9184 0.0000 1.0000 164.7779 1767.9671 9544.9592 19.66 -23.34
++PT 0.30 1.00 85.9332 594.9553 180.4226 0.9573 0.0000 1.0000 186.9071 2040.0433 11325.1781 30.44 -22.92
++PT 0.34 1.00 112.6114 659.7627 213.9714 0.9917 0.0283 1.0000 213.4251 2311.9150 13025.7135 39.13 -22.35
++PT 0.38 1.00 116.8229 682.6590 221.1771 1.0037 0.0825 1.0000 217.5883 2583.9077 13035.7430 38.33 -22.10
++PT 0.42 1.00 119.9979 712.1945 225.3598 1.0065 0.1639 1.0000 220.7565 2855.9533 12573.4685 2.90 -21.48
++PT 0.46 1.00 120.0111 719.8988 234.1345 1.0435 0.2013 1.0000 220.6530 3128.0323 12653.9037 3.37 -21.29
++PT 0.50 1.00 120.0021 715.7876 242.0983 1.0771 0.2306 1.0000 220.5292 3400.0287 12742.4131 3.50 -21.08
++PT 0.54 1.00 120.0053 708.0098 249.5776 1.1084 0.2535 1.0000 220.4256 3672.0112 12837.6755 3.75 -20.78
++PT 0.58 1.00 119.9963 708.0904 259.1160 1.1483 0.2799 1.0000 220.2832 3944.0505 12971.5086 3.81 -20.12
++PT 0.62 1.00 120.0145 710.9146 270.2611 1.1945 0.3064 1.0000 220.1433 4216.0141 13152.7164 3.85 -19.91
++PT 0.66 1.00 120.0175 707.5156 281.4650 1.2407 0.3309 1.0000 219.9838 4488.0260 13357.8459 2.90 -20.29
++PT 0.70 1.00 119.9975 701.6770 292.5617 1.2862 0.3522 1.0000 219.7868 4760.0120 13592.3409 3.50 -20.03
++PT 0.74 1.00 119.9930 699.9705 305.2258 1.3377 0.3723 1.0000 219.5858 5031.9839 13897.1843 3.42 -19.97
++PT 0.78 1.00 119.9867 691.7431 315.7759 1.3803 0.3862 1.0000 219.4238 5303.9568 14196.3265 2.21 -20.29
++PT 0.82 1.00 120.0028 671.1972 321.5854 1.4034 0.3936 1.0000 219.3378 5576.0259 14386.5269 2.19 -20.30
++PT 0.86 1.00 120.0090 654.0825 328.5708 1.4313 0.4016 1.0000 219.1911 5848.0048 14629.3635 2.94 -20.30
++PT 0.90 1.00 119.9993 643.0929 336.6883 1.4633 0.4134 1.0000 218.9547 6119.9787 14974.2247 4.06 -20.29
++PT 0.94 1.00 120.0163 628.4155 343.7965 1.4910 0.4243 1.0000 218.7159 6392.0168 15331.5005 4.81 -20.06
++PT 0.98 1.00 120.0131 614.5299 350.7557 1.5178 0.4386 1.0000 218.3431 6663.9887 15776.9876 6.48 -20.18
++== ft/H.veeOLD.V2
++PT 0.22 1.00 20.1767 390.3316 122.1194 1.0022 0.0000 1.0000 121.4185 1496.0847 5429.9076 5.14 -24.18
++PT 0.26 1.00 44.8344 485.4694 141.4754 0.9640 0.0000 1.0000 146.0096 1768.0116 8029.7027 8.32 -23.71
++PT 0.30 1.00 85.8490 595.7224 180.2831 0.9569 0.0000 1.0000 186.8307 2040.1094 11297.2216 30.21 -22.95
++PT 0.34 1.00 112.6035 658.5847 213.9706 0.9917 0.0283 1.0000 213.4169 2311.8171 13026.0219 38.79 -22.36
++PT 0.38 1.00 117.0068 683.1597 221.2965 1.0038 0.0826 1.0000 217.7726 2583.8664 13026.6433 38.79 -22.13
++PT 0.42 1.00 119.9995 712.4505 225.2436 1.0059 0.1642 1.0000 220.7581 2855.9625 12572.9735 3.17 -21.48
++PT 0.46 1.00 120.0051 719.3480 234.2013 1.0439 0.2012 1.0000 220.6468 3128.0130 12653.9884 3.48 -21.30
++PT 0.50 1.00 120.0070 715.1772 242.1472 1.0773 0.2305 1.0000 220.5340 3400.0250 12743.0961 4.01 -21.09
++PT 0.54 1.00 119.9952 707.5514 249.6323 1.1087 0.2535 1.0000 220.4156 3671.9982 12837.8012 3.81 -20.78
++PT 0.58 1.00 119.9946 708.0357 259.0766 1.1482 0.2799 1.0000 220.2816 3944.0466 12970.9958 3.80 -20.13
++PT 0.62 1.00 119.9997 710.8898 270.1929 1.1942 0.3071 1.0000 220.1285 4215.9941 13151.2676 3.57 -19.91
++PT 0.66 1.00 120.0290 707.6042 281.4355 1.2405 0.3308 1.0000 219.9949 4487.9994 13357.6215 2.72 -20.29
++PT 0.70 1.00 119.9968 701.8438 292.6129 1.2864 0.3521 1.0000 219.7860 4759.9789 13593.7707 3.73 -20.03
++PT 0.74 1.00 120.0121 700.2923 305.1533 1.3372 0.3725 1.0000 219.6046 5032.0128 13895.9815 3.28 -19.97
++PT 0.78 1.00 119.9912 692.1175 315.7249 1.3800 0.3864 1.0000 219.4283 5303.9656 14194.2508 2.03 -20.29
++PT 0.82 1.00 119.9962 670.7938 321.7348 1.4041 0.3936 1.0000 219.3316 5575.9747 14390.7304 2.15 -20.30
++PT 0.86 1.00 120.0018 654.1240 328.5100 1.4311 0.4020 1.0000 219.1840 5847.9839 14626.8243 2.83 -20.30
++PT 0.90 1.00 119.9999 642.9015 336.7990 1.4638 0.4134 1.0000 218.9553 6119.9867 14978.9595 4.32 -20.29
++PT 0.94 1.00 120.0107 628.8173 343.8523 1.4913 0.4248 1.0000 218.7101 6392.0212 15333.6402 5.13 -20.05
++PT 0.98 1.00 120.0080 614.8889 350.9132 1.5185 0.4387 1.0000 218.3380 6663.9850 15787.4456 6.63 -20.18
++== ft/L.boxer-four-turbo-unequal.FT
++PT 0.21 1.00 8.4160 176.0708 111.4575 1.0139 0.0000 1.0000 109.7018 1500.0379 2854.1407 5.67 -26.24
++PT 0.26 1.00 14.9421 198.3802 117.3288 1.0065 0.0000 1.0000 116.2079 1799.9968 3755.1042 3.84 -25.85
++PT 0.30 1.00 24.1740 228.7235 125.8961 0.9993 0.0000 1.0000 125.3878 2100.0129 4758.8693 5.17 -25.75
++PT 0.34 1.00 46.4179 284.9464 144.6675 0.9734 0.0000 1.0000 147.5793 2399.9843 6513.8386 5.29 -25.67
++PT 0.39 1.00 81.2757 359.3926 178.6890 0.9699 0.0000 1.0000 182.3369 2700.0086 8465.2433 6.16 -25.86
++PT 0.43 1.00 100.0063 383.8769 201.5701 0.9903 0.0148 1.0000 200.9725 2999.9730 9323.8074 6.73 -26.31
++PT 0.47 1.00 99.9982 391.8441 210.5324 1.0318 0.0589 1.0000 200.8674 3300.0262 9378.5339 8.14 -26.52
++PT 0.51 1.00 99.9988 401.0585 221.1026 1.0804 0.1086 1.0000 200.7717 3600.0519 9455.8443 6.82 -26.75
++== ft/L.boxer-four-turbo-unequal.V2
++PT 0.21 1.00 4.7960 166.2851 110.7251 1.0416 0.0000 1.0000 106.0826 1499.9937 2192.3100 5.84 -26.34
++PT 0.26 1.00 8.2462 181.9516 115.5599 1.0520 0.0000 1.0000 109.5159 1799.9786 2820.4651 3.77 -25.98
++PT 0.30 1.00 13.0851 199.0775 121.5967 1.0592 0.0000 1.0000 114.3146 2100.0015 3539.5746 4.89 -25.93
++PT 0.34 1.00 24.1906 231.0708 133.2003 1.0558 0.0000 1.0000 125.3836 2400.0280 4777.2269 4.25 -25.78
++PT 0.39 1.00 47.4536 287.7967 155.1487 1.0350 0.0000 1.0000 148.5407 2699.9953 6612.4408 6.93 -25.86
++PT 0.43 1.00 100.0093 384.2137 201.5634 0.9902 0.0150 1.0000 200.9744 2999.9786 9323.8150 6.46 -26.31
++PT 0.47 1.00 99.9864 392.0719 210.5206 1.0318 0.0586 1.0000 200.8560 3299.9404 9378.1330 8.22 -26.53
++PT 0.51 1.00 100.0002 400.9604 221.0834 1.0802 0.1083 1.0000 200.7734 3599.9883 9455.9553 6.92 -26.75
++== ft/L.diesel-20-common-rail.FT
++PT 0.24 1.00 30.0554 152.2328 154.5388 1.1736 0.0000 0.2300 131.3489 999.9902 7610.3842 11.37 -37.90
++PT 0.28 1.00 60.4687 195.8374 214.0573 1.3184 0.0000 0.2302 161.7340 1199.9912 10823.4691 18.68 -37.20
++PT 0.33 1.00 73.4777 218.3645 244.5456 1.3918 0.0000 0.2566 174.7181 1400.0227 11944.6657 23.26 -36.46
++PT 0.38 1.00 88.7178 245.2943 265.4798 1.3894 0.0000 0.2989 189.9242 1600.0076 13130.3938 28.45 -36.01
++PT 0.42 1.00 140.1071 319.9297 297.9341 1.2257 0.0000 0.3826 241.3079 1799.9896 15156.5256 6.73 -34.05
++PT 0.47 1.00 140.0272 320.3675 283.5467 1.1650 0.0000 0.4539 241.1976 2000.0668 15209.5489 6.45 -33.80
++PT 0.52 1.00 140.1222 320.0502 273.1599 1.1200 0.0000 0.5252 241.2580 2200.0149 15296.2784 6.81 -33.34
++PT 0.57 1.00 140.1032 320.2015 265.3153 1.0859 0.0000 0.5987 241.2018 2399.9953 15402.3120 6.60 -32.38
++== ft/L.diesel-20-common-rail.V2
++PT 0.24 1.00 20.2577 139.5035 147.1786 1.2083 0.0000 0.2300 121.5577 999.9982 6217.6552 9.31 -37.98
++PT 0.28 1.00 46.3406 176.9827 197.2845 1.3314 0.0000 0.2303 147.6123 1199.9910 9548.1375 15.64 -37.26
++PT 0.33 1.00 64.5356 207.3251 231.7948 1.3910 0.0000 0.2574 165.7829 1399.9520 11205.5825 21.24 -36.32
++PT 0.38 1.00 88.4469 245.2290 265.0706 1.3893 0.0000 0.2984 189.6536 1600.0224 13109.7701 29.13 -36.00
++PT 0.42 1.00 140.0677 320.4654 298.1307 1.2267 0.0000 0.3822 241.2715 1799.9819 15154.7774 6.13 -34.07
++PT 0.47 1.00 140.1243 320.2910 284.0503 1.1666 0.0000 0.4525 241.2948 2000.0100 15213.9286 6.06 -33.82
++PT 0.52 1.00 140.1276 320.2765 273.4067 1.1209 0.0000 0.5243 241.2635 2200.0104 15296.5120 6.41 -33.35
++PT 0.57 1.00 140.1599 320.3476 264.7259 1.0832 0.0000 0.6010 241.2584 2400.0119 15404.7570 6.79 -32.35
++== ft/L.flat-plane-v8-39-twin-turbo.FT
++PT 0.12 1.00 12.6960 360.8176 105.3476 0.9223 0.0000 1.0000 113.9831 1000.0350 3511.6017 0.43 -19.15
++PT 0.16 1.00 22.3842 424.6233 109.5106 0.8830 0.0000 1.0000 123.6322 1299.9461 4647.0456 0.52 -17.52
++PT 0.20 1.00 36.8773 499.3031 117.0519 0.8439 0.0000 1.0000 138.0648 1600.0107 5924.6972 0.62 -16.12
++PT 0.24 1.00 55.3232 576.1302 129.6162 0.8234 0.0000 1.0000 156.4237 1899.9855 7190.4762 1.07 -16.11
++PT 0.28 1.00 77.5589 650.6618 148.6176 0.8255 0.0000 1.0000 178.5530 2200.0270 8420.0470 1.08 -16.48
++PT 0.31 1.00 79.3608 651.3273 160.4113 0.8805 0.0000 1.0000 180.0854 2500.0030 9014.7591 29.64 -16.34
++PT 0.35 1.00 116.8718 733.5971 198.8075 0.9024 0.0119 1.0000 217.3013 2799.7187 10867.3955 45.70 -15.90
++PT 0.39 1.00 130.0076 789.9483 202.1920 0.8638 0.1201 1.0000 230.5415 3100.0161 10690.2413 1.80 -14.62
++== ft/L.flat-plane-v8-39-twin-turbo.V2
++PT 0.12 1.00 5.2596 322.7533 104.6306 0.9801 0.0000 1.0000 106.5524 999.9919 2307.3883 1.09 -19.25
++PT 0.16 1.00 10.0730 371.2218 107.7681 0.9651 0.0000 1.0000 111.3333 1300.0184 3185.1449 1.46 -17.62
++PT 0.20 1.00 17.6238 419.6415 112.7265 0.9446 0.0000 1.0000 118.8367 1599.9768 4205.2884 2.43 -16.55
++PT 0.24 1.00 28.6603 474.5635 120.7090 0.9245 0.0000 1.0000 129.8048 1900.0204 5358.8601 3.78 -16.66
++PT 0.28 1.00 46.1129 542.3186 133.5663 0.9007 0.0000 1.0000 147.1673 2200.0466 6766.0616 5.45 -16.87
++PT 0.31 1.00 84.2636 670.7331 163.9286 0.8764 0.0000 1.0000 185.1457 2500.0192 9058.0336 9.35 -16.37
++PT 0.35 1.00 116.9975 734.5465 198.6877 0.9018 0.0120 1.0000 217.4367 2799.9907 10865.1091 45.39 -15.92
++PT 0.39 1.00 130.0029 789.7729 202.2273 0.8640 0.1202 1.0000 230.5369 3100.0493 10690.1141 1.65 -14.62
++== ft/L.inline-five-turbo-rally.FT
++PT 0.21 1.00 22.8362 235.7586 115.7987 0.9304 0.0000 1.0000 124.1076 1500.0869 4700.9778 0.74 -19.60
++PT 0.26 1.00 37.8147 272.1125 125.7209 0.9006 0.0000 1.0000 139.0501 1799.9886 6005.2270 0.79 -18.35
++PT 0.30 1.00 61.7112 324.3002 142.9253 0.8728 0.0000 1.0000 162.8984 2100.0614 7575.5901 1.52 -17.99
++PT 0.34 1.00 85.9004 362.8195 165.1780 0.8772 0.0000 1.0000 187.0336 2399.9812 8831.7779 1.83 -16.31
++PT 0.39 1.00 130.0131 427.3721 203.8741 0.8743 0.0284 1.0000 231.0483 2700.0177 10657.0472 2.63 -15.82
++PT 0.43 1.00 129.9924 423.7257 210.1045 0.9000 0.0706 1.0000 230.9534 2999.8612 10681.5553 3.69 -14.62
++PT 0.47 1.00 130.0147 415.0706 215.1392 0.9202 0.1053 1.0000 230.9340 3300.0369 10711.4648 2.98 -15.27
++PT 0.51 1.00 129.9901 413.9134 222.7326 0.9511 0.1530 1.0000 230.7734 3599.7726 10760.9322 3.25 -14.64
++== ft/L.inline-five-turbo-rally.V2
++PT 0.21 1.00 11.6287 207.0882 113.1724 0.9998 0.0000 1.0000 112.9075 1500.0481 3384.4868 0.54 -19.85
++PT 0.26 1.00 19.2670 226.6936 119.6015 0.9890 0.0000 1.0000 120.5207 1799.9641 4339.7819 0.75 -18.63
++PT 0.30 1.00 31.4039 255.0611 129.5384 0.9723 0.0000 1.0000 132.6207 2100.0861 5509.1006 1.48 -18.25
++PT 0.34 1.00 52.3057 292.8882 145.2302 0.9406 0.0000 1.0000 153.4793 2400.0145 7031.2989 1.78 -16.39
++PT 0.39 1.00 129.9955 427.3376 203.8484 0.8742 0.0284 1.0000 231.0307 2699.9986 10656.3981 2.48 -15.82
++PT 0.43 1.00 129.9999 423.8416 210.1120 0.9000 0.0708 1.0000 230.9606 2999.9322 10681.8160 4.01 -14.61
++PT 0.47 1.00 130.0128 415.1807 215.1374 0.9202 0.1054 1.0000 230.9322 3300.0438 10711.4028 2.85 -15.27
++PT 0.51 1.00 130.0034 414.0639 222.7577 0.9511 0.1533 1.0000 230.7866 3599.8385 10761.4235 3.17 -14.64
++== ft/L.kei-660-triple-turbo.FT
++PT 0.19 1.00 8.0163 54.7573 110.2444 1.0058 0.0000 1.0000 109.3224 1500.0236 5050.5616 7.95 -35.42
++PT 0.24 1.00 12.7380 60.4415 115.2675 1.0070 0.0000 1.0000 114.0389 1900.0183 6630.2465 7.82 -35.08
++PT 0.29 1.00 25.0070 69.7020 124.5629 0.9815 0.0000 1.0000 126.2941 2300.0421 9066.1815 6.96 -34.88
++PT 0.34 1.00 44.8552 82.6310 140.6568 0.9556 0.0000 1.0000 146.1191 2700.0235 12012.4229 7.38 -34.88
++PT 0.39 1.00 64.9941 94.7910 159.8386 0.9512 0.0294 1.0000 166.2268 3100.0993 14349.9004 8.20 -34.40
++PT 0.44 1.00 64.9659 94.8010 165.6440 0.9833 0.0795 1.0000 166.1733 3500.0533 14454.5601 7.80 -33.98
++PT 0.49 1.00 64.9886 94.4687 171.7764 1.0164 0.1295 1.0000 166.1668 3899.9999 14586.9251 7.52 -33.46
++PT 0.54 1.00 58.9829 92.6163 174.5255 1.0673 0.1907 1.0000 160.1265 4299.9988 14144.4595 6.88 -32.89
++== ft/L.kei-660-triple-turbo.V2
++PT 0.19 1.00 5.3587 53.1012 109.8587 1.0273 0.0000 1.0000 106.6646 1500.1014 4137.6912 8.18 -35.59
++PT 0.24 1.00 10.3368 58.6925 114.7103 1.0238 0.0000 1.0000 111.6385 1900.0627 6017.6237 7.78 -35.18
++PT 0.29 1.00 17.2862 64.4905 122.0251 1.0240 0.0000 1.0000 118.5747 2300.0302 7687.8544 9.20 -34.92
++PT 0.34 1.00 29.7423 72.8121 133.7041 1.0139 0.0000 1.0000 131.0135 2700.0445 9881.9788 6.65 -35.03
++PT 0.39 1.00 64.9706 94.3051 162.9698 0.9701 0.0050 1.0000 166.2039 3100.0728 14343.1474 8.58 -34.70
++PT 0.44 1.00 64.9782 94.1091 168.1927 0.9985 0.0589 1.0000 166.1863 3500.0168 14449.8699 7.91 -34.21
++PT 0.49 1.00 64.9967 93.8181 173.8311 1.0286 0.1131 1.0000 166.1754 3900.0737 14583.3039 7.53 -33.60
++PT 0.54 1.00 58.9919 92.4055 175.7653 1.0749 0.1806 1.0000 160.1365 4300.0601 14142.9543 6.80 -32.93
++== ft/L.pickup-diesel-67-inline-six.FT
++PT 0.23 1.00 49.1295 583.4636 210.3091 1.3936 0.0000 0.1994 150.3771 699.9915 5689.8996 15.85 -33.79
++PT 0.28 1.00 60.8193 670.3816 228.2052 1.4026 0.0000 0.2514 162.0256 850.0675 6344.8256 25.34 -31.96
++PT 0.33 1.00 71.4426 745.8267 241.3170 1.3897 0.0000 0.2988 172.6027 999.9824 6877.1939 23.48 -29.77
++PT 0.37 1.00 81.3907 809.9321 255.0238 1.3872 0.0000 0.3523 182.5067 1150.0835 7327.8408 27.23 -28.48
++PT 0.42 1.00 98.6800 908.8925 279.1499 1.3859 0.0000 0.4039 199.7284 1299.9669 8039.8205 33.39 -27.04
++PT 0.47 1.00 149.2779 979.3283 350.9620 1.3885 0.0000 0.4291 250.2999 1450.0535 9228.0852 71.10 -28.49
++PT 0.52 1.00 185.9378 991.6170 402.2090 1.3855 0.0000 0.4603 286.8860 1600.0099 10009.1151 2.29 -28.57
++PT 0.57 1.00 199.9233 994.6833 422.1561 1.3838 0.0000 0.4986 300.7773 1750.0477 10357.8125 2.58 -28.78
++== ft/L.pickup-diesel-67-inline-six.V2
++PT 0.23 1.00 30.9243 505.2532 184.8492 1.3942 0.0000 0.2033 132.1919 700.0337 4510.9618 11.59 -34.42
++PT 0.28 1.00 45.6473 604.9977 206.6624 1.4021 0.0000 0.2517 146.8771 849.9504 5497.7248 20.28 -32.25
++PT 0.33 1.00 60.9303 699.6297 226.7307 1.3905 0.0000 0.3009 162.1083 999.9890 6351.0193 19.65 -29.85
++PT 0.37 1.00 77.6241 791.0629 249.9789 1.3885 0.0000 0.3524 178.7475 1150.0993 7151.7889 25.57 -28.47
++PT 0.42 1.00 98.4909 907.8927 278.8831 1.3859 0.0000 0.4035 199.5397 1299.9199 8029.6826 33.60 -27.08
++PT 0.47 1.00 148.6767 980.6914 350.2195 1.3890 0.0000 0.4294 249.6987 1449.9963 9213.2596 70.94 -28.48
++PT 0.52 1.00 185.8363 992.3238 401.9427 1.3851 0.0000 0.4602 286.7847 1600.0114 10006.6755 2.45 -28.57
++PT 0.57 1.00 199.9824 996.0664 422.1184 1.3834 0.0000 0.4987 300.8364 1750.0320 10359.0922 2.39 -28.78
++== ft/L.rotary-twin-13.FT
++PT 0.16 1.00 22.5728 187.3666 121.2473 0.9721 0.0000 1.0000 123.8732 1249.9826 6081.1765 6.55 -33.59
++PT 0.19 1.00 46.1629 242.5937 139.4686 0.9365 0.0000 1.0000 147.4888 1499.9637 8586.0506 7.73 -31.77
++PT 0.22 1.00 69.9960 287.0471 161.4347 0.9310 0.0141 1.0000 171.0968 1749.9938 10437.0817 7.92 -31.16
++PT 0.25 1.00 70.0023 301.6688 169.9152 0.9759 0.0489 1.0000 170.9938 2000.0293 10537.1130 9.05 -30.23
++PT 0.28 1.00 70.2637 309.7215 177.9232 1.0180 0.0763 1.0000 171.3510 2249.9585 10648.8371 8.28 -29.27
++PT 0.31 1.00 70.1233 310.8274 181.0353 1.0316 0.0950 1.0000 170.5323 2500.0245 10753.5648 9.37 -29.55
++PT 0.34 1.00 70.0045 308.5750 190.7729 1.0837 0.1102 1.0000 170.7980 2750.0149 10861.6916 8.31 -29.71
++PT 0.38 1.00 69.9711 305.3258 196.7641 1.1137 0.1270 1.0000 170.6368 2999.9858 10983.5503 9.02 -29.44
++== ft/L.rotary-twin-13.V2
++PT 0.16 1.00 12.9391 164.8749 117.5094 1.0224 0.0000 1.0000 114.1546 1249.9895 4649.1318 7.07 -34.06
++PT 0.19 1.00 25.0819 201.1020 129.3740 1.0139 0.0000 1.0000 126.3292 1499.9989 6444.8623 7.59 -32.33
++PT 0.22 1.00 69.4927 283.2474 164.3570 0.9507 0.0000 1.0000 170.5922 1750.0092 10400.7384 9.37 -31.48
++PT 0.25 1.00 69.9967 299.5742 172.2996 0.9897 0.0393 1.0000 170.9865 1999.9993 10534.1922 9.40 -30.42
++PT 0.28 1.00 70.2478 308.9098 179.7635 1.0285 0.0703 1.0000 171.3724 2250.0594 10647.3378 10.03 -29.37
++PT 0.31 1.00 70.1248 310.1928 182.1536 1.0382 0.0906 1.0000 170.5296 2499.9511 10750.6983 9.36 -29.63
++PT 0.34 1.00 69.9984 307.9993 191.4004 1.0874 0.1078 1.0000 170.7921 2749.9927 10859.9228 8.89 -29.76
++PT 0.38 1.00 69.9763 305.5907 196.9595 1.1148 0.1263 1.0000 170.6419 3000.0054 10982.9197 8.85 -29.44
++== ft/L.straight-six-twin-turbo-30.FT
++PT 0.14 1.00 20.0764 341.0670 116.8026 0.9585 0.0000 1.0000 121.3212 1000.0402 5564.3602 2.08 -23.32
++PT 0.18 1.00 32.0995 391.6216 126.4974 0.9431 0.0000 1.0000 133.2900 1250.0576 7005.1810 1.98 -24.10
++PT 0.21 1.00 58.6427 472.9429 147.6746 0.9161 0.0000 1.0000 159.7396 1499.9584 9344.4058 2.39 -24.38
++PT 0.25 1.00 89.8157 548.3846 177.8439 0.9208 0.0000 1.0000 190.8005 1749.8959 11394.2751 2.75 -24.95
++PT 0.29 1.00 99.9771 578.2912 191.2067 0.9385 0.0290 1.0000 200.8923 1999.9494 11993.5195 2.51 -23.80
++PT 0.32 1.00 100.0132 585.3914 193.7419 0.9496 0.0723 1.0000 200.8785 2249.9789 12024.1150 2.89 -23.54
++PT 0.36 1.00 99.9990 584.1069 197.3019 0.9658 0.1148 1.0000 200.8054 2500.0893 12062.0350 2.19 -22.99
++PT 0.39 1.00 100.0072 578.2945 200.6145 0.9810 0.1493 1.0000 200.7687 2750.0045 12099.6945 2.31 -22.66
++== ft/L.straight-six-twin-turbo-30.V2
++PT 0.14 1.00 12.1170 300.0052 114.0829 1.0026 0.0000 1.0000 113.3835 1000.0020 4387.0355 2.58 -22.67
++PT 0.18 1.00 18.3052 344.2246 120.1679 1.0002 0.0000 1.0000 119.5337 1250.0861 5416.8866 3.18 -23.52
++PT 0.21 1.00 31.2725 397.7439 131.5899 0.9864 0.0000 1.0000 132.4363 1499.9944 7080.0544 4.81 -23.96
++PT 0.25 1.00 64.2021 492.6647 159.8538 0.9565 0.0000 1.0000 165.2367 1750.0276 10043.9661 7.72 -24.94
++PT 0.29 1.00 100.0102 577.8448 193.6494 0.9498 0.0170 1.0000 200.9064 2000.0761 12401.7775 11.15 -23.88
++PT 0.32 1.00 99.9915 584.8142 193.8930 0.9504 0.0720 1.0000 200.8569 2250.0028 12023.8221 2.56 -23.55
++PT 0.36 1.00 100.0030 585.2670 197.2614 0.9656 0.1151 1.0000 200.8087 2500.0346 12062.0218 2.11 -22.98
++PT 0.39 1.00 100.0139 579.1631 200.6280 0.9811 0.1498 1.0000 200.7753 2750.0256 12100.1593 2.01 -22.65
++== ft/L.three-cylinder-10-turbo.FT
++PT 0.15 1.00 8.1890 84.9589 109.3652 0.9976 0.0000 1.0000 109.4937 999.9937 4394.9446 6.46 -34.03
++PT 0.19 1.00 10.2573 95.2604 112.3130 1.0048 0.0000 1.0000 111.5562 1250.0787 5015.7139 7.68 -33.71
++PT 0.23 1.00 13.4222 102.6008 116.1051 1.0092 0.0000 1.0000 114.7145 1500.3508 5863.0427 8.36 -33.43
++PT 0.27 1.00 19.6770 111.3757 121.5211 1.0009 0.0000 1.0000 120.9615 1750.0526 7122.8414 9.10 -33.35
++PT 0.31 1.00 30.3323 122.8170 129.8952 0.9826 0.0000 1.0000 131.6031 2000.0120 8695.4975 7.11 -32.69
++PT 0.35 1.00 47.5409 139.9830 144.0801 0.9623 0.0000 1.0000 148.7895 2250.0745 10783.4601 7.72 -32.78
++PT 0.38 1.00 78.4150 165.1456 170.6652 0.9417 0.0000 1.0000 179.6169 2500.1691 13622.6806 8.72 -32.77
++PT 0.42 1.00 100.0231 179.2533 193.8949 0.9525 0.0156 1.0000 201.1992 2750.0613 15263.8480 9.29 -32.86
++== ft/L.three-cylinder-10-turbo.V2
++PT 0.15 1.00 4.8453 82.0715 108.8015 1.0238 0.0000 1.0000 106.1496 999.9655 3353.5282 6.64 -34.10
++PT 0.19 1.00 7.2646 92.5303 111.7816 1.0276 0.0000 1.0000 108.5632 1250.1206 4224.1414 8.11 -33.77
++PT 0.23 1.00 10.5811 99.3673 115.3268 1.0279 0.0000 1.0000 111.8757 1500.3486 5230.3593 8.40 -33.56
++PT 0.27 1.00 15.3547 106.4529 120.0288 1.0252 0.0000 1.0000 116.6423 1750.1017 6346.7775 9.00 -33.39
++PT 0.31 1.00 21.0406 113.0625 126.2123 1.0271 0.0000 1.0000 122.3152 1999.9907 7394.5183 9.79 -32.70
++PT 0.35 1.00 31.6139 124.6972 136.1217 1.0188 0.0000 1.0000 132.8723 2250.0233 8883.7930 6.95 -32.92
++PT 0.38 1.00 53.0441 143.8409 154.4078 0.9932 0.0000 1.0000 154.2784 2500.1590 11383.9493 8.09 -33.01
++PT 0.42 1.00 100.0342 179.5364 193.8865 0.9524 0.0159 1.0000 201.2105 2750.0482 15264.5569 9.55 -32.86
++== ft/L.tractor-15-inline-six.FT
++PT 0.30 1.00 73.8101 1572.6640 245.4022 1.3964 0.0000 0.2663 175.0000 599.9760 6359.4914 26.31 -29.96
++PT 0.36 1.00 94.2829 1857.6943 273.4914 1.3920 0.0000 0.3317 195.4117 720.0524 7159.3065 29.96 -28.41
++PT 0.42 1.00 171.3719 2220.3810 380.8661 1.3886 0.0000 0.3734 272.4580 840.0001 8897.8262 76.20 -27.66
++PT 0.48 1.00 230.8560 2510.5214 465.1576 1.3886 0.0000 0.4180 331.8426 959.9907 9993.2505 4.13 -26.73
++PT 0.54 1.00 260.0933 2715.0745 501.1274 1.3721 0.0000 0.4777 360.9510 1080.0118 10589.4568 2.65 -24.95
++PT 0.60 1.00 260.2404 2781.6467 476.9333 1.3027 0.0000 0.5647 360.9783 1200.0091 10747.0282 2.78 -23.76
++PT 0.66 1.00 260.1863 2804.9909 469.0441 1.2788 0.0000 0.6339 360.8037 1319.9866 10966.3181 2.87 -23.41
++PT 0.71 1.00 260.0756 2820.1452 469.9298 1.2789 0.0000 0.6929 360.5610 1440.0081 11265.0481 2.17 -23.48
++== ft/L.tractor-15-inline-six.V2
++PT 0.30 1.00 64.9282 1496.3292 232.7630 1.3950 0.0000 0.2669 166.1288 600.0033 5976.5144 23.22 -30.23
++PT 0.36 1.00 94.6218 1864.7292 273.5402 1.3901 0.0000 0.3319 195.7535 719.9557 7163.4630 29.31 -28.39
++PT 0.42 1.00 168.1656 2219.4114 376.9751 1.3908 0.0000 0.3740 269.2517 840.0337 8828.5122 72.90 -27.64
++PT 0.48 1.00 230.9125 2508.1376 464.9225 1.3877 0.0000 0.4183 331.8992 959.9887 9994.1830 3.83 -26.72
++PT 0.54 1.00 260.3146 2718.8999 500.9781 1.3709 0.0000 0.4783 361.1723 1080.0160 10593.0957 2.79 -24.94
++PT 0.60 1.00 260.0587 2776.8750 476.4417 1.3020 0.0000 0.5650 360.7970 1200.0090 10743.6250 2.33 -23.77
++PT 0.66 1.00 259.9676 2802.8829 468.3927 1.2778 0.0000 0.6343 360.5855 1319.9891 10961.2207 2.82 -23.41
++PT 0.71 1.00 260.0239 2818.3916 469.5224 1.2780 0.0000 0.6934 360.5095 1440.0087 11263.9146 2.41 -23.48
++== ft/L.turbo-four-20-gdi.FT
++PT 0.15 1.00 11.5770 170.1260 112.4267 0.9932 0.0000 1.0000 112.8786 1000.0320 4308.1513 6.37 -28.88
++PT 0.18 1.00 29.5442 225.3482 126.2604 0.9614 0.0000 1.0000 130.8191 1250.0933 6714.6756 3.46 -28.11
++PT 0.22 1.00 59.9768 288.1562 151.8760 0.9369 0.0000 1.0000 161.1920 1500.0779 9419.4323 4.34 -26.94
++PT 0.26 1.00 102.9513 351.4971 195.9137 0.9524 0.0000 1.0000 204.1066 1750.0719 12084.1564 6.20 -27.04
++PT 0.29 1.00 120.0068 380.4588 217.4936 0.9742 0.0728 1.0000 221.1079 1999.9967 12979.0634 4.82 -26.61
++PT 0.33 1.00 120.0026 389.2943 226.2529 1.0119 0.1553 1.0000 221.0594 2249.9936 13038.5335 4.67 -25.75
++PT 0.37 1.00 119.9799 388.7584 234.0216 1.0451 0.2234 1.0000 221.0138 2500.0633 13100.3023 4.66 -25.98
++PT 0.40 1.00 119.9883 383.5732 241.4780 1.0768 0.2888 1.0000 220.9511 2749.9817 13171.2515 4.72 -25.74
++== ft/L.turbo-four-20-gdi.V2
++PT 0.15 1.00 5.8259 151.4279 110.0780 1.0249 0.0000 1.0000 107.1327 999.9984 3020.7512 6.47 -29.10
++PT 0.18 1.00 13.4827 186.6567 117.8957 1.0236 0.0000 1.0000 114.7681 1250.0597 4641.5610 7.34 -28.17
++PT 0.22 1.00 25.7647 223.4193 130.4631 1.0223 0.0000 1.0000 127.0214 1499.9846 6295.8033 3.51 -27.06
++PT 0.26 1.00 87.1493 332.2366 183.1995 0.9656 0.0000 1.0000 188.3205 1750.2037 11209.6813 9.33 -26.99
++PT 0.29 1.00 119.9726 380.6291 217.4757 0.9743 0.0720 1.0000 221.0738 1999.9759 12977.4368 4.95 -26.62
++PT 0.33 1.00 120.0126 389.0504 226.2690 1.0119 0.1543 1.0000 221.0696 2250.0574 13039.0634 4.43 -25.75
++PT 0.37 1.00 119.9807 388.3980 234.0009 1.0450 0.2233 1.0000 221.0148 2500.0418 13100.2302 4.51 -25.98
++PT 0.40 1.00 120.0247 383.1848 241.5357 1.0769 0.2888 1.0000 220.9876 2749.9750 13173.0094 5.49 -25.75
++== ft/L.v6-35-twin-turbo-pickup.FT
++PT 0.17 1.00 19.3122 384.9937 115.4164 0.9542 0.0000 1.0000 120.5889 999.9079 5440.7930 4.31 -22.77
++PT 0.21 1.00 24.6307 415.0699 122.0003 0.9650 0.0000 1.0000 125.8786 1249.9094 6220.8521 3.65 -23.16
++PT 0.25 1.00 40.3006 472.9299 135.0875 0.9488 0.0000 1.0000 141.5018 1499.9611 7936.6319 4.83 -23.02
++PT 0.29 1.00 70.8481 561.4323 161.6784 0.9318 0.0000 1.0000 171.9673 1749.9147 10464.1394 6.61 -24.13
++PT 0.33 1.00 99.9981 624.9603 193.3397 0.9501 0.0088 1.0000 201.0143 2000.0371 12318.3779 9.71 -23.61
++PT 0.38 1.00 99.9832 638.7440 195.3891 0.9590 0.0842 1.0000 200.9480 2249.9638 11961.7790 1.89 -23.65
++PT 0.42 1.00 99.9989 636.2136 202.2567 0.9906 0.1316 1.0000 200.8966 2500.1351 12022.2427 1.97 -23.29
++PT 0.46 1.00 100.0001 632.4920 208.4272 1.0187 0.1705 1.0000 200.8212 2750.0191 12086.0689 1.50 -23.27
++== ft/L.v6-35-twin-turbo-pickup.V2
++PT 0.17 1.00 10.0867 351.1034 113.2189 1.0137 0.0000 1.0000 111.3701 999.9665 3992.9846 1.91 -22.78
++PT 0.21 1.00 16.8005 387.6929 119.5835 1.0088 0.0000 1.0000 118.0569 1249.9110 5156.3572 2.61 -23.18
++PT 0.25 1.00 29.0249 437.2115 130.0577 0.9928 0.0000 1.0000 130.2401 1499.9464 6773.1442 3.59 -23.12
++PT 0.29 1.00 59.1588 531.8961 154.4452 0.9554 0.0000 1.0000 160.2951 1749.9379 9607.8448 5.80 -24.16
++PT 0.33 1.00 99.9963 626.3077 193.1755 0.9493 0.0087 1.0000 201.0126 1999.9578 12317.6565 10.04 -23.61
++PT 0.38 1.00 99.9997 638.0216 195.5231 0.9596 0.0846 1.0000 200.9645 2250.0662 11963.1283 1.69 -23.64
++PT 0.42 1.00 99.9985 635.7992 202.2718 0.9907 0.1315 1.0000 200.8957 2500.0001 12022.2914 2.07 -23.29
++PT 0.46 1.00 99.9932 631.3856 208.1416 1.0174 0.1701 1.0000 200.8143 2750.0248 12083.7565 1.45 -23.28
++== ft/L.veeNEW.FT
++PT 0.15 1.00 25.7726 446.3944 115.9362 0.9102 0.0000 1.0000 127.0459 999.9542 6086.3140 4.08 -23.25
++PT 0.18 1.00 40.7305 517.0440 127.4162 0.8942 0.0000 1.0000 141.9623 1250.0627 7642.7860 5.61 -24.11
++PT 0.22 1.00 58.5058 579.1531 144.7647 0.9011 0.0000 1.0000 159.6234 1500.1634 9338.3201 18.66 -24.25
++PT 0.26 1.00 82.7397 660.2647 171.5205 0.9222 0.0000 1.0000 183.7412 1749.9172 11070.0866 25.33 -24.50
++PT 0.29 1.00 111.0299 717.9432 208.6779 0.9753 0.0152 1.0000 211.8929 1999.8668 12867.4030 37.43 -24.01
++PT 0.33 1.00 115.7352 736.6078 218.3716 0.9962 0.0593 1.0000 216.5245 2250.1591 13087.6182 35.87 -23.27
++PT 0.37 1.00 120.0416 757.6929 220.1365 0.9837 0.1434 1.0000 220.8468 2499.9384 12776.8632 12.14 -22.90
++PT 0.40 1.00 120.0045 752.1291 224.5753 1.0023 0.1934 1.0000 220.7366 2750.0004 12593.8416 1.44 -22.66
++== ft/L.veeNEW.V2
++PT 0.15 1.00 15.3619 404.9247 113.5719 0.9713 0.0000 1.0000 116.6426 999.9810 4715.4557 3.35 -23.64
++PT 0.18 1.00 26.8512 466.7832 122.5804 0.9536 0.0000 1.0000 128.0969 1249.9878 6233.6810 4.37 -24.41
++PT 0.22 1.00 50.9324 560.1531 140.9238 0.9218 0.0000 1.0000 152.1165 1500.0204 8543.8686 6.62 -24.43
++PT 0.26 1.00 79.4678 652.3766 169.1151 0.9261 0.0000 1.0000 180.4799 1750.0178 10856.0081 24.81 -24.56
++PT 0.29 1.00 111.0543 717.7327 208.6507 0.9750 0.0152 1.0000 211.9177 1999.8609 12866.3066 37.78 -24.01
++PT 0.33 1.00 115.7658 735.7101 218.4736 0.9964 0.0591 1.0000 216.5507 2249.9191 13090.3960 35.86 -23.28
++PT 0.37 1.00 119.9771 757.9432 220.1266 0.9839 0.1432 1.0000 220.7820 2500.0009 12776.0455 12.53 -22.89
++PT 0.40 1.00 120.0051 752.4408 224.4958 1.0020 0.1935 1.0000 220.7373 2749.9946 12593.4893 1.42 -22.66
++== ft/L.veeOLD.FT
++PT 0.15 1.00 12.3243 342.2062 111.0639 0.9756 0.0000 1.0000 113.6143 999.9832 4231.5718 3.25 -23.23
++PT 0.18 1.00 19.3587 379.9632 116.8948 0.9663 0.0000 1.0000 120.6236 1249.9024 5287.1935 4.87 -23.91
++PT 0.22 1.00 32.3568 437.7132 127.0653 0.9476 0.0000 1.0000 133.5854 1500.0338 6837.3349 6.27 -23.80
++PT 0.26 1.00 62.1616 536.7779 150.5353 0.9159 0.0000 1.0000 163.2972 1750.0551 9415.9464 19.44 -23.36
++PT 0.29 1.00 82.2034 587.9332 175.5953 0.9506 0.0000 1.0000 183.1933 1999.7305 11090.8526 30.38 -23.14
++PT 0.33 1.00 111.0469 653.0655 210.7694 0.9851 0.0175 1.0000 211.8877 2249.8431 12907.9138 39.07 -22.45
++PT 0.37 1.00 116.1012 681.0874 218.4399 0.9947 0.0684 1.0000 216.8886 2499.7675 13057.0679 37.29 -22.30
++PT 0.40 1.00 119.9955 705.3302 223.5603 0.9989 0.1357 1.0000 220.7766 2750.0002 12812.3569 13.18 -21.61
++== ft/L.veeOLD.V2
++PT 0.15 1.00 7.0606 319.1035 109.9623 1.0130 0.0000 1.0000 108.3536 1000.0060 3224.1595 2.88 -23.49
++PT 0.18 1.00 12.0324 349.1456 114.8720 1.0111 0.0000 1.0000 113.3023 1249.9219 4193.4596 4.16 -24.21
++PT 0.22 1.00 20.4067 391.3070 122.3553 1.0023 0.0000 1.0000 121.6482 1499.9933 5462.5229 5.02 -24.17
++PT 0.26 1.00 42.3353 477.5268 139.5168 0.9673 0.0000 1.0000 143.5172 1750.0781 7812.4879 7.35 -23.76
++PT 0.29 1.00 79.6501 583.2872 173.1525 0.9507 0.0000 1.0000 180.6648 1999.9930 10851.7560 29.02 -23.19
++PT 0.33 1.00 110.8939 653.7083 210.7662 0.9857 0.0179 1.0000 211.7361 2250.1657 12914.1606 38.97 -22.41
++PT 0.37 1.00 116.0540 680.1906 218.8248 0.9965 0.0684 1.0000 216.8438 2500.1745 13069.6924 38.13 -22.24
++PT 0.40 1.00 119.9889 704.5102 223.4690 0.9986 0.1356 1.0000 220.7706 2749.9912 12811.4117 13.21 -21.61
++== ft/T.boxer-four-turbo-unequal.FT
++   1 s: 224 N m 25.4 kPa back 0 %
++   2 s: 278 N m 47.3 kPa back 0 %
++   3 s: 319 N m 64.1 kPa back 0 %
++   5 s: 350 N m 78.1 kPa back 0 %
++  10 s: 358 N m 82.6 kPa back 0 %
++  30 s: 364 N m 85.4 kPa back 0 %
++  60 s: 367 N m 87.6 kPa back 0 %
++settled 370 N m 89.2 kPa back 0 % (20 s before: 370); 90 % of it at 6.3 s (-1: not in 61 s); coolant 368 K
++== ft/T.boxer-four-turbo-unequal.V2
++   1 s: 215 N m 21.2 kPa back 0 %
++   2 s: 247 N m 33.0 kPa back 0 %
++   3 s: 262 N m 39.5 kPa back 0 %
++   5 s: 277 N m 45.3 kPa back 0 %
++  10 s: 287 N m 49.1 kPa back 0 %
++  30 s: 296 N m 53.3 kPa back 0 %
++  60 s: 306 N m 57.4 kPa back 0 %
++settled 321 N m 64.5 kPa back 0 % (20 s before: 321); 90 % of it at -1.0 s (-1: not in 61 s); coolant 368 K
++== ft/T.diesel-20-common-rail.FT
++   1 s: 215 N m 67.2 kPa back 4 %
++   2 s: 246 N m 89.6 kPa back 0 %
++   3 s: 265 N m 101.5 kPa back 0 %
++   5 s: 281 N m 115.2 kPa back 4 %
++  10 s: 270 N m 101.3 kPa back 28 %
++  30 s: 294 N m 121.4 kPa back 10 %
++  60 s: 293 N m 120.0 kPa back 4 %
++settled 292 N m 119.3 kPa back 11 % (20 s before: 293); 90 % of it at 3.9 s (-1: not in 61 s); coolant 368 K
++== ft/T.diesel-20-common-rail.V2
++   1 s: 200 N m 54.9 kPa back 0 %
++   2 s: 220 N m 71.2 kPa back 0 %
++   3 s: 253 N m 95.8 kPa back 0 %
++   5 s: 283 N m 111.5 kPa back 0 %
++  10 s: 281 N m 113.3 kPa back 2 %
++  30 s: 290 N m 118.8 kPa back 7 %
++  60 s: 294 N m 117.6 kPa back 4 %
++settled 293 N m 120.0 kPa back 11 % (20 s before: 293); 90 % of it at 4.1 s (-1: not in 61 s); coolant 368 K
++== ft/T.flat-plane-v8-39-twin-turbo.FT
++   1 s: 480 N m 45.2 kPa back 0 %
++   2 s: 708 N m 120.2 kPa back 0 %
++   3 s: 790 N m 131.9 kPa back 0 %
++   5 s: 785 N m 130.2 kPa back 0 %
++  10 s: 784 N m 130.0 kPa back 0 %
++  30 s: 787 N m 130.1 kPa back 0 %
++  60 s: 786 N m 130.0 kPa back 0 %
++settled 787 N m 130.0 kPa back 0 % (20 s before: 787); 90 % of it at 2.0 s (-1: not in 61 s); coolant 368 K
++== ft/T.flat-plane-v8-39-twin-turbo.V2
++   1 s: 447 N m 35.8 kPa back 0 %
++   2 s: 623 N m 88.1 kPa back 0 %
++   3 s: 789 N m 132.5 kPa back 0 %
++   5 s: 786 N m 130.3 kPa back 0 %
++  10 s: 786 N m 130.0 kPa back 0 %
++  30 s: 788 N m 130.0 kPa back 0 %
++  60 s: 787 N m 130.0 kPa back 0 %
++settled 787 N m 130.0 kPa back 0 % (20 s before: 787); 90 % of it at 2.4 s (-1: not in 61 s); coolant 368 K
++== ft/T.inline-five-turbo-rally.FT
++   1 s: 279 N m 59.1 kPa back 0 %
++   2 s: 392 N m 119.0 kPa back 0 %
++   3 s: 426 N m 131.2 kPa back 0 %
++   5 s: 425 N m 130.0 kPa back 0 %
++  10 s: 425 N m 130.1 kPa back 0 %
++  30 s: 425 N m 130.0 kPa back 0 %
++  60 s: 426 N m 130.1 kPa back 0 %
++settled 425 N m 130.0 kPa back 0 % (20 s before: 426); 90 % of it at 2.0 s (-1: not in 61 s); coolant 368 K
++== ft/T.inline-five-turbo-rally.V2
++   1 s: 259 N m 48.1 kPa back 0 %
++   2 s: 351 N m 93.5 kPa back 0 %
++   3 s: 422 N m 131.8 kPa back 0 %
++   5 s: 425 N m 130.1 kPa back 0 %
++  10 s: 425 N m 130.0 kPa back 0 %
++  30 s: 425 N m 130.1 kPa back 0 %
++  60 s: 426 N m 130.2 kPa back 0 %
++settled 425 N m 130.0 kPa back 0 % (20 s before: 425); 90 % of it at 2.6 s (-1: not in 61 s); coolant 368 K
++== ft/T.kei-660-triple-turbo.FT
++   1 s: 96 N m 65.9 kPa back 0 %
++   2 s: 95 N m 65.1 kPa back 0 %
++   3 s: 95 N m 65.1 kPa back 0 %
++   5 s: 95 N m 65.0 kPa back 0 %
++  10 s: 94 N m 64.9 kPa back 0 %
++  30 s: 95 N m 64.9 kPa back 0 %
++  60 s: 95 N m 64.9 kPa back 0 %
++settled 95 N m 65.0 kPa back 0 % (20 s before: 95); 90 % of it at 0.3 s (-1: not in 61 s); coolant 368 K
++== ft/T.kei-660-triple-turbo.V2
++   1 s: 95 N m 67.1 kPa back 0 %
++   2 s: 94 N m 64.7 kPa back 0 %
++   3 s: 94 N m 65.2 kPa back 0 %
++   5 s: 94 N m 65.0 kPa back 0 %
++  10 s: 94 N m 64.9 kPa back 0 %
++  30 s: 94 N m 65.0 kPa back 0 %
++  60 s: 94 N m 65.0 kPa back 0 %
++settled 94 N m 65.0 kPa back 0 % (20 s before: 94); 90 % of it at 0.4 s (-1: not in 61 s); coolant 368 K
++== ft/T.pickup-diesel-67-inline-six.FT
++   1 s: 702 N m 59.9 kPa back 0 %
++   2 s: 793 N m 77.2 kPa back 0 %
++   3 s: 860 N m 95.0 kPa back 0 %
++   5 s: 856 N m 87.5 kPa back 36 %
++  10 s: 824 N m 82.8 kPa back 40 %
++  30 s: 827 N m 83.9 kPa back 39 %
++  60 s: 837 N m 84.9 kPa back 39 %
++settled 850 N m 88.2 kPa back 40 % (20 s before: 851); 90 % of it at 2.3 s (-1: not in 61 s); coolant 368 K
++== ft/T.pickup-diesel-67-inline-six.V2
++   1 s: 579 N m 34.2 kPa back 0 %
++   2 s: 651 N m 46.7 kPa back 0 %
++   3 s: 725 N m 65.3 kPa back 0 %
++   5 s: 899 N m 102.1 kPa back 8 %
++  10 s: 821 N m 80.8 kPa back 40 %
++  30 s: 822 N m 82.4 kPa back 39 %
++  60 s: 834 N m 84.5 kPa back 39 %
++settled 853 N m 88.4 kPa back 40 % (20 s before: 852); 90 % of it at 3.7 s (-1: not in 61 s); coolant 368 K
++== ft/T.rotary-twin-13.FT
++   1 s: 301 N m 70.4 kPa back 0 %
++   2 s: 302 N m 70.5 kPa back 0 %
++   3 s: 301 N m 70.3 kPa back 0 %
++   5 s: 301 N m 70.0 kPa back 0 %
++  10 s: 301 N m 69.9 kPa back 0 %
++  30 s: 301 N m 70.1 kPa back 0 %
++  60 s: 302 N m 70.1 kPa back 0 %
++settled 301 N m 70.0 kPa back 0 % (20 s before: 301); 90 % of it at 0.4 s (-1: not in 61 s); coolant 368 K
++== ft/T.rotary-twin-13.V2
++   1 s: 300 N m 70.7 kPa back 0 %
++   2 s: 301 N m 70.5 kPa back 0 %
++   3 s: 301 N m 70.3 kPa back 0 %
++   5 s: 301 N m 70.1 kPa back 0 %
++  10 s: 301 N m 70.0 kPa back 0 %
++  30 s: 301 N m 70.1 kPa back 0 %
++  60 s: 302 N m 70.2 kPa back 0 %
++settled 301 N m 70.0 kPa back 0 % (20 s before: 301); 90 % of it at 0.3 s (-1: not in 61 s); coolant 368 K
++== ft/T.straight-six-twin-turbo-30.FT
++   1 s: 511 N m 87.7 kPa back 0 %
++   2 s: 584 N m 102.1 kPa back 0 %
++   3 s: 582 N m 100.8 kPa back 0 %
++   5 s: 580 N m 100.1 kPa back 0 %
++  10 s: 581 N m 100.0 kPa back 0 %
++  30 s: 579 N m 100.0 kPa back 0 %
++  60 s: 581 N m 100.0 kPa back 0 %
++settled 580 N m 100.0 kPa back 0 % (20 s before: 579); 90 % of it at 1.0 s (-1: not in 61 s); coolant 368 K
++== ft/T.straight-six-twin-turbo-30.V2
++   1 s: 486 N m 78.6 kPa back 0 %
++   2 s: 584 N m 102.1 kPa back 0 %
++   3 s: 582 N m 100.8 kPa back 0 %
++   5 s: 581 N m 100.1 kPa back 0 %
++  10 s: 579 N m 100.0 kPa back 0 %
++  30 s: 581 N m 100.0 kPa back 0 %
++  60 s: 579 N m 100.0 kPa back 0 %
++settled 580 N m 100.0 kPa back 0 % (20 s before: 580); 90 % of it at 1.1 s (-1: not in 61 s); coolant 368 K
++== ft/T.three-cylinder-10-turbo.FT
++   1 s: 141 N m 53.8 kPa back 0 %
++   2 s: 157 N m 69.6 kPa back 0 %
++   3 s: 162 N m 75.5 kPa back 0 %
++   5 s: 164 N m 78.4 kPa back 0 %
++  10 s: 166 N m 80.1 kPa back 0 %
++  30 s: 167 N m 82.0 kPa back 0 %
++  60 s: 169 N m 84.3 kPa back 0 %
++settled 170 N m 86.2 kPa back 0 % (20 s before: 170); 90 % of it at 3.9 s (-1: not in 61 s); coolant 368 K
++== ft/T.three-cylinder-10-turbo.V2
++   1 s: 133 N m 43.6 kPa back 0 %
++   2 s: 142 N m 52.1 kPa back 0 %
++   3 s: 146 N m 56.0 kPa back 0 %
++   5 s: 148 N m 58.3 kPa back 0 %
++  10 s: 149 N m 59.5 kPa back 0 %
++  30 s: 152 N m 62.3 kPa back 0 %
++  60 s: 154 N m 64.8 kPa back 0 %
++settled 157 N m 69.4 kPa back 0 % (20 s before: 157); 90 % of it at 23.6 s (-1: not in 61 s); coolant 368 K
++== ft/T.tractor-15-inline-six.FT
++   1 s: 1438 N m 51.4 kPa back 0 %
++   2 s: 1694 N m 76.7 kPa back 0 %
++   3 s: 1995 N m 104.9 kPa back 0 %
++   5 s: 2128 N m 154.2 kPa back 8 %
++  10 s: 2108 N m 149.8 kPa back 11 %
++  30 s: 2102 N m 146.4 kPa back 8 %
++  60 s: 2096 N m 155.5 kPa back 8 %
++settled 2110 N m 151.3 kPa back 10 % (20 s before: 2111); 90 % of it at 4.1 s (-1: not in 61 s); coolant 368 K
++== ft/T.tractor-15-inline-six.V2
++   1 s: 1341 N m 37.1 kPa back 0 %
++   2 s: 1487 N m 57.7 kPa back 0 %
++   3 s: 1808 N m 85.4 kPa back 0 %
++   5 s: 2109 N m 144.3 kPa back 4 %
++  10 s: 2106 N m 149.8 kPa back 4 %
++  30 s: 2102 N m 137.6 kPa back 11 %
++  60 s: 2108 N m 136.3 kPa back 11 %
++settled 2111 N m 151.8 kPa back 10 % (20 s before: 2111); 90 % of it at 4.7 s (-1: not in 61 s); coolant 368 K
++== ft/T.turbo-four-20-gdi.FT
++   1 s: 369 N m 129.2 kPa back 0 %
++   2 s: 388 N m 123.1 kPa back 0 %
++   3 s: 382 N m 120.4 kPa back 0 %
++   5 s: 383 N m 119.9 kPa back 0 %
++  10 s: 384 N m 120.0 kPa back 0 %
++  30 s: 383 N m 120.1 kPa back 0 %
++  60 s: 384 N m 119.9 kPa back 0 %
++settled 384 N m 120.0 kPa back 0 % (20 s before: 384); 90 % of it at 0.8 s (-1: not in 61 s); coolant 368 K
++== ft/T.turbo-four-20-gdi.V2
++   1 s: 361 N m 126.0 kPa back 0 %
++   2 s: 389 N m 123.3 kPa back 0 %
++   3 s: 385 N m 120.6 kPa back 0 %
++   5 s: 383 N m 120.1 kPa back 0 %
++  10 s: 384 N m 120.3 kPa back 0 %
++  30 s: 383 N m 120.0 kPa back 0 %
++  60 s: 384 N m 120.3 kPa back 0 %
++settled 384 N m 120.0 kPa back 0 % (20 s before: 384); 90 % of it at 0.9 s (-1: not in 61 s); coolant 368 K
++== ft/T.v6-35-twin-turbo-pickup.FT
++   1 s: 498 N m 60.3 kPa back 0 %
++   2 s: 638 N m 101.8 kPa back 0 %
++   3 s: 641 N m 101.0 kPa back 0 %
++   5 s: 639 N m 100.3 kPa back 0 %
++  10 s: 636 N m 100.1 kPa back 0 %
++  30 s: 637 N m 99.9 kPa back 0 %
++  60 s: 637 N m 100.0 kPa back 0 %
++settled 638 N m 100.0 kPa back 0 % (20 s before: 638); 90 % of it at 1.4 s (-1: not in 61 s); coolant 368 K
++== ft/T.v6-35-twin-turbo-pickup.V2
++   1 s: 481 N m 52.4 kPa back 0 %
++   2 s: 634 N m 102.1 kPa back 0 %
++   3 s: 641 N m 101.1 kPa back 0 %
++   5 s: 638 N m 100.1 kPa back 0 %
++  10 s: 636 N m 100.1 kPa back 0 %
++  30 s: 637 N m 99.9 kPa back 0 %
++  60 s: 639 N m 100.0 kPa back 0 %
++settled 638 N m 100.0 kPa back 0 % (20 s before: 638); 90 % of it at 1.6 s (-1: not in 61 s); coolant 368 K
++== ft/T.veeNEW.FT
++   1 s: 604 N m 101.0 kPa back 0 %
++   2 s: 758 N m 122.9 kPa back 0 %
++   3 s: 753 N m 121.1 kPa back 0 %
++   5 s: 750 N m 120.2 kPa back 0 %
++  10 s: 752 N m 120.0 kPa back 0 %
++  30 s: 752 N m 119.9 kPa back 0 %
++  60 s: 751 N m 120.0 kPa back 0 %
++settled 753 N m 120.0 kPa back 0 % (20 s before: 753); 90 % of it at 1.1 s (-1: not in 61 s); coolant 368 K
++== ft/T.veeNEW.V2
++   1 s: 593 N m 96.8 kPa back 0 %
++   2 s: 758 N m 123.0 kPa back 0 %
++   3 s: 754 N m 121.1 kPa back 0 %
++   5 s: 751 N m 120.2 kPa back 0 %
++  10 s: 752 N m 120.0 kPa back 0 %
++  30 s: 753 N m 120.1 kPa back 0 %
++  60 s: 751 N m 120.0 kPa back 0 %
++settled 752 N m 120.0 kPa back 0 % (20 s before: 753); 90 % of it at 1.1 s (-1: not in 61 s); coolant 368 K
++== ft/T.veeOLD.FT
++   1 s: 558 N m 84.3 kPa back 5 %
++   2 s: 699 N m 122.5 kPa back 10 %
++   3 s: 702 N m 121.2 kPa back 12 %
++   5 s: 700 N m 120.0 kPa back 12 %
++  10 s: 701 N m 120.2 kPa back 13 %
++  30 s: 702 N m 120.1 kPa back 12 %
++  60 s: 704 N m 119.9 kPa back 12 %
++settled 703 N m 120.0 kPa back 12 % (20 s before: 703); 90 % of it at 1.2 s (-1: not in 61 s); coolant 368 K
++== ft/T.veeOLD.V2
++   1 s: 546 N m 78.3 kPa back 4 %
++   2 s: 701 N m 122.1 kPa back 10 %
++   3 s: 704 N m 120.9 kPa back 12 %
++   5 s: 701 N m 120.2 kPa back 13 %
++  10 s: 702 N m 120.1 kPa back 12 %
++  30 s: 703 N m 119.8 kPa back 12 %
++  60 s: 702 N m 120.0 kPa back 12 %
++settled 704 N m 120.0 kPa back 12 % (20 s before: 704); 90 % of it at 1.3 s (-1: not in 61 s); coolant 368 K
++== dj.H.J
++PT 0.22 1.00 16.3390 132.0125 139.0212 1.1797 0.0000 0.2300 117.6451 932.8876 5585.9913 8.75 -37.79
++PT 0.26 1.00 31.6810 157.3831 168.6564 1.2651 0.0000 0.2300 132.9739 1102.3215 7757.5485 9.71 -37.71
++PT 0.30 1.00 57.2039 192.6305 220.9398 1.3885 0.0000 0.2329 158.4643 1272.0330 10562.5312 18.72 -37.53
++PT 0.34 1.00 67.8592 212.8550 236.7896 1.3924 0.0000 0.2653 169.1004 1441.5038 11508.5218 22.02 -36.51
++PT 0.38 1.00 89.1369 246.5324 266.2551 1.3902 0.0000 0.3013 190.3413 1611.2114 13178.0181 29.30 -35.90
++PT 0.42 1.00 139.1220 319.7479 300.2528 1.2407 0.0000 0.3741 240.3263 1780.8357 15147.9559 43.43 -34.32
++PT 0.46 1.00 140.4210 320.1770 287.0035 1.1778 0.0000 0.4356 241.5967 1950.3841 15209.8080 7.30 -33.64
++PT 0.50 1.00 140.5579 320.4490 277.8366 1.1379 0.0000 0.4957 241.7080 2120.0034 15281.6480 5.73 -33.30
++PT 0.54 1.00 140.7676 320.1491 270.4176 1.1049 0.0000 0.5567 241.8823 2289.6451 15371.2899 7.01 -33.05
++PT 0.58 1.00 140.9250 320.2987 265.4405 1.0820 0.0000 0.6171 242.0116 2459.2369 15481.1644 7.38 -32.73
++PT 0.62 1.00 141.0998 320.3953 262.1917 1.0661 0.0000 0.6767 242.1505 2628.7823 15613.7051 6.14 -32.48
++PT 0.66 1.00 141.0941 320.3852 259.7931 1.0543 0.0000 0.7381 242.1048 2798.4175 15765.0380 6.81 -32.00
++PT 0.70 1.00 141.5149 319.9754 257.5606 1.0416 0.0000 0.7995 242.4884 2968.0375 15937.5103 8.16 -31.58
++PT 0.74 1.00 141.2569 320.3327 255.5450 1.0326 0.0000 0.8582 242.1908 3137.6335 16100.2723 7.05 -31.12
++PT 0.78 1.00 141.0110 317.1230 255.6739 1.0321 0.0000 0.9106 241.9012 3307.2503 16298.8654 7.89 -30.93
++PT 0.82 1.00 139.8381 302.3284 257.7503 1.0435 0.0000 0.9442 240.6838 3476.7569 16468.4473 7.60 -30.95
++PT 0.86 1.00 139.3496 288.0382 263.1075 1.0647 0.0000 0.9705 240.1350 3646.3589 16757.3431 8.12 -31.03
++PT 0.90 1.00 140.1727 274.7582 269.0414 1.0825 0.0000 0.9952 240.8871 3816.0254 17132.8681 10.33 -30.89
++PT 0.94 1.00 142.1883 263.4688 280.0849 1.1147 0.0000 1.0000 242.8438 3985.6179 17675.0874 8.91 -30.59
++PT 0.98 1.00 107.3882 76.0743 302.3982 1.4083 0.0000 0.6514 208.1238 4155.2066 15217.9161 21.71 -35.22
++== dj.H.K
++PT 0.22 1.00 16.2219 131.8698 138.8705 1.1796 0.0000 0.2300 117.5278 932.9355 5566.1130 8.72 -37.91
++PT 0.26 1.00 30.7974 155.7623 167.5431 1.2652 0.0000 0.2300 132.0894 1102.3393 7658.8629 10.27 -38.10
++PT 0.30 1.00 56.3753 191.3836 219.8764 1.3891 0.0000 0.2330 157.6371 1272.0533 10471.6265 19.18 -37.42
++PT 0.34 1.00 69.7441 213.8155 239.2122 1.3918 0.0000 0.2646 170.9846 1441.5283 11619.2983 23.23 -36.96
++PT 0.38 1.00 86.5390 243.6744 262.6169 1.3904 0.0000 0.3017 187.7453 1611.2024 12988.5638 30.35 -35.81
++PT 0.42 1.00 140.4297 320.2263 299.8785 1.2323 0.0000 0.3763 241.6358 1780.8195 15169.8483 8.03 -34.28
++PT 0.46 1.00 140.1542 320.0452 286.4743 1.1769 0.0000 0.4364 241.3302 1950.3797 15197.7480 7.33 -33.60
++PT 0.50 1.00 140.3988 320.4245 277.5300 1.1373 0.0000 0.4964 241.5492 2120.0340 15274.6056 6.72 -33.27
++PT 0.54 1.00 140.4548 320.1333 269.5754 1.1029 0.0000 0.5585 241.5699 2289.6650 15356.2965 7.75 -33.01
++PT 0.58 1.00 140.4879 320.4449 264.2947 1.0793 0.0000 0.6197 241.5751 2459.1825 15459.7010 6.75 -32.70
++PT 0.62 1.00 140.7149 320.2619 261.0375 1.0631 0.0000 0.6804 241.7661 2628.7976 15595.1118 6.46 -32.42
++PT 0.66 1.00 140.6380 320.0648 259.0215 1.0532 0.0000 0.7400 241.6492 2798.4274 15742.4227 6.41 -31.98
++PT 0.70 1.00 140.9305 320.2909 256.6299 1.0404 0.0000 0.8007 241.9050 2967.9888 15906.3757 7.00 -31.56
++PT 0.74 1.00 140.8532 320.2067 254.6539 1.0308 0.0000 0.8603 241.7879 3137.6317 16077.5422 7.44 -31.11
++PT 0.78 1.00 140.9294 317.0825 254.5944 1.0281 0.0000 0.9169 241.8199 3307.1844 16292.4968 8.86 -30.88
++PT 0.82 1.00 139.7027 301.8831 257.1317 1.0416 0.0000 0.9473 240.5489 3476.7703 16459.8416 7.43 -30.94
++PT 0.86 1.00 139.4079 288.1057 263.4491 1.0658 0.0000 0.9683 240.1932 3646.3599 16759.2615 8.53 -31.05
++PT 0.90 1.00 139.8669 275.2554 269.4712 1.0856 0.0000 0.9904 240.5812 3816.0465 17116.9102 9.90 -30.90
++PT 0.94 1.00 143.5804 263.5052 281.5863 1.1142 0.0000 1.0000 244.2326 3985.6075 17763.7032 9.65 -30.55
++PT 0.98 1.00 104.9912 76.6477 296.7029 1.3976 0.0000 0.6575 205.7332 4155.2469 15039.4181 24.40 -35.33
++== dj.H.a
++PT 0.22 1.00 16.3086 132.7409 138.9881 1.1797 0.0000 0.2300 117.6150 932.9261 5580.9346 8.91 -37.76
++PT 0.26 1.00 31.6426 157.0613 168.5498 1.2647 0.0000 0.2300 132.9355 1102.3074 7752.7580 9.79 -37.72
++PT 0.30 1.00 57.1671 192.6548 220.9262 1.3886 0.0000 0.2328 158.4278 1272.1100 10559.7169 18.46 -37.50
++PT 0.34 1.00 67.7865 212.5594 236.5829 1.3918 0.0000 0.2653 169.0278 1441.5387 11500.9306 21.48 -36.49
++PT 0.38 1.00 89.4682 246.7685 266.6225 1.3897 0.0000 0.3016 190.6724 1611.1443 13193.0375 28.89 -35.86
++PT 0.42 1.00 139.0999 319.0468 300.0612 1.2401 0.0000 0.3744 240.3042 1780.7889 15145.9006 43.26 -34.33
++PT 0.46 1.00 140.3737 320.0974 286.6646 1.1766 0.0000 0.4362 241.5495 1950.3698 15207.5101 7.31 -33.63
++PT 0.50 1.00 140.7474 320.3336 277.5913 1.1360 0.0000 0.4970 241.8974 2119.9858 15290.4522 6.91 -33.28
++PT 0.54 1.00 140.8204 320.2230 270.0896 1.1033 0.0000 0.5580 241.9352 2289.6069 15373.6412 6.58 -33.03
++PT 0.58 1.00 140.7472 320.2910 265.0963 1.0814 0.0000 0.6176 241.8341 2459.2168 15472.2322 6.36 -32.74
++PT 0.62 1.00 141.0227 320.1723 261.7392 1.0646 0.0000 0.6784 242.0735 2628.8157 15609.6731 6.63 -32.47
++PT 0.66 1.00 140.8927 320.2860 259.6527 1.0546 0.0000 0.7378 241.9033 2798.3909 15754.9938 6.46 -32.02
++PT 0.70 1.00 141.3065 320.1931 257.2126 1.0411 0.0000 0.8000 242.2803 2967.9573 15926.1457 7.20 -31.58
++PT 0.74 1.00 141.2359 319.8728 255.4604 1.0324 0.0000 0.8585 242.1699 3137.5743 16098.6862 7.17 -31.13
++PT 0.78 1.00 141.1952 317.1828 255.2531 1.0296 0.0000 0.9144 242.0851 3307.2522 16307.9588 9.23 -30.89
++PT 0.82 1.00 139.5739 301.8982 257.3571 1.0430 0.0000 0.9447 240.4201 3476.9007 16452.5020 7.25 -30.97
++PT 0.86 1.00 139.4915 287.9914 262.9817 1.0636 0.0000 0.9724 240.2766 3646.3373 16764.7633 8.98 -31.03
++PT 0.90 1.00 139.5366 275.0686 268.4580 1.0830 0.0000 0.9947 240.2514 3815.9960 17097.4540 9.95 -30.90
++PT 0.94 1.00 141.8403 263.4891 279.6364 1.1145 0.0000 1.0000 242.4969 3985.6159 17649.3741 9.78 -30.62
++PT 0.98 1.00 107.5447 76.0207 302.7103 1.4087 0.0000 0.6512 208.2800 4155.2077 15228.9259 21.52 -35.22
++== dj.T.J.1700
++   1 s: 199 N m 54.9 kPa back 0 %
++   2 s: 220 N m 70.8 kPa back 0 %
++   3 s: 252 N m 95.6 kPa back 0 %
++   5 s: 282 N m 111.5 kPa back 0 %
++  10 s: 294 N m 126.1 kPa back 9 %
++  30 s: 290 N m 117.7 kPa back 9 %
++  60 s: 294 N m 118.6 kPa back 5 %
++settled 293 N m 120.1 kPa back 11 % (20 s before: 294); 90 % of it at 4.2 s (-1: not in 61 s); coolant 368 K
++== dj.T.J.2200
++   1 s: 237 N m 75.0 kPa back 0 %
++   2 s: 279 N m 106.1 kPa back 0 %
++   3 s: 320 N m 132.1 kPa back 0 %
++   5 s: 322 N m 143.6 kPa back 0 %
++  10 s: 321 N m 141.1 kPa back 0 %
++  30 s: 320 N m 140.0 kPa back 0 %
++  60 s: 321 N m 139.9 kPa back 0 %
++settled 320 N m 140.0 kPa back 0 % (20 s before: 320); 90 % of it at 2.8 s (-1: not in 61 s); coolant 368 K
++== dj.T.K.1700
++   1 s: 198 N m 53.9 kPa back 0 %
++   2 s: 216 N m 67.8 kPa back 0 %
++   3 s: 245 N m 90.0 kPa back 0 %
++   5 s: 285 N m 116.5 kPa back 0 %
++  10 s: 287 N m 119.7 kPa back 13 %
++  30 s: 291 N m 115.1 kPa back 10 %
++  60 s: 290 N m 117.9 kPa back 16 %
++settled 284 N m 115.5 kPa back 20 % (20 s before: 286); 90 % of it at 3.7 s (-1: not in 61 s); coolant 368 K
++== dj.T.K.2200
++   1 s: 239 N m 80.4 kPa back 0 %
++   2 s: 284 N m 111.2 kPa back 0 %
++   3 s: 324 N m 134.8 kPa back 0 %
++   5 s: 321 N m 142.6 kPa back 0 %
++  10 s: 319 N m 140.5 kPa back 0 %
++  30 s: 320 N m 140.5 kPa back 0 %
++  60 s: 321 N m 140.3 kPa back 0 %
++settled 320 N m 140.0 kPa back 0 % (20 s before: 320); 90 % of it at 2.6 s (-1: not in 61 s); coolant 368 K
++== dj.T.a.1700
++   1 s: 199 N m 54.5 kPa back 0 %
++   2 s: 220 N m 71.4 kPa back 0 %
++   3 s: 252 N m 95.4 kPa back 0 %
++   5 s: 281 N m 111.2 kPa back 0 %
++  10 s: 282 N m 114.3 kPa back 4 %
++  30 s: 288 N m 116.6 kPa back 0 %
++  60 s: 295 N m 118.2 kPa back 8 %
++settled 293 N m 120.2 kPa back 11 % (20 s before: 293); 90 % of it at 4.2 s (-1: not in 61 s); coolant 368 K
++== dj.T.a.2200
++   1 s: 237 N m 74.7 kPa back 0 %
++   2 s: 278 N m 106.0 kPa back 0 %
++   3 s: 322 N m 131.7 kPa back 0 %
++   5 s: 322 N m 143.5 kPa back 0 %
++  10 s: 320 N m 140.4 kPa back 0 %
++  30 s: 319 N m 140.2 kPa back 0 %
++  60 s: 320 N m 139.3 kPa back 0 %
++settled 320 N m 140.0 kPa back 0 % (20 s before: 320); 90 % of it at 2.8 s (-1: not in 61 s); coolant 368 K
+-- 
+2.43.0
+

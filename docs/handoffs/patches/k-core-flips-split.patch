@@ -1,0 +1,50 @@
+From 47080535345676c7e3383fe59e286901223e0a9f Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Fri, 1 Jan 2027 11:27:16 +0000
+Subject: [PATCH] tests: core: HEAT's flips and drags in a day entry of their
+ own, out of the engine's cases
+
+"core: the engine's cases, one process" took 600.6 s of its 900 on a2c92d63's
+Linux runner, the slower of the two classes seen on 1 Jan (1.38 times
+the other). Window (B) adds to it: by IE-C's seconds some 857 s on that
+class, 0.95 of the line. The cases tagged [flip] and [drag]
+(ModelFlipTest.cpp, AngleDragTest.cpp: 14 of the entry's 99 on (B)) now
+run in "core: the engine's flips and drags, one process", with the
+same TIMEOUT, labels and --durations.
+
+Each alternative of the new entry leaves out [nightly], [idle] and
+[opened] as the others do. By --list-tests on (B)'s tree: 99 = 85 + 14,
+none in both; over the four day [engine] entries (85 + 14 + 30 + 12),
+all 141 of "[engine]~[nightly]", none twice. Alone here: 298.6 s and
+160.0 s. No night entry and no name the workflow pins is moved.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgPuDhrgAnggttDA8nH
+---
+ tests/sim/core/CMakeLists.txt | 9 ++++++++-
+ 1 file changed, 8 insertions(+), 1 deletion(-)
+
+diff --git a/tests/sim/core/CMakeLists.txt b/tests/sim/core/CMakeLists.txt
+index c535c434a..39978c8df 100644
+--- a/tests/sim/core/CMakeLists.txt
++++ b/tests/sim/core/CMakeLists.txt
+@@ -16,8 +16,15 @@ target_compile_definitions(tee-tests-core PRIVATE "TEE_SOURCE_DIR=\"${PROJECT_SO
+ # reset between them (Engine.h; the lead's rule, 01-rules.md section 3): their names in the log as Catch prints them.
+ catch_discover_tests(tee-tests-core DISCOVERY_MODE PRE_TEST ADD_TAGS_AS_LABELS TEST_SPEC "~[engine]" TEST_PREFIX "core: "
+                      PROPERTIES TIMEOUT 900 LABELS core)
+-add_test(NAME "core: the engine's cases, one process" COMMAND tee-tests-core "[engine]~[nightly]~[idle]~[opened]" --durations yes)
++add_test(NAME "core: the engine's cases, one process" COMMAND tee-tests-core "[engine]~[nightly]~[idle]~[opened]~[flip]~[drag]"
++         --durations yes)
+ set_tests_properties("core: the engine's cases, one process" PROPERTIES TIMEOUT 900 LABELS "core;engine")
++# (a model switch flipped, and an angle dragged, in a running engine: ModelFlipTest.cpp, AngleDragTest.cpp. Out of the
++# entry above, which (B) took to some 857 s of its 900 on CI's slower Linux runner: K, 1 Jan, by IE-C's seconds. Each
++# alternative leaves out what the others take, so that no case runs in two entries)
++add_test(NAME "core: the engine's flips and drags, one process"
++         COMMAND tee-tests-core "[engine][flip]~[nightly]~[idle]~[opened],[engine][drag]~[nightly]~[idle]~[opened]" --durations yes)
++set_tests_properties("core: the engine's flips and drags, one process" PROPERTIES TIMEOUT 900 LABELS "core;engine")
+ # (the idle's, OwnIdleTest.cpp: 134 s of the 367 the entry above took with them, 30 Dec, one machine)
+ add_test(NAME "core: the idle's cases, one process" COMMAND tee-tests-core "[engine][idle]~[nightly]" --durations yes)
+ set_tests_properties("core: the idle's cases, one process" PROPERTIES TIMEOUT 900 LABELS "core;engine")
+-- 
+2.43.0
+

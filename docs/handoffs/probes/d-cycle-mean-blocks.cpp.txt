@@ -1,0 +1,41 @@
+#include "sim/core/Engine.h"
+#include <catch2/catch_test_macros.hpp>
+#include <cmath>
+#include <cstdio>
+#include <cstdlib>
+#include <sstream>
+using tee::test::core::Bench; using P = tee::EnginePlayer;
+constexpr int U = 3840;     // 48000/12.5: whole blocks of 1, 3, 5, 64, 960, 3840
+static std::vector<float> run(const std::string& n, int block, int how)
+{
+    Bench b(n); auto& p = b.player(); auto& c = b.ctl(); std::vector<float> out, l(4096), r(4096); std::string e; c.mode = P::kModeDrive;
+    if (how == 1) REQUIRE(p.setSpec("boost.model", 0, e));
+    for (int at = 0; at < U * 40; at += block)
+    {
+        c.ignition = at < U * 12 ? P::kIgnitionStart : at >= U * 34 ? P::kIgnitionOff : P::kIgnitionOn;     // (the crank runs down to a stand)
+        c.throttle = at >= U * 20 && at < U * 26 ? 0.8f : 0.0f;
+        if (how == 1 && at == U * 16) REQUIRE(p.setSpec("boost.model", 1, e));
+        p.process(l.data(), r.data(), block); out.insert(out.end(), l.begin(), l.begin() + block);
+    }
+    return out;
+}
+TEST_CASE("tmp g3", "[.tmpg3]")
+{
+    std::istringstream in(std::getenv("NAMES")); std::string n;
+    while (in >> n) for (int how : {0, 1}) { const auto a = run(n, 64, how); double pk = 0; bool fin = true; for (float x : a) { pk = std::fmax(pk, std::fabs(x)); fin = fin && std::isfinite(x); }
+        for (int block : {1, 3, 5, 960, 3840}) { const auto b = run(n, block, how); long first = -1; double d = 0; for (std::size_t i = 0; i < a.size(); ++i) { const double x = std::fabs(a[i] - b[i]); if (x > 0 && first < 0) first = long(i); d = std::fmax(d, x); } std::printf("G3 %s how %d block %d: most %.3g of %.3g first %.4f finite %d\n", n.c_str(), how, block, d, pk, first / 48000.0, int(fin)); } }
+}
+
+TEST_CASE("tmp g3z", "[.tmpg3z]")
+{
+    std::istringstream in(std::getenv("NAMES")); std::string n, e;
+    while (in >> n) for (double gas : {0.3, 1.0}) for (double part : {0.25, 0.5, 0.85})
+    {
+        Bench b(n); auto& p = b.player(); auto& c = b.ctl(); b.start(1.5); const double red = b.tel("engine.redline"); c.mode = 2; c.dynoSpeed = float(part * red); c.throttle = float(gas); b.play(5.0);
+        for (int i = 0; i < 9; ++i) { const std::string d = "exh.b.net.d[" + std::to_string(i) + "]."; p.instance().write(p.schema(), d + "nWall", 0, e); p.instance().write(p.schema(), d + "dzMost", 0, e); }
+        double lo = 1e9, hi = 0, sum = 0; float l[16], r[16]; const int N = 6000; double rl = 1e9, rh = 0;
+        for (int i = 0; i < N; ++i) { p.process(l, r, 16); double v = 0; p.read("exh.b.net.d[0].pMean", v, e); lo = std::fmin(lo, v); hi = std::fmax(hi, v); sum += v; const double q = b.tel("engine.speed") * 9.5493; rl = std::fmin(rl, q); rh = std::fmax(rh, q); }
+        double w = 0, z = 0; for (int i = 0; i < 9; ++i) { const std::string d = "exh.b.net.d[" + std::to_string(i) + "]."; double v = 0; p.read(d + "nWall", v, e); w += v; p.read(d + "dzMost", v, e); z = std::fmax(z, v); }
+        std::printf("GZ %-34s gas %.1f rpm %5.0f to %5.0f: port mean %.0f to %.0f kPa, its own mean %.0f (swing %.1f %%), walls %.0f/s, step of z %.3f %%\n", n.c_str(), gas, rl, rh, lo / 1000, hi / 1000, sum / N / 1000, 100 * (hi - lo) / (sum / N), w / (N * 16 / 48000.0), 100 * z);
+    }
+}

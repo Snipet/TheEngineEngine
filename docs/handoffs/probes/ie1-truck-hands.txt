@@ -1,0 +1,264 @@
+IE-1's truck hands: the scripts and probes of the count and the breaks (1 Jan 2027), each after its name. Scratch: nothing builds them.
+
+==== brk.sh
+cd /home/user/TheEngineEngine; S=/tmp/claude-0/s/500390399945/scratchpad; git checkout -q -f --detach n-hands; git log --oneline -1; date -u
+export SDL_AUDIODRIVER=dummy TEE_CONTENT_DIR=$PWD/content TEE_SETTINGS_DIR=$PWD/out/shell/zz TEE_USER_DIR=$PWD/out/shell/zzu
+bb(){ cmake --build --preset dev -j4 --target tee-shell-app-tests tee-shell-tests > $S/hb.log 2>&1 || { echo "BUILD FAILED"; grep error: $S/hb.log | head -3; return 1; }; }
+t(){ timeout 420 build-dev/bin/tee-shell-tests "[truck],gearbox: *" > $S/t1.txt 2>&1; u=$?; [ $u = 124 ] && echo "UNIT TIMED OUT"; grep -E "Test.cpp:[0-9]+: FAILED|passed|failed|No test" $S/t1.txt | head -5; [ $u != 0 ] && [ -z "$1" ] && return; timeout 600 build-dev/bin/tee-shell-app-tests "[truck]~[nightly]" > $S/t2.txt 2>&1; [ $? = 124 ] && echo "APP TIMED OUT"; grep -E "Test.cpp:[0-9]+: FAILED|passed|failed|No test" $S/t2.txt | head -5; }
+br(){ python3 - "$2" "$3" "$4" <<'P'
+import sys
+p,a,b=sys.argv[1:]; s=open(p).read(); assert s.count(a)==1,s.count(a); open(p,'w').write(s.replace(a,b))
+P
+ [ $? = 0 ] || { echo "== $1 NOT APPLIED"; return; }; echo "== $1"; bb && t; git checkout -q shell ui; }
+H=shell/input/TruckHands.cpp; D=shell/input/Driver.cpp
+bb; echo "== intact"; t both
+br "the hands on in every mode" $D "settings_.mode == kModeDrive && " ""
+br "reverse taken while it rolls" $H "return s.road < 0.0f ? asked : std::max(now, 0);" "return asked;"
+br "presses past the idle kept" $H "while (asked > least && atRoad(s, asked) < low)" "while (asked > least && atRoad(s, asked) < low - 1000.0f)"
+br "left in the gear at a stand" $H "stood_ >= kStood && rolled_ && s.gear > 1" "stood_ >= 1.0e9f + kStood && rolled_ && s.gear > 1"
+br "first while it still rolls" $H "stood_ >= kStood && rolled_ && s.gear > 1" "s.road < 0.6f + 0.0f * kStood && rolled_ && s.gear > 1"
+br "a gear chosen at the stand not kept" $H "rolled_ = rolled_ && !standing; " "rolled_ = true; "
+br "pushed for ever" $H "if (++misses_ < 2)" "if (true)"
+br "the shaft waited for by the clock" $H "t_ >= 0.25f && shaft_ <= -kLate" "t_ >= 0.35f"
+br "no brake on the hill" $H "        o.brake = hold_;" "        o.brake = 0.0f;"
+br "the brake never let go" $H "hold_ = std::max(0.0f, hold_ - s.dt / 0.5f * kHold);" "hold_ = kHold;"
+br "the sign of the speed not read" shell/input/Controls.cpp "velocityHandle_ >= 0 ?" "velocityHandle_ >= 99999 ?"
+br "the hill not reckoned with" $H "s.grade < 0.005f" "s.grade < 5.0f"
+br "the clutch opened by the road alone" $H "        return std::min(s.crank, s.crank + rate_ * (0.04f + 1.3f * s.dt)) < 0.85f * s.idle;" "        return s.crank + rate_ < -1.0e9f * s.idle;"
+br "asked still of a truck opened anew" $H "in_ > 0 && s.gear == 0 && asked_ == in_" "in_ > 99 && s.gear == 0 && asked_ == in_"
+br "a brake stamped as the lever goes" $H "if (opened_ && foot_ >= 0.5f && !stamped &&" "if (opened_ && foot_ >= 0.5f && (!stamped || true) &&"
+br "the clutch pulls against the brake" $H "return s.brake > 0.1f && s.gear > 0" "return s.brake > 9.0f && s.gear > 0"
+br "a brake let go of at the stand not waited out" $H "std::min({ free_, still_, brakeFor_ })" "std::min({ free_, still_, 9.0f })"
+br "the wheels' stop not waited out" $H "std::min({ free_, still_, brakeFor_ })" "std::min({ free_, still_ > 0.1f ? 9.0f : 0.0f, brakeFor_ })"
+br "the first look past the speed" $H " + 0.5f * kCoast * std::min(s.dt, 0.1f) &&" " &&"
+br "no wait for the ringing at a stand" $H "constexpr float kStandRing = 0.06f" "constexpr float kStandRing = 0.0f"
+br "no wait for the ringing" $H "constexpr float kRing = 0.20f, kQuiet" "constexpr float kRing = 0.0f, kQuiet"
+br "a second press takes no neutral" $H "            enter(Phase::out);
+        };" "            t_ = 0.0f;
+            phase_ = phase_ == Phase::match ? Phase::match : Phase::out;
+        };"
+br "reverse pulls against the brake" $H "s.gear != 0 && atRoad" "s.gear > 0 && atRoad"
+br "the clutch opened while the engine still races" $H " && std::fabs(rate_) < kRacing" ""
+br "opened on a racing engine not taken back" $H "foot_ < 0.5f && std::fabs(rate_) >= kRacing)" "foot_ < 0.5f && std::fabs(rate_) >= 1.0e9f)"
+br "the clutch counted as open before it is" $H "            opened_ = false;" "            opened_ = true;"
+br "the lever not taken over as it stands" $D "            hands_.take(sentLever_," "            hands_.take(0 * sentLever_,"
+br "a gear asked for before the start sent to the starter" $D "                frame_.lever = 0;       //" "                //"
+br "a stall leaves the gear" $D "            if (!seen.running && can)
+                lever_ = 0;" ""
+br "a shifter's gate worked too" $D "        byHand_ = hand;" "        byHand_ = false && hand;"
+br "Z takes the range with it" $D "at.lever, at.range, (latched_ & kButtonSplitter)" "at.lever, (latched_ & kButtonRange) != 0, (latched_ & kButtonSplitter)"
+git status -s; echo BREAKSDONE
+
+==== hd4.sh
+cd /home/user/TheEngineEngine; S=/tmp/claude-0/s/500390399945/scratchpad; git checkout -q --detach n-hands; git log --oneline -1; date -u
+export SDL_AUDIODRIVER=dummy TEE_CONTENT_DIR=$PWD/content TEE_SETTINGS_DIR=$PWD/out/shell/zz TEE_USER_DIR=$PWD/out/shell/zzu
+bb(){ cmake --build --preset dev -j4 --target tee-shell-app-tests tee-shell-tests > $S/hb.log 2>&1 || { echo "BUILD FAILED"; grep error: $S/hb.log | head -3; return 1; }; }
+git checkout -q --detach n-hands
+git log --oneline -1
+git status -s; echo BREAKSDONE
+cmake --preset dev >/dev/null 2>&1; cmake --build --preset dev -j4 2>&1 | grep -E "warning:|error:"; echo built; date -u
+bash scripts/lint.sh > $S/lint.log 2>&1; echo lint $?; tail -2 $S/lint.log
+ctest --preset dev -j4 > $S/tier.out 2>&1; grep -E "tests passed|\(Failed\)|Not Run|Timeout" $S/tier.out; grep -E "shell.app.cases" $S/tier.out | grep Passed | sed 's/\.\.\.*//'
+cmake --build build-app -j4 > $S/ap.log 2>&1; echo app built $?; grep -E "warning:" $S/ap.log | grep -v "_deps\|bgfx" | head -3
+ctest --test-dir build-app -R "^shell\.(window|probe)\." -LE nightly 2>&1 | grep -E "tests passed|\(Failed\)|Not Run"
+for e in shell.app.truck.1 shell.app.truck.2 shell.app.truck.nightly.1 shell.app.truck.nightly.2 shell.app.truck.nightly.3 shell.app.truck.nightly.4; do ctest --test-dir build-dev -R "^$e\$" > $S/nt.$e.txt 2>&1; grep -E "Passed|Failed|Timeout" $S/nt.$e.txt; grep -E " s: |FAILED" build-dev/Testing/Temporary/LastTest.log; done
+date -u; echo HDDONE
+
+==== all4.sh
+. /tmp/claude-0/s/500390399945/scratchpad/env.sh; until grep -q DONE $S/cnt.done; do sleep 5; done
+bash $S/brk.sh > $S/brk.out 2>&1
+bash $S/hd4.sh > $S/hd.out 2>&1
+(BLOCK=800 $S/zzr.bin "[zzh]" > $S/hill.800.txt 2>&1 & BLOCK=2048 $S/zzr.bin "[zzh]" > $S/hill.2048.txt 2>&1 & $S/zzr.bin "[zzs]" > $S/stops.txt 2>&1 & wait)
+SECS=40 bash $S/rough.sh 2048 > $S/rf.2048; SECS=40 bash $S/rough.sh 800 > $S/rf.800; date -u > $S/fresh.done
+
+==== cnt.sh
+. /tmp/claude-0/s/500390399945/scratchpad/env.sh; rm -f $S/cnt.done $S/same.*.txt $S/mash.*.txt $S/slow.*.txt
+bash $S/slow.sh 600 615; echo L >> $S/cnt.done; bash $S/same.sh 100 131; echo S >> $S/cnt.done; bash $S/sweep.sh 50; echo W >> $S/cnt.done; bash $S/many.sh 400 431; echo DONE >> $S/cnt.done
+
+==== same.sh
+. /tmp/claude-0/s/500390399945/scratchpad/env.sh; T=(truck-15l-six.json truck-15l-six-bobtail.json diesel-v8-truck.json diesel-mechanical-classic.json archetypes/tractor-15-inline-six.json)
+seq $1 $2 | xargs -P4 -I{} bash -c 'T=('"${T[*]}"'); B=(2048 2048 800 1024); F=(60 60 60 30 60 20 60); d={}; DRAW=$d TRUCK=${T[$((d%5))]} BLOCK=${B[$((d%4))]} FPS=${F[$((d%7))]} $S/zzr.bin "[zzm2]" > $S/same.$d.txt 2>&1'
+
+==== many.sh
+. /tmp/claude-0/s/500390399945/scratchpad/env.sh; T=(truck-15l-six.json truck-15l-six-bobtail.json diesel-v8-truck.json diesel-mechanical-classic.json archetypes/tractor-15-inline-six.json)
+seq $1 $2 | xargs -P4 -I{} bash -c 'T=('"${T[*]}"'); B=(2048 2048 800 1024); F=(60 144 60 30 240 20 120); d={}; DRAW=$d TRUCK=${T[$((d%5))]} BLOCK=${B[$((d%4))]} FPS=${F[$((d%7))]} $S/zzr.bin "[zzm2]" > $S/mash.$d.txt 2>&1'
+
+==== slow.sh
+. /tmp/claude-0/s/500390399945/scratchpad/env.sh; T=(truck-15l-six.json truck-15l-six-bobtail.json diesel-v8-truck.json diesel-mechanical-classic.json archetypes/tractor-15-inline-six.json)
+seq $1 $2 | xargs -P4 -I{} bash -c 'T=('"${T[*]}"'); B=(2048 2048 800 1024); F=(10 20 10 15 10 20 30); d={}; DRAW=$d TRUCK=${T[$((d%5))]} BLOCK=${B[$((d%4))]} FPS=${F[$((d%7))]} $S/zzr.bin "[zzm2]" > $S/slow.$d.txt 2>&1'
+
+==== sweep.sh
+# the key's moment swept by the sample over a frame (800), every truck, each offset with another shift of the keys by frames
+. /tmp/claude-0/s/500390399945/scratchpad/env.sh; rm -f $S/sw.*.txt
+T=(truck-15l-six.json truck-15l-six-bobtail.json diesel-v8-truck.json diesel-mechanical-classic.json archetypes/tractor-15-inline-six.json)
+for p in $(seq 0 ${1:-50} 799); do for k in 0 1 2 3 4; do echo "$p $k ${T[$k]}"; done; done | xargs -P4 -L1 bash -c 'JIT=$((1+$0+$1)) PHASE=$0 BLOCK=2048 TRUCK=$2 $S/zzr.bin "[zzt]" > $S/sw.$0.$1.txt 2>&1'
+echo DONE > $S/sweep.done
+
+==== mk2.sh
+. /tmp/claude-0/s/500390399945/scratchpad/env.sh; git checkout -q tests; git checkout -q --detach n-hands; python3 $S/trc2.py; cat /tmp/zzr.inc /tmp/zzs.inc /tmp/vg.inc /tmp/zzt.inc /tmp/mash.inc /tmp/zzt2.inc >> tests/shell/app/TruckHandsTest.cpp
+rm -f $S/zzr.bin; cmake --build --preset dev -j4 --target tee-shell-app-tests 2>&1 | grep "error" ; cp build-dev/bin/tee-shell-app-tests $S/zzr.bin; git checkout -q tests; git status --short; git log --oneline -1
+
+==== trc2.py
+p='tests/shell/app/DriveRig.h'; s=open(p).read()
+s=s.replace("""                    counted = count;
+""","""                    if (grinds != seen_) { seen_ = grinds; std::printf("GRIND block %d\\n", block); for (auto& t : trace_) std::printf("%s", t.c_str()); trace_.clear(); after_ = 12; }
+                    counted = count;
+""")
+s=s.replace("""                controls->tick(1.0f / static_cast<float>(fps));
+""","""                controls->tick(1.0f / static_cast<float>(fps));
+                {
+                    const auto& f = controls->driver().frame();
+                    double wi = -1, wo = -1; engine.sim->host().readState("car.m1.rr.wShaft", wi); engine.sim->host().readState("car.m1.wo", wo);
+                    char b[400]; std::snprintf(b, sizeof b, "T %.3f owed %d crank %.1f shaft %.1f wo %.3f wheel %.3f gear %.0f shift %.0f | L%d b%d cl %.2f thr %.2f br %.2f | %.2f m/s\\n", clock_ += 1.0 / fps, owed, value("engine.speed"), wi, wo, value("car.wheelSpeed[2]"), value("car.gear"), value("car.shift"), f.lever, f.buttons, f.clutch, f.throttle, f.brake, value("car.speed"));
+                    if (log_) std::fputs(b, log_); sum_ = (sum_ ^ std::hash<std::string>{}(b)) * 1099511628211ull;
+                    if (++n_ % 600 == 0) std::printf("SUM %d %llx\\n", n_, (unsigned long long)sum_);
+                    if (after_ > 0) { --after_; std::printf("%s", b); } else { trace_.push_back(b); if (trace_.size() > 75) trace_.erase(trace_.begin()); }
+                }
+""")
+s=s.replace("""        double counted = 0.0;
+""","""        double counted = 0.0; int seen_ = 0; std::FILE* log_ = std::getenv("TRLOG") ? std::fopen((std::string(std::getenv("TRLOG")) + "." + std::to_string(next_++)).c_str(), "w") : nullptr; static inline int next_ = 0; std::vector<std::string> trace_; int after_ = 0, n_ = 0; double clock_ = 0; unsigned long long sum_ = 1469598103934665603ull;
+""")
+s=s.replace("#include <cstdlib>\n","#include <cstdlib>\n#include <cstdio>\n")
+
+a="""            controls->key(key, true);
+            run(0.1);"""
+assert s.count(a)==1
+s=s.replace(a,"""            static unsigned jit = std::getenv("JIT") ? unsigned(std::atoi(std::getenv("JIT"))) * 2654435761u + 1u : 0u;
+            if (jit) { jit = jit * 1664525u + 1013904223u; run(double((jit >> 16) % 24) / fps); }
+"""+a)
+
+a="""                    counted = count;
+"""
+assert s.count(a)==1
+s=s.replace(a,a+"""                    { double g = 0, sl = 0, wo = 0; engine.sim->host().readState("car.m1.rr.gear", g); engine.sim->host().readState("car.m1.rr.slip", sl); engine.sim->host().readState("car.m1.wo", wo);
+                      if (g != gw_ && g > 0) { std::printf("SLIP %d from %.0f to %.0f slip %.2f wo %.2f T %.2f\\n", grinds, gw_, g, sl, wo, clock_); if (std::fabs(sl) > 5.0) { std::printf("NEAR\\n"); for (auto& t : trace_) std::printf("%s", t.c_str()); } } gw_ = g; }
+""")
+s=s.replace("int seen_ = 0;","int seen_ = 0; double gw_ = 0;")
+
+assert s.count("        int owed = 0;")==1
+s=s.replace("        int owed = 0;","        int owed = std::getenv(\"PHASE\") ? std::atoi(std::getenv(\"PHASE\")) : 0;")
+open(p,'w').write(s)
+
+==== cs.sh
+. /tmp/claude-0/s/500390399945/scratchpad/env.sh
+for k in same slow mash sw; do ls $S/$k.*.txt >/dev/null 2>&1 || continue; grep -h "^MASH" $S/$k.*.txt | awk -v k=$k '{g+=$9; if($11!=2)bad++}END{print k,NR,"grinds",g,"stalled",bad+0}'
+grep -h "^SLIP" $S/$k.*.txt | awk '$4==0&&$6!=0{print $8}' | awk '{b=int($1+100)-100; c[b]++;n++}END{printf "  n %d: ",n; for(k=-20;k<20;k++)if(c[k])printf "%d:%d ",k,c[k]; print ""}'; done
+
+==== rough.sh
+. /tmp/claude-0/s/500390399945/scratchpad/env.sh
+for p in 0 1 2 3; do VG_PART=$p VG_SECONDS=${SECS:-40} VG_BLOCK=$1 $S/zzr.bin "[.vgtruck]" > $S/rough.$1.$p.txt 2>&1 & done; wait
+cat $S/rough.$1.?.txt | grep "^VG\|^SLOPE\|FAIL"
+
+==== mash.inc
+
+#include <cstdio>
+TEST_CASE("zz mash", "[.][zzm2]")
+{
+    const char* e = std::getenv("DRAW"); std::uint32_t draw = e ? static_cast<std::uint32_t>(std::atoi(e)) : 7; const std::uint32_t seed = draw;
+    Rig rig(std::getenv("TRUCK") ? std::getenv("TRUCK") : "truck-15l-six.json"); rig.fps = std::getenv("FPS") ? std::atoi(std::getenv("FPS")) : 60; rig.block = std::atoi(std::getenv("BLOCK")); rig.start(1.0, 2.0);
+    const auto any = [&draw](std::uint32_t n) { draw = draw * 1664525u + 1013904223u; return (draw >> 16) % n; };
+    std::vector<std::string> h; int was = 0; bool dead = false; bool w = false; const auto frames = [&](double s) { for (int i = 0; i < std::lround(s * rig.fps); ++i) { rig.run(1.0 / rig.fps); const auto& f = rig.controls->frame(); double wo = 0, ws = 0; rig.engine.sim->host().readState("car.m1.wo", wo); rig.engine.sim->host().readState("car.m1.rr.wShaft", ws); char b[240]; std::snprintf(b, sizeof b, "g%d %.2fkmh ww %.3f wo %.3f crank %.1f shaft %.1f L%d b%d c%.2f t%.2f br%.2f sh%.0f", int(rig.value("car.gear")), rig.value("car.speed") * 3.6, rig.value("car.wheelSpeed[2]"), wo, rig.value("engine.speed"), ws, f.lever, f.buttons, f.clutch, f.throttle, f.brake, rig.value("car.shift")); h.push_back(b); if (h.size() > 50) h.erase(h.begin()); if (h.size() > 5 && rig.value("engine.state") != 2.0 && !dead) { dead = true; std::printf("STALLED\n"); for (const auto& x : h) std::printf("  %s\n", x.c_str()); } if (rig.grinds != was) { was = rig.grinds; std::printf("GRIND\n"); for (const auto& x : h) std::printf("  %s\n", x.c_str()); } } };
+    const auto press = [&](int k) { rig.controls->key(k, true); frames(0.1); rig.controls->key(k, false); };
+    for (int i = 0; i < (std::getenv("N") ? std::atoi(std::getenv("N")) : 250); ++i) { const std::uint32_t k = any(20);
+        if (k < 6) press(input::key::kE); else if (k < 9) press(input::key::kQ); else if (k == 9) press(input::key::kN); else if (k == 10) rig.controls->driver().press(input::Action::reverse); else if (k == 11) press(input::key::k1 + static_cast<int>(any(6))); else if (k == 12) press(any(2) == 0 ? input::key::kZ : input::key::kX); else if (k < 17) rig.controls->key(input::key::kW, w = !w); else rig.controls->key(input::key::kS, k == 17);
+        frames(0.05 * (1 + any(any(4) == 0 ? 40 : 8))); }
+    std::printf("MASH draw %u block %d fps %d grinds %d state %.0f\n", seed, rig.block, rig.fps, rig.grinds, rig.value("engine.state"));
+}
+
+==== zzt.inc
+
+TEST_CASE("zz times", "[.][zzt]")
+{
+    Rig rig(std::getenv("TRUCK")); rig.block = std::atoi(std::getenv("BLOCK")); if (std::getenv("FPS")) rig.fps = std::atoi(std::getenv("FPS")); const auto gear = [&] { return int(rig.value("car.gear")); }; const auto rpm = [&] { return rig.value("engine.speed") * 9.549; };
+    std::vector<std::string> h; int was = 0; const auto shift = [&](int key, int g) { h.clear(); rig.press(key); double t = 0.1; for (; t < 8 && gear() != g; t += 1.0 / rig.fps) { rig.run(1.0 / rig.fps); const auto& f = rig.controls->frame(); double wo = 0, ws = 0; rig.engine.sim->host().readState("car.m1.wo", wo); rig.engine.sim->host().readState("car.m1.rr.wShaft", ws); char b[260]; std::snprintf(b, sizeof b, "   %.2f g%d %.2fkmh ww %.3f wo %.3f crank %.1f shaft %.1f L%d b%d c%.2f t%.2f br%.2f", t, gear(), rig.value("car.speed") * 3.6, rig.value("car.wheelSpeed[2]"), wo, rig.value("engine.speed"), ws, f.lever, f.buttons, f.clutch, f.throttle, f.brake); h.push_back(b); if (rig.grinds != was) { was = rig.grinds; std::printf("GRIND here\n"); for (std::size_t k = h.size() > 70 ? h.size() - 70 : 0; k < h.size(); ++k) std::printf("%s\n", h[k].c_str()); } } std::printf("D %s %s to %d %.2f s\n", std::getenv("TRUCK"), key == input::key::kE ? "up" : "down", g, t);  if (t > 3.4 || (key == input::key::kQ && t > 1.7)) for (std::size_t i = 0; i < h.size(); i += 4) std::printf("%s\n", h[i].c_str()); };
+    rig.start(1.0, 3.0); rig.press(input::key::kE); rig.run(1.5); rig.controls->key(input::key::kW, true);
+    for (int g = 2; g <= 18; ++g) { for (int i = 0; i < 300 && rpm() < 1500; ++i) rig.run(0.05); shift(input::key::kE, g); rig.run(0.5); }
+    rig.controls->key(input::key::kW, false);
+    for (int g = 17; g >= 2; --g) { rig.controls->key(input::key::kS, true); for (int i = 0; i < 400 && rpm() > 1000; ++i) rig.run(0.05); rig.controls->key(input::key::kS, false); shift(input::key::kQ, g); rig.run(0.5); }
+    std::printf("D grinds %d\n", rig.grinds);
+}
+
+==== zzs.inc
+
+#include <cstdio>
+TEST_CASE("zz stop", "[.][zzs]")
+{
+    int stalls = 0; double least = 9999; for (int k = 0; k < 24; ++k) { const char* f = k % 2 ? "truck-15l-six.json" : "diesel-mechanical-classic.json";
+    Rig rig(f);
+    rig.start(1.0, 2.0);
+    rig.press(input::key::kE); rig.run(1.0);
+    rig.controls->key(input::key::kW, true); rig.run(2.0 + 0.13 * k);
+    for (int g = 2; g <= 4; ++g) { rig.press(input::key::kE); rig.run(2.5); }
+    rig.controls->key(input::key::kW, false);
+    rig.controls->key((k % 4 < 2 ? input::key::kSpace : input::key::kS), true);
+    for (int i = 0; i < 120; ++i) { rig.run(0.05); const auto& g = rig.controls->frame();
+      least = std::min(least, rig.value("engine.speed") * 9.549); if (i == 119) { stalls += rig.value("engine.state") != 2.0; std::printf("k%d gear %d st %.0f least rpm %.0f clutch %.2f\n", k, static_cast<int>(rig.value("car.gear")), rig.value("engine.state"), least, g.clutch); least = 9999; } }
+    }
+    std::printf("rpm stalls %d\n", stalls);
+}
+
+==== vg.inc
+// verg-truck-hands.cpp.txt: VER-G's probes on ie1-truck-hands (docs/handoffs/ver-g.md, section 58), at the end of tests/shell/app/TruckHandsTest.cpp.
+// vg truck rough: VG_PART 0..3, VG_SECONDS, VG_BLOCK (frames of the window to a block of sound).
+#include <cstdio>
+#include <cstdlib>
+#include <random>
+TEST_CASE("vg truck rough", "[.vgtruck]")
+{
+    const char* pe = std::getenv("VG_PART"); const int part = pe ? std::atoi(pe) : 0; const char* se = std::getenv("VG_SECONDS"); const double secs = se ? std::atof(se) : 90; const char* be = std::getenv("VG_BLOCK"); int k = 0;
+    std::unique_ptr<Rig> rig;
+    for (const char* file : { "truck-15l-six.json", "truck-15l-six-bobtail.json", "diesel-v8-truck.json", "diesel-mechanical-classic.json", "archetypes/tractor-15-inline-six.json" }) for (const double grade : { 0.0, 0.05, -0.05 }) for (const int wild : { 0, 1 })
+    {
+        if (k++ % 4 != part) continue;
+        rig = std::make_unique<Rig>(file); rig->block = be ? std::atoi(be) : 800; rig->engine.sim->set(rig->engine.sim->findParam("env.grade"), grade); rig->run(0.2); 
+        std::mt19937 rnd(static_cast<unsigned>(k * 7 + wild)); const auto u = [&] { return std::uniform_real_distribution<double>(0, 1)(rnd); };
+        rig->controls->key(input::key::kSpace, true); rig->start(1.0, 3.0); rig->grinds = 0; const auto V = [&](const char* n) { return rig->value(n); };
+        int presses = 0, stalls = 0, spells = 0, top = 0; double neutral = 0, over = 0, saidFor = 0; std::string words, log; bool was = false, w = false, s = false; double nextPedal = 0, nextShift = 0; const double red = V("engine.redline"); int seen = 0;
+        rig->press(input::key::kE); rig->run(1.0); { const double v0 = V("car.speed") * 3.6; const int g0 = int(V("car.gear")); rig->controls->key(input::key::kW, true); rig->run(0.7); rig->controls->key(input::key::kSpace, false); rig->run(2.0); char b[120]; std::snprintf(b, sizeof b, " (start: g%d at %.1f, 2 s on g%d at %.1f)", g0, v0, int(V("car.gear")), V("car.speed") * 3.6); log += b; }
+        for (double t = 0; t < secs; t += 0.05)
+        {
+            const double rpm = V("engine.speed") * 9.5493, kmh = V("car.speed") * 3.6; const int g = int(V("car.gear"));
+            if (t >= nextPedal) { nextPedal = t + (wild ? 0.2 + 3 * u() : 3 + 5 * u()); const double q = u(); w = wild ? q < 0.7 : q < 0.85; s = !w && u() < 0.6; rig->controls->key(input::key::kW, w); rig->controls->key(input::key::kS, s); }
+            if (t >= nextShift)
+            {
+                nextShift = t + (wild ? 0.15 + 2 * u() : 1.8 + u()); int key = 0;
+                if (!wild) key = rpm > 1450 ? input::key::kE : (rpm < 1000 && g > 1 ? input::key::kQ : (g == 0 ? input::key::kE : 0));
+                else { const double q = u(); key = q < 0.45 ? input::key::kE : q < 0.75 ? input::key::kQ : q < 0.80 ? input::key::kN : q < 0.86 ? input::key::kZ : q < 0.90 ? input::key::kX : q < 0.95 ? input::key::k3 : 0; }
+                if (key) { rig->controls->key(key, true); rig->run(0.03); rig->controls->key(key, false); ++presses; }
+            }
+            for (int q = 0; q < 3; ++q) { rig->run(1.0 / 60); if (std::getenv("VGLOG") && k == std::atoi(std::getenv("VGLOG")) && t > 1.0) { double wo = 0, ws = 0; rig->engine.sim->host().readState("car.m1.wo", wo); rig->engine.sim->host().readState("car.m1.rr.wShaft", ws); const auto& f = rig->controls->frame(); std::printf("L %.2f g%d %.2fkmh ww %.3f wo %.3f crank %.2f shaft %.2f L%d b%d c%.2f t%.2f sh%.0f\n", t, int(V("car.gear")), V("car.speed") * 3.6, V("car.wheelSpeed[2]"), wo, V("engine.speed"), ws, f.lever, f.buttons, f.clutch, f.throttle, V("car.shift")); } } (void)was; if (rig->controls->driver().truckHeld()) saidFor += 0.05;
+            if (rig->grinds > seen) { seen = rig->grinds; char b[120]; std::snprintf(b, sizeof b, " [%.1fs from g%d at %.1f km/h %.0f rpm%s%s now g%d]", t, g, kmh, rpm, w ? " W" : "", s ? " S" : "", int(V("car.gear"))); if (log.size() < 700) log += b; }
+            top = std::max(top, int(V("car.gear"))); if (int(V("car.gear")) == 0) neutral += 0.05; over = std::max(over, V("engine.speed") / red);
+            if (V("engine.state") != 2.0) { ++stalls; char b[80]; std::snprintf(b, sizeof b, " {stalled %.1fs g%d %.1f km/h}", t, g, kmh); log += b; rig->controls->key(input::key::kW, false); rig->controls->key(input::key::kS, false); rig->start(1.0, 2.0); }
+        }
+        std::printf("VG %-38s grade %+.2f %s: %d presses, top gear %d, grinds %d, stalls %d, neutral %.0f%%, speed over redline %.2f, (%d) HELD %.2f s %s%s\n", file, rig->engine.sim->get(rig->engine.sim->findParam("env.grade")), wild ? "wild" : "sane", presses, top, rig->grinds, stalls, 100 * neutral / secs, over, spells, saidFor, words.c_str(), log.c_str()); std::fflush(stdout);
+    }
+}
+TEST_CASE("vg truck slope", "[.vgslope]")
+{
+    for (const double grade : { 0.05, -0.05, 0.02, -0.02 }) for (const bool brakeFirst : { false, true })
+    {
+        Rig rig("truck-15l-six.json"); rig.engine.sim->set(rig.engine.sim->findParam("env.grade"), grade); rig.start(1.0, 4.0); const auto V = [&](const char* n) { return rig.value(n); };
+        std::printf("SLOPE grade %+.2f%s: rolling at %.1f km/h in neutral;", grade, brakeFirst ? ", the brake held first" : "", V("car.speed") * 3.6); rig.grinds = 0;
+        if (brakeFirst) { rig.controls->key(input::key::kS, true); for (int i = 0; i < 100 && std::fabs(V("car.speed")) > 0.02; ++i) rig.run(0.1); }
+        rig.press(input::key::kE); if (brakeFirst) { rig.run(0.8); rig.controls->key(input::key::kS, false); } rig.controls->key(input::key::kW, true);
+        for (int i = 0; i < 6; ++i) { rig.run(1.5); if (int(V("car.gear")) == 0) rig.press(input::key::kE); std::printf(" %.1fs g%d %.1f km/h %.0f rpm%s;", 1.5 * (i + 1), int(V("car.gear")), V("car.speed") * 3.6, V("engine.speed") * 9.5493, ""); }
+        std::printf(" grinds %d\n", rig.grinds); std::fflush(stdout);
+    }
+}
+
+TEST_CASE("zz hill", "[.][zzh]")
+{
+    const int block = std::atoi(std::getenv("BLOCK"));
+    for (const char* file : { "truck-15l-six.json", "truck-15l-six-bobtail.json", "diesel-v8-truck.json", "diesel-mechanical-classic.json", "archetypes/tractor-15-inline-six.json" })
+    for (const double grade : { 0.05, 0.10 }) for (const double from : { 0.0, 10.0, 30.0 })
+    {
+        Rig rig(file); rig.block = block; const auto V = [&](const char* n) { return rig.value(n); };
+        rig.start(1.0, 3.0); rig.engine.sim->set(rig.engine.sim->findParam("env.grade"), grade);
+        for (int i = 0; i < 600 && V("car.speed") * 3.6 < from; ++i) rig.run(0.05);
+        const double v0 = V("car.speed") * 3.6; rig.grinds = 0; double inFirst = -1, away = -1, most = 0;
+        rig.press(input::key::kE); rig.controls->key(input::key::kW, true);
+        for (double t = 0.1; t < 20; t += 0.05) { rig.run(0.05); if (inFirst < 0 && V("car.gear") == 1) inFirst = t; if (away < 0 && V("car.gear") >= 1 && V("car.wheelSpeed[2]") > 1.0 ) { away = t; } most = std::max(most, V("car.speed") * 3.6); }
+        std::printf("H %-40s %.0f%% from %.1f: first %.2f away %.2f; at 20 s g%d %.1f km/h %.0f rpm ws %.1f state %.0f grinds %d brake %.2f\n", file, grade * 100, v0, inFirst, away, int(V("car.gear")), V("car.speed") * 3.6, V("engine.speed") * 9.549, V("car.wheelSpeed[2]"), V("engine.state"), rig.grinds, rig.controls->frame().brake); std::fflush(stdout);
+    }
+}

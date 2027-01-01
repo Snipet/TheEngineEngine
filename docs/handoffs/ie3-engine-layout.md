@@ -263,6 +263,42 @@ The four asked for are the first two rows: none stops, none over. **The first th
 
 The V6 15 is silenced again, on each. The superbike's is louder than it was on HEAT's first duck (2.9 for 2.1); why, not looked into.
 
+**FOUR-ROTORS PICKED OVER A RUNNING ENGINE, with `h2-size-alone` (1 Jan, 09:45 to 09:49 UTC).** On `a2c92d63` with `ie3-combo-filter` and (B) as it stood: opened-parts-v2, switch-keeps-v2, air-conditioner-v3, rotary-idle, **size-alone** `09c7f21a`, open-duck-v2, L's `l-firing-trim-v2` `21214092`, glide v2, `ie3-bank-glide`; tree `9986af25`, `sim` `44b9681d`.
+
+- **Two, three and four rotors picked at 12 moments over each of ten idling engines: 336 picks, 0 stop, all silenced, none over either bound.** `v6-35-na` with its air conditioner on: 36 more, 0. Before H2's file the V6 made a four-rotor stopped, 3 of 3.
+- The same engines as above, and both rotaries. A stop is now one still under 300 rpm ten seconds on, so a dip is not called one.
+- **`bike-superbike` made an ordinary inline four: one thump of 6.5 idles 0.6 to 0.8 s after the pick, at one of four moments;** the other three at most 1.0. So it is one event as the sound comes back, not a louder engine.
+
+### THE LAST COUNT of the picks, on the next window (1 Jan, 09:59 to 10:42 UTC)
+
+**The tree:** `6fd0c711` with P's thirteen (`df917924` to the hash) and `heat-duck-stopped` in its place: `e215639d`, `sim` `4719dd24`, no shared port. On top, tests only: `ie3-stage-sides-2` and `ie3-listen-bound`, tree `e6bd69ec`.
+
+**30 choices on ten engines, each with the air conditioner off and on, three moments each: 1800 picks, 0 stop, 0 not silenced.** Off, unless a column says both.
+
+| Build | Stop, both | Switch over 1.25 (most, both) | The 2 s over the bound (nearest, both) | Loudest 50 ms of the 2 s, of an idle's (both) |
+|---|---|---|---|---|
+| default, `rwd-v8-coupe`, `awd-turbo-six`: one engine | 0 of 180 each | 0 (0.73) | 0 (0.59) | 1.12 |
+| `large-diesel` | 0 of 180 | 0 (0.56) | 0 (0.93) | 1.09 |
+| `first` | 0 of 180 | 0 (0.62) | 0 (0.69) | 1.23 |
+| `v6-35-na` | 0 of 180 | 0 (0.53) | 0 (0.57) | 1.52, the V6 90 |
+| `bike-superbike` (a motorcycle has no air conditioner) | 0 of 180 | 0 (0.72) | **one pop**, the ordinary inline four, 6.5 for 2.1 | 1.21; the pop 0.95 |
+| `v10` | 0 of 180 | 0 (0.47) | 0 (0.76) | 1.23 |
+| `rotary-twin-13` | 0 of 180 | 0 (0.48) | 0 (0.78) | 1.25 |
+| `rotary-twin-na-side-port` | 0 of 180 | 0 (0.53) | 0 (0.61) | 1.42 |
+
+- **The pop** is the engine's own: HEAT heard the same pick at 30 moments on three simulators, and the same five pop on each.
+- **Loudness** is HEAT's proposal: the loudest 50 ms in the two seconds after the pick, against the louder of the two idles' own; no weighting. No bound is set for it.
+- **Two, three and four rotors at 12 moments on each of the ten: 336 picks, 0 stop, 0 not silenced.**
+
+**Rotors picked live, switched off after 1, 2, 4 or 8 s and keyed again, four moments each.** The starter held until the engine runs, three seconds at most; then 15 s.
+
+| | Do not run |
+|---|---|
+| This tree, without `h2-rotary-key` | **8 of 448**, all `v6-35-na` made a four-rotor and switched off within 4 s (8 of its 12 there) |
+| With it (`c45be21d`; tree `fc2edd1a`, `sim` `e2052fca`; 11:34 to 11:45 UTC) | **0 of 448** |
+
+**`ui`'s tests on `e6bd69ec`:** day tier 508 of 508, lint 0 (10:43 to 10:47 UTC); **the night 30 of 30,** alone (10:47 to 11:32 UTC; 25,140 MB free before and after; the tree the same before and after).
+
 ### The probe
 
 Apply `ie3-layout.patch`, then `ie3-duck-probe.patch`; build `tee-ui-build-tests`; its first lines say how to run it. It writes 123 recordings (some 240 MB); in four parts on four cores it took under two minutes, its build among them, and `ie3-duck-probe.py` prints the table above from them. The change is at sample 48,128 of each. It drives the engine player: the host's own road is not in it.
