@@ -1522,3 +1522,22 @@ left. It is not knock, and not the draw of a knocking read.
   over 0.5 is carried retard, not knock.
 - VER-F's (c) (the same point reading 0.1 or 7.1 by which speeds ran before it) is, by this, the same cause.
 Data: `docs/handoffs/probes/p-unblown-nudge/tooth.txt`.
+
+**The window after the keys window: H2's two FILED (H2, 05:27), and the whole list laid by P over 9870ef29 (05:27):**
+
+| # | file | sum | lies | `sim` after |
+|---|---|---|---|---|
+| 1 | `h2-opened-parts-v2` | 2f828e73 | plain | 15af241d |
+| 2 | `heat-switch-keeps-v2` (only with 6) | 94c04a54 | plain | 283084f0 |
+| 3 | `h2-air-conditioner-v3` (replaces df753b30; only with 4) | 486bb492 | plain | 67510b5a |
+| 4 | `h2-rotary-idle` | 13979ab4 | plain | **60f4ffdd**, H2's figure |
+| 5 | `heat-open-duck-v2` | 60d38334 | plain, no `sim` | 60f4ffdd |
+| 6 | `heat-angle-glide` | e0ea07d6 | plain | 4d6d8533 |
+| 7 | `ie3-bank-glide` | 1ef8f363 | plain, tests only | **4d6d8533** |
+
+- Every file goes on plain. The tree is 7fa9bcd8, with `tests` c881be01 and `ui` 61ee4920.
+- `heat-duck-click` follows behind 6 when filed.
+- H2's 3 and 4 move the `sim` key (`host.sim.bakes` is red until a bake). They wait for N1's shared port and the
+  lead's word. So this window owes its own keys chain on its final `sim` (4d6d8533 as it stands), and stage 1 must
+  show keys only or name the cells. The rotary idle law is the first place to look at the rotaries' cells (N1, 22:56).
+- Night: the full forms' entry takes 1005 s of its 1800 TIMEOUT with HEAT's file in (H2 told the lead and HEAT).
