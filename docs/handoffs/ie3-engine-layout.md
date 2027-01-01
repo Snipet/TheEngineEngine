@@ -240,7 +240,7 @@ Laid in this order: `heat-same-engine-v2`, `heat-predict-start`, `heat-one-road-
 The four asked for are the first two rows: none stops, none over. **The first three told the same figures to the last digit: they count as one engine, not three.** The last row is the control: the probe hears the thump the duck takes away.
 
 - **The probe:** [probes/ie3-picks.cpp.txt](probes/ie3-picks.cpp.txt). Copy it to `tests/ui/build/ZzPickTests.cpp` in a scratch tree (never to land), build `tee-ui-build-tests`, run `PART=0 tee-ui-build-tests zz.pick`. `PART` 0 to 9 is the engine (the list in the file), `AIR=1` its air conditioner on, `ONLY="V 6 15 deg"` one choice. An engine takes four to eight minutes, four at a time on four cores. It wants a tree with `ie3-layout` and a duck in the host.
-- **The three stops are not the pick's.** Each is `v6-35-na` made a four-rotor. Picked at rest and started by the key it stops too, 0.6 s after, 4 of 4. (`first` and the default made a four-rotor run, 4 of 4 each.)
+- **The three stops ARE the pick's. CORRECTED (1 Jan, 08:30 UTC).** Each is `v6-35-na` made a four-rotor while it idles. This page said that the same engine picked at rest and started by the key stops too, 4 of 4. **That was wrong:** the check called a stop the first reading under 300 rpm and played no further. Played on, it dips to 186 rpm 0.7 s after the key and idles, 797 rpm at 30 s. The four starts were one run besides: the time waited at rest changes nothing. H2 finds the same, 0 stops of 144 by the key, and cures the live pick in `h2-size-alone`.
 - **`first` made a four-rotor, tick:** one tick 0.8 to 1.0 s after the pick, 9.0 and 7.0 times its idle in two of four moments, none in the other two; its start by the key 2.2 to 2.7. The duck is over by then. That it is a misfire caught late is judgement.
 - **`bike-superbike` made an ordinary inline four, thump:** 1.3 to 3.0 times its idle over four moments, as the sound comes back (0.4 to 0.6 s); its start by the key 2.0. Two of four over.
 
@@ -249,6 +249,19 @@ The four asked for are the first two rows: none stops, none over. **The first th
 **Its night is VOID: the disk was full** (22:10 to 22:56 UTC). 23 passed, 3 failed, 4 never finished; stopped by IE-3 at the 27th. The three: `ui.build.inspect.pictures`, `ui.build.rows.focus.pictures`, `ui.build.rows.pictures`, each "no picture written"; IE-3's own old build trees had filled the machine, 0 bytes free when read at 22:55. Neither green nor red. Lines and logs: [probes/ie3-void-night.txt](probes/ie3-void-night.txt). **The three alone, the disk free: 3 of 3** (1 Jan, 02:06 to 02:07 UTC, the same tree): it was the disk, measured.
 
 **Its whole new night: 30 of 30** (1 Jan, 02:07 to 02:58 UTC, alone; tree `37c299c1` before and after; 14,727 MB free before, 14,726 after). `heat-same-engine-v3` and `heat-one-road-v3`, filed since, are not in it.
+
+**A TRIAL over HEAT's glide v2 (1 Jan, 08:28 to 08:43 UTC; not the last count).** The 32, `h2-opened-parts-v2`, `heat-switch-keeps-v2`, `h2-air-conditioner-v3`, `h2-rotary-idle`, `heat-open-duck-v2`, `heat-angle-glide-v2`: tree `92ee896f`, `sim` `8b6f1d82`. Stopped for a red of `main`'s: 8 of 18 runs had ended, all with the air conditioner off.
+
+| Build | Stop | Not silent between | Switch over 1.25 (most) | The 2 s over the bound (nearest) |
+|---|---|---|---|---|
+| default, `rwd-v8-coupe`, `awd-turbo-six` (one engine) | 0 of 90 each | 0 | 0 of 60 (0.73) | 0 (0.37) |
+| `large-diesel` | 0 of 90 | 0 | 0 of 60 (0.56) | 0 (0.93) |
+| `v10` | 0 of 90 | 0 | 0 of 60 (0.47) | 0 (0.76) |
+| `first` | 0 of 90 | 0 | 0 of 60 (0.62) | 1: the four-rotor, tick, 7.4 of an idle for 2.7 |
+| `bike-superbike` | 0 of 90 | 0 | 0 of 60 (0.72) | 2: the ordinary inline four, thump 6.5 for 2.1, tick 16.3 for 14.5 |
+| `v6-35-na` | **3 of 90**, the four-rotor | 0 | 0 of 58 (0.48) | 0 (0.93) |
+
+The V6 15 is silenced again, on each. The superbike's is louder than it was on HEAT's first duck (2.9 for 2.1); why, not looked into.
 
 ### The probe
 
