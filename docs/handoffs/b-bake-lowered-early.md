@@ -68,7 +68,13 @@ head. Not measured here on Windows.
   form, three runs each, on 0429792f, the head, and the head with bacbc1005 reverted: 20.6 to 20.9 s on all, every
   phase the same to a tenth, and no full-rate compile started on any. At QUALITY Full, `FullRateProgram::of(the
   playing program)` hands back the playing program itself.
-- The lead's guess, to hold against the next Windows log and not a finding: the case waited for the END of bakes
+- **K's third Windows reading (the lead, 03:58 UTC):** `main`'s own run of the SAME tree, 0e841ee6, gave the case
+  48.777 s, against 79.895 s on an earlier run of that tree (and `shell.app.cases.8` 108.96 s). The readings in all:
+  58.290 and 58.951 on 0429792f; 77.138 on ce7e9cf2; 79.895 and 48.777 on 0e841ee6, two runs of one tree. So on
+  Windows the rise is MOSTLY THE RUNNER: between those two runs the two assistant cases moved by 0.84 to 0.86 of
+  their time, the bake case by 0.61.
+- The lead's guess below is NOT SHOWN AND NOT REFUTED by those readings. It was to be held against the next Windows
+  log, not a finding: the case waited for the END of bakes
   lowered by design, in a shard beside entries that bake at normal priority, and Windows gives a BELOW_NORMAL thread
   far less there than Linux gives a nice-10 one. If so, this form is the cure: it no longer waits for what is
   lowered.
@@ -95,3 +101,12 @@ So a bake that became slow to end would still show in those entries' seconds.
 - the `dev` tree with no warning of ours: passed 1127, failed 0, skipped 0 of 1127;
 - the app tree with no warning of ours: the window step passed 21, failed 0, skipped 0 of 21; its other `shell.`
   entries passed 47, failed 0, skipped 0 of 47.
+
+## VER-S's GO (1 Jan, 04:00 UTC)
+
+READ whole. MEASURED on Linux, over 0429792f with HEAT's three files:
+- green three times, 9 to 10 s;
+- green over a cache folder holding the six's finished bake, where today's form waited 300 s and went red;
+- with the lowering taken out of `coordinator()`, red at the device half (`0 == 1`).
+
+VER-S did not run the other break or the tier.
