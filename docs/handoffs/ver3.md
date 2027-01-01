@@ -16,6 +16,7 @@
 | 8 | `h2-starter-back-v3` | `91c3d28d` | GO | 1 Jan 00:25 |
 | 9 | `c-drop-bound` | `50fa4dd6` | GO WITH 1 LOW | 1 Jan 01:36 |
 | 10 | `h2-opened-parts-v2` (the first form `71ea706f`: NO GO, 1 HIGH) | `2f828e73` | GO WITH 3 LOW | 1 Jan 03:33 |
+| 11 | `k-host-night-split-v2` | `2364ca0b` | GO WITH 1 LOW | 1 Jan 03:39 |
 
 Waiting: `h2-opened-parts` with `heat-switch-keeps` v2, together, on a base that holds `s1-volume-clock`; `h2-starter-back` v3, the difference between its two forms only.
 
@@ -123,3 +124,14 @@ One file of tests, for the macOS red of run 53049823445.
 - **Breaks, 8:** seven red (the sides' rule, the drag's memory, the second opening's guard, the 60 degrees, the grain, the turns at most, the size); green: LOW 2's.
 - **Run:** tier alone 1151 of 1152, `host.sim.bakes` (the stale keys). Nothing opened: 60 builds the same to the bit.
 - **Not run:** the nights (H2's); the application itself; stage B's lobe, which the rule does not read.
+
+## 11. `k-host-night-split-v2` `2364ca0b` (K): GO WITH 1 LOW
+
+- **Base:** the window's files as P lists them, without `s1-wall-carry`, with `d-signed-speed` and `h2-opened-parts-v2`. It also goes on main 0e841ee6 plainly. Three files of `tests/`, no `sim`.
+- **It lands with the lists dealt over the 322, never before them:** today's name no `host.sim.nightly.workers`, and the night's check would stop on it.
+- **The split, by the binary's own listing:** 25 and 2, the old 27, none twice. All 80 `[sim]` cases of `tee-host-tests` stand in exactly one of its five entries. The night has 322 names. `host.sim.nightly` keeps 3600 s; `.workers` has 1800 s.
+- **If one of the two cases is renamed it is not lost (read):** the exclusion by name no longer matches, and `host.sim.nightly` runs it again. If both are, `.workers` matches nothing, and that is red.
+- **`-d yes`** is on the seven entries named, and changes no case.
+- **LOW, words:** `host.sim.nightly` is the gauge by which docs/testing.md scales the soak's wall and an entry's room, against 620.57 s of an old run. Its contents have changed since, and this file takes out two cases more. Say there from which run on the gauge is the 25 cases, with a new figure for the reference; walls scaled across that line do not compare.
+- **Run:** `host.sim.nightly.workers` by ctest, alone: green, 316 s (169 and 147 s by the new lines).
+- **Not run:** `host.sim.nightly`'s 25 cases (K's 1197 s); a soak on GitHub's runner.
