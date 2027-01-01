@@ -2473,7 +2473,7 @@ Section 93's two LOWs (the part card, a pin moved through a page) have their cas
 | The first point's name lost, IT on the map, while the second is past the edge | `:770`, 72 frames for over 75 | **NO TEST FAILS** |
 | Held at 1500 or at 4000 rpm, or the pull 1.5 s long | green | green: the blips carry the points along |
 
-- **Yes, for what it says:** both points on the map, both names, every frame. The old form let a name go there in up to some 20 frames.
+- **Yes, for what it says:** both points on the map, both names, every frame. The old form let a name go there in some frames (the first row).
 - **LOW: one point on the map and the other past its edge is now held by nothing.** The old form caught it by luck, 3 frames under its bound. The page is right there today. The same line said of each point by itself would hold it. For IE-X's next touch; it need not hold the window.
 - **The floors have room and bite.** On P's window 62 frames for 20. Green over the turbo window's `sim` and baked content (17, the stroke, the four's spring), as shipped and the displacement moved by -3, 2 and 4 hundred-thousandths. 100 px lies between an idle (55 at the most, the vee) and a drive (297 at the least, IE-X's).
 - IE-X's caution stands: without the two `iex-air-named` a red at `:796` is the page's. Both are in `main`.
