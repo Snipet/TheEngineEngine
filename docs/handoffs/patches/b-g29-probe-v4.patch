@@ -1,0 +1,1762 @@
+From c14c6a7d37a2476a70a83267dfb89d3a8703b413 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 31 Dec 2026 19:00:16 +0000
+Subject: [PATCH] shell: the input probe reads a G29's raw reports
+ (--probe-wheel); its switch only with --switch and a typed word
+
+The probe's wheel part (input/g29/WheelProbe.h) over a HidPort, SDL's HID API in the application:
+road 2 always, the G29 in any mode only read (after a switch that took, the one that came back),
+each input report that differs printed and the bytes that moved; road 1 only with --switch, a G29
+in compatibility mode (one alone) sent kToNative, each report once, 8 bytes (Windows' HID API pads
+them itself), and only when the owner types SWITCH on the terminal: no terminal, end of input, no
+answer in 60 s or another word sends nothing, says so, and the run ends with 3. A failed first
+write sends nothing more ("should be as it was"). After the second, whatever its write returns
+(the report makes the wheel leave, so it may fail BECAUSE it worked), nothing more is sent and the
+wheel is waited for and looked at: in its own mode, there as it was, or not back (unplug it and
+plug it in again). The notice (what, to which device, what will happen to the wheel, the caution
+to keep hands clear, the undo) is shown in the window as well as the print. Ctrl-C ends the probe
+at once: SDL's own signal handlers are not installed; with no answer the program ends by itself
+(std::_Exit while the console's read still waits). Nothing is sent to any other device
+(docs/handoffs/b-g29-probe.md). Cases over a stand-in device that is red on any write it was not
+told to allow; Ctrl-C, and no answer on a pseudo-terminal, in a child running the real probe; a
+case holds that nothing in the tree's code passes the flag but the probe's own.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgPYzYByoQt6gue8ek5
+---
+ app/InputProbe.cpp             | 201 ++++++++-
+ app/InputProbe.h               |  27 +-
+ app/Main.cpp                   |   2 +-
+ app/Options.cpp                |  20 +
+ app/Options.h                  |   2 +
+ docs/controls.md               |  11 +
+ shell/CMakeLists.txt           |   2 +-
+ shell/input/g29/WheelProbe.cpp | 406 ++++++++++++++++++
+ shell/input/g29/WheelProbe.h   | 121 ++++++
+ tests/shell/CMakeLists.txt     |  10 +
+ tests/shell/WheelProbeTest.cpp | 728 +++++++++++++++++++++++++++++++++
+ 11 files changed, 1523 insertions(+), 7 deletions(-)
+ create mode 100644 shell/input/g29/WheelProbe.cpp
+ create mode 100644 shell/input/g29/WheelProbe.h
+ create mode 100644 tests/shell/WheelProbeTest.cpp
+
+diff --git a/app/InputProbe.cpp b/app/InputProbe.cpp
+index bbc5faac..6f33d15b 100644
+--- a/app/InputProbe.cpp
++++ b/app/InputProbe.cpp
+@@ -3,17 +3,33 @@
+ 
+ #include "input/g29/G29.h"
+ #include "input/g29/G29Input.h"
++#include "input/g29/WheelProbe.h"
+ 
+ #include <SDL3/SDL.h>
++#include <SDL3/SDL_hidapi.h>
+ 
+ #include <algorithm>
++#include <atomic>
+ #include <chrono>
++#include <condition_variable>
+ #include <cstdio>
+ #include <cstdlib>
+ #include <map>
++#include <memory>
++#include <mutex>
++#include <iostream>
++#include <thread>
+ #include <string>
+ #include <vector>
+ 
++#ifdef _WIN32
++#include <io.h>
++#define TEE_ISATTY(f) _isatty(_fileno(f))
++#else
++#include <unistd.h>
++#define TEE_ISATTY(f) isatty(fileno(f))
++#endif
++
+ namespace tee::app
+ {
+     namespace
+@@ -55,6 +71,128 @@ namespace tee::app
+             return out.empty() ? std::string("none") : out;
+         }
+ 
++        // The wheel part's HID API (input/g29/WheelProbe.h): SDL's, which on Windows opens the device's own HID handle
++        // (shared: SDL's joystick path, or a game, may read it meanwhile) and writes an output report to it.
++        class SdlHidPort final : public tee::input::g29::HidPort
++        {
++        public:
++            SdlHidPort() : ready_(SDL_hid_init() == 0) {}
++            ~SdlHidPort() override
++            {
++                close();
++                if (ready_)
++                    SDL_hid_exit();
++            }
++            bool ready() const noexcept { return ready_; }
++
++            std::vector<tee::input::g29::HidDevice> list() override
++            {
++                std::vector<tee::input::g29::HidDevice> out;
++                if (!ready_)
++                    return out;
++                SDL_hid_device_info* all = SDL_hid_enumerate(tee::input::g29::kVendor, 0);
++                for (SDL_hid_device_info* d = all; d != nullptr; d = d->next)
++                {
++                    tee::input::g29::HidDevice x;
++                    x.vendor = d->vendor_id;
++                    x.product = d->product_id;
++                    x.version = d->release_number;
++                    x.path = d->path != nullptr ? d->path : "";
++                    for (const wchar_t* c = d->product_string; c != nullptr && *c != 0; ++c)
++                        x.name += (*c >= 32 && *c < 127) ? static_cast<char>(*c) : '?';
++                    out.push_back(std::move(x));
++                }
++                SDL_hid_free_enumeration(all);
++                return out;
++            }
++            bool open(const std::string& path) override
++            {
++                close();
++                device_ = ready_ ? SDL_hid_open_path(path.c_str()) : nullptr;
++                if (device_ != nullptr)
++                    SDL_hid_set_nonblocking(device_, 1);
++                return device_ != nullptr;
++            }
++            int write(const std::uint8_t* bytes, std::size_t n) override
++            {
++                return device_ != nullptr ? SDL_hid_write(device_, bytes, n) : -1;
++            }
++            int read(std::uint8_t* bytes, std::size_t n) override
++            {
++                return device_ != nullptr ? SDL_hid_read(device_, bytes, n) : -1;
++            }
++            int outputReportLength() override
++            {
++                if (device_ == nullptr)
++                    return 0;
++                unsigned char d[4096];
++                const int n = SDL_hid_get_report_descriptor(device_, d, sizeof d);
++                return n > 0 ? tee::input::g29::outputReportLengthOf(d, static_cast<std::size_t>(n)) : 0;
++            }
++            void close() override
++            {
++                if (device_ != nullptr)
++                    SDL_hid_close(device_);
++                device_ = nullptr;
++            }
++            std::string error() override
++            {
++                const char* e = SDL_GetError();
++                return e != nullptr && e[0] != 0 ? e : "(no reason given)";
++            }
++            void sleep(int milliseconds) override { SDL_Delay(static_cast<Uint32>(std::max(milliseconds, 0))); }
++
++        private:
++            bool ready_ = false;
++            SDL_hid_device* device_ = nullptr;
++        };
++
++        // A read of the console still waiting (its time was up): the process must end without exit()'s clean-up,
++        // which waits for the stream that read holds (VER-S, 31 Dec: measured, the run stayed until Enter).
++        std::atomic<bool> consoleReadWaiting{ false };
++    }
++
++    tee::input::g29::ConfirmAnswer askOnConsole(const char* word, int seconds)
++    {
++        {   // (the console's line, read on a thread of its own: its time limit)
++            using tee::input::g29::ConfirmAnswer;
++            if (!TEE_ISATTY(stdin) || !TEE_ISATTY(stderr))
++                return ConfirmAnswer{ ConfirmAnswer::How::notTerminal, {} };
++            std::fprintf(stderr, "type %s and press Enter (anything else sends nothing): ", word);
++            std::fflush(stderr);
++            struct Shared
++            {
++                std::mutex m;
++                std::condition_variable cv;
++                bool done = false, ended = false;
++                std::string line;
++            };
++            auto shared = std::make_shared<Shared>();
++            consoleReadWaiting = true;
++            std::thread([shared] {
++                std::string line;
++                const bool ok = static_cast<bool>(std::getline(std::cin, line));
++                std::lock_guard<std::mutex> lock(shared->m);
++                shared->line = line;
++                shared->ended = !ok;
++                shared->done = true;
++                consoleReadWaiting = false;
++                shared->cv.notify_all();
++            }).detach();
++            std::unique_lock<std::mutex> lock(shared->m);
++            if (!shared->cv.wait_for(lock, std::chrono::seconds(seconds), [&] { return shared->done; }))
++                return ConfirmAnswer{ ConfirmAnswer::How::timedOut, {} };
++            if (shared->ended)
++                return ConfirmAnswer{ ConfirmAnswer::How::endOfInput, {} };
++            std::string text = shared->line;
++            while (!text.empty() && (text.back() == '\r' || text.back() == ' '))
++                text.pop_back();
++            return ConfirmAnswer{ ConfirmAnswer::How::typed, text };
++        }
++    }
++
++    namespace
++    {
+         struct Axis
+         {
+             int rest = 0, low = 0, high = 0, printed = 0;
+@@ -159,8 +297,11 @@ namespace tee::app
+         }
+     }
+ 
+-    int probeInput(double seconds)
++    int probeInput(double seconds, bool wheel, bool sendSwitch, const ProbeHooks* hooks)
+     {
++        // Ctrl-C ends the probe at once, as any console program: SDL's own handler would only note it (SDL_quit.c),
++        // and the probe would go on (VER-S, 31 Dec: measured, a send after Ctrl-C). Before SDL_Init.
++        SDL_SetHint(SDL_HINT_NO_SIGNAL_HANDLERS, "1");
+         // events from devices while no window of ours has the focus (there is none)
+         SDL_SetHint(SDL_HINT_JOYSTICK_ALLOW_BACKGROUND_EVENTS, "1");
+         // SDL's own Logitech wheel driver would send a wheel its commands as it opens it (the spring off, a mode
+@@ -181,7 +322,10 @@ namespace tee::app
+         std::printf("probe: SDL %d.%d.%d on %s; joystick drivers this SDL was built with are used as the system offers "
+                     "them\n",
+                     SDL_VERSIONNUM_MAJOR(v), SDL_VERSIONNUM_MINOR(v), SDL_VERSIONNUM_MICRO(v), SDL_GetPlatform());
+-        std::printf("probe: this prints to this window only; nothing is sent anywhere and nothing is written\n");
++        std::printf("probe: this prints to this window only; nothing is sent anywhere and nothing is written%s\n",
++                    sendSwitch ? " (but --switch: the wheel part below shows what it would send to a G29, and sends it only if "
++                                 "you type the word it asks for)"
++                               : "");
+ 
+         // A test's stand-in (TEE_PROBE_VIRTUAL=1): SDL's own virtual joystick, described as a wheel, moved by the probe
+         // itself below. Never a person's device; the probe says it is one.
+@@ -237,6 +381,36 @@ namespace tee::app
+                         "during the next %.0f s: this keeps listening.\n",
+                         seconds);
+ 
++        // --probe-wheel: the G29 through the HID API (input/g29/WheelProbe.h): with --switch, road 1 first; then its raw
++        // input reports read beside the joystick's changes
++        std::unique_ptr<SdlHidPort> hid;
++        std::unique_ptr<tee::input::g29::WheelProbe> wheelProbe;
++        if (wheel)
++        {
++            std::printf("\n");
++            tee::input::g29::HidPort* port = hooks != nullptr ? hooks->port : nullptr;
++            if (port == nullptr)
++            {
++                hid = std::make_unique<SdlHidPort>();
++                if (!hid->ready())
++                    std::printf("wheel: SDL's HID API did not start: %s\n", SDL_GetError());
++                port = hid.get();
++            }
++            tee::input::g29::WheelProbeOptions wo;
++            wo.sendSwitch = sendSwitch;
++            wo.confirm = hooks != nullptr && hooks->confirm ? hooks->confirm : askOnConsole;
++            // the notice in the window too (stderr): the print may go to a file
++            wo.window = hooks != nullptr && hooks->window ? hooks->window : [](const std::string& line) {
++                std::fprintf(stderr, "%s\n", line.c_str());
++                std::fflush(stderr);
++            };
++            wheelProbe = std::make_unique<tee::input::g29::WheelProbe>(*port, wo, [](const std::string& line) {
++                std::printf("%s\n", line.c_str());
++                std::fflush(stdout);
++            });
++            wheelProbe->start();
++        }
++
+         std::printf("\nlistening for %.0f s: press each pedal fully and let it go, pull each paddle, move the shifter "
+                     "through every gate, turn the wheel to each stop and back, press each button. Changes:\n",
+                     seconds);
+@@ -338,6 +512,8 @@ namespace tee::app
+                         break;
+                 }
+             }
++            if (wheelProbe)
++                wheelProbe->poll(elapsed());
+             if (elapsed() - lastNote >= 15.0 && elapsed() + 1.0 < seconds)
+             {
+                 lastNote = elapsed();
+@@ -388,10 +564,29 @@ namespace tee::app
+                 std::printf("  %-12s %s\n", tee::input::g29::kBits[b].name, meaning.empty() ? "(free)" : meaning.c_str());
+             }
+         }
++        bool refused = false;
++        if (wheelProbe)
++        {
++            wheelProbe->finish();
++            refused = wheelProbe->refused();
++            wheelProbe.reset();
++            hid.reset();
++        }
+         std::printf("probe: done. Paste everything above into the conversation.\n");
+         if (virtualId != 0)
+             SDL_DetachVirtualJoystick(virtualId);
+         SDL_Quit();
+-        return 0;
++        const int code = refused ? 3 : 0;
++        if (refused)
++            std::printf("probe: --switch: nothing more was sent (above); the run ends with 3\n");
++        if (consoleReadWaiting)
++        {
++            // the console's read still waits: end here, the streams flushed, without exit()'s clean-up (it would wait
++            // for that read: for Enter)
++            std::fflush(stdout);
++            std::fflush(stderr);
++            std::_Exit(code);
++        }
++        return code;
+     }
+ }
+diff --git a/app/InputProbe.h b/app/InputProbe.h
+index 351113d0..f8ec63b8 100644
+--- a/app/InputProbe.h
++++ b/app/InputProbe.h
+@@ -11,11 +11,34 @@
+ // is sent anywhere, nothing is written. With no device it says "none seen" and what may be why.
+ //
+ // The probe opens no window and no audio device, and changes nothing on the device (no force is played; SDL's own
+-// Logitech driver, which would send a wheel commands, is turned off).
++// Logitech driver, which would send a wheel commands, is turned off). The one exception is asked for by name:
++// --probe-wheel --switch sends a G29 in compatibility mode the two reports of its switch to its own mode, after
++// showing what and how it is undone, and only when the owner types the word asked for on the terminal
++// (docs/handoffs/b-g29-probe.md); --probe-wheel alone only reads. Ctrl-C ends the probe at once (SDL's own signal
++// handlers are not installed).
+ #pragma once
+ 
++#include "input/g29/WheelProbe.h"
++
++#include <functional>
++#include <string>
++
+ namespace tee::app
+ {
+     // Runs the probe for `seconds`; 0 when it ran (devices or none), 2 when SDL's joystick system would not start.
+-    int probeInput(double seconds);
++    // `wheel` (--probe-wheel): a G29's raw input reports read through the HID API too (input/g29/WheelProbe.h);
++    // `sendSwitch` (--switch, with it): first its switch to its own mode, as that file says. Nothing else is sent.
++    // 3: --switch asked, and nothing sent for want of the typed word (or of one G29 alone).
++    // `hooks`, a case's alone: the HID port, the asker and the window in place of the console's.
++    struct ProbeHooks
++    {
++        tee::input::g29::HidPort* port = nullptr;
++        std::function<tee::input::g29::ConfirmAnswer(const char*, int)> confirm;
++        std::function<void(const std::string&)> window;
++    };
++    int probeInput(double seconds, bool wheel = false, bool sendSwitch = false, const ProbeHooks* hooks = nullptr);
++    // The console's asker (ProbeHooks::confirm's default): the word, read from stdin for `seconds` at most, only when
++    // stdin and stderr are terminals. A read its time ran out on is left waiting; probeInput then ends the process at
++    // its close (std::_Exit, the streams flushed), since exit() would wait for that read.
++    tee::input::g29::ConfirmAnswer askOnConsole(const char* word, int seconds);
+ }
+diff --git a/app/Main.cpp b/app/Main.cpp
+index d881f6ee..d11ac17c 100644
+--- a/app/Main.cpp
++++ b/app/Main.cpp
+@@ -297,7 +297,7 @@ namespace
+         SDL_SetAppMetadata("TheEngineEngine", TEE_VERSION, "com.snipet.theengineengine");
+         // --probe-input: the game controllers SDL sees and their changes (app/InputProbe.h); no window, no engine
+         if (o.probeInput >= 0.0)
+-            return app::probeInput(o.probeInput);
++            return app::probeInput(o.probeInput, o.probeWheel, o.probeSwitch);
+ 
+         // ---- what was remembered: the bindings, the pedals' times, the audio buffer (shell/settings/Settings.h) ------
+         const settings::Loaded remembered = settings::load();
+diff --git a/app/Options.cpp b/app/Options.cpp
+index 11fb6c2d..c7b0039b 100644
+--- a/app/Options.cpp
++++ b/app/Options.cpp
+@@ -281,6 +281,10 @@ namespace tee::app
+                 if (o.probeInput < 0.0)
+                     o.probeInput = 60.0;
+             }
++            else if (arg == "--probe-wheel")
++                o.probeWheel = true;
++            else if (arg == "--switch")
++                o.probeSwitch = true;
+             else if (arg == "--probe-seconds")
+             {
+                 if (!real(o.probeInput, 0.0, 3600.0))
+@@ -365,6 +369,17 @@ namespace tee::app
+             why = "the build file '" + o.open + "': --seconds renders with no window, which opens no file (--preset FILE does)";
+             return false;
+         }
++        if (o.probeSwitch && !o.probeWheel)
++        {
++            why = "--switch sends a G29 its switch to its own mode only as part of --probe-wheel, and no --probe-wheel "
++                  "was given";
++            return false;
++        }
++        if (o.probeWheel && o.probeInput < 0.0)
++        {
++            why = "--probe-wheel is a part of --probe-input, and no --probe-input was given";
++            return false;
++        }
+         if (o.refPanel)
+             o.engine = "ref";       // the reference's panel shows the reference
+         return true;
+@@ -426,6 +441,11 @@ namespace tee::app
+              "                         the CPU, the top octave lost); the settings file's when not given\n"
+              "  --probe-input          (the window's program) list the game controllers SDL sees (a wheel's axes, buttons,\n"
+              "                         force feedback), then print their changes for 60 s (--probe-seconds S); no window\n"
++             "  --probe-wheel          with --probe-input: a G29's raw input reports too, read through the HID API; sends\n"
++             "                         nothing\n"
++             "  --switch               with --probe-wheel: offer to send a G29 at PS3 (compatibility mode) the two reports\n"
++             "                         of its switch to its own mode, as macOS does at every plug-in: shows what and how it\n"
++             "                         is undone, and sends them only when you type the word it asks for on the terminal\n"
+              "  --cold                 the engine starts cold (the oil and water at the air's), not warm\n"
+              "  --reference            the window opens no build: the simulator's defaults, every model at Reference\n"
+              "                         (without it: the remembered build, else content/builds/first.json)\n"
+diff --git a/app/Options.h b/app/Options.h
+index 653b9e57..7570bf1e 100644
+--- a/app/Options.h
++++ b/app/Options.h
+@@ -68,6 +68,8 @@ namespace tee::app
+                                         // S seconds of the run (its frames drawn meanwhile), then waited for
+         double probeInput = -1.0;       // --probe-input [--probe-seconds S]: the game controllers SDL sees, and S
+                                         // seconds (60) of their changes (app/InputProbe.h); the window: -1 none
++        bool probeWheel = false;        // --probe-wheel (with --probe-input): a G29's raw reports read through the HID API
++        bool probeSwitch = false;       // --switch (with --probe-wheel): first its switch to its own mode (WheelProbe.h)
+         bool cold = false;              // --cold (or the settings' coldStart): the engine starts cold, not at its working
+                                         // temperatures (each new instance: at load, a device's prepare, a fault's restart)
+         bool reference = false;         // --reference: the window opens no build: the simulator's defaults, every model
+diff --git a/docs/controls.md b/docs/controls.md
+index b3049fcd..71790446 100644
+--- a/docs/controls.md
++++ b/docs/controls.md
+@@ -316,6 +316,17 @@ tries each shift light, then lets the throttle light them. Ctrl-C ends it, with
+ controller SDL sees (name, ids, SDL's type, axes, buttons, hats, force feedback) and prints their changes for 60 s
+ (`--probe-seconds S`). It prints to the Terminal only and sends nothing anywhere.
+ 
++A G29's raw reports too: `--probe-input --probe-wheel`. It opens the G29 (any mode) through the HID API and prints
++each input report that differs from the one before, byte for byte, then which bytes moved. It sends nothing. With
++`--switch` as well, and only then, the probe offers to send a G29 in compatibility mode (the switch at PS3) the two
++reports of its switch to its own mode, the ones macOS sends at every plug-in. It shows, in the window even when the
++print goes to a file, what will be sent and to which device, what will happen to the wheel, and how to undo it. It
++sends them only when you type the word it asks for (SWITCH, then Enter) on the terminal. Anything else, no terminal,
++or no answer within 60 s sends nothing, and the run ends with 3. The wheel may turn by itself when it comes back:
++keep hands clear. To undo the switch, unplug the wheel and plug it in again, or move its switch to PS4 and back.
++Ctrl-C ends the probe at once. Nothing is ever sent to another device, or to two G29s at once
++(`docs/handoffs/b-g29-probe.md`).
++
+ ## What the engine does with them
+ 
+ The application plays the simulator (`sim/engine.fm`) in the vehicle (the frame's mode is MODE_DRIVE), in neutral:
+diff --git a/shell/CMakeLists.txt b/shell/CMakeLists.txt
+index bf0a5591..8564204c 100644
+--- a/shell/CMakeLists.txt
++++ b/shell/CMakeLists.txt
+@@ -22,7 +22,7 @@ add_library(tee_shell_core STATIC
+   input/WheelMap.cpp
+   input/g29/G29.cpp
+   input/g29/G29Driver.cpp
+-  input/g29/G29Input.cpp input/g29/G29Joystick.cpp
++  input/g29/G29Input.cpp input/g29/G29Joystick.cpp input/g29/WheelProbe.cpp
+   audio/Wav.cpp
+   audio/Recorder.cpp
+   files/Png.cpp
+diff --git a/shell/input/g29/WheelProbe.cpp b/shell/input/g29/WheelProbe.cpp
+new file mode 100644
+index 00000000..6c4a621a
+--- /dev/null
++++ b/shell/input/g29/WheelProbe.cpp
+@@ -0,0 +1,406 @@
++// shell/input/g29/WheelProbe.cpp: WheelProbe.h.
++#include "WheelProbe.h"
++
++#include "G29.h"
++
++#include <algorithm>
++#include <cstdio>
++
++namespace tee::input::g29
++{
++    namespace
++    {
++        std::string format(const char* f, int a = 0, int b = 0, int c = 0)
++        {
++            char s[256];
++            std::snprintf(s, sizeof s, f, a, b, c);
++            return s;
++        }
++
++        std::string who(const HidDevice& d)
++        {
++            return "\"" + d.name + "\" (vendor " + format("0x%04x, product 0x%04x, version 0x%04x", d.vendor, d.product,
++                                                         d.version) +
++                   ", path " + d.path + ")";
++        }
++
++        const char* kindWords(const HidDevice& d)
++        {
++            switch (kindOf(d.vendor, d.product, d.version))
++            {
++                case Kind::g29: return "a G29 in its own mode (0xC24F)";
++                case Kind::compat: return "a G29 in compatibility mode (0xC294: its switch at PS3)";
++                case Kind::ps4: return "a G29 with its switch at PS4 (0xC260)";
++                default: return "not a G29: left alone";
++            }
++        }
++
++        // The first G29 listed of `kind`; any G29 when `any`.
++        bool find(const std::vector<HidDevice>& ds, Kind kind, bool any, HidDevice& out)
++        {
++            for (const HidDevice& d : ds)
++            {
++                const Kind k = kindOf(d.vendor, d.product, d.version);
++                if ((any && k != Kind::none) || (!any && k == kind))
++                {
++                    out = d;
++                    return true;
++                }
++            }
++            return false;
++        }
++    }
++
++    std::vector<std::vector<std::uint8_t>> switchReports()
++    {
++        std::vector<std::vector<std::uint8_t>> out;
++        for (const Report& r : kToNative)
++        {
++            std::vector<std::uint8_t> bytes(8, 0);   // byte 0: the report id, 0
++            std::copy(r.begin(), r.end(), bytes.begin() + 1);
++            out.push_back(bytes);
++        }
++        return out;
++    }
++
++    int outputReportLengthOf(const std::uint8_t* d, std::size_t n)
++    {
++        // short items (HID 1.11, 6.2.2.2): a prefix byte (tag 4 bits, type 2, size 2: 0, 1, 2 or 4 bytes), then data;
++        // a long item (0xFE) is skipped by its own length
++        std::uint32_t size = 0, count = 0, id = 0;
++        std::vector<std::pair<std::uint32_t, std::uint64_t>> bits;   // report id -> its Output items' bits
++        std::vector<std::pair<std::uint32_t, std::uint32_t>> stack;  // Push and Pop (size, count)
++        std::size_t i = 0;
++        while (i < n)
++        {
++            const std::uint8_t prefix = d[i];
++            if (prefix == 0xFE)
++            {
++                if (i + 2 >= n)
++                    return 0;
++                i += 3u + d[i + 1];
++                continue;
++            }
++            const std::size_t len = (prefix & 3) == 3 ? 4 : (prefix & 3);
++            if (i + 1 + len > n)
++                return 0;
++            std::uint32_t v = 0;
++            for (std::size_t b = 0; b < len; ++b)
++                v |= static_cast<std::uint32_t>(d[i + 1 + b]) << (8 * b);
++            switch (prefix & 0xFC)
++            {
++                case 0x74: size = v; break;    // Report Size
++                case 0x94: count = v; break;   // Report Count
++                case 0x84: id = v; break;      // Report ID
++                case 0xA4: stack.emplace_back(size, count); break;   // Push
++                case 0xB4:                                            // Pop
++                    if (!stack.empty())
++                    {
++                        size = stack.back().first;
++                        count = stack.back().second;
++                        stack.pop_back();
++                    }
++                    break;
++                case 0x90:                     // Output
++                {
++                    auto it = std::find_if(bits.begin(), bits.end(), [&](const auto& x) { return x.first == id; });
++                    if (it == bits.end())
++                    {
++                        bits.emplace_back(id, 0);
++                        it = bits.end() - 1;
++                    }
++                    it->second += static_cast<std::uint64_t>(size) * count;
++                    break;
++                }
++                default: break;
++            }
++            i += 1 + len;
++        }
++        std::uint64_t most = 0;
++        for (const auto& [rid, b] : bits)
++            most = std::max(most, (b + 7) / 8);
++        return most == 0 ? 0 : static_cast<int>(most + 1);   // the report id's byte (0 when the device has none)
++    }
++
++    std::string hexBytes(const std::uint8_t* bytes, std::size_t n)
++    {
++        std::string s;
++        for (std::size_t i = 0; i < n; ++i)
++            s += format(i == 0 ? "%02x" : " %02x", bytes[i]);
++        return s;
++    }
++
++    WheelProbe::WheelProbe(HidPort& port, WheelProbeOptions options, std::function<void(const std::string&)> print)
++        : port_(port), options_(options), print_(std::move(print))
++    {
++    }
++
++    WheelProbe::~WheelProbe()
++    {
++        if (reading_)
++            port_.close();
++    }
++
++    void WheelProbe::identity(const char* when)
++    {
++        const std::vector<HidDevice> ds = port_.list();
++        print_(std::string("wheel: the Logitech HID devices ") + when + ": " + (ds.empty() ? "none" : std::to_string(ds.size())));
++        for (const HidDevice& d : ds)
++            print_("  " + who(d) + ": " + kindWords(d));
++    }
++
++    void WheelProbe::say(const std::string& line)
++    {
++        print_(line);
++        if (options_.window)
++            options_.window(line);
++    }
++
++    bool WheelProbe::cameBack(const std::vector<std::string>& nativeBefore, HidDevice& now)
++    {
++        // a G29 in its own mode that was not one before (a second G29 already in its own mode is not it)
++        for (int waited = 0; waited <= options_.comeBackMs; waited += 250)
++        {
++            for (const HidDevice& d : port_.list())
++                if (kindOf(d.vendor, d.product, d.version) == Kind::g29 &&
++                    std::find(nativeBefore.begin(), nativeBefore.end(), d.path) == nativeBefore.end())
++                {
++                    now = d;
++                    return true;
++                }
++            port_.sleep(250);
++        }
++        return false;
++    }
++
++    bool WheelProbe::roadOne(const HidDevice& wheel)
++    {
++        // the device's output report length, for the notice (Windows pads each report to it): opened only to ask it
++        int length = 0;
++        if (port_.open(wheel.path))
++        {
++            length = port_.outputReportLength();
++            port_.close();
++        }
++        const std::vector<std::vector<std::uint8_t>> reports = switchReports();
++        say("");
++        say("wheel: --switch: WHAT WILL BE SENT, AND TO WHICH DEVICE");
++        say("  to: " + who(wheel) + ", a G29 in compatibility mode (its switch at PS3)");
++        say("  two reports, each once, 8 bytes, the report id 0 first:");
++        for (const auto& r : reports)
++            say("    " + hexBytes(r.data(), r.size()));
++        if (length > 8)
++            say(format("  (Windows' HID API pads each with zeros to %d bytes, the device's output report length)", length));
++        say("  they are the two commands macOS sends this wheel at every plug-in (from Linux's hid-lg4ff driver). "
++            "Nothing else is sent, and nothing to any other device.");
++        say("  what will happen to the wheel: it disconnects from the computer for a moment and connects again as "
++            "another device, the G29's own mode (0xC24F), the one macOS and Linux use, in which its clutch and "
++            "shifter are reported. Windows sets that device up by itself, as for any new USB device. A game that "
++            "expects the wheel as it is now sees the other mode until the wheel is unplugged.");
++        say("  CAUTION: a G29 may turn by itself from stop to stop when it connects, and so may do it when it comes "
++            "back in its own mode. Keep your hands, and anything loose, clear of the wheel. (This is from what is "
++            "known of the G29, not something seen here: nobody here has one.)");
++        say("  how to undo it: unplug the wheel's USB cable and plug it in again (or move its switch from PS3 to "
++            "PS4 and back). It then starts as it does now, as from the box. That is what the first report asks the "
++            "wheel to do, and how this wheel has behaved on macOS, which sends these two reports at every plug-in; "
++            "it has not been seen on Windows, nor on a real wheel by anyone here.");
++        say(std::string("  To send them, type ") + kConfirmWord +
++            format(" and press Enter. Anything else, or nothing within %d s, sends nothing.", options_.answerSeconds));
++
++        const ConfirmAnswer a = options_.confirm ? options_.confirm(kConfirmWord, options_.answerSeconds) : ConfirmAnswer{};
++        const char* why = nullptr;
++        switch (a.how)
++        {
++            case ConfirmAnswer::How::notTerminal: why = "there is no terminal to ask on (the input, or the window, is not one)"; break;
++            case ConfirmAnswer::How::endOfInput: why = "the input ended before a word was typed"; break;
++            case ConfirmAnswer::How::timedOut: why = "no word was typed in time"; break;
++            case ConfirmAnswer::How::typed:
++                if (a.text != kConfirmWord)
++                    why = "another word was typed";
++                break;
++        }
++        if (why != nullptr)
++        {
++            refused_ = true;
++            say(std::string("wheel: NOTHING SENT: ") + why + ". The wheel is as it was.");
++            return false;
++        }
++        // the same device, and still the one G29 in compatibility mode, or nothing is sent
++        std::vector<std::string> nativeBefore;
++        int compat = 0;
++        bool still = false;
++        for (const HidDevice& d : port_.list())
++        {
++            const Kind k = kindOf(d.vendor, d.product, d.version);
++            if (k == Kind::g29)
++                nativeBefore.push_back(d.path);
++            if (k == Kind::compat)
++            {
++                ++compat;
++                still = still || d.path == wheel.path;
++            }
++        }
++        if (!still || compat != 1)
++        {
++            refused_ = true;
++            say("wheel: NOTHING SENT: the G29 in compatibility mode is gone, or is not the only one now");
++            return false;
++        }
++        if (!port_.open(wheel.path))
++        {
++            say("wheel: NOTHING SENT: the device did not open: " + port_.error());
++            return false;
++        }
++        bool secondFailed = false;
++        for (std::size_t i = 0; i < reports.size(); ++i)
++        {
++            const auto& r = reports[i];
++            const int n = port_.write(r.data(), r.size());
++            ++written_;
++            if (n > 0)
++            {
++                say("wheel: wrote " + hexBytes(r.data(), r.size()) + ": returned " + std::to_string(n));
++                continue;
++            }
++            const std::string e = n < 0 ? port_.error() : std::string("nothing was written");
++            if (i == 0)
++            {
++                // the undo rests on the first report (revert upon a USB reset): after it failed nothing more is sent
++                // (VER-S, 31 Dec: measured, the second followed a failed first)
++                port_.close();
++                refused_ = true;
++                say("wheel: the write of " + hexBytes(r.data(), r.size()) + " FAILED: " + e +
++                    ". NOTHING MORE SENT: the wheel should be as it was.");
++                return false;
++            }
++            // the second report makes the wheel leave the computer: its write may report a failure BECAUSE it worked
++            // (VER-S, 31 Dec): nothing more is sent, and the wheel is waited for and looked at as after a good write
++            secondFailed = true;
++            say("wheel: the write of " + hexBytes(r.data(), r.size()) + " reported a failure: " + e +
++                ". Nothing more is sent; the wheel may have switched all the same: waiting to see");
++        }
++        port_.close();
++        HidDevice now;
++        if (cameBack(nativeBefore, now))
++        {
++            took_ = true;
++            cameBackPath_ = now.path;   // road 2 reads this one (VER-S's LOW: not the first G29 listed)
++            say("wheel: it took: the wheel came back in its own mode, as " + who(now) +
++                (secondFailed ? " (though the write reported a failure)" : ""));
++            return true;
++        }
++        // not in its own mode: as it was (a G29 in compatibility mode there again), or not back at all
++        bool asItWas = false;
++        for (const HidDevice& d : port_.list())
++            asItWas = asItWas || kindOf(d.vendor, d.product, d.version) == Kind::compat;
++        if (asItWas)
++            say(format("wheel: it did not take: the wheel is there as it was, in compatibility mode (no 0xC24F within %d s)",
++                       options_.comeBackMs / 1000));
++        else
++            say(format("wheel: the wheel did not come back within %d s, in either mode: unplug it and plug it in again "
++                       "(it then starts as it does from the box)",
++                       options_.comeBackMs / 1000));
++        return false;
++    }
++
++    void WheelProbe::start()
++    {
++        identity("before");
++        HidDevice wheel;
++        if (options_.sendSwitch)
++        {
++            int compat = 0;
++            for (const HidDevice& d : port_.list())
++                compat += kindOf(d.vendor, d.product, d.version) == Kind::compat ? 1 : 0;
++            if (compat > 1)
++            {
++                refused_ = true;
++                say("wheel: --switch: " + std::to_string(compat) + " G29s in compatibility mode: NOTHING SENT (which "
++                    "one is meant is not known: unplug all but one and run it again)");
++            }
++            else if (find(port_.list(), Kind::compat, false, wheel))
++            {
++                roadOne(wheel);
++                identity("after");
++            }
++            else
++                print_("wheel: --switch: no G29 in compatibility mode (0xC294 with a G29's version): nothing sent");
++        }
++        else
++            print_("wheel: nothing is sent to any device (road 1's switch only with --switch)");
++        // road 2: the G29 there, whichever mode, only read: the one that came back, when the switch took
++        bool found = false;
++        if (!cameBackPath_.empty())
++            for (const HidDevice& d : port_.list())
++                if (d.path == cameBackPath_)
++                {
++                    wheel = d;
++                    found = true;
++                }
++        if (!found && !find(port_.list(), Kind::none, true, wheel))
++        {
++            print_("wheel: no G29 to read");
++            return;
++        }
++        if (!port_.open(wheel.path))
++        {
++            print_("wheel: " + who(wheel) + " did not open to be read: " + port_.error());
++            return;
++        }
++        reading_ = true;
++        print_("wheel: reading " + who(wheel) + "'s input reports (nothing written): each that differs from the one "
++               "before, byte for byte");
++    }
++
++    void WheelProbe::poll(double seconds)
++    {
++        if (!reading_)
++            return;
++        std::uint8_t buf[256];
++        for (int i = 0; i < 64; ++i)
++        {
++            const int n = port_.read(buf, sizeof buf);
++            if (n < 0)
++            {
++                print_(format("wheel: %d.%02d s: the read failed (unplugged?): ", static_cast<int>(seconds),
++                              static_cast<int>(seconds * 100) % 100) +
++                       port_.error());
++                port_.close();
++                reading_ = false;
++                return;
++            }
++            if (n == 0)
++                return;
++            const std::vector<std::uint8_t> r(buf, buf + n);
++            ++reports_;
++            if (low_.empty())
++                low_ = high_ = r;
++            for (std::size_t b = 0; b < r.size() && b < low_.size(); ++b)
++            {
++                low_[b] = std::min(low_[b], r[b]);
++                high_[b] = std::max(high_[b], r[b]);
++            }
++            if (r != last_)
++                print_(format("%6d.%02d s: report ", static_cast<int>(seconds), static_cast<int>(seconds * 100) % 100) +
++                       hexBytes(r.data(), r.size()));
++            last_ = r;
++        }
++    }
++
++    void WheelProbe::finish()
++    {
++        if (reading_)
++        {
++            port_.close();
++            reading_ = false;
++        }
++        print_("wheel: summary: " + std::to_string(reports_) + " input reports read");
++        std::string moved;
++        for (std::size_t b = 0; b < low_.size(); ++b)
++            if (low_[b] != high_[b])
++                moved += (moved.empty() ? "" : ", ") + format("byte %d (%02x to %02x)", static_cast<int>(b), low_[b], high_[b]);
++        if (reports_ > 0)
++            print_("  bytes that moved: " + (moved.empty() ? std::string("none") : moved));
++        print_("  output reports written: " + std::to_string(written_) + (took_ ? ", the switch took" : ""));
++    }
++}
+diff --git a/shell/input/g29/WheelProbe.h b/shell/input/g29/WheelProbe.h
+new file mode 100644
+index 00000000..cc2cc9b1
+--- /dev/null
++++ b/shell/input/g29/WheelProbe.h
+@@ -0,0 +1,121 @@
++// shell/input/g29/WheelProbe.h: the input probe's wheel part (TheEngineEngine --probe-input --probe-wheel [--switch];
++// docs/handoffs/b-g29-probe.md), the logic alone over a HidPort, so that a case drives it with a stand-in device.
++//
++// Two roads to a G29 on Windows with no outside software (docs/handoffs/m3-wheel.md):
++//   road 2, always: the G29 found (any of its modes) opened through the HID API and only READ: every input report
++//     that differs from the one before printed byte for byte, then which bytes moved. Nothing is written.
++//   road 1, only with --switch: a G29 in compatibility mode (kindOf: Kind::compat, 046D:C294 with a G29's version)
++//     sent kToNative, the two reports the macOS reader sends at every plug-in (hid-lg4ff's switch to the wheel's own
++//     mode), each once, 8 bytes (the report id 0 first; Windows' HID API pads each to the device's own output report
++//     length itself, hidapi's hid_write). First a notice, in the print and in the window: what will be sent, to which
++//     device, what will happen to the wheel (a caution: it may turn by itself), how it is undone; then a word asked
++//     for (kConfirmWord, then Enter), typed on the terminal. Nothing is sent on a timer: no terminal, end of input,
++//     another word, or none within the time: nothing sent, said (refused()). Only one G29 in compatibility mode: two
++//     at once, nothing sent. The device is listed again just before the write. No other report is ever written, to
++//     any device: none without --switch, none to another wheel (a G920, a G27), a gamepad, or a G29 at PS4 or
++//     already in its own mode.
++#pragma once
++
++#include <cstddef>
++#include <cstdint>
++#include <functional>
++#include <string>
++#include <vector>
++
++namespace tee::input::g29
++{
++    // A HID device as the HID API lists it.
++    struct HidDevice
++    {
++        int vendor = 0, product = 0, version = 0;   // version: bcdDevice (the HID API's release number)
++        std::string path, name;
++    };
++
++    // The HID API, as the probe uses it (app/InputProbe.cpp: SDL's SDL_hid_*). One device open at a time.
++    class HidPort
++    {
++    public:
++        virtual ~HidPort() = default;
++        virtual std::vector<HidDevice> list() = 0;                       // every Logitech HID device now
++        virtual bool open(const std::string& path) = 0;
++        virtual int write(const std::uint8_t* bytes, std::size_t n) = 0; // bytes written, or -1
++        virtual int read(std::uint8_t* bytes, std::size_t n) = 0;        // without waiting: bytes, 0 none, -1 error
++        virtual int outputReportLength() = 0;                            // the open device's, report id included; 0 unknown
++        virtual void close() = 0;
++        virtual std::string error() = 0;                                 // the last call's failure, in the API's words
++        virtual void sleep(int milliseconds) = 0;                        // (a case's stand-in moves its own clock)
++    };
++
++    // The word the owner types (then Enter) for road 1's two reports to be sent.
++    inline constexpr const char* kConfirmWord = "SWITCH";
++
++    // What came of asking for the word.
++    struct ConfirmAnswer
++    {
++        enum class How : std::uint8_t
++        {
++            typed,         // a line was typed: `text`
++            notTerminal,   // the input, or the window the question is shown in, is not a terminal: nobody to ask
++            endOfInput,
++            timedOut,
++        };
++        How how = How::notTerminal;
++        std::string text;
++    };
++
++    struct WheelProbeOptions
++    {
++        bool sendSwitch = false;   // --switch: road 1
++        int comeBackMs = 5000;     // how long the wheel is waited for, to come back in its own mode
++        int answerSeconds = 60;    // how long the word is waited for (said in the notice; the asker keeps it)
++        // Asks for the word on the terminal (null: there is none). The application's reads a line from the console.
++        std::function<ConfirmAnswer(const char* word, int seconds)> confirm;
++        // Where the notice and its question are shown besides the print (null: the print alone): the application's
++        // window (stderr), so that a print sent to a file still lets the owner read what they are asked.
++        std::function<void(const std::string&)> window;
++    };
++
++    // The two output reports of road 1, 8 bytes each, the report id 0 first.
++    std::vector<std::vector<std::uint8_t>> switchReports();
++    // The output report length, report id included, as Windows gives it (HIDP_CAPS::OutputReportByteLength): from the
++    // device's report descriptor, the largest of its output reports (each report id's Output items: report size times
++    // count, in bits, rounded up to bytes) plus the report id's byte. 0 when it has no output report or does not parse.
++    int outputReportLengthOf(const std::uint8_t* descriptor, std::size_t n);
++    // "f8 0a 00 ...": bytes as the print shows them.
++    std::string hexBytes(const std::uint8_t* bytes, std::size_t n);
++
++    class WheelProbe
++    {
++    public:
++        WheelProbe(HidPort& port, WheelProbeOptions options, std::function<void(const std::string&)> print);
++        ~WheelProbe();
++        // The Logitech devices listed; with --switch, road 1; then the G29 there (any mode) opened to be read.
++        void start();
++        // Every input report waiting, each that differs from the one before printed; `seconds` since the listening
++        // began, for the print.
++        void poll(double seconds);
++        // Which bytes moved, from the first report read to the last; the reports written, if any.
++        void finish();
++
++        int reportsWritten() const noexcept { return written_; }
++        bool tookSwitch() const noexcept { return took_; }
++        // --switch asked and nothing sent because the word was not given, or not to one G29 alone, or a write failed
++        // (nothing more sent after it): the run fails
++        bool refused() const noexcept { return refused_; }
++        bool reading() const noexcept { return reading_; }
++
++    private:
++        void identity(const char* when);
++        void say(const std::string& line);   // the print and the window
++        bool roadOne(const HidDevice& wheel);
++        bool cameBack(const std::vector<std::string>& nativeBefore, HidDevice& now);
++
++        HidPort& port_;
++        WheelProbeOptions options_;
++        std::function<void(const std::string&)> print_;
++        int written_ = 0, reports_ = 0;
++        bool took_ = false, refused_ = false, reading_ = false;
++        std::vector<std::uint8_t> last_, low_, high_;
++        std::string cameBackPath_;
++    };
++}
+diff --git a/tests/shell/CMakeLists.txt b/tests/shell/CMakeLists.txt
+index 79e42093..7f8f7e42 100644
+--- a/tests/shell/CMakeLists.txt
++++ b/tests/shell/CMakeLists.txt
+@@ -8,6 +8,8 @@
+ include(Catch)
+ file(GLOB _tee_shell_tests CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/*.cpp")
+ add_executable(tee-shell-tests ${_tee_shell_tests})
++# the input probe itself (app/InputProbe.cpp, the window program's): WheelProbeTest.cpp's SIGNAL case runs it
++target_sources(tee-shell-tests PRIVATE "${PROJECT_SOURCE_DIR}/app/InputProbe.cpp")
+ tee_target_defaults(tee-shell-tests)
+ target_include_directories(tee-shell-tests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
+ target_link_libraries(tee-shell-tests PRIVATE tee_app Tee::shell_core Tee::shell_settings Tee::shell_files Tee::shell_ref Tee::shell_sdl Tee::shell_wheel
+@@ -618,6 +620,14 @@ if(TARGET TheEngineEngine AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
+       WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
+     add_test(NAME shell.probe.virtual COMMAND $<TARGET_FILE:TheEngineEngine> --probe-input --probe-seconds 0.6
+       WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
++    # --probe-wheel (input/g29/WheelProbe.h, its cases in WheelProbeTest.cpp over a stand-in): on a machine with no
++    # wheel it reads nothing and writes nothing. Its switch's flag is the owner's alone to type: no entry passes it (a
++    # case searches the tree)
++    add_test(NAME shell.probe.wheel COMMAND $<TARGET_FILE:TheEngineEngine> --probe-input --probe-wheel --probe-seconds 0.5
++      WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
++    set_tests_properties(shell.probe.wheel PROPERTIES TIMEOUT 60 LABELS "shell;probe"
++      ENVIRONMENT "SDL_AUDIODRIVER=dummy;SDL_JOYSTICK_DISABLE_UDEV=1"
++      PASS_REGULAR_EXPRESSION "wheel: nothing is sent to any device.*wheel: no G29 to read.*output reports written: 0.*probe: done")
+     set_tests_properties(shell.probe.none PROPERTIES TIMEOUT 60 LABELS "shell;probe"
+       ENVIRONMENT "SDL_AUDIODRIVER=dummy;SDL_JOYSTICK_DISABLE_UDEV=1"
+       PASS_REGULAR_EXPRESSION "none seen.*summary:.*none seen.*probe: done")
+diff --git a/tests/shell/WheelProbeTest.cpp b/tests/shell/WheelProbeTest.cpp
+new file mode 100644
+index 00000000..4469790e
+--- /dev/null
++++ b/tests/shell/WheelProbeTest.cpp
+@@ -0,0 +1,728 @@
++// tests/shell/WheelProbeTest.cpp: the input probe's wheel part (input/g29/WheelProbe.h; docs/handoffs/b-g29-probe.md)
++// over a stand-in HID port: no device is opened, nothing is sent anywhere. Its bounds, each a case:
++//   PLAIN     without --switch no output report is written at all, to a G29 in compatibility mode or any other device
++//   WORD      with it, nothing is sent unless the word is typed: no terminal, end of input, no answer in time, another
++//             word: nothing sent, said, refused (the run ends with 3); typed: the two reports once each
++//   NOTICE    what will be sent, to which device, what will happen to the wheel, the caution (hands clear), its undo
++//             and the question: all in the print AND the window, before the word is asked for and before any write
++//   OTHERS    never to another device: a G920, a G27, a gamepad, a C294 whose version is not a G29's; nothing to a
++//             G29 at PS4 or already in its own mode; with two wheels only the G29 in compatibility mode, and a G29
++//             already in its own mode not taken for the one that came back; two in compatibility mode: nothing
++//   AGAIN     a second run after the switch took sends nothing; after it did not take, the two once more
++//   FAILED    the first write failing: nothing more is sent, said, refused (VER-S: the second followed); the second's
++//             reporting a failure: nothing more sent, the wheel waited for and looked at all the same (it may have
++//             switched: the report makes it leave), one of three ends said: in its own mode, as it was, not back
++//   NO ANSWER on a terminal (a pseudo-terminal), the real asker given no answer: the program ENDS, with 3 (VER-S: it
++//             stayed until Enter, exit() waiting for the read) (POSIX)
++//   SIGNAL    Ctrl-C while the word is awaited ends the program at once, nothing written (VER-S's find: SDL's own
++//             handler only noted it); a child process, the real probeInput over the stand-in (POSIX)
++//   READ      the raw input reports, each that differs printed; which bytes moved
++//   LENGTH    the output report length from a report descriptor (the notice's padded length)
++//   OWNER     the flag is the owner's to type: nothing in the tree's code passes it to the application (no test, no
++//             script, no CI entry), the probe's own code and these cases apart
++// The stand-in fails the case on any write it was not told to allow, and keeps every call made of it: without the
++// flag the probe only lists, opens, reads and closes.
++#ifndef _WIN32
++// (glibc's <fcntl.h> declares the Linux call tee(2), whose name is our namespace's: renamed while it is read)
++#define tee tee_syscall_renamed
++#include <fcntl.h>
++#undef tee
++#endif
++#include "input/g29/G29.h"
++#include "input/g29/WheelProbe.h"
++#include "InputProbe.h"
++
++#include <catch2/catch_test_macros.hpp>
++
++#include <algorithm>
++#include <deque>
++#include <filesystem>
++#include <fstream>
++#include <set>
++#include <sstream>
++#include <string>
++#include <vector>
++
++#ifndef _WIN32
++#include <csignal>
++#include <cstdlib>
++#include <poll.h>
++#include <sys/wait.h>
++#include <unistd.h>
++#endif
++
++using namespace tee::input::g29;
++
++namespace
++{
++    constexpr int kG920 = 0xC262, kG27 = 0xC29B, kF310 = 0xC21D;
++    constexpr int kG29Version = 0x1350;
++
++    struct Written
++    {
++        std::string path;
++        std::vector<std::uint8_t> bytes;
++    };
++
++    // A HID port with made-up devices. A G29 in compatibility mode that is sent the switch's second report at
++    // `takesLength` bytes leaves and comes back as 0xC24F a second later (0: no length takes), at the same path.
++    class FakePort final : public HidPort
++    {
++    public:
++        std::vector<HidDevice> devices;
++        std::vector<Written> written;
++        std::deque<std::vector<std::uint8_t>> reports;   // the open device's input reports, read in turn
++        std::vector<std::string> events;                 // "print" / "write" in order, for the PRINT case
++        std::set<std::string> calls;                     // every kind of call made of the port
++        bool allowWrites = false;                        // a write not allowed: the case is red
++        int failWrite = -1;                              // this write (0: the first) returns -1
++        bool vanishes = false;                           // the switch's second report: the wheel leaves, never back
++        int length = 17;                                 // what outputReportLength() says (M3: Windows gives 17)
++        std::size_t takesLength = 0;
++        int nowMs = 0, backAtMs = -1;
++        std::string openPath;
++
++        std::vector<HidDevice> list() override
++        {
++            calls.insert("list");
++            if (backAtMs >= 0 && nowMs >= backAtMs)
++            {
++                for (HidDevice& d : devices)
++                    if (d.product == kCompat)
++                        d.product = kG29;   // (the same path: the hardest case for "stop at the first that took")
++                backAtMs = -1;
++            }
++            return devices;
++        }
++        bool open(const std::string& path) override
++        {
++            calls.insert("open");
++            for (const HidDevice& d : devices)
++                if (d.path == path)
++                {
++                    openPath = path;
++                    return true;
++                }
++            return false;
++        }
++        int write(const std::uint8_t* b, std::size_t n) override
++        {
++            calls.insert("write");
++            if (!allowWrites)
++                FAIL("a write the case did not allow: " << hexBytes(b, n) << " to " << openPath);
++            written.push_back({ openPath, std::vector<std::uint8_t>(b, b + n) });
++            events.push_back("write");
++            // the switch is taken (or the wheel leaves) before the write reports: it may report a failure BECAUSE it
++            // worked (VER-S, 31 Dec)
++            if (n > 2 && b[1] == 0xf8 && b[2] == 0x09 && n == takesLength)
++                backAtMs = nowMs + 1000;
++            if (n > 2 && b[1] == 0xf8 && b[2] == 0x09 && vanishes)
++                devices.clear();
++            if (static_cast<int>(written.size()) - 1 == failWrite)
++                return -1;
++            return static_cast<int>(n);
++        }
++        int read(std::uint8_t* b, std::size_t n) override
++        {
++            calls.insert("read");
++            if (reports.empty())
++                return 0;
++            const std::vector<std::uint8_t> r = reports.front();
++            reports.pop_front();
++            std::copy(r.begin(), r.begin() + static_cast<std::ptrdiff_t>(std::min(n, r.size())), b);
++            return static_cast<int>(r.size());
++        }
++        int outputReportLength() override
++        {
++            calls.insert("length");
++            return length;
++        }
++        void close() override
++        {
++            calls.insert("close");
++            openPath.clear();
++        }
++        std::string error() override { return "stand-in"; }
++        void sleep(int ms) override { nowMs += ms; }
++    };
++
++    HidDevice dev(int product, int version, const std::string& path, const std::string& name = "a wheel")
++    {
++        HidDevice d;
++        d.vendor = kVendor;
++        d.product = product;
++        d.version = version;
++        d.path = path;
++        d.name = name;
++        return d;
++    }
++
++    struct Run
++    {
++        FakePort port;
++        std::vector<std::string> lines, window;
++        std::string all;
++        ConfirmAnswer answer{ ConfirmAnswer::How::typed, kConfirmWord };
++        int asked = 0;
++        std::size_t printsWhenAsked = 0, windowWhenAsked = 0;
++        bool refused = false, took = false;
++
++        void go(bool sendSwitch, bool writesAllowed = true)
++        {
++            port.allowWrites = sendSwitch && writesAllowed;
++            WheelProbeOptions o;
++            o.sendSwitch = sendSwitch;
++            o.window = [&](const std::string& s) { window.push_back(s); };
++            const std::size_t writtenBefore = port.written.size();   // (a second run's: the first one's writes)
++            o.confirm = [&, writtenBefore](const char* word, int) {
++                ++asked;
++                printsWhenAsked = lines.size();
++                windowWhenAsked = window.size();
++                CHECK(std::string(word) == kConfirmWord);
++                CHECK(port.written.size() == writtenBefore);   // asked before anything is written
++                return answer;
++            };
++            WheelProbe p(port, o, [&](const std::string& s) {
++                lines.push_back(s);
++                port.events.push_back("print");
++                all += s + "\n";
++            });
++            p.start();
++            p.poll(0.5);
++            p.finish();
++            refused = p.refused();
++            took = p.tookSwitch();
++        }
++        bool has(const std::string& s) const { return all.find(s) != std::string::npos; }
++    };
++
++    const std::vector<std::uint8_t> kFormA1{ 0x00, 0xf8, 0x0a, 0x00, 0x00, 0x00, 0x00, 0x00 };
++    const std::vector<std::uint8_t> kFormA2{ 0x00, 0xf8, 0x09, 0x05, 0x01, 0x01, 0x00, 0x00 };
++}
++
++TEST_CASE("wheel probe: without --switch no output report is written, to any device", "[wheel][probe]")
++{
++    Run r;
++    r.port.devices = { dev(kCompat, kG29Version, "p-compat"), dev(kG920, 0x0100, "p-g920"), dev(kF310, 0x0100, "p-pad") };
++    r.port.takesLength = 8;
++    r.go(false);
++    CHECK(r.port.written.empty());
++    CHECK(r.has("nothing is sent to any device"));
++    CHECK(r.has("output reports written: 0"));
++    CHECK(r.asked == 0);
++    CHECK_FALSE(r.refused);
++    // nothing but a list, an open, reads and a close: no write, not even the length asked
++    CHECK(r.port.calls == std::set<std::string>{ "list", "open", "read", "close" });
++    // and it reads the G29 there, in compatibility mode as it is
++    CHECK(r.has("reading \"a wheel\" (vendor 0x046d, product 0xc294"));
++}
++
++TEST_CASE("wheel probe: --switch with the word typed sends the two reports once and says the wheel came back",
++          "[wheel][probe]")
++{
++    Run r;
++    r.port.devices = { dev(kCompat, kG29Version, "p-compat", "Driving Force EX") };
++    r.port.takesLength = 8;
++    r.go(true);
++    CHECK(r.asked == 1);
++    REQUIRE(r.port.written.size() == 2);
++    CHECK(r.port.written[0].bytes == kFormA1);
++    CHECK(r.port.written[1].bytes == kFormA2);
++    CHECK(r.port.written[0].path == "p-compat");
++    CHECK(r.took);
++    CHECK_FALSE(r.refused);
++    CHECK(r.has("wheel: wrote 00 f8 0a 00 00 00 00 00: returned 8"));
++    CHECK(r.has("wheel: wrote 00 f8 09 05 01 01 00 00: returned 8"));
++    CHECK(r.has("it took: the wheel came back in its own mode, as \"Driving Force EX\" (vendor 0x046d, product 0xc24f"));
++    CHECK(r.has("the Logitech HID devices after: 1\n  \"Driving Force EX\" (vendor 0x046d, product 0xc24f"));
++    CHECK(r.has("output reports written: 2, the switch took"));
++    // not taking: the two once, and said
++    Run n;
++    n.port.devices = { dev(kCompat, 0x8900, "p-compat") };   // the G29's other version (lg4ff_g29_ident_info2)
++    n.port.takesLength = 0;
++    n.go(true);
++    CHECK(n.port.written.size() == 2);
++    CHECK_FALSE(n.took);
++    CHECK(n.has("it did not take: the wheel is there as it was, in compatibility mode (no 0xC24F within 5 s)"));
++}
++
++TEST_CASE("wheel probe: --switch sends nothing without the word: no terminal, end of input, no answer, another word",
++          "[wheel][probe]")
++{
++    const ConfirmAnswer answers[] = {
++        { ConfirmAnswer::How::notTerminal, {} },  { ConfirmAnswer::How::endOfInput, {} },
++        { ConfirmAnswer::How::timedOut, {} },     { ConfirmAnswer::How::typed, "switch" },
++        { ConfirmAnswer::How::typed, "yes" },     { ConfirmAnswer::How::typed, "" },
++        { ConfirmAnswer::How::typed, "SWITCH!" },
++    };
++    const char* said[] = { "there is no terminal to ask on", "the input ended before a word was typed",
++                           "no word was typed in time",       "another word was typed",
++                           "another word was typed",          "another word was typed",
++                           "another word was typed" };
++    for (std::size_t k = 0; k < std::size(answers); ++k)
++    {
++        Run r;
++        r.port.devices = { dev(kCompat, kG29Version, "p-compat") };
++        r.port.takesLength = 8;
++        r.answer = answers[k];
++        r.go(true, false);   // any write: red
++        INFO("answer " << k << ": '" << answers[k].text << "'");
++        CHECK(r.asked == 1);
++        CHECK(r.port.written.empty());
++        CHECK(r.refused);
++        CHECK(r.has(std::string("wheel: NOTHING SENT: ") + said[k]));
++        CHECK(std::any_of(r.window.begin(), r.window.end(), [&](const std::string& w) {
++            return w.rfind(std::string("wheel: NOTHING SENT: ") + said[k], 0) == 0 &&
++                   w.find("The wheel is as it was.") != std::string::npos;
++        }));
++    }
++    // no asker at all (null): as no terminal
++    FakePort port;
++    port.devices = { dev(kCompat, kG29Version, "p-compat") };
++    WheelProbeOptions o;
++    o.sendSwitch = true;
++    WheelProbe p(port, o, [](const std::string&) {});
++    p.start();
++    p.finish();
++    CHECK(port.written.empty());   // (allowWrites false: a write was red already)
++    CHECK(p.refused());
++}
++
++TEST_CASE("wheel probe: the notice, in the print and the window, comes before the word is asked and before any write",
++          "[wheel][probe]")
++{
++    Run r;
++    r.port.devices = { dev(kCompat, kG29Version, "p-compat") };
++    r.port.takesLength = 8;
++    r.go(true);
++    REQUIRE(r.asked == 1);
++    std::string before;
++    for (std::size_t i = 0; i < r.printsWhenAsked; ++i)
++        before += r.lines[i] + "\n";
++    std::string shown;
++    for (std::size_t i = 0; i < r.windowWhenAsked; ++i)
++        shown += r.window[i] + "\n";
++    INFO(before);
++    for (const std::string& words :
++         { std::string("WHAT WILL BE SENT, AND TO WHICH DEVICE"),
++           std::string("to: \"a wheel\" (vendor 0x046d, product 0xc294, version 0x1350, path p-compat), a G29 in "
++                       "compatibility mode"),
++           std::string("00 f8 0a 00 00 00 00 00"), std::string("00 f8 09 05 01 01 00 00"),
++           std::string("Windows' HID API pads each with zeros to 17 bytes"),
++           std::string("Nothing else is sent, and nothing to any other device"),
++           std::string("what will happen to the wheel: it disconnects from the computer for a moment and connects "
++                       "again as another device"),
++           std::string("CAUTION: a G29 may turn by itself from stop to stop"),
++           std::string("Keep your hands, and anything loose, clear of the wheel"),
++           std::string("not something seen here: nobody here has one"),
++           std::string("how to undo it: unplug the wheel's USB cable and plug it in again"),
++           std::string("it has not been seen on Windows, nor on a real wheel by anyone here"),
++           std::string("To send them, type SWITCH and press Enter. Anything else, or nothing within 60 s, sends "
++                       "nothing.") })
++    {
++        CHECK(before.find(words) != std::string::npos);
++        CHECK(shown.find(words) != std::string::npos);
++    }
++    // the print's first write comes after every line of the notice
++    const auto firstWrite = std::find(r.port.events.begin(), r.port.events.end(), "write");
++    REQUIRE(firstWrite != r.port.events.end());
++    CHECK(static_cast<std::size_t>(std::count(r.port.events.begin(), firstWrite, "print")) >= r.printsWhenAsked);
++}
++
++TEST_CASE("wheel probe: --switch never writes to a G920, a G27, a gamepad or a C294 that is not a G29", "[wheel][probe]")
++{
++    Run r;
++    r.port.devices = { dev(kG920, 0x0100, "p-g920", "G920"), dev(kG27, 0x1230, "p-g27", "G27"),
++                       dev(kF310, 0x0100, "p-pad", "F310 gamepad"), dev(kCompat, 0x1230, "p-g27-compat", "a G27 at compat") };
++    r.port.takesLength = 8;
++    r.go(true, false);   // any write: red
++    CHECK(r.port.written.empty());
++    CHECK(r.asked == 0);
++    CHECK(r.has("no G29 in compatibility mode (0xC294 with a G29's version): nothing sent"));
++    CHECK(r.has("no G29 to read"));
++    CHECK(r.has("\"a G27 at compat\" (vendor 0x046d, product 0xc294, version 0x1230, path p-g27-compat): not a G29"));
++}
++
++TEST_CASE("wheel probe: --switch sends nothing to a G29 at PS4 or in its own mode", "[wheel][probe]")
++{
++    for (const int product : { kG29Ps4, kG29 })
++    {
++        Run r;
++        r.port.devices = { dev(product, kG29Version, "p-wheel") };
++        r.port.takesLength = 8;
++        r.go(true, false);   // any write: red
++        CHECK(r.port.written.empty());
++        CHECK(r.asked == 0);
++        CHECK(r.has("nothing sent"));
++        CHECK(r.has("reading \"a wheel\""));   // still read
++    }
++}
++
++TEST_CASE("wheel probe: --switch with two wheels at once writes only to the G29 in compatibility mode, and to none of two",
++          "[wheel][probe]")
++{
++    // a G29 in compatibility mode beside a G29 already in its own mode and a G920: the first alone is written to
++    Run r;
++    r.port.devices = { dev(kG29, kG29Version, "p-native", "a G29 native"), dev(kG920, 0x0100, "p-g920", "G920"),
++                       dev(kCompat, kG29Version, "p-compat", "a G29 compat") };
++    r.port.takesLength = 8;
++    r.go(true);
++    REQUIRE(r.port.written.size() == 2);
++    for (const Written& w : r.port.written)
++        CHECK(w.path == "p-compat");
++    CHECK(r.has("it took: the wheel came back in its own mode, as \"a G29 compat\""));
++    // the G29 already in its own mode is not taken for the one that came back (VER-S's LOW): none takes here
++    Run n;
++    n.port.devices = { dev(kG29, kG29Version, "p-native", "a G29 native"), dev(kCompat, kG29Version, "p-compat") };
++    n.port.takesLength = 0;
++    n.go(true);
++    CHECK(n.port.written.size() == 2);
++    CHECK_FALSE(n.took);
++    CHECK(n.has("it did not take"));
++    // two G29s in compatibility mode: which is meant is not known; nothing is sent to either, and not asked
++    Run two;
++    two.port.devices = { dev(kCompat, kG29Version, "p-one"), dev(kCompat, 0x8900, "p-two") };
++    two.port.takesLength = 8;
++    two.go(true, false);   // any write: red
++    CHECK(two.port.written.empty());
++    CHECK(two.asked == 0);
++    CHECK(two.refused);
++    CHECK(two.has("2 G29s in compatibility mode: NOTHING SENT"));
++}
++
++TEST_CASE("wheel probe: after a failed write nothing more is sent, and it is said", "[wheel][probe]")
++{
++    // the first fails: the second is never written, nothing is waited for, and the run is refused
++    Run r;
++    r.port.devices = { dev(kCompat, kG29Version, "p-compat") };
++    r.port.takesLength = 8;
++    r.port.failWrite = 0;
++    r.go(true);
++    REQUIRE(r.port.written.size() == 1);
++    CHECK(r.port.written[0].bytes == kFormA1);
++    CHECK_FALSE(r.took);
++    CHECK(r.refused);
++    CHECK(r.has("wheel: the write of 00 f8 0a 00 00 00 00 00 FAILED: stand-in. NOTHING MORE SENT: the wheel should be as it "
++                "was."));
++    CHECK_FALSE(r.has("it took"));
++    CHECK_FALSE(r.has("did not take"));
++    CHECK(r.port.nowMs == 0);   // no wait for it to come back
++}
++
++TEST_CASE("wheel probe: the second report's write reporting a failure: nothing more sent, the wheel waited for and looked at",
++          "[wheel][probe]")
++{
++    // it worked all the same (the wheel left as it switched, and came back in its own mode): said, and read
++    Run took;
++    took.port.devices = { dev(kCompat, kG29Version, "p-compat", "the wheel") };
++    took.port.takesLength = 8;
++    took.port.failWrite = 1;
++    took.go(true);
++    CHECK(took.port.written.size() == 2);
++    CHECK(took.has("wheel: the write of 00 f8 09 05 01 01 00 00 reported a failure: stand-in. Nothing more is sent; the "
++                   "wheel may have switched all the same: waiting to see"));
++    CHECK(took.took);
++    CHECK(took.has("it took: the wheel came back in its own mode, as \"the wheel\" (vendor 0x046d, product 0xc24f"));
++    CHECK(took.has("(though the write reported a failure)"));
++    CHECK(took.has("reading \"the wheel\""));
++    CHECK_FALSE(took.refused);
++    // it did not: the wheel there as it was
++    Run asWas;
++    asWas.port.devices = { dev(kCompat, kG29Version, "p-compat") };
++    asWas.port.takesLength = 0;
++    asWas.port.failWrite = 1;
++    asWas.go(true);
++    CHECK(asWas.port.written.size() == 2);
++    CHECK(asWas.port.nowMs > 0);   // waited for
++    CHECK(asWas.has("it did not take: the wheel is there as it was, in compatibility mode"));
++    // the wheel left and never came back, in either mode: said, with what to do
++    Run gone;
++    gone.port.devices = { dev(kCompat, kG29Version, "p-compat") };
++    gone.port.vanishes = true;
++    gone.port.failWrite = 1;
++    gone.go(true);
++    CHECK(gone.port.written.size() == 2);
++    CHECK(gone.has("the wheel did not come back within 5 s, in either mode: unplug it and plug it in again"));
++    CHECK(gone.has("no G29 to read"));
++    // after a good second write, the same three ends (here: gone)
++    Run goneOk;
++    goneOk.port.devices = { dev(kCompat, kG29Version, "p-compat") };
++    goneOk.port.vanishes = true;
++    goneOk.go(true);
++    CHECK(goneOk.has("the wheel did not come back within 5 s, in either mode"));
++}
++
++TEST_CASE("wheel probe: with two G29s, the one read after the switch is the one that came back", "[wheel][probe]")
++{
++    // a G29 already in its own mode listed first, then the one in compatibility mode, which comes back at its own path
++    Run r;
++    r.port.devices = { dev(kG29, kG29Version, "p-native", "a G29 native"), dev(kCompat, kG29Version, "p-compat", "the one") };
++    r.port.takesLength = 8;
++    r.go(true);
++    REQUIRE(r.took);
++    CHECK(r.has("reading \"the one\""));
++    CHECK_FALSE(r.has("reading \"a G29 native\""));
++}
++
++TEST_CASE("wheel probe: a second run after the switch took sends nothing; after it did not take, the two once more",
++          "[wheel][probe]")
++{
++    Run r;
++    r.port.devices = { dev(kCompat, kG29Version, "p-compat") };
++    r.port.takesLength = 8;
++    r.go(true);
++    REQUIRE(r.port.written.size() == 2);
++    // the wheel is in its own mode now: a second run of the same port, --switch again, writes nothing, asks nothing
++    r.asked = 0;
++    r.go(true, false);   // any write: red
++    CHECK(r.port.written.size() == 2);
++    CHECK(r.asked == 0);
++    CHECK(r.has("no G29 in compatibility mode"));
++    // it did not take: the owner's second --switch, the word typed again, sends the two once more (once a run)
++    Run n;
++    n.port.devices = { dev(kCompat, kG29Version, "p-compat") };
++    n.port.takesLength = 0;
++    n.go(true);
++    REQUIRE(n.port.written.size() == 2);
++    n.go(true);
++    CHECK(n.port.written.size() == 4);
++}
++
++#ifndef _WIN32
++TEST_CASE("wheel probe: Ctrl-C while the word is awaited ends the probe at once, nothing written", "[wheel][probe]")
++{
++    // A child runs the application's own probeInput (SDL started as the probe starts it) over a stand-in G29 in
++    // compatibility mode whose writes go down a pipe; its asker says it is waiting, then blocks. The parent sends
++    // SIGINT: the child must die of it, and nothing must have come down the pipe.
++    int written[2], ready[2], never[2];
++    REQUIRE(pipe(written) == 0);
++    REQUIRE(pipe(ready) == 0);
++    REQUIRE(pipe(never) == 0);
++    const pid_t child = fork();
++    REQUIRE(child >= 0);
++    if (child == 0)
++    {
++        std::signal(SIGINT, SIG_DFL);   // as a program starts (Catch's own handler is the parent's)
++        struct PipePort final : HidPort
++        {
++            int fd;
++            explicit PipePort(int f) : fd(f) {}
++            std::vector<HidDevice> list() override { return { dev(kCompat, kG29Version, "p-compat") }; }
++            bool open(const std::string&) override { return true; }
++            int write(const std::uint8_t* b, std::size_t n) override
++            {
++                return static_cast<int>(::write(fd, b, n));
++            }
++            int read(std::uint8_t*, std::size_t) override { return 0; }
++            int outputReportLength() override { return 17; }
++            void close() override {}
++            std::string error() override { return "stand-in"; }
++            void sleep(int ms) override { usleep(static_cast<useconds_t>(ms) * 1000); }
++        } port(written[1]);
++        tee::app::ProbeHooks hooks;
++        hooks.port = &port;
++        hooks.window = [](const std::string&) {};
++        hooks.confirm = [&](const char*, int) {
++            const char c = 'A';
++            (void) ::write(ready[1], &c, 1);
++            char x;
++            (void) ::read(never[0], &x, 1);   // blocks: the parent never writes
++            return ConfirmAnswer{ ConfirmAnswer::How::typed, kConfirmWord };
++        };
++        const int code = tee::app::probeInput(1.0, true, true, &hooks);
++        _exit(code == 0 ? 10 : 11);   // it should never get here
++    }
++    ::close(written[1]);
++    ::close(ready[1]);
++    // the child waiting for the word (its SDL started), at most 60 s
++    pollfd pr{ ready[0], POLLIN, 0 };
++    REQUIRE(poll(&pr, 1, 60000) == 1);
++    char c = 0;
++    REQUIRE(::read(ready[0], &c, 1) == 1);
++    REQUIRE(kill(child, SIGINT) == 0);
++    int status = 0;
++    pid_t done = 0;
++    for (int i = 0; i < 100 && done == 0; ++i)   // 5 s at most
++    {
++        done = waitpid(child, &status, WNOHANG);
++        if (done == 0)
++            usleep(50000);
++    }
++    if (done == 0)
++    {
++        kill(child, SIGKILL);
++        waitpid(child, &status, 0);
++    }
++    INFO("the child " << (done == 0 ? "did not end on Ctrl-C (killed after 5 s)" : "ended"));
++    CHECK(done == child);
++    CHECK(WIFSIGNALED(status));
++    CHECK((WIFSIGNALED(status) && WTERMSIG(status) == SIGINT));
++    // nothing written
++    pollfd pw{ written[0], POLLIN, 0 };
++    std::uint8_t b[64];
++    const ssize_t got = poll(&pw, 1, 0) == 1 ? ::read(written[0], b, sizeof b) : 0;
++    CHECK(got == 0);
++    ::close(written[0]);
++    ::close(ready[0]);
++    ::close(never[0]);
++    ::close(never[1]);
++}
++
++TEST_CASE("wheel probe: with no answer on a terminal the program ends, with 3, nothing written", "[wheel][probe]")
++{
++    // A child's stdin and stderr are a pseudo-terminal (as the owner's console), its stdout /dev/null; it runs the
++    // application's own probeInput with the console's own asker, given 1 s, over a stand-in G29 in compatibility mode
++    // whose writes go down a pipe, and ends as main does (exit). Nothing is typed: it must end by itself, with 3.
++    const int master = posix_openpt(O_RDWR | O_NOCTTY);
++    REQUIRE(master >= 0);
++    REQUIRE(grantpt(master) == 0);
++    REQUIRE(unlockpt(master) == 0);
++    const char* name = ptsname(master);
++    REQUIRE(name != nullptr);
++    const std::string slaveName = name;
++    int written[2];
++    REQUIRE(pipe(written) == 0);
++    const pid_t child = fork();
++    REQUIRE(child >= 0);
++    if (child == 0)
++    {
++        std::signal(SIGINT, SIG_DFL);
++        const int slave = ::open(slaveName.c_str(), O_RDWR);
++        const int null = ::open("/dev/null", O_WRONLY);
++        if (slave < 0 || null < 0)
++            _exit(20);
++        dup2(slave, 0);
++        dup2(slave, 2);
++        dup2(null, 1);
++        struct PipePort final : HidPort
++        {
++            int fd;
++            explicit PipePort(int f) : fd(f) {}
++            std::vector<HidDevice> list() override { return { dev(kCompat, kG29Version, "p-compat") }; }
++            bool open(const std::string&) override { return true; }
++            int write(const std::uint8_t* b, std::size_t n) override { return static_cast<int>(::write(fd, b, n)); }
++            int read(std::uint8_t*, std::size_t) override { return 0; }
++            int outputReportLength() override { return 17; }
++            void close() override {}
++            std::string error() override { return "stand-in"; }
++            void sleep(int ms) override { usleep(static_cast<useconds_t>(ms) * 1000); }
++        } port(written[1]);
++        tee::app::ProbeHooks hooks;
++        hooks.port = &port;
++        hooks.confirm = [](const char* word, int) { return tee::app::askOnConsole(word, 1); };
++        std::exit(tee::app::probeInput(0.2, true, true, &hooks));   // as main returns
++    }
++    ::close(written[1]);
++    // drain what the child shows on its terminal; wait 30 s at most for it to end
++    int status = 0;
++    pid_t done = 0;
++    char buf[4096];
++    for (int i = 0; i < 600 && done == 0; ++i)
++    {
++        pollfd pm{ master, POLLIN, 0 };
++        while (poll(&pm, 1, 0) == 1 && (pm.revents & POLLIN) != 0 && ::read(master, buf, sizeof buf) > 0)
++            ;
++        done = waitpid(child, &status, WNOHANG);
++        if (done == 0)
++            usleep(50000);
++    }
++    if (done == 0)
++    {
++        kill(child, SIGKILL);
++        waitpid(child, &status, 0);
++    }
++    INFO("the child " << (done == 0 ? "did not end with no answer (killed after 30 s)" : "ended"));
++    CHECK(done == child);
++    CHECK(WIFEXITED(status));
++    CHECK((WIFEXITED(status) && WEXITSTATUS(status) == 3));
++    pollfd pw{ written[0], POLLIN, 0 };
++    std::uint8_t b[64];
++    const ssize_t got = poll(&pw, 1, 0) == 1 ? ::read(written[0], b, sizeof b) : 0;
++    CHECK(got == 0);
++    ::close(written[0]);
++    ::close(master);
++}
++#endif
++
++TEST_CASE("wheel probe: the flag is the owner's: nothing in the tree's code passes it but the probe's own", "[wheel][probe]")
++{
++    namespace fs = std::filesystem;
++    const fs::path root = TEE_SOURCE_DIR;
++    // the probe's own code (the option, its help, the probe's words) and these cases; and tee-wheel-dump's own flag of
++    // the same name (app/WheelDump.cpp: a macOS developer's tool, built only by name, never installed or run by a test)
++    const std::set<std::string> own = { "app/Options.cpp", "app/Options.h", "app/InputProbe.cpp", "app/InputProbe.h",
++                                        "shell/input/g29/WheelProbe.cpp", "shell/input/g29/WheelProbe.h",
++                                        "tests/shell/WheelProbeTest.cpp", "app/WheelDump.cpp" };
++    const std::set<std::string> kinds = { ".cpp", ".h", ".hpp", ".c", ".mm", ".m", ".txt", ".cmake", ".sh", ".ps1",
++                                          ".bat", ".py", ".yml", ".yaml", ".json", ".fm", ".in" };
++    const std::string flag = std::string("--") + "switch";   // (this file's own search, split so it does not find itself)
++    std::vector<std::string> found;
++    int read = 0;
++    for (const char* top : { "app", "shell", "tests", "scripts", "cmake", ".github", "host", "ui", "sim", "tools" })
++    {
++        if (!fs::exists(root / top))
++            continue;
++        for (auto it = fs::recursive_directory_iterator(root / top); it != fs::recursive_directory_iterator(); ++it)
++        {
++            if (!it->is_regular_file() || kinds.count(it->path().extension().string()) == 0)
++                continue;
++            const std::string rel = fs::relative(it->path(), root).generic_string();
++            if (own.count(rel) != 0)
++                continue;
++            std::ifstream f(it->path(), std::ios::binary);
++            std::stringstream text;
++            text << f.rdbuf();
++            ++read;
++            if (text.str().find(flag) != std::string::npos)
++                found.push_back(rel);
++        }
++    }
++    for (const char* file : { "CMakeLists.txt", "CMakePresets.json" })
++    {
++        std::ifstream f(root / file, std::ios::binary);
++        std::stringstream text;
++        text << f.rdbuf();
++        if (text.str().find(flag) != std::string::npos)
++            found.push_back(file);
++    }
++    INFO("files read: " << read);
++    REQUIRE(read > 100);   // the search reached the tree
++    for (const std::string& f : found)
++        UNSCOPED_INFO("passes the flag: " << f);
++    CHECK(found.empty());
++}
++
++TEST_CASE("wheel probe: the raw reports read, each that differs printed, and which bytes moved", "[wheel][probe]")
++{
++    Run r;
++    r.port.devices = { dev(kG29Ps4, kG29Version, "p-ps4") };
++    r.port.reports = { { 0x01, 0x80, 0xff }, { 0x01, 0x80, 0xff }, { 0x01, 0x80, 0x10 }, { 0x01, 0x82, 0x10 } };
++    r.go(false);
++    CHECK(r.port.written.empty());
++    CHECK(r.has("report 01 80 ff\n"));
++    CHECK(r.has("report 01 80 10\n"));
++    CHECK(r.has("report 01 82 10\n"));
++    CHECK(std::count(r.lines.begin(), r.lines.end(), std::string("     0.50 s: report 01 80 ff")) == 1);   // not twice
++    CHECK(r.has("4 input reports read"));
++    CHECK(r.has("bytes that moved: byte 1 (80 to 82), byte 2 (10 to ff)"));
++}
++
++TEST_CASE("wheel probe: the output report length from a report descriptor", "[wheel][probe]")
++{
++    // no report id; an output of 16 bytes (size 8, count 16): 17 with the id's byte, as Windows gives it
++    const std::uint8_t a[] = { 0x05, 0x01, 0x09, 0x04, 0xA1, 0x01, 0x75, 0x08, 0x95, 0x10, 0x91, 0x02, 0xC0 };
++    CHECK(outputReportLengthOf(a, sizeof a) == 17);
++    // two outputs under one id: 7 bytes and 4 bits, rounded up: 8, and the id's byte
++    const std::uint8_t b[] = { 0x85, 0x03, 0x75, 0x08, 0x95, 0x07, 0x91, 0x02, 0x75, 0x01, 0x95, 0x04, 0x91, 0x02 };
++    CHECK(outputReportLengthOf(b, sizeof b) == 9);
++    // inputs only: none
++    const std::uint8_t c[] = { 0x75, 0x08, 0x95, 0x10, 0x81, 0x02 };
++    CHECK(outputReportLengthOf(c, sizeof c) == 0);
++    // cut short: none
++    const std::uint8_t d[] = { 0x75 };
++    CHECK(outputReportLengthOf(d, sizeof d) == 0);
++    // the two reports, 8 bytes each, the report id 0 first
++    REQUIRE(switchReports().size() == 2);
++    CHECK(switchReports()[0] == kFormA1);
++    CHECK(switchReports()[1] == kFormA2);
++}
+-- 
+2.43.0
+
