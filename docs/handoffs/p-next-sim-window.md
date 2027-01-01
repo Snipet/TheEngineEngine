@@ -1290,3 +1290,12 @@ chain.
    - It adds +3.8 to +8.3 dB at 60 to 250 Hz on five builds, with torque -4.5 % to +2.5 % against pristine.
    - It is G's first card after its row file. If it is read before C's two bake versions are in, it rides the turbo
      window, and P's ONE values bake is made with it. If not, the window goes without it.
+
+**Row 31, LAST, behind B's probe v5 (the lead, 04:00):** `b-bake-lowered-early` 18fccce5, tests only (one case of
+`tests/shell/app/BakeLoweredTest.cpp`).
+- VER-S: GO. B's tier from empty was 1127 of 1127; the window's entries 21 of 21; the shell 47 of 47.
+- P laid it at 04:01 over 5f447ae6: plain. **The tree is `5f8ffdb5704a76115a510dd41081f080494d8f23`**, with `sim` faccf7a1 and
+  `content/builds` 8b7ab8f3. The keys stand.
+- Still to come: G's `g-rebuild-row-hold` (13a) and C's small tests file.
+- At the push, K's `k-host-night-split-v2` (VER3: GO) goes with the lists, as ONE step.
+- IE-C names the tree when its runs end.
