@@ -1504,3 +1504,36 @@ Two writes at the most in every run. Ctrl-C, another word and no answer as on v3
 ## B's `b-g29-probe-v5` (5ea06fee), over v4: GO, nothing left over (1 January, 01:43 UTC)
 
 The difference from v4 READ whole: the wait, a line while it waits, and the last end's words; nothing that writes. MEASURED on Linux, the real program with a pretended wheel on a terminal: back after 8 s, it took and is read, at once; never back, 32.8 s in all, a line every 5 s, then to leave it plugged in and run again without `--switch`; Ctrl-C in the middle of the wait ends it at once. Two writes each time. B's 17 cases green, twice. No wheel and no Windows here. It lands as v4, then this.
+
+## G's red night row, `first` / `exhaust.bypass` 0 to 1, by my own draws, before G's file (1 January, 02:30 UTC)
+
+MEASURED by me, Linux: 24 seeds of all 45 rows on `sim` d872f13f (ce7e9cf2) and faccf7a1 (the window); then that row to 12 s, 24 seeds, on both and with `s1-wall-carry` laid on faccf7a1; then all rows with and without the carry, 12 seeds. The seeds are the case's recipe. A remake is a change of `cWall` on any pipe 48 to 77 in use, seen to 10 ms.
+
+**1. The row, 2.5 s on, sharpest step typed over built: mean 0.935 (sd 0.214) and 0.852 (0.216).** A mean of four seeds leaves 0.70 to 1.30 on 1.8 % and 8.6 % of nights with nothing wrong. G's 0.901 and 0.840 agree.
+
+**2. It is alone.** Settled, no other row's mean is clearly off 1, rms or sharpest (`mufKind` 0 to 1 reads 1.056, t 3.4, at the edge of chance over 180 figures). No other row's sd is over 0.141, and none goes red by chance more than 1 night in 1000. Other rows do have remakes in their windows (the hot vee's every time); they do not tick so there.
+
+**3. The cause is S1's: the tick of a wall designed again.** From 2.5 to 4.5 s on, both `sim`s:
+
+| | |
+|---|---|
+| Built runs sharper than 1.25e-4 | 39 windows, **all 39 with the sharpest sample within 25 ms of a remake** |
+| The share of the time that lies so near one | 1 to 7 % |
+| The same with `s1-wall-carry` | **none sharp**, with as many remakes; the row 0.967 (0.092), 0 of 24 outside |
+
+**4. A LATER HOUR: 5 s on is good, 7 s on is worse than today.** A switched engine ticks too, later:
+
+| s on | ratio, ce7e9cf2 | ratio, the window | outside 0.70 to 1.30, of 24 each |
+|---|---|---|---|
+| 2.5 | 0.935 (0.214) | 0.852 (0.216) | 5, 5 |
+| 3.0 | 0.866 (0.203) | 0.842 (0.204) | 7, 9 |
+| 4.0 | 0.983 (0.100) | 0.948 (0.156) | 1, 2 |
+| **5.0** | **1.000 (0.069)** | **1.015 (0.096)** | **0, 0** |
+| 5.5 | 1.013 (0.082) | 0.993 (0.080) | 0, 0 |
+| 6.0 | 0.994 (0.081) | 1.019 (0.068) | 0, 0 |
+| 7.0 | 1.583 (0.549) | 1.493 (0.639) | 14, 11 |
+| 7.5 | 1.389 (0.648) | 1.413 (0.554) | 8, 9 |
+
+**My judgement:** for this row read the sharpest step at 5 to 6 s on, centred on 1, with no allowance. The quiet stretch is some 1.5 s wide and is the tick's, not a law: the case should say so, so that whoever finds it red after a file that moves the walls' clock looks there first. Once `s1-wall-carry` lands any hour does.
+
+**5. Half a second on** some rows are off 1 that the case does not name, all inside its bounds: rms into `mufKind` 2 from 1 0.963 and from 3 0.984; sharpest into `crossKind` 2 0.90 to 0.94, `mufKind` 0 to 3 0.92.

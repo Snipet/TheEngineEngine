@@ -1,0 +1,21 @@
+import glob,re,sys,numpy as np
+from math import erfc,sqrt
+D={}
+for p in glob.glob('rb/w?.*.txt'):
+    w=p.split('/')[1][:2]
+    for l in open(p):
+        m=re.match(r'VRB (\d+) (\d+) (\S+) (\S+) (\S+) (\S+) (\d+) \| (\S+) (\S+) (\S+) (\S+) \| (\S+) (\S+) (\S+) (\S+)',l)
+        if m: D.setdefault((w,int(m[2]),'%s %s %s>%s%s'%(m[3].split('/')[-1][:12],m[4][8:],m[5],m[6],'+X' if m[7]!='0' else '')),{})[int(m[1])]=(np.array([float(x) for x in m.groups()[7:11]]),np.array([float(x) for x in m.groups()[11:15]]))
+N=['rms .5','step .5','rms 2.5','step 2.5']
+rows=sorted({k[1:] for k in D}); Q={}
+for r in rows:
+    for w in ('wm','ww'):
+        d=D.get((w,)+r,{}); Q[w,r]=np.array([d[s][0]/d[s][1] for s in sorted(d)])
+print('seeds',{w:sorted({len(Q[w,r]) for r in rows}) for w in ('wm','ww')})
+if __name__=='__main__':
+    for k in range(4):
+        print('==',N[k],': rows whose mean is off 1, both sims pooled (by seed mean), |t|>3.2 (45 rows x 4: about 1 in 4 to see one by chance)')
+        for r in rows:
+            a,b=Q['wm',r],Q['ww',r]
+            x=np.concatenate([a[:,k],b[:,k]]); t=(x.mean()-1)/(x.std(ddof=1)/sqrt(len(x)))
+            if abs(t)>3.2: print('  %2d %-34s mean %.3f / %.3f  sd %.3f / %.3f  t %+.1f'%(r[0],r[1],a[:,k].mean(),b[:,k].mean(),a[:,k].std(ddof=1),b[:,k].std(ddof=1),t))
