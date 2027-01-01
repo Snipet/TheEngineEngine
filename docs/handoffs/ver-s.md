@@ -1644,3 +1644,17 @@ On `first` every one is the same. `spreadSeed()` has two seeds, one for start-up
 It is no worse than today's `main`, which did the same, and v4 changes nothing in it: no reason to hold v4. But "a build is the same engine however it was reached" is not true of these. **The plain cure is one seed for all.** It changes the sound and the tables of those builds once, by what one draw differs from another, and the values bake is the moment when that costs least. The lead's to rule; until then a Known, written in the form's page and in `spreadSeed()`'s comment.
 
 **`g-wall-design-check-v2` (e0bf0a53): GO, nothing left over (1 January, 09:26 UTC).** The difference READ: the bore and the rate beside the length, the day case tagged `[part-1]`, the comment. MEASURED on the 32, day and night cases together: green on the window's `sim` and on `s1-wall-carry-v4`'s; the remake that keeps its first bore, green on v1, is red on 20 of 20 runs; the first length 17 of 20; the wrong gas by 0.3 % and a wrong rate 20 of 20 each. `exhaust.engine-all` green, and `exhaust.engine-1` runs the day case. **So my condition on `g-rebuild-row-hold` is met: `s1-wall-carry` may land behind this file.** The night case is a new entry for `tests/night-parts`.
+
+## HEAT's `heat-duck-stopped` (e8a40b6a): GO for my part, `SimHost.cpp` and its case (1 January, 10:00 UTC)
+
+Laid on window (B) as I could: the 32, then opened-parts v2, switch-keeps v2, conditioner v3, rotary idle, size-alone, duck v2, glide v2, IE-3's case; without L's trim. Linux. The host's four lines READ: where the host plays a stopped engine's silence it now puts the duck's state to rest, so nothing waits for a fall that no longer comes.
+
+**MEASURED, 245 meetings on the stand-in, a stop by three faults at every stage of the duck** (each 5 ms from the opening to 0.85 s after it: the fall, the silence, the rise and past it; opened again once stopped; stopped first and then opened; opened between the faults):
+
+| | With the mend | Without |
+|---|---|---|
+| An edit set while it stands is taken, nothing is heard in the stop, the next start is heard within 50 ms and runs | **245 of 245** | 138 of 245 |
+
+Without it an edit was held only when the stop fell in the first 5 ms or so; the start came 185 to 205 ms late all through the silence, which HEAT's page names for the fall alone. HEAT's case is red without the mend, and the duck's other day cases are green with it (11 cases).
+
+The other three parts are others' to read: the glide after an opening (VER3), the pick's memory (VER-G), the calls of 64 and 4096 (D).
