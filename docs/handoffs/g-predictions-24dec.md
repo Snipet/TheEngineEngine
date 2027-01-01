@@ -3528,3 +3528,14 @@ swapped back and checked): 1149 passed, 3 failed, 0 skipped of 1152.
 (06:37:23Z) ui.build alone on the final form, the machine quiet: GREEN (its bake 159 s of 600). As predicted: the tier's red
 was the load. THE DRAFT: docs/handoffs/patches/g-pipe-mean-v2-DRAFT.patch (fb28c71d...), 599e2d8a on 6bac5b2e, sim
 a16c10cd; its cases on the tree as committed: [pipe-mean] 5 of 5 (484 assertions), X-051 1 of 1 (486), green.
+
+## 06:38:51Z, 1 Jan: g-wall-design-check (the lead's card, before s1-wall-carry lands), before it runs
+
+The check, read as the flags are read: after a rebuild (typed at 4 s, read at 5 s), and built from the start, every
+used pipe's wall: (a) its gas within the remake's reach of the gas its wall was designed for (|c - cWall| within the
+1.5 m/s threshold, with 1.5 m/s of drift allowed between two checks); (b) its length, bore, rate and outside as
+designed; (c) its three shelves (sb0, sb1, sa1) equal, to 1e-5, to those Duct::wall itself gives for that design (a
+fresh pipe in the exhaust harness, the same sim's code: not a copy of the formula). Rows: a rebuild of each kind the
+switch case has (mufKind, resonator, converter, bypass, primStepAt, the hot vee's and the four-cam's crossKind).
+Prediction: GREEN on the window's sim, every pipe; RED under bW (the switched engine's walls designed for a sound
+speed 3, 10 or 30 % under its gas's) on every row at all three sizes, by (c): the shelves are not the design's.
