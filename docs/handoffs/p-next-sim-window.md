@@ -1652,3 +1652,26 @@ IE-C's two sets of seeds, four abreast, are due about 07:50. VER3 reads. Then th
 - the ECU's boost target falling with deep retard (H2, after the bake);
 - the gates' sizes and the other builds' converters against their real cars (N4 and G, fed by N3);
 - the worst cylinder or the mean in `knockRetard()` (C, measured first).
+
+**CORRECTION TO (B), a promise to the owner (N1 through the lead, 06:43):** `n1-shared-port-4` (2f02c89f) AND ITS COUNT
+STAY OUT OF ANY PUSH UNTIL THE OWNER'S WORD in N1's session. N1 is giving the owner the table now: full-load torque the
+same as today to the digit on both rotary cars, and the three- and four-rotor, which stop at idle today, live. **So (B)
+is laid BOTH WAYS, and (B) does not wait for that answer.** Both over the 33 with the three head files, laid by P at
+06:45:
+
+| (B) | `sim` at the end | tree |
+|---|---|---|
+| **WITHOUT the shared port** (the default while the owner is silent) | **4d6d8533** | aadd4d52 |
+| WITH `-4` and the count v2 behind row 4, for the day they say yes | 05fee6d0 (1323653f after the count) | 7acff585 |
+
+Both end hashes move again when the glide v2 and L's trim are filed.
+- The count's new sum: `n1-shared-port-idle-count-v2` 21912ff4 in place of 2f96c9e1. It adds the tag alone, so that its
+  135 s run in H2's rotary entry. VER-S gives it one look.
+- N1's owed runs over H2's filed pair are done and green:
+  - idle, 120 rows on five rotaries: 0 stops, with `-4` and without;
+  - the key let go after the catch: 0 of 288;
+  - H2's night case green;
+  - the day tier with both files: 1153 of 1154 (the keys).
+- For (C): D has lent G's two lines in `engine.fm` on one condition: the valve laws are asked again at the end of
+  `configure()`, since the draft's sound hung on the host's block size from the first call. G's draft moves to that form
+  before it is filed.
