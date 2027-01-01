@@ -3310,3 +3310,19 @@ by hand (network.fm: cutReset() now in timeLine(), my v4's), and N4's law over i
 Prediction, converged, floored at 0.85 of the redline: the port's worst cylinder over its mean within 0.05 of the
 1d41b0ad reading (with the law four 0.52, six 0.68, five 0.65, flat-plane 0.63, vee 0.48; the window as it is 0.70 to
 0.92); the 60 to 250 Hz gain against the window as it is within 1 dB of the 1d41b0ad gains; torque within 1.5 %.
+
+Read (05:05:52Z), on the WINDOW's sim (probes/g-pipe-mean-window-reads.txt):
+  The port (converged, worst cylinder over its mean): the window 0.73 / 0.90 / 0.83 / 0.80 / 0.81; my form 0.444 /
+  0.647 / 0.661 / 0.598 / 0.425; with N4's law 0.515 / 0.673 / 0.653 / 0.626 / 0.476 (four / six / five / flat-plane /
+  vee). Within 0.01 of the 1d41b0ad reading: HELD.
+  60 to 250 Hz against the window as it is, converged: my form +10.4 / +6.3 / +5.7 / +5.0 / +8.3, with the law +10.5
+  / +6.3 / +5.7 / +4.9 / +8.4: within 0.1 dB of 1d41b0ad's: HELD. Torque within 1.5 %: HELD.
+  THE CLEAN FORM (law/wclean; probes/g-pipe-mean-clean-on-window.diff.txt, 87 lines): wtPM's mean (Duct z and rho at
+  pMean, gkOf at it, the builder's pMean, portMean to the valves by the lent line), the steepening off under the same
+  key as a pipe's flag (Duct::linear, its two reads; the builder sets it with the mean), N4's law in Valve::faceP, and
+  XBuild::vLaw handed each port's mean in the back-pressure book. Without the law and vLaw's mean its sound is the
+  scratch off form's TO THE BIT on all five builds (cmp): the clean writing is the form measured.
+  With them, converged: +10.5 / +6.3 / +5.7 / +4.7 / +8.4 dB (vLaw's mean moves 0.2 dB at most); X-051 27 of 27 green
+  (the floored count by construction, as said). ON THE PASSES (as shipped, printed not judged): chatter 1 to 184 on
+  fourteen of 27 drives (the six's lug 184, the three's pull 80, the four's lug 68, the flat-plane's pull 61) and
+  floored up to 122352. SO THE FORM NEEDS THE CONVERGED SOLVE WHERE ITS KEY IS ON (N4's condition).
