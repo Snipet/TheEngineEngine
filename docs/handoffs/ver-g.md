@@ -103,6 +103,7 @@ not list. MEASURED: run here. READ: in the code. JUDGEMENT: mine. Linux containe
 | `ie3-layout-5.patch` `2d357fcb` (`-4` `1700fc4d` over H2's six) | **GO** (section 54, its end) |
 | `heat-switch-keeps.patch` `a320bb6f` | By its sound: **(a), the engine's own answer; no step a person hears.** GO as a Known, with one MEDIUM to follow: a V12 all but stops (section 61) |
 | `heat-open-duck.patch` `07fb1036` | By its sound: **GO, openings and quality changes both** (section 62); no verdict on the code |
+| `h2-opened-parts-v2.patch` `2f828e73` | By hand and by its sound: **GO**, three LOWs (section 69); the code is VER3's |
 | `n4-diesel-110-kw-v2.patch` `3fec63d8` | By its sound: **GO** (section 64, its end) |
 | `ie3-stage-sides.patch` `4ac1830d` | **GO**; one LOW (section 68) |
 | `n4-diesel-110-kw.patch` `4e7e2013`, for the window after the turbo's | By its sound: **GO**; it is still itself, and nothing new is heard where the torque falls (section 64). The figures are not mine to judge |
@@ -2188,7 +2189,44 @@ Probes: `verg-air-over-engine.cpp.txt` (its second form) and `verg-overrun-even.
 
 **GO.** One test file, no other line. MEASURED, 1 Jan, on the window to 20c (`102f1dec`): green in 19 s, and it meets what the page's table says: 39 kinds of step, on three of the four stages (ENGINE's own has no hand that writes). Three breaks of mine: a free intake valve's peak that moves the exhaust's opening too, red; the second stage's intake centreline that takes the exhaust's along, red; **a handle set to its default that moves the other side's centreline: green. LOW:** the walk drags; a handle's default (`HandleValue::toDefault`, its own code) is not asked. READ: a key's step and a typed number go through the drag's own `set`. A line for the default would close it; it need not hold the file.
 
-## 69. Not shown
+## 69. `h2-opened-parts-v2` `2f828e73`: the hands, and the sound of an opening
+
+**GO, by what a person does and hears. No hand freezes the engine, and none stops it that did not before.** MEASURED, 1 Jan, Linux, on P's window to 20c with `d-signed-speed` and `s1-wall-carry` (`sim` 9c8a8303), beside the same without this file (`sim` a4aa026b); warm at the start, heat free; no ear.
+
+**1. Every handle of ENGINE's and VALVES' stages, the pilots' and VALVES' own, on an engine that idles,** the document followed into the simulator 60 times a second: a four-cam V8, a pushrod V8, the two-stroke `mx125`, the 2.0 diesel, `first`, and a four-cam with free valves. Each handle dragged at 2 px a frame, at 33 px a frame (2000 px a second), flung 260 px in one frame, flung after half a second's rest in mid-drag, typed a tenth and two fifths larger, stepped by a controller, by its coarse step, and set to its default: **575 hands.**
+
+| | with the file | without |
+|---|---|---|
+| The crank held for a whole drag (v1's fault) | **none**; at most 0.35 s, and only at an opening | |
+| Hands that stop the engine | 51 | 53, the same 51 among them |
+| Seen as an opening | 99: 26 flung, 35 flung after a rest, 13 typed, 10 coarse steps, 10 fast, 5 slow | |
+
+- **The 51 are not the law's:** the engine cannot breathe with what the hand left it (an exhaust valve drawn to its least, a free valve that never opens, a diesel's compression gone). None of them but one, a diesel's bore thrown about, was seen as an opening. Twice the file saves one: a V8's bore at speed, the diesel's after a rest.
+- Cams dragged slow or fast, or stepped: never an opening, on any of the six. VER3's HIGH is gone.
+- **LOW 1: the bore's own handle does open.** At 2 px a frame, an unhurried hand, its first write is an opening on all five four-strokes: a pixel is a millimetre there and a drag takes hold at 3, so the bore leaps from 82.5 to 87 in the first frame, 11 % of the size. The crank is held once, 0.3 s, at the start of each such drag. H2's page has "none is an opening". A slower hand passes; the stroke's does it only when fast.
+- **Older, both trees:** an engine choked so stands at 0 rpm and its state still says running (2).
+
+**2. The sound across an opening, no duck in it: what HEAT's is judged against.** 13 builds and five sets of cams opened over an idling engine, three moments each.
+
+- **Another's cams: no tick** (0.6 to 1.0 of the idle's own sharpest), the loudest 20 ms 0 to 3 dB over the idle before and never over the new engine's own but by 1. `early-intake-closing` to `race`, which fell to 38 rpm, falls to 262 at the least.
+- **Another engine: as without the file,** tick and loudness both. The tick is 0.1 to 4 times the old idle's most, but 6 to 14 where a four gives way to a rotary or a boxer, and **80 to 260 where the old one idles very smoothly (`first` to the V6 or the diesel, the four-cam to the flat-plane V8)**. The loudest 20 ms: up to 11 dB over the new engine's own idle. No silence longer than 0.04 s.
+- The flat-plane V8 comes in at 994 rpm where it fell to 700; the boxer 784 for 750; the kei 817 for 750.
+
+**3. A bore typed a tenth larger or smaller, at once** (15 builds):
+
+- **LOW 2: it holds the crank for 0.18 to 0.36 s, not some 0.14:** four turns of the idle at the least, two and two (0.10 on the `mx125`). With the pedal put down in the same moment the engine reaches twice its idle **0.13 to 0.28 s later** than without the file, but the small single.
+- **On the tach, the pedal up: not seen as a stop;** a needle that wanders by 10 rpm stands. What is seen is after it: `first` and the kei run up by 135 to 190 rpm and back, the four-cam and the hot vee by 85 to 135, where without the file they hardly move (5 to 40). Heard as a small flare: the kei 5 to 6 dB for 1 or less; the others within 3.
+- A bore a twenty-fifth larger: the same as without the file, to the rpm.
+
+**4. Steps against the law, in one write,** on `first`, two V8s, the diesel and the rotary: both centrelines by 2 degrees: nothing; by 4: an opening; both with the dial, both durations by 40, one side with the dial: openings; one duration by 59: none, by 61: one. All as the page says, and none stops an engine.
+
+- **LOW 3: the rotary is held too,** 0.29 s, by cams it does not have: `stepIs` reads the valves' fields whatever the engine is.
+
+*My advice:* let it land. LOW 1 and 2 go away together when the document says a gesture is open (H2's own open point).
+
+Not run: the nights, the tier (H2's: 1151 of 1152), a pedal down in the 0.3 s of a dragged bore, the page on a live device, macOS, Windows; breaks of the code itself (VER3). Probes: `verg-hands.cpp.txt`, `verg-open-parts.cpp.txt`.
+
+## 70. Not shown
 
 macOS and Windows; a hand's own pointer (`shell.window.edit` sends SDL's events to a real window); a person's eye or ear; the bore, the stroke or the rod dragged with the engine running; each patch without the others.
 
