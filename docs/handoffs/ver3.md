@@ -18,6 +18,7 @@
 | 10 | `h2-opened-parts-v2` (the first form `71ea706f`: NO GO, 1 HIGH) | `2f828e73` | GO WITH 3 LOW | 1 Jan 03:33 |
 | 11 | `k-host-night-split-v2` | `2364ca0b` | GO WITH 1 LOW | 1 Jan 03:39 |
 | 12 | `heat-switch-keeps-v2` (the first form: section 5) | `94c04a54` | GO WITH 2 LOW | 1 Jan 04:15 |
+| 13 | `s1-wall-carry-v3`, its new cases (v4 to come) | `983d48b3` | GO WITH 1 LOW, only behind `n4-outlet-heat` | 1 Jan 04:38 |
 
 Waiting: `h2-opened-parts` with `heat-switch-keeps` v2, together, on a base that holds `s1-volume-clock`; `h2-starter-back` v3, the difference between its two forms only.
 
@@ -148,3 +149,13 @@ One file of tests, for the macOS red of run 53049823445.
 - **Breaks, 8:** six red (the step's question, the remake at every flip, the ECU's handing over, the manifold's half second, the 10 ms of silence, the listener's tail); green: LOW 2's two.
 - **Seen, old, the same with and without:** a switch flipped, and its section written again in the next block, is lost. And `supercharged-v8-62`'s blower put on `parts/exhausts/stock-quiet` at the idle falls to 217 rpm, and in one order of openings stops: an edit by H2's rule, so it gets no help.
 - **Not run:** the tier and the nights on it (HEAT's tier 1152 of 1154, the stale keys); by ear (VER-G's); VER-S has read it by measure.
+
+## 13. `s1-wall-carry-v3` `983d48b3` (S1), the new cases alone: GO WITH 1 LOW
+
+- **Base:** section 10's (`sim` faccf7a1) + `s1-one-player` 4567d697. With it `sim` a4aa026b, `tests` a438d8e9. The lines of `sim/` it adds and takes out are 11dead43's.
+- **It lands only behind `n4-outlet-heat`:** on this tree `ui.build.exhaustnightly`, which neither my tier nor S1's had run on the first form, is red at one place by my run: `first`, 960 samples on, the muffler's length typed: 0.659 for 0.5, S1's figure to the digit. Nothing else in it is red. N4's file does not apply here, so that it cures this is S1's measure, not mine.
+- **Is "standing" a fair one (S1's question):** yes. `wallWhole` is written before the block that takes the length, nothing sets it back but a new setup, and at 1 it differs from 2 in the carry alone.
+- **LOW: the 0.01 compares two figures that are mostly the same figure.** The sharpest corner comes before the wall has any part in it: in 9 of the day's 10 moments carried and standing read the same to the last digit, in the tenth 0.0002 apart. So the states thrown away pass it by a hair (0.012 for 0.01). Take the thump of the two runs' DIFFERENCE, carried less standing, in the idle's own: as filed at most 0.003, a carry three times too strong 0.008, thirty times 0.12, the states thrown away 0.93. The same bound then has room on both sides.
+- **Breaks, 5, with the day's wall cases:** all red: no carry, its sign turned, 30 and 300 times too strong, the states thrown away. The typed length's own case is red for the last three.
+- **Run:** the day case green, 42 s; `ui.build.exhaustnightly` by ctest, 1024 s.
+- **Not run:** the night's case every 240 samples; the exhaust's other nights (S1's 74 of 75); the tier; the bypass row, which is v4's.
