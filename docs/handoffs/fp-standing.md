@@ -1,3 +1,22 @@
+# FP: WHERE I STAND, 1 Jan, 12:03 UTC: PAUSED at the owner's word. Read this first; everything below it is older
+
+**Done, with its measures on its page:**
+- `fp-gears-redrawn-sure` 0a568b8c (`fp-gears-redrawn.md`): VER-E GO; tier 1193 of 1193, `asan` 508 of 508; laid at window (B)'s head. Only a Windows runner can prove it there.
+- The clutch-slip indicator (`fp-clutch-light.md`): on the branch in the window of 1 Jan, NOT on `main`. **THE OWNER HAS NOT GIVEN THEIR WORD** on the pictures of the built thing (sent twice in my session). It goes to `main` with the window unless they say hold; held or changed, it is my file in the next push.
+- `fp-car-rows-v5`, `fp-page-top`, `fp-car-clutch-v3`: landed with the round.
+
+**Filed, its run still going:** `fp-tune-dots` 1fa18590 (`fp-tune-dots.md`), window (C), over `s1-cam-light-pedal` 7a7b59e4 and `s1-tune-loads` 62fbb326: `build.tune.dots` green on that pair. Tier and `asan` on the whole stack (4f54b160) began at 11:40 UTC and may run to their end; their line goes on that page. VER-E's read is due.
+
+**The next step, when we resume:** that line, if it is not there (the container gone: run them again on the same stack); then VER-E's findings.
+
+**Owed, nothing begun:**
+- `fp-cam-refused-v3` e48cdd0d over C's refiled gate and the window: to try, and VER-E's read of its `ui/` half.
+- The lead's card: a build opened over a stopped engine in a new instance: a page and a proposal, no file.
+- A case for the page following a drag by the answers to its middle builds (VER-E's LOW, 1 Jan).
+- The outline action's `enabled` (a dimmed button) as a patch of the kit's own; the LOWs of `build.tune.notice`.
+
+---
+
 # FP: where I stand (30 Dec, 10:10 UTC): read this first if my container was replaced
 
 **The round after, over C's `c-economy-keys` 00839d19** (plain, lint clean; local `fp-round4`): `fp-preparing` 701e2e26, `fp-text-past-v2` 26a90c00, `fp-gears-chart` 5b0226e4 (GO, VER-E), `fp-gears-road` 554dac96, `fp-gears-async-v2` d375a58a (with VER-E). Tier 1105 of 1105, `asan` 495 of 495 on it, 25 Dec.
