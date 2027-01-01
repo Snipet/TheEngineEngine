@@ -3715,3 +3715,16 @@ each event's window. My line of 10:07 ("the output's saturation turns its top in
 by N4's trace (10:07Z: the largest step, 0.343, lies under the ceiling; the ceiling cuts steps). Predictions: the heard
 peak at the late cut under 0.7 at -12 on v2; X's excess on v2 at -6 and -12 within 15 % of its own at 0 (the click is the
 pipe's, not the ceiling's); (B)'s the same.
+
+Read (10:41:48Z), the level test at 0, -6 and -12 dB (eight copies, the mild six's valve+intake+boost pull):
+- X's excess barely moves on either sim: v2's shift 2-3 3.41 / 3.44 / 3.48, its late cut 3.06 / 3.06 / 3.06; (B)'s shift
+  2-3 2.41 at all three. Within 15 % on every event but v2's shift 1-2 (3.02 / 3.08 / 3.51, +16 % at -12): one miss.
+- The heard peak: on (B) it falls under the ceiling at -12 on most events (0.61 to 0.80), the excess the same; on v2 it
+  stays at 0.84 to 0.86 even at -12 (the compressor makes up most of the fall, the limiter stays on): MISSED (under 0.7
+  predicted). So -12 dB does not take v2 under its ceiling, and the test is not yet whole for v2.
+## 10:41:48Z: the rest of the test, before it runs
+The same at -24 dB (the field's floor) on both sims; and the loudest shipped turbo builds (the twin-turbo six, the hot
+vee, the flat-plane, the rally five, the turbo four) through the same pull as shipped, four copies, at 0 dB: each
+event's excess and heard peak. Predictions: at -24 v2's peak under 0.7 on every event and its excess within 15 % of its
+own at 0; the shipped builds' peaks at the ceiling (0.84 or more) on (B) and on v2 alike at their shifts, with excesses
+under 2.5 on both.
