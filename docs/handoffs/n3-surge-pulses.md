@@ -140,7 +140,7 @@ Ours (READ in `shaft.fm:34`, MEASURED in the running sim): vee 1.84e-5 kg m2 (co
 ## 8. Our surge line against real maps, the outlet's pipes, and the pair taking turns (the lead's orders of 08:28 and 08:33)
 **In short**
 - **Our surge line stands where real ones do: inside the spread of six published maps of its class.** Against the one wheel nearly the vee's size (Garrett's GT2554R, 42 / 54 mm) ours is already 16 to 25 % further LEFT. **So the line is not our fault, and the C 63 in section 7 proves nothing against it.**
-- **Our V6 pickup's fault is its SIZE:** the real truck's wheel is 46 mm, ours 54.
+- **WITHDRAWN, 1 Jan, after N4's page: "our V6 pickup's fault is its size".** 46 mm is the 2011 to 2012 truck's wheel. Our build carries the 2017 truck's figures (640 to 690 N m), whose wheel is ours: section 11.
 - **The pair taking turns is real, measured, and known to makers:** Audi's 4.0 of 86 x 86 mm has a pipe between the two compressor outlets that "helps prevent compressor surge".
 - **A compressor's own pipe loses little: 0.3 to 0.4 kPa at 0.1 kg/s, as ours does.** More than that needs a cooler for each turbo, which Audi and BMW have and the Ford has not.
 
@@ -215,12 +215,12 @@ Flows in kg/s, corrected. New here: the first two; I read both figures by eye, a
 
 ### What I would do
 1. **Leave the surge line where it is.** Six maps.
-2. **The pickup's wheel: a card,** with its top end to settle.
+2. (Withdrawn: a card for the pickup's wheel; section 11.)
 3. **The vee: its real cousin has two scrolls a bank and the joining pipe.** Two scrolls a bank keep each bank's uneven beat in its own pipe, so that road should change the voice least (JUDGEMENT; nobody has listened). It does not end the surge below 2315 rpm (N4).
 
 ## 9. One page for the lead (MY DRAFT; N4 has not yet agreed it)
 **A. Ours, and wrong against a source**
-1. The V6 pickup's wheel: 54.3 mm for the stock 46. It explains the flutter at 1950 to 2050. Its price at the top is open.
+1. (Withdrawn: the V6 pickup's wheel. Ours is the right one for the truck it stands for; section 11.)
 2. The speed lines' shape left of their peak: real ones are plateaus down to the surge line, then drop (Ohio State, Garrett). Worth some 100 rpm on the vee; on the pickup it ends the surge at 1950 by itself (one run).
 3. The vee's build has one scroll; the engine whose bore and stroke it has is sold with two, a bank each. **Paired as the makers pair them, two scrolls a bank help ours** (N4, MEASURED, G's form: edge 2615 for 2840, 613 N m for 461 in the pull at 2000; still surging from 1790 to 2315). N4's first finding, that they hurt, came of a wrong firing list and is withdrawn (`n4.md` section 70).
 4. How our two compressors are joined: into one volume at once. Right for the Ford. Audi's is another layout, a pipe between the outlets and then a cooler and a throttle to each bank; we cannot build it today (JUDGEMENT, to be checked by N4).
@@ -268,6 +268,23 @@ Flows in kg/s, corrected. New here: the first two; I read both figures by eye, a
 1. Linköping's inertia, pipes and volume: not found. Their paper is behind a shop and the thesis's site refuses me. The Ford is the better test: it is our own engine, and its whole state is above.
 2. Inertia: for 56 mm 1.3 to 2.5e-5, best 2.5e-5 by Aachen; for 47 / 54 (the exducer 54) 1.1 to 2.1e-5 by the same scaling. WORKED OUT.
 3. **The flow does reverse; the meter cannot show it.** Ohio State says so of its own: the sensor "does not allow measurements when flow is reversed" and read "approximately zero", while the engine's whole air "confirmed that the flow ... was indeed reversed". Linköping's text says its flows reverse and its trace stops at some 3 g/s: the same meter, I take it (JUDGEMENT).
+
+## 11. The pickup's wheel: I was wrong; and the hunting at 5000 rpm (1 Jan, for the one page)
+**Stock compressor wheels of the 3.5 EcoBoost pickup** (sellers and an owners' forum, all EXTRACT, inducer / exducer in mm):
+
+| truck | wheel | its figures |
+|---|---|---|
+| 2011 to 2012 | 35.5 / 46 | 365 hp, 569 N m |
+| 2013 to 2016 | 36.7 / 50.8 | the same |
+| 2017 | 39.3 / 50.8 | 375 hp, about 637 N m |
+| 2018 to 2020 | 40.8 / 51 to 53.4 | |
+| **ours** | **40.3 / 54.3** | its note: 280 to 300 kW, 640 to 690 N m |
+
+- **Our build is the 2017 truck and has its wheel.** Ohio State's engine is the 2011 one. So the wheel is NOT an error of ours, and 46 mm on our build is no correction.
+- What stands: the map's comparison (by area); the ripple and the inertia of section 10 (there our model was put at the 2011 engine's own wheel, flow and ratio).
+- So what quietens the pickup must be something else: N4 finds the two corrections do it at the present size (quiet from 1800).
+
+**The 38 kPa at 5000 rpm with the 46 mm wheel** (N4 could not find it). MEASURED again, `sim` 5cba88a8: it is there at 4500, 4850, 5000 and 5150, after 24 s and after 40, from a start and from 3000 rpm; about 1.3 times a second, boost 200 to 220 kPa, BOTH shafts together, 158 to 186 krpm. On G's form it is not there (209 steady). At 0.85 it dies away; at 1.0 it is absent. Both together and no flow back: the wastegate's control hunting, not surge (JUDGEMENT). It matters to nobody now that the wheel stays.
 
 Sources: [Paul 2023](https://www.euroturbo.eu/paper/ETC2023-221.pdf), [Thomasson and Eriksson 2015, page 15 on](https://ep.liu.se/ecp/119/ecp15119.pdf), [Ohio State, the engine and the map](https://mae.osu.edu/sites/default/files/2021-11/J98.pdf), [mild surge](https://mae.osu.edu/sites/default/files/2021-11/J82.pdf), [deep surge](https://mae.osu.edu/sites/default/files/2021-11/J96.pdf), [in three dimensions](https://mae.osu.edu/sites/default/files/2021-12/J105.pdf), [Galindo 2009](https://www.osti.gov/etdeweb/biblio/21227406), [pulsed back pressure](https://www.sciencedirect.com/science/article/abs/pii/S1270963819317808)., [Aachen's rotor](https://www.mdpi.com/2075-4442/5/3/29), [the Holset](https://spiral.imperial.ac.uk/server/api/core/bitstreams/4ca7df3a-f9ac-4bb3-be9d-7a025c3db23c/content), [Bath](https://purehost.bath.ac.uk/ws/files/111523156/GTP_15_1055_Final.pdf), [GT1548](https://doi.org/10.3390/app10217452), [EFR](https://www.borgwarner.com/docs/default-source/iam/boosting-technologies/efr_technical_training_book.pdf), [Audi 920223](https://content.datarunners.net/content/SSP/920223.pdf), [BMW N63TU2](https://ia600902.us.archive.org/26/items/BMWTechnicalTrainingDocuments/ST1511%20N63TU2%20Engine/N63TU2%20Engine.pdf), [BMW N63](https://en.wikipedia.org/wiki/BMW_N63), [BMW M6](https://press.bmwgroup.com/usa/article/detail/T0135219EN_US/introducing-the-all-new-bmw-m6-gran-coupe?language=en_US), [M177](https://en.wikipedia.org/wiki/Mercedes-Benz_M176/M177/M178_engine), [the C 63's wheel](https://www.turborebuild.co.uk/performance-billet-turbocharger-compressor-wheel-fits-borgwarner-kkk-b03g-417-561mm-ext5994-77-blade).
 Section 8: [Ohio State, figures 17 and 18](https://mae.osu.edu/sites/default/files/2021-11/J98.pdf), [GT2554R](https://www.garrettmotion.com/racing-and-performance/performance-catalog/turbo/gt2554r/), [Audi 920493](https://www.vdveer-engineering.nl/documents/ssp-920493-the-audi-4-0l-v8-tfsi-engine-from-the-ea825-series/), [co-surge](https://www.linksic.isy.liu.se/files/ws131111_automotive2.pdf), [the 2.7's cooler](https://www.mishimoto.co.uk/mwdownloads/download/link/id/1865), [the S63's coolers](https://csfrace.com/products/8109-bmw-f1x-m5-m6-twin-charge-air-cooler-set-crinkle-black-finish), [shuffle](https://www.gtr.co.uk/threads/turbo-shuffle-again.102136/).
