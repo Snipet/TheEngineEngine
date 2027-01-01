@@ -1944,3 +1944,23 @@ agree to the hash. X's `combo` night, IE-C's night part A and IE-3's last count 
 - **P's note for (B)'s KEYS:** any `sim` line moves every table's key, so (B)'s keys chain and commit run on e2052fca,
   not 4d6d8533. Stage 1's trial on 4d6d8533 was keys only. The line acts only while an engine cranks, and the bake's rigs
   start fresh engines, so P expects keys only again. The chain on the final tree shows it.
+
+**(B)'s keys chain, ruled (the lead, 10:30):** P runs it as soon as H2 has filed `h2-rotary-key` and P has laid it and
+matched `sim` e2052fca (tree fc2edd1a over 6fd0c711). It does not wait for the files still to come, which move no `sim`.
+- **P's expectation, written first: keys only again.** The line acts only while an engine cranks, and the rigs start
+  fresh engines.
+- If any table's VALUE moves, P says so at once: it is then not a keys commit, and it goes to the lead.
+- If a reader (VER3, VER-G) sends H2's file back for a change to its `sim` line, the chain is run again on the new `sim`.
+
+**(B)'s order of laying** (so that K's dry run and the pins' script meet no surprise):
+1. the head's tests-only files: `n1-one-bench`, `n1-bench-guard`, `s1-one-player-v2`, then FP's `fp-gears-redrawn-sure`
+   when filed and read;
+2. the fourteen as they lie;
+3. `h2-rotary-key`;
+4. `ie3-bank-glide`;
+5. K's shards;
+6. `iec-look-slash-v2`;
+7. the keys commit, last.
+
+IE-3's last count on e215639d is in: 1800 picks on ten engines, with the air conditioner off and on: 0 stop, 0 not
+silenced.
