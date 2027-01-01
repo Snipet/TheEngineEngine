@@ -3804,3 +3804,15 @@ Prediction (11:43:05Z), the v3 candidate's default tier over (B) (00d4a5c8 in my
 The same one-pole with its time constant two engine cycles (240 / rpm s). Predictions against the one-cycle candidate:
 the port troughs nearer v2's (the hot vee between 0.46 and 0.58, under 0.55); X's late cut within 15 % of (B)'s still;
 the 1-2 shift of valve+intake+boost not mended (over 2.5); the flap case green; torque within 0.5 % of v2's.
+
+## 11:46:27Z, 1 Jan: g-converter-stated v2 (the lead's word at 11:44: the real brick's law), before it runs
+The form: the stated drop D (Pa at 0.1 m^3/s of gas at 700 K, unchanged) split as the EPA's SCR brick splits it (N3,
+n3-brick-loss.md: a 0.70 and b 0.64 kPa: 0.522 laminar, 0.478 square): laminar R = 0.522 D x 10 (T/700)^0.7 per m^3/s;
+square kap = 0.478 D x 200 rho (Pa per (m^3/s)^2), rho the brick's gas's. So at the stated point the two sum to D; at a
+quarter, a half and one and a half of the stated flow 0.16, 0.38 and 1.86 of it (the EPA's 0.31 to 0.39 at a half;
+exponent 1.40 between a half and the whole, the EPA's 1.35 to 1.45). A new int field, convLaw: 0 a flow-through brick
+(the split), 1 a particulate filter (all laminar, as v1). The square part goes where the flap's does (a node's loss, or
+behind a turbine a resistance at the mean flow). 0 stays today's rule.
+Predictions: the null 305 of 305 to the bit; case 1 on an unblown build: R and kap each the split's to 1e-4 under a 45
+and a 62 mm pipe, the filter all laminar with no kap, none nothing; case 2 (first, 10 and 20 kPa) still in order;
+docs.parameters green after tee-schema.
