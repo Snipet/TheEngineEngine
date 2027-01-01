@@ -1,4 +1,4 @@
-# B: the G29 on Windows without outside software: the probe's two roads (the code: `b-g29-probe-v4.patch`)
+# B: the G29 on Windows without outside software: the probe's two roads (the code: `b-g29-probe-v4.patch`, then `b-g29-probe-v5.patch` over it)
 
 *31 Dec 2026, 14:15 UTC by `date -u` (14:15:45); the lead's four things taken at 14:16 (`date -u` 14:16:39). The lead's card of 10:30 UTC: the probe grown to try both of M3's roads
 (`docs/handoffs/m3-wheel.md`) and print what it finds, so that the owner runs one thing on their machine and we
@@ -358,3 +358,32 @@ That run sends nothing and shows which mode the wheel is in: its own (0xC24F: th
 
 The cure is a wait of 30 s in place of 5 (`WheelProbeOptions::comeBackMs`). It costs nothing with a quick wheel. It
 would be a v5, on the lead's word.
+
+## v5: the wait for the wheel 30 s, a line every 5 (1 Jan, 01:40 UTC by `date -u` 01:40:49): FILED
+
+The lead's word of 00:24 on VER-S's LOW. The file is `patches/b-g29-probe-v5.patch` (sha256 5ea06fee), ONE commit,
+57c67df4 (tree f501c32c), over v4's own commit c14c6a7d. A plain `git am` of it over c14c6a7d gives tree f501c32c.
+It lands as v4, then this. It touches B's paths only (`shell/input/g29/WheelProbe.*`, `tests/shell/WheelProbeTest.cpp`).
+
+- **The wait** for the wheel to come back in its own mode: 30 s, where v4 had 5 (`WheelProbeOptions::comeBackMs`).
+  It costs nothing with a quick wheel: the wait ends the moment it is back.
+- **While it waits**, a line every 5 s, so that it is not taken for hung: "wheel: waiting for the wheel to come back:
+  10 of 30 s (the two reports were sent; Ctrl-C ends the probe here, nothing more is sent)".
+- **Ctrl-C during the wait** ends the probe at once: SDL's own handlers are not installed (v2), so nothing more is
+  sent. What was sent is already on the screen (each report's "wrote ..." line) before the wait begins.
+- **The third end's words**, the time and one more sentence: "the wheel did not come back within 30 s, in either
+  mode. Leave it plugged in and run the probe again without --switch: it may have switched late. To undo the switch
+  after that: unplug it and plug it in again (it then starts as it does from the box)".
+- **Cases:** 17 `[wheel][probe]`, green twice. The new one has a wheel away from the computer while Windows sets it
+  up: back at 8 s and at 25 s, it is read as switched, with the lines while it is waited for; back at 31 s, it is not
+  back, with the words above.
+- **Breaks**, each red at its cases:
+  - the wait at 5 s: three cases;
+  - no line while waiting: the new case;
+  - the third end's old words: two cases.
+- **The tier on 57c67df4**, every tree from empty, 01:01 to 01:37 UTC:
+  - lint ok (781 sources);
+  - the `dev` tree with no warning of ours: passed 1139, failed 0, skipped 0 of 1139;
+  - the app tree with no warning of ours: the window step passed 22, failed 0, skipped 0 of 22; its other `shell.`
+    entries passed 43, failed 0, skipped 0 of 43.
+- **The owner's steps above still hold.** With v5 the slow-wheel note under v4 is what the probe itself now says.
