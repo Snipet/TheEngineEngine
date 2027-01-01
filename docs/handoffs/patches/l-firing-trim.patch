@@ -1,0 +1,355 @@
+From 52831095029c25ffecab532a5b4ea774495a17eb Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Fri, 1 Jan 2027 06:33:41 +0000
+Subject: [PATCH] listen: the exhaust's firing trim kept by every cylinder,
+ moved within the duck's bound
+
+model 1's exhaust level by the firing (loudnessOf) was kept by the second cylinder's angle alone, so a bank or pin
+dragged on a running custom engine could leave the exhaust up to 7.8 dB from the same build opened; and it went to
+a new n_eff in one sample, a click under HEAT's glide (ver-g.md section 73, items 2 and 3). Now every cylinder's
+angle is compared, and the level goes to the new one 1.25 times in 25 ms (from the rate; within the duck's 1.25 in
+any 20 ms), landing on it exactly; the first time at once, so a build opened fresh is the same to the bit.
+loudnessOf itself, and sound.model 0, are untouched.
+
+tests/sim/listen/FiringTrimTest.cpp: 65 drags of every custom four-stroke engine's last bank and pin settle on the
+same build opened (nightly), the step of n_eff moves the trim within the bound (nightly), and a quick case of
+three (default run, 7.5 s). docs/handoffs/l-firing-trim.md.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgSygRoYnUE3ciPH5pw
+---
+ sim/listen/listen.fm                |  30 +++-
+ tests/sim/listen/CMakeLists.txt     |   2 +-
+ tests/sim/listen/FiringTrimTest.cpp | 250 ++++++++++++++++++++++++++++
+ 3 files changed, 278 insertions(+), 4 deletions(-)
+ create mode 100644 tests/sim/listen/FiringTrimTest.cpp
+
+diff --git a/sim/listen/listen.fm b/sim/listen/listen.fm
+index 7b091300b..0709cd355 100644
+--- a/sim/listen/listen.fm
++++ b/sim/listen/listen.fm
+@@ -219,6 +219,8 @@ module Listen
+     int ceilingParts;   // parts in which the ceiling bent a sample, counted
+     float exLoud;       // the exhaust's computed level (loudness), as a gain against the V8's, and what it was computed for
+     float loudSig;
++    float loudFire[MAX_CYL];  // the firing angles it was computed for (every cylinder's, not the second's alone)
++    float loudTgt;      // the level computed; exLoud goes to it 1.25 times in 25 ms once it has been set
+     float nEff;         // the equal pulses a cycle it counted
+     float mExAcc;       // the meters: the tailpipes' raw radiation and the mix before the level, summed squares, samples
+     float mMixAcc;
+@@ -433,6 +435,9 @@ module Listen
+         airFc = -1.0f;
+         exLoud = 1.0f;
+         loudSig = -1.0f;
++        loudTgt = 1.0f;
++        for (int c = 0; c < MAX_CYL; ++c)
++            loudFire[c] = 0.0f;
+         autoP = 0.0f;
+         autoT = 1.0f;
+         autoS = 1.0f;
+@@ -995,11 +1000,30 @@ module Listen
+         // turbo +2, starter -0.4, combustion +2.4, tyres -8.2; tests/sim/listen/ExploreTest.cpp makes the table)
+         // the level computed for the engine (loudness), in the reference's tables' place: the exhaust's as the V8's
+         // trims make it (8.169, 0.5 x 1.329), times the pulses' strength against the V8's
+-        const float sig = (float)nCyl + cyc * 0.001f + (float)rotary * 0.5f + (nCyl > 1 ? fire[1] * 0.0001f : 0.0f);
+-        if (sig != loudSig)
++        // (computed again when the count, the cycle, the rotor or any cylinder's firing angle has moved: an angle
++        // dragged while the engine runs; the first time it is taken at once, after that the level goes to the new one
++        // no faster than the duck's bound, so that a step of n_eff is not a click; ver-g.md section 73)
++        const int nc = nCyl < 0 ? 0 : (nCyl > MAX_CYL ? MAX_CYL : nCyl);
++        const float sig = (float)nCyl + cyc * 0.001f + (float)rotary * 0.5f;
++        int moved = sig != loudSig ? 1 : 0;
++        for (int c = 0; c < nc; ++c)
++            moved = fire[c] != loudFire[c] ? 1 : moved;
++        if (moved != 0)
+         {
++            const int first = loudSig < 0.0f ? 1 : 0;
+             loudSig = sig;
+-            exLoud = loudnessOf(fire, nCyl, cyc, rotary);
++            for (int c = 0; c < nc; ++c)
++                loudFire[c] = fire[c];
++            loudTgt = loudnessOf(fire, nCyl, cyc, rotary);
++            if (first != 0)
++                exLoud = loudTgt;
++        }
++        // (1.25 times in 25 ms: within the duck's bound of 1.25 in any 20 ms, docs/handoffs/heat-open-duck.md, with a
++        // fifth to spare; 7.8 dB in some 100 ms; landing on the level exactly)
++        if (exLoud != loudTgt)
++        {
++            const float by = expf(0.22314355f * 16.0f / (0.025f * rate));
++            exLoud = loudTgt > exLoud ? fminf(exLoud * by, loudTgt) : fmaxf(exLoud / by, loudTgt);
+         }
+         sEx = kEx * 8.169f * exLoud * 0.572f;
+         sIn = kIn * (0.25f + 1.5f * intakeK) * (asp >= 1 && asp <= 3 ? 0.35f : 1.0f) * 1.094f;
+diff --git a/tests/sim/listen/CMakeLists.txt b/tests/sim/listen/CMakeLists.txt
+index a47684797..590822a24 100644
+--- a/tests/sim/listen/CMakeLists.txt
++++ b/tests/sim/listen/CMakeLists.txt
+@@ -8,7 +8,7 @@ file(GLOB _tee_listen_sources CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/*.c
+ add_executable(tee-tests-listen ${_tee_listen_sources})
+ tee_target_defaults(tee-tests-listen)
+ target_include_directories(tee-tests-listen PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}" "${PROJECT_SOURCE_DIR}/tests")
+-target_link_libraries(tee-tests-listen PRIVATE Tee::host Catch2::Catch2WithMain)
++target_link_libraries(tee-tests-listen PRIVATE Tee::host Catch2::Catch2WithMain nlohmann_json::nlohmann_json)
+ target_compile_definitions(tee-tests-listen PRIVATE "TEE_SOURCE_DIR=\"${PROJECT_SOURCE_DIR}\"")
+ # The default run's whole-simulator cases (the Catch tag [sim]) run as one ctest entry, listen.sim, so sim/ compiles once a
+ # process (some 6.6 CPU-s; 01-rules.md section 3: a grouped entry up to 90 s, each case under 30), on core's Bench's one
+diff --git a/tests/sim/listen/FiringTrimTest.cpp b/tests/sim/listen/FiringTrimTest.cpp
+new file mode 100644
+index 000000000..1660aad55
+--- /dev/null
++++ b/tests/sim/listen/FiringTrimTest.cpp
+@@ -0,0 +1,250 @@
++// FiringTrimTest.cpp: the exhaust's level by the firing (listen.fm's loudnessOf, model 1) when a custom engine's bank or
++// pin is dragged while it runs (ver-g.md section 73, items 2 and 3; docs/handoffs/l-firing-trim.md). The level it was
++// computed for was kept by the second cylinder's angle alone, so a drag could leave the exhaust up to 7.8 dB from the
++// same build opened; and the level went to a new n_eff in one sample. Now it is kept by every cylinder's angle, and it
++// goes to the new level 1.25 times in 25 ms, within the duck's bound (at once the first time, so an engine opened
++// fresh is the same to the bit).
++#include "sim/core/Engine.h"
++
++#include <nlohmann/json.hpp>
++
++#include <algorithm>
++#include <cmath>
++#include <cstdio>
++#include <cstdlib>
++#include <filesystem>
++#include <fstream>
++#include <string>
++#include <vector>
++
++#include <unistd.h>
++
++using tee::test::core::Bench;
++
++namespace
++{
++    namespace fs = std::filesystem;
++
++    struct Drag
++    {
++        std::string build;   // under content/builds, no .json
++        std::string field;   // "bankAngle" or "pin"
++        int who;             // its element
++        double step;         // degrees a frame (60 frames a second)
++        int frames;
++        bool toStep = false;   // stopped at the frame where n_eff moves (the trim's step), not at the end
++    };
++
++    // The same build as its file, with one element of one engine field written, opened: its exhaust's level (dB)
++    double opened(const Drag& d, double value)
++    {
++        const fs::path src = fs::path(TEE_SOURCE_DIR) / "content" / "builds" / (d.build + ".json");
++        std::ifstream in(src);
++        nlohmann::json j = nlohmann::json::parse(in);
++        j["spec"]["engine"][d.field][std::size_t(d.who)] = value;
++        j["spec"]["sound"]["model"] = 1;
++        const fs::path dir = fs::temp_directory_path() / "tee-firing-trim";
++        fs::create_directories(dir);
++        const fs::path out = dir / ("opened-" + std::to_string(::getpid()) + ".json");   // (one a process)
++        std::ofstream(out) << j.dump(2);
++        // (Bench reads content/builds/<name>.json: the way there and back)
++        const std::string rel = fs::relative(out, fs::path(TEE_SOURCE_DIR) / "content" / "builds").replace_extension("").string();
++        Bench b(rel);
++        b.warm();
++        b.start(1.5);
++        b.play(0.5);
++        return b.tel("sound.loudness");
++    }
++
++    struct Heard
++    {
++        double ends;      // the exhaust's level at rest after the drag, dB
++        double opened;    // the same build opened with the angle the drag left
++        double tick;      // the sharpest second difference from the drag to 0.5 s after, over the idles' (before, after)
++        double loud;      // the loudest 20 ms over the same, over the idles' loudest (before, after): a ratio of rms
++        double value;
++        bool stepped = false;   // (toStep: n_eff moved during the drag)
++        double gainStep = 0.0;  // the trim's largest move in two blocks (21 ms), dB: tel.sound.loudness read each block
++    };
++
++    Heard dragged(const Drag& d)
++    {
++        Heard h;
++        double was = 0.0;
++        {   // (the dragged bench ends before the build is opened: one bench at a time on the kept player)
++        Bench b(d.build, {{"sound.model", 1.0}});
++        b.warm();
++        b.start(1.5);
++        const std::size_t f = std::size_t(b.player().specIndex("engine." + d.field));
++        was = b.player().spec(f, std::size_t(d.who));
++        std::vector<float> L;
++        std::vector<float> R;
++        std::vector<double> gain;
++        const auto keep = [&] {
++            L.insert(L.end(), b.left().begin(), b.left().end());
++            R.insert(R.end(), b.right().begin(), b.right().end());
++            gain.push_back(b.tel("sound.loudness"));
++        };
++        b.play(1.0, keep);
++        const std::size_t z = L.size();
++        double v = was;
++        const double n0 = b.field("listen.nEff");
++        bool stepped = false;
++        std::size_t at = z;
++        for (int i = 0; i < d.frames && !stepped; ++i)
++        {
++            v += d.step;
++            b.player().setSpec(f, v, std::size_t(d.who));
++            at = L.size();
++            b.play(1.0 / 60.0, keep);
++            stepped = d.toStep && b.field("listen.nEff") != n0;
++        }
++        // (toStep: heard from the frame that moved n_eff; else from the drag's start)
++        const std::size_t from = d.toStep ? at : z;
++        const std::size_t moved = L.size();
++        b.play(1.5, keep);
++        const std::size_t rest = moved + std::size_t(0.5 * Bench::kRate);
++        const auto tick = [&](std::size_t a, std::size_t e) {
++            double m = 0.0;
++            for (std::size_t i = a + 2; i < e; ++i)
++                m = std::max({m, std::fabs(double(L[i]) - 2.0 * L[i - 1] + L[i - 2]), std::fabs(double(R[i]) - 2.0 * R[i - 1] + R[i - 2])});
++            return m;
++        };
++        const auto loud = [&](std::size_t a, std::size_t e) {
++            double m = 0.0;
++            for (std::size_t i = a; i + 960 <= e; i += 240)
++            {
++                double s = 0.0;
++                for (std::size_t q = i; q < i + 960; ++q)
++                    s += double(L[q]) * L[q] + double(R[q]) * R[q];
++                m = std::max(m, s);
++            }
++            return 10.0 * std::log10(m / 960.0 + 1.0e-15);
++        };
++        h.ends = b.tel("sound.loudness");
++        // (the idle after is the last second, the engine as the drag left it: louder or quieter by the firing, rightly)
++        h.tick = tick(from, rest) / std::max({tick(0, z), tick(rest, L.size()), 1.0e-12});
++        h.loud = std::pow(10.0, (loud(from, rest) - std::max(loud(0, z), loud(rest, L.size()))) / 20.0);
++        h.stepped = stepped;
++        for (std::size_t i = 2; i < gain.size(); ++i)
++            h.gainStep = std::max(h.gainStep, std::fabs(gain[i] - gain[i - 2]));
++        h.value = b.player().spec(f, std::size_t(d.who));
++        }
++        h.opened = opened(d, h.value);
++        std::printf("trim%s %-34s %-9s[%d] %+6.1f -> %6.1f: at rest %+6.2f dB, opened %+6.2f (off %+5.2f) | tick x%.2f, loudest 20 ms x%.2f | the trim's move in 21 ms %.2f dB\n",
++                    d.toStep ? (h.stepped ? " STEP" : " step?") : "", d.build.c_str(), d.field.c_str(), d.who, was, h.value, h.ends, h.opened, h.ends - h.opened, h.tick, h.loud, h.gainStep);
++        return h;
++    }
++
++    // Every custom four-stroke piston engine of content/builds/engines with two cylinders or more: its last bank's angle
++    // (where it has two banks) and its last cylinder's pin, each dragged 45 degrees in 30 frames, away from the nearer end
++    std::vector<Drag> everyDrag()
++    {
++        std::vector<Drag> all;
++        std::vector<fs::path> files;
++        for (const auto& e : fs::directory_iterator(fs::path(TEE_SOURCE_DIR) / "content" / "builds" / "engines"))
++            if (e.path().extension() == ".json")
++                files.push_back(e.path());
++        std::sort(files.begin(), files.end());
++        for (const auto& p : files)
++        {
++            std::ifstream in(p);
++            const nlohmann::json j = nlohmann::json::parse(in);
++            const auto& e = j["spec"]["engine"];
++            if (!e.value("custom", false) || e.value("rotors", 0) > 0 || e.value("cylinders", 0) < 2)
++                continue;
++            if (j["spec"].contains("cycle") || p.filename().string().rfind("two-stroke", 0) == 0)
++                continue;
++            const std::string name = "engines/" + p.stem().string();
++            const int n = e.value("cylinders", 0);
++            if (e.contains("bankAngle") && e["bankAngle"].size() > 1)
++            {
++                const int k = int(e["bankAngle"].size()) - 1;
++                const double a = e["bankAngle"][std::size_t(k)].get<double>();
++                all.push_back({name, "bankAngle", k, a > 0.0 ? 1.5 : -1.5, 30});
++            }
++            if (e.contains("pin") && int(e["pin"].size()) >= n)
++            {
++                const double a = e["pin"][std::size_t(n - 1)].get<double>();
++                all.push_back({name, "pin", n - 1, a > 180.0 ? -1.5 : 1.5, 30});
++            }
++        }
++        return all;
++    }
++}
++
++TEST_CASE("the firing's trim: a bank or a pin dragged while it runs settles at the same build's level opened", "[listen][engine][nightly]")
++{
++    int off = 0;
++    int cases = 0;
++    double worst = 0.0;
++    int over = 0;
++    double loudest = 0.0;
++    int ticks = 0;
++    for (const Drag& d : everyDrag())
++    {
++        const Heard h = dragged(d);
++        ++cases;
++        off += std::fabs(h.ends - h.opened) > 0.05 ? 1 : 0;
++        worst = std::max(worst, std::fabs(h.ends - h.opened));
++        over += h.loud > 1.25 ? 1 : 0;
++        loudest = std::max(loudest, h.loud);
++        ticks += h.tick > 1.5 ? 1 : 0;
++        CHECK(std::fabs(h.ends - h.opened) <= 0.05);
++    }
++    std::printf("the firing's trim: %d of %d drags off the opened build's level by over 0.05 dB, the largest %.2f; the loudest 20 ms"
++                " over 1.25 of the idles' on %d, the most %.2f; the tick over 1.5 of the idles' on %d\n",
++                off, cases, worst, over, loudest, ticks);
++}
++
++TEST_CASE("the firing's trim, quick: the flat-plane V8's bank, the V10's and a V4's pin", "[listen][engine][sim]")
++{
++    for (const Drag& d : everyDrag())
++    {
++        if (d.build != "engines/ref-13-v8-flat" && !(d.build == "engines/v10-90" && d.field == "bankAngle")
++            && !(d.build == "engines/v4-90" && d.field == "pin"))
++            continue;
++        if (d.build == "engines/ref-13-v8-flat" && d.field != "bankAngle")
++            continue;
++        const Heard h = dragged(d);
++        CHECK(std::fabs(h.ends - h.opened) <= 0.05);
++    }
++}
++
++// The step itself: each drag stopped at the frame where its n_eff moves. The trim's own move is bounded: no more than
++// 1.25 times in any 20 ms (the duck's bound on the loudest 20 ms, docs/handoffs/heat-open-duck.md, put on the gain that
++// moves; read as tel.sound.loudness each block, two blocks 21 ms), so it can raise no 20 ms by more than that. The sound
++// itself is heard beside it, from that frame to 0.5 s after the drag, against the larger of the idle before and the idle
++// the drag left: the loudest 20 ms and the tick (VER-G's, ver-g.md section 73). Those are not bounded here: a drag
++// changes how the engine fires, and on four drags of the set that alone goes over both (the same drags with the trim
++// held at its first value go further over: docs/handoffs/l-firing-trim.md)
++TEST_CASE("the firing's trim: the step of n_eff under a drag is no click", "[listen][engine][nightly]")
++{
++    // (1.25 in 20 ms, as dB over the two blocks' 21.3 ms)
++    const double bound = 20.0 * std::log10(1.25) * (2.0 * Bench::kBlock / Bench::kRate) / 0.020;
++    int steps = 0;
++    int loudOver = 0;
++    int tickOver = 0;
++    double mostLoud = 0.0;
++    double mostTick = 0.0;
++    double mostGain = 0.0;
++    for (Drag d : everyDrag())
++    {
++        d.toStep = true;
++        const Heard h = dragged(d);
++        if (!h.stepped)
++            continue;
++        ++steps;
++        loudOver += h.loud > 1.25 ? 1 : 0;
++        tickOver += h.tick > 1.5 ? 1 : 0;
++        mostLoud = std::max(mostLoud, h.loud);
++        mostTick = std::max(mostTick, h.tick);
++        mostGain = std::max(mostGain, h.gainStep);
++        CHECK(std::fabs(h.ends - h.opened) <= 0.05);
++        CHECK(h.gainStep <= bound);
++    }
++    CHECK(steps >= 10);
++    std::printf("the firing's trim, the step: %d drags moved n_eff; the trim's largest move in 21 ms %.2f dB (bound %.2f); heard:"
++                " the loudest 20 ms over 1.25 on %d (the most %.2f), the tick over 1.5 on %d (the most %.2f)\n",
++                steps, mostGain, bound, loudOver, mostLoud, tickOver, mostTick);
++}
+-- 
+2.43.0
+
