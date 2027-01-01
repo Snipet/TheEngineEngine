@@ -2,6 +2,84 @@
 
 Asked 1 Jan 2027, 08:47 UTC. A study, no patch.
 
+**In short** (09:04 UTC). **It is ours, and it is the cam, not the spark.** At light pedal and low speed the manifold stands near the outside's pressure, so the baked intake cam map takes the engine for fully loaded and asks the full pedal's advance, 50 degrees on the V12. The overlap then draws burned gas back: a fifth of the charge at a quarter pedal, two fifths at 0.15. That charge is 90 to 190 K hotter, and lights. Retard does reach the cylinder and does help, up to a point; the table's 40 degrees is past it: there the charge lights BEFORE the spark, at full strength. P found the cam at light pedal on `first` near idle (`p-bake-steady.md`, 3p) and N3 saw the knock across the fleet (`n3-fleet-census.md`); nothing was built. A trial of one bound in `ecu1.fm` gives back 30 to 70 % of the torque at 0.15 pedal on three engines and takes the jagged cells out of three rows.
+
+All on the window's `sim` faccf7a1, scratch probes, one run each.
+
+## 1. Light pedal against full, at one speed and nearly one load
+
+`v12-65`, 1000 rpm, no spark table, no retard, every cylinder's cycle read over 2 s:
+
+| pedal | manifold, atm | charge, g | burned gas in it | its temperature at the valve's closing, K | the knock: share lit at once |
+|---|---|---|---|---|---|
+| full | 0.994 | 0.588 | 1.3 % | 345 | 0.31 |
+| 0.25 | 0.965 | 0.452 | 19.5 % | 432 | 0.47 |
+| 0.15 | 0.932 | 0.350 | 40.5 % | 531 | 0.64 |
+| 0.25, the cam's 1000 rpm row halved (to 25 degrees) | 0.962 | 0.434 | 13.2 % | 427 | 0.25 |
+| 0.25, that row at 0 | 0.970 | 0.374 | 9.9 % | 445 | 0.03 |
+| 0.15, that row at 0 | 0.894 | 0.314 | 17.4 % | 484 | 0.02 (2 % of cycles) |
+
+A few kPa between the pipe and the manifold are enough: with the valves open together for so long, at 1000 rpm the gas has time to come back. At full pedal the manifold holds it out. (With the cam at 0 the valve closes later, so the charge is squeezed less: that part of the cure is a lower true compression, not a cooler charge.)
+
+## 2. Retard
+
+The same, each cylinder held at one retard, no knock control:
+
+| retard | full: cycles that knock | 0.25 | 0.25: torque, N m | 0.15 | 0.15: of those, before the spark |
+|---|---|---|---|---|---|
+| 0 | 100 % | 100 % | 341 | 100 % | 0 |
+| 10 | 100 (light) | 100 | 348 | 100 | 0 |
+| 15 | 0 | 100 | 342 | 100 | 0 |
+| 20 | 0 | 94 (light) | 329 | 100 | 0 |
+| 25 | 0 | 35 | 309 | 100 | 13 % |
+| 30 | 0 | 10 | 285 | 100 | 100 |
+| 40 | 0 | 8, a third before the spark | 233 | 100 | 100 |
+
+- **The spark asked is the spark lit.** No floor, no clamp, no idle hold acts.
+- At a quarter pedal the knock needs some 25 to 30 degrees to go, twice full pedal's. Past that the unlit charge waits hot at the top and lights itself: a thing real engines can do (auto-ignition before the spark), on a charge a real engine would not have here.
+- At 0.15 no retard helps.
+
+**VER-F's 301 knocks with the cell at 40 and 301 with it at 14 are two different things.** Mine, 12 s, knock control on, the row flat: at 14.2 18 % of cycles knock, at 0.03 of full strength: the control's own taps as it holds the rest of the retard; 299 N m. At 40.2 42 % knock, 95 in 100 of them before the spark, at 0.97 of full strength; **189 N m.** So VER-F's cap is right, and by more than the count shows.
+
+## 3. What the cam should do there
+
+Torque against the cam's advance held flat, knock control on, no table, at 1000 rpm (as built; the best of 0 to its range in steps of 10):
+
+| | full | 0.5 | 0.25 | 0.15 |
+|---|---|---|---|---|
+| V12 | 50 is best | 50 is best | 329; 354 at 30 | 139; **222 at 10 (+60 %)** |
+| turbo four | 160; 160 | 162; 163 | 135; 141 at 40 | 78; **110 at 20 (+41 %)** |
+| mild six | 298; 296 | 299; 297 | 233; 241 at 50 | 89; **150 at 10 (+69 %)** |
+| high-rev six | 276; 276 | 276; 277 | 260; 261 at 60 | 188; 188 at 50 |
+
+The high-rev six wants its advance: its cams overlap less. The full pedal's row is right everywhere.
+
+**Whose:** the bake says it of itself (`Bake.h`: "What it leaves out: part load ... takes the full-load row from 0.95 of the air's pressure up"). The load that a manifold shows does not tell a quarter pedal from a full one at 1000 rpm. My `s1-cam-rest` mended the same mistake with the pedal shut; this is the pedal a little open.
+
+## 4. The smallest mend, tried
+
+In `Ecu1`, the cams' maps read at a load of no more than `0.6 + 1.2 x pedal` (one `fminf` on `camLoad`). Free from 0.3 of pedal up; no step anywhere. Six pedals, five speeds, four builds:
+
+- **Full, 0.5 and 0.35 of pedal:** nothing moves by over 1 %.
+- **0.15 of pedal,** torque at 1000, 1400, 1800, 2500 rpm: V12 +62, 0, +7, 0 %; turbo four +41, +28, +33, +31; mild six +69, +52, +49, +43; **high-rev six -8, -4, -3, -5.** Knock control leaves its stop on the first three; at 1400 rpm and up it has nothing to do there.
+- **0.25 of pedal:** -3 to +22 %.
+- **The 1000 rpm row of the knock bake** (with the cure B and D), limit at 0.25 and at 0.15 of pedal:
+
+| | as it is | with the trial | full pedal's cell |
+|---|---|---|---|
+| V12 | 40.2 and 46.7, both still knocking | 26.6, still knocking, and 7.2 | 14.2 |
+| turbo four | 9.1 and 28.8 (still knocking) | 8.5 and 0 | 9.1 |
+| mild six | 8.3 and 28.4 (still knocking) | 7.7 and 0 | 9.2 |
+| high-rev six | 12.6 and 4.6 | 12.1 and 3.2 | 11.8 |
+
+The mild six's 11.9 at 1814 rpm, the cell that VER-F's nudge tossed, goes too.
+
+**What it does not do:** the V12's quarter pedal keeps a cell above full pedal's (its cam wants some 30 degrees and its knock control 13 even then), so VER-F's cap stays needed. It costs the high-rev six up to 8 % at the lightest pedals.
+
+**Not run:** the idle, a launch, a fall to idle (at a shut pedal the trial reads the cams at 0.6 at every speed, wider than `s1-cam-rest`), the other builds, any tier, the sound. The two numbers are mine, chosen before the trial ran and not tuned since.
+
+**My predictions:** the first (the charge lights before the spark) right only past some 25 degrees of retard; the spark reaching the cylinder, right; the charge hotter by 10 to 30 K, far too small (90 to 190); a best retard, right. Of the trial: right at full and half pedal and on the gain at 0.15; wrong above 2500 rpm (the mild six moves at 2500 too) and on the V12's quarter pedal, which still knocks.
+
 ## Prediction, written at 08:49:14 UTC from reading alone, before any run
 
 Read: `knock.fm` (EndGas), `combustion.fm` (charge1, sample), `ecu1.fm`, `cylinder.fm` in part.
