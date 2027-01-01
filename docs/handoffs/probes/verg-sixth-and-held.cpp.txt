@@ -1,0 +1,91 @@
+#include "Bench.h"
+#include "tee/EnginePlayer.h"
+#include "tee/Fields.h"
+#include "tee/Build.h"
+#include <catch2/catch_test_macros.hpp>
+#include <cstdio>
+#include <cstdlib>
+#include <sstream>
+// A turbo build in its car's sixth gear, and held (docs/handoffs/ver-g.md, section 86). VG_JOBS lines: name build(path) camera level act a
+//   six n    a manual box, sixth gear, 1500 rpm kept by the pedal for 6 s, then floored (11 ms later a copy n); written from 1 s before to 4000 rpm and 0.5 s over, 24 s at the most
+//   held rpm the engine dyno: [from], floored at `from` (0.75 of rpm) for 8 s, drawn up at 100 rpm/s, 12 s there, then 8 s written
+// Warm at the start, the heat free after. A line each 2 ms: rpm, boost Pa, gear, the two compressors' flow, torque
+TEST_CASE("vg six", "[.vgsix]")
+{
+    std::string e, w; tee::Sim::Options o; auto s = tee::Sim::compile(std::filesystem::path(std::getenv("VG_SIM")) / "sim", o, e); INFO(e); REQUIRE(s != nullptr); auto p = tee::EnginePlayer::create(s, 48000.0, e); REQUIRE(p != nullptr);
+    std::FILE* jf = std::fopen(std::getenv("VG_JOBS"), "r"); REQUIRE(jf); char line[600];
+    while (std::fgets(line, sizeof line, jf))
+    {
+        std::istringstream in(line); std::string name, file, act; int cam = 0; double level = 0, a = 0; double lo = 0; if (!(in >> name >> file >> cam >> level >> act >> a)) continue; in >> lo; if (lo <= 0) lo = .75 * a;
+        tee::EngineBuild eb; INFO(e); REQUIRE(tee::loadBuild(*p, file, eb, e, w, false)); eb.values["sound.camera"] = { double(cam) }; eb.values["sound.view"] = { double(cam) }; eb.values["sound.level"] = { level };
+        const bool six = act == "six"; if (six) eb.values["car.gearbox"] = { 0.0 };
+        p->reset(48000.0); tee::applyBuild(*p, eb); for (const tee::HeldValue& h : tee::warmEngine()) p->instance().write(p->schema(), h.path, h.value, w);
+        std::FILE* f = std::fopen((std::string(std::getenv("VG_OUT")) + name + ".raw").c_str(), "wb"); std::FILE* g = std::fopen((std::string(std::getenv("VG_OUT")) + name + ".log").c_str(), "w"); REQUIRE((f && g));
+        auto& c = p->controls(); c = {}; c.mode = six ? 1 : 2; float l[96], r[96]; const double R = 0.10471976; const auto rd = [&](const char* q) { double x = -1; p->instance().read(p->schema(), q, x, w); return x; };
+        int gear = 0, since = 0, settled = 0, floor_ = -1, over = 0; double integ = .15; if (!six) c.dynoSpeed = float(lo * R); const int up = 5500, rise = int((a - lo) / 100 * 500), from = up + rise + 6000;
+        for (int k = 0; k < 60000; ++k)
+        {
+            if (k == 125) c.ignition = 2; if (k == 1000) c.ignition = 1; const double rpm = rd("crank.omega") / R; bool write = false;
+            if (six)
+            {
+                ++since; if (k == 2000) { c.shiftUp++; gear = 1; since = 0; }
+                if (floor_ < 0 && k > 2000) { if (gear < 6) { c.throttle = .35f; if (since > 750 && rpm > 2600) { c.shiftUp++; ++gear; since = 0; } } else if (since > 1000) { integ = std::min(.5, std::max(0., integ + (1500 - rpm) * 2e-7)); c.throttle = float(std::min(.5, std::max(0., integ + (1500 - rpm) * 1.5e-3))); c.brake = rpm > 1650 ? .15f : 0.f; settled = std::abs(rpm - 1500) < 25 ? settled + 1 : 0; if (settled > 3000 + int(a * 5.5)) floor_ = k; } }
+                if (floor_ >= 0) { c.throttle = 1; if (rpm > 4000) ++over; if (over > 250 || k > floor_ + 12000) break; } write = floor_ >= 0 || settled > 2500 + int(a * 5.5);
+            }
+            else { if (k == 1500) c.throttle = 1; if (k == up) { c.dynoRate = float(100 * R); } if (k == up + rise) { c.dynoRate = 0; c.dynoSpeed = float(a * R); } write = k >= from; if (k >= from + 4000) break; }
+            p->process(l, r, 96);
+            if (write) { std::fwrite(l, 4, 96, f); std::fwrite(r, 4, 96, f); std::fprintf(g, "%.1f %.0f %.0f %.4f %.4f %.1f\n", rpm, rd("tel.boost.pressure"), rd("tel.car.gear"), rd("tel.boost.flow[0]"), rd("tel.boost.flow[1]"), rd("tel.engine.torque")); }
+        }
+        std::fclose(f); std::fclose(g); std::printf("J %s floor %d %s\n", name.c_str(), floor_, w.c_str()); std::fflush(stdout); w.clear();
+    }
+}
+
+// ---- the measure (Python):
+// import sys,os; import numpy as np
+// S='/tmp/claude-0/s/473427993414/scratchpad';sys.path.insert(0,S); from li import kw
+// def ld(t,n): return np.fromfile(f'{S}/vs/o{t}/{n}.raw','f4').reshape(-1,2,96).transpose(1,0,2).reshape(2,-1).astype(float),np.loadtxt(f'{S}/vs/o{t}/{n}.log')
+// def loud(y,rpm):   # loudness over a whole cycle, each 2 ms
+//     q=(y**2).sum(0); c=np.r_[0,np.cumsum(q)]; n=(48000*120/rpm).astype(int); i=np.arange(len(rpm))*96+48; a=np.clip(i-n//2,0,len(q)); b=np.clip(i+n//2,0,len(q)); return 10*np.log10((c[b]-c[a])/(b-a)+1e-20)-.691
+// p595=lambda v:np.percentile(v,95)-np.percentile(v,5)
+// def held():
+//     for l in open(f'{S}/vs/jM0').readlines()+open(f'{S}/vs/jM1').readlines():
+//         n=l.split()[0]
+//         if not os.path.exists(f'{S}/vs/oM/{n}.raw') or os.path.getsize(f'{S}/vs/oM/{n}.raw')<3.0e6: continue
+//         x,g=ld('M',n); y=kw(x); r=np.full(len(g),g[:,0].mean()); m=loud(y,r)[100:-100]; F=np.abs(np.fft.rfft((m-m.mean())*np.hanning(len(m)),16384)); f=np.fft.rfftfreq(16384,.002); k=(f>.3)&(f<30); hs=[round(v.mean(),0) for v in np.array_split(m,16)]
+//         yield n,f'{n:11s} LU {m.mean():.1f} moves {p595(m):.1f} dB at {f[k][F[k].argmax()]:.1f} Hz; boost {g[:,1].mean()/1e3:.0f} swing {p595(g[:,1])/1e3:.0f} kPa; back {100*(g[:,3]<0).mean():.0f}, {100*(g[:,4]<0).mean():.0f} %; torque {g[:,5].mean():.0f} ({np.percentile(g[:,5],5):.0f}..{np.percentile(g[:,5],95):.0f}) half-s {[int(h) for h in hs]}'
+// def six(c,l=24):
+//     for t in '12':
+//         R=[]
+//         for i in range(3):
+//             n=f'six{l}-{c}-{i}'
+//             if not os.path.exists(f'{S}/vs/o{t}/{n}.raw'): continue
+//             x,g=ld(t,n); y=kw(x); s=np.convolve(np.pad(g[:,0],50,mode='edge'),np.ones(101)/101,'valid'); m=loud(y,s); md=m-np.convolve(np.pad(m,500,mode='edge'),np.ones(1001)/1001,'valid'); row=[]
+//             for a,b in ((1550,1750),(1750,2000),(2000,2250),(2250,2500),(2500,2750),(2750,3250),(3250,4000)):
+//                 k=(s>=a)&(s<b); k=np.where(k)[0]; k=k[k>500]; row.append((m[k].mean(),p595(md[k]),100*max((g[k,3]<0).mean(),(g[k,4]<0).mean()),g[k,5].mean(),len(k)*.002))
+//             R.append(row)
+//         R=np.array(R); M=np.median(R,0); print('seat' if c else 'tail',-l,'scrolls',t,'n%d'%len(R)); 
+//         for q,nm in enumerate(('LU','flutter dB','back %','N m','s')): print('   ',nm.ljust(11),np.round(M[:,q],1), 'spread',np.round(np.ptp(R[:,:,q],axis=0),1))
+// def orders(c,l=24):
+//     O=np.arange(.5,12.01,.5); A={}
+//     for t in '12':
+//         Q=[]
+//         for i in range(3):
+//             n=f'six{l}-{c}-{i}'
+//             if not os.path.exists(f'{S}/vs/o{t}/{n}.raw'): continue
+//             x,g=ld(t,n); s=np.repeat(g[:,0],96); s=np.convolve(np.pad(s,480,mode='edge'),np.ones(961)/961,'valid'); ph=np.cumsum(s/60/48000); r=[]
+//             for a,b in ((1600,2000),(2000,2500),(2500,3000),(3000,4000)):
+//                 k=np.where((s>=a)&(s<b))[0]; k=k[k>48000]; u=np.arange(ph[k[0]],ph[k[-1]],1/256); E=0
+//                 N=256*16
+//                 for ch in (0,1):
+//                     z=np.interp(u,ph[k],x[ch,k]); W=np.hanning(N); segs=[z[j:j+N]*W for j in range(0,len(z)-N,N//2)]; E=E+(np.abs(np.fft.rfft(segs,axis=1))**2).mean(0)
+//                 o=np.fft.rfftfreq(N,1/256); r.append([10*np.log10(E[np.abs(o-h)<.13].sum()+1e-20) for h in O])
+//             Q.append(r)
+//         A[t]=np.mean(Q,0)
+//     print('orders','seat' if c else 'tail',list(O[:16]))
+//     for j,w in enumerate(('1600-2000','2000-2500','2500-3000','3000-4000')):
+//         e=[10*np.log10((10**(A[t][j]/10)).sum()) for t in '12']; print('  ',w,'whole %.1f'%(e[1]-e[0]))
+//         for t,q in zip('12',e): print('     ',t,np.round(A[t][j]-q,0)[:16].astype(int))
+// if __name__=='__main__':
+//     for _,z in held(): print(z)
+//     for c in (4,0): six(c)
+//     for c in (4,0): orders(c)

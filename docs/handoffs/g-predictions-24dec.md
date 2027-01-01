@@ -3789,3 +3789,18 @@ Read (11:35:13Z), v2 with the pipes' mean followed by a one-pole over one engine
 - The port row: MISSED ("as v2's within 0.05"): the hot vee 0.577 for v2's 0.462, the rally five 0.684 for 0.624, the
   flat-plane 0.620 for 0.578; the six and the four within 0.01. The mean that follows the cycle moves the steady state
   where the gas's own mean wanders (the vee's pre-turbine mean: 226 to 287 kPa cycle to cycle at full load).
+
+Read (11:42:45Z), the v3 candidate (one-pole over a cycle) against 11:00:45Z's predictions:
+- The key-off census: 255 of 255 to the bit. AS PREDICTED.
+- The ten cars held 10 s at 0.85 of the redline, against v2: rms within 0.72 dB on all (the hot vee -0.72). AS
+  PREDICTED. Torque within 0.34 % (first at 1503 rpm -0.09 %). AS PREDICTED. The octaves within 2 dB: MISSED on two:
+  the hot vee -4.07 dB at 500 Hz, the flat-plane -2.69 dB at 31.5 Hz; the rest within 1.6.
+- [pipe-mean] (D's block and switch cases among them) 9 of 9, [wall] 3 of 3, X-051 6 of 6. AS PREDICTED.
+- Its tier over (B): starting now.
+Prediction (11:43:05Z), the v3 candidate's default tier over (B) (00d4a5c8 in my tree): the same three reds as v2's
+(host.sim.bakes; calibration.boost.rest; host.sim.cases at first's 1503 rpm, N1's pin), no more.
+
+## 11:43:58Z: a two-cycle meter (the lead's (d) at 11:39), before it runs (after v3's tier)
+The same one-pole with its time constant two engine cycles (240 / rpm s). Predictions against the one-cycle candidate:
+the port troughs nearer v2's (the hot vee between 0.46 and 0.58, under 0.55); X's late cut within 15 % of (B)'s still;
+the 1-2 shift of valve+intake+boost not mended (over 2.5); the flap case green; torque within 0.5 % of v2's.
