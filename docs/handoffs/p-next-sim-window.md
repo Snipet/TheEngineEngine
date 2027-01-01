@@ -1884,3 +1884,10 @@ The push's base is IE-C's line (the branch's 6fd0c711: 3db59575 with the first-l
 - **G's `g-pipe-mean-v2.patch` (515d674e) is NOT FILED.** It stands only as the record of the lay over (B). X's shift
   rows are red on it, and G, N4 and N3 work on the turbine's passing of a front. **It is not laid as a file of (C) until
   G files it.**
+
+**(B)'s newest lay, sent to X for `combo`'s night (the lead's ask; P, 09:54).** The base is the branch's 6fd0c711 (tree
+db6e8b5f, `sim` faccf7a1). On it, all plain, in order: `n1-one-bench`, `n1-bench-guard`, `s1-one-player-v2`,
+`h2-opened-parts-v2`, `heat-switch-keeps-v2`, `h2-air-conditioner-v3`, `h2-rotary-idle`, `h2-size-alone`,
+`heat-open-duck-v2`, `l-firing-trim-v2`, `l-firing-trim-first-level`, `heat-angle-glide-v2`, `ie3-bank-glide`.
+**Tree `df9179242b9fc45e1fc71664dd95ff07426730d3`, `sim` 44b9681d**, without the shared port. HEAT's small duck file, K's
+listen shards and H2's optional `h2-rotary-key` are not in it yet.
