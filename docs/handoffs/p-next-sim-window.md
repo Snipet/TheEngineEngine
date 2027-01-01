@@ -1461,3 +1461,33 @@ alone on the shipped builds): each point's own mean retard, three bakes, and the
 - My turbo four's 0.2 typical was the typical point. VER-F's two are the bad tail.
 - The trace will show the mean taken over two 1 s windows holding only a few of the control's sawtooth periods. At
   3314 rpm and a quarter pedal the knocks are few, so the windows' counts are small and the mean jumps by a whole step.
+
+**RESULTS (05:20): VER-F's two unblown points under P's nudge.** The shipped builds, spark stage alone, one binary; three
+bakes each (1.50, 1.49, 1.51). Each entry is the POINT's own mean retard, in deg.
+
+| point | 1.50 | 1.49 | 1.51 | spread | VER-F's five (wall-heat nudge) |
+|---|---|---|---|---|---|
+| `v6-35-na` 3314 rpm, pedal 0.25 | 5.1 | 4.9 | 5.1 | **0.2** | 5.1, 3.1, 1.8, 1.8, 2.2 |
+| `v6-35-na` 3314, pedal 1.00 | 3.2 | 3.0 | 3.8 | 0.8 | |
+| `v12-65` 4257 rpm, pedal 1.00 | 2.5 | 2.9 | 1.5 | **1.4** | 2.5, 1.5, 0.8, 3.1, 2.4 |
+| `v12-65` 4257, pedal 0.50 | 5.2 | 4.6 | 3.2 | 2.0 | |
+| `v12-65` 4257, pedal 0.15 | 1.6 | 1.8 | 3.7 | 2.1 | |
+
+- **The prediction was HALF RIGHT.**
+  - **The V12: RIGHT.** My nudge moves its point reads by 1.4 to 2.1 deg with no cliff near, so the read's own scatter
+    is a THIRD CAUSE beside the two cliffs, and C's file must cure it too.
+  - **The V6 at a quarter pedal: WRONG.** My nudge moves it by only 0.2 deg, where VER-F's moves it by 3.3. The bases
+    agree (5.1 on both sides).
+- So **VER-F's nudge reaches something mine does not: the cylinder's heat.** On that point the wall-heat factor moves
+  the knock itself, not only the draw. It reads as a trend over VER-F's five (5.1, then 3.1, then 1.8), not a coin. That is
+  a sensitivity of the read to the wall heat, worth VER-F's and HEAT's look: is a part in 100,000 of the wall's gas-speed
+  factor meant to move a quarter-pedal knock by 3 deg?
+- **The trace over the dwell was NOT obtained.** `tee-dyno --predict --history` prints only the cycles' torque, and with
+  the build's table off it did not reach the bake's knock-limited state at that point. The retard's sawtooth over the two
+  windows needs a hook in the predictor, which P has not written. Whether the mean is taken over whole periods of the
+  control's sawtooth, and how many, is NOT answered here.
+- In passing: at 4257 rpm full pedal, with the table off, 1.51 gave the same cycles to the digit as 1.50. A nudge does not
+  always reach a given run.
+- **For the turbo window (the lead, 05:14):** the values bake waits for **"the table holds under a meaningless nudge on
+  blown AND unblown builds"**, not for a date.
+Data: `docs/handoffs/probes/p-unblown-nudge/`.
