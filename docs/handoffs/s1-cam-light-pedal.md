@@ -127,3 +127,12 @@ puts the pedal down over this map too (no step over 0.1); a switch at 0.35 turns
 
 **N1's question:** `pedal` is the driver's (or the bench's for a held speed), not the throttle the ECU asks for. Under a limiter,
 traction or launch control at a full pedal the bound stays open, as before: meant.
+
+## Known: TUNE's live point on the cams' maps (VER-F's finding, 10:40)
+
+`TuneWorkspace.cpp:59`, `:60`: the live cell of the intake's and the exhaust's cam map is drawn at `ecu.load`, the manifold's. The
+V12 at a pedal of 0.15 shows it at 0.94, in the 50 degree column, while the ECU reads the map at 0.80: a person who edits the
+cell under the dot hears nothing change. `s1-cam-rest` had it near the idle only; with this line it is every light pedal. No
+number in the telemetry says what the ECU reads. The cure: `ecu.camLoad` in the telemetry, filled where `ecu.load` is, and the
+two maps' live point drawn by it. It touches `sim/spec/telemetry.fm`, so it lies in a sim window. Offered to the lead as a file
+of its own; not in this patch.
