@@ -1592,3 +1592,32 @@ The second break is the fault the sound is there for, and G had none of its kind
 **5. The night:** four runs side by side here took 677 to 697 s each. G's +91 to +112 s is not checked; with built runs shared it is 402 runs for 360, twelve of them longer, which fits.
 
 **LOW, comment only:** "VER-S's 1.000 (0.069) and 1.015 (0.096)" are seeds 0 to 23, G's own draws again. My own are 0.999 (0.067) and 1.008 (0.091), 48 seeds. To be put right when the file is next opened (HEAT's re-lay of form A, or the carry).
+
+## N1's `n1-shared-port-idle-count-v2` (21912ff4): confirmed, only the tag moves (1 January, 06:51 UTC)
+
+Against 2f96c9e1: the test's tag `[rotaries]` added, and the places that follow from the file beneath (commit id, index line, two line numbers). MEASURED on N1's stack, laid here and right to the hash: the 32 on 0e841ee6 (tree 9870ef29), window (B) to row 4 (`sim` 60f4ffdd), then `n1-shared-port-4` and this (`sim` 1323653f). By `ctest -N` and the entries' own filters the case runs once, in the night entry **`core: the idle's rotaries, one process`**, and no longer in "the full forms". That entry run whole: green, 236 s of its 1800 (this case 131 s, 0 solves on all twenty rows; H2's 105 s).
+
+**For the push of window (B):** two of its night entries, `core: the idle's rotaries` and `core: the idle's aircon`, are in neither list of `tests/night-parts`; the soak's first check goes red until they are dealt.
+
+## G's `g-wall-design-check` (0366d9fa): GO WITH two small things: the bore, and a tag (1 January, 06:58 UTC)
+
+Tests only; READ whole against `Duct::wall`; laid on the window's 32 (tree 9870ef29), Linux; each broken `sim` laid over the tree by a private mount. It closes the limit G and I had named, but for one of the five things a wall is made of.
+
+**To mend: a wall made for another BORE is green.** A wall is made from the gas, the length, the outside's pressure, the bore and the rate. The case holds the first three against the pipe as it stands; the bore and the rate it only hands on to the shelf's reckoning, as the wall itself recorded them. MEASURED, a break of mine in which the remake keeps the first bore it was made for: **87 of 296 pipes carry a wall of the wrong bore (a 52 mm pipe with a 64 mm pipe's), and both cases pass.** The same break in the length: red on 17 of 20 runs. The mend: `|diam - dWall| <= 1e-5` and `rateD == rWall` beside the length. On whole engines both hold: 0 misses in 35,520 pipe readings, with and without the carry.
+
+**To mend: by day the case runs nowhere, and the tree goes red for it.** Its tags are `[exhaust][engine][wall]`, without `[part-1]` or `[part-2]`, so neither `exhaust.engine-1` nor `-2` takes it. MEASURED: `exhaust.engine-all`, the entry that guards this, FAILS and names it. One tag mends both.
+
+**The rest holds, MEASURED:**
+
+| | G's check |
+|---|---|
+| The window's `sim`, ten rebuilds typed and built, six seeds of mine (1000 to 1005) | 0 of 120 red |
+| `s1-wall-carry-v4`'s `sim` (a4aa026b), the same | **0 of 120 red** |
+| Shelves made for a sound speed 0.3 % off, the design recorded right | 20 of 20 red |
+| for a length 1 % off | 20 of 20 red |
+| for a bore 1 % off | 20 of 20 red |
+
+- **The harness's shelf is the sim's own code** (READ: it sets a pipe's five figures and calls `Duct::wall`). So a fault in the design's formula itself, the same everywhere, is not this case's to see; that is the reference test's.
+- **The bounds have their reasons:** the gas came within 1.500 m/s of its wall's at the most in 35,520 readings, every 0.1 s after the rebuild, where the rule remakes at 1.5: 3.0 is twice that, some 0.5 % in sound speed. The length 1.0 mm for 2.0.
+- An honest miss: I first thought the bore's place in the remake's rule was the hole. Taken out, it changes nothing in these ten rebuilds, for the gas or the length always moves with the bore.
+- **For the push:** the night case is a new entry, to be dealt to a `tests/night-parts` list.

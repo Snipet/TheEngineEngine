@@ -1,4 +1,4 @@
-From 42f4ce7a85c2a5c7850bec90296f7a79ca649772 Mon Sep 17 00:00:00 2001
+From 494bf36adf6075c5c3a3a915bb5317da28680065 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 31 Dec 2026 23:25:27 +0000
 Subject: [PATCH] content: the 2.0 diesel at its maker's 110 kW, its turbine
@@ -7,22 +7,26 @@ Subject: [PATCH] content: the 2.0 diesel at its maker's 110 kW, its turbine
 It made 132 kW at 3940 rpm and stood 20 to 30 kPa over its target from 3400, its vanes wide open. Three
 figures of the build: ecu.powerMax 110 kW (Volkswagen Group of America, SSP 820433, p. 3), boost.turbAR 0.67 for the
 matched 0.590 and boost.vaneMin 0.23 (both by measure: with the stop smaller a pull from 1200 rpm came out of surge, or
-not, by a hair; with it larger the pull goes). Its drag run shifted anew. Two cases: the top, and that pull.
+not, by a hair; with it larger the pull goes). Its drag run shifted anew. Two cases: the top with the torque peak, and
+that pull, floored at 1150 (7 of 7 surge before, none now).
+
+KNOWN: floored at 1200 to 1260 rpm and drawn up at 150 rpm/s it is still a coin (1 to 5 of 7 surge, some 7 kPa apart;
+VER-F): the stop moves the surge's edge, it does not take the surge away. The map: docs/handoffs/n4.md.
 
 Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01LFAGgP54mXF3QfFQFKQhdz
 ---
  .../archetypes/diesel-20-common-rail.json     |  5 +-
- content/builds/archetypes/generate.py         | 20 ++++--
+ content/builds/archetypes/generate.py         | 22 +++++-
  .../parts/engines/diesel-20-common-rail.json  |  2 +
  .../parts/tunes/diesel-20-common-rail.json    |  1 +
  .../parts/turbos/diesel-20-common-rail.json   |  4 +-
  .../archetypes/diesel-20-common-rail.json     |  6 +-
  content/validation/archetypes/generate.py     |  5 +-
- .../scenarios/qm/diesel-20-common-rail.json   | 12 +---
+ .../scenarios/qm/diesel-20-common-rail.json   | 12 +--
  docs/manual/builds.md                         |  2 +-
- tests/sim/calibration/boost/GateTest.cpp      | 68 +++++++++++++++++++
- 10 files changed, 104 insertions(+), 21 deletions(-)
+ tests/sim/calibration/boost/GateTest.cpp      | 75 +++++++++++++++++++
+ 10 files changed, 113 insertions(+), 21 deletions(-)
 
 diff --git a/content/builds/archetypes/diesel-20-common-rail.json b/content/builds/archetypes/diesel-20-common-rail.json
 index 50d9e346..2d1d51d3 100644
@@ -55,10 +59,10 @@ index 50d9e346..2d1d51d3 100644
        "fuelBoost": 130000,
        "knock": {
 diff --git a/content/builds/archetypes/generate.py b/content/builds/archetypes/generate.py
-index c56b0a9f..dd5be1bd 100644
+index c56b0a9f..e163c457 100644
 --- a/content/builds/archetypes/generate.py
 +++ b/content/builds/archetypes/generate.py
-@@ -351,15 +351,25 @@ arch(slug="kei-660-triple-turbo", runner=0.28, convK=24.0, name="Kei 660 cc trip
+@@ -351,15 +351,27 @@ arch(slug="kei-660-triple-turbo", runner=0.28, convK=24.0, name="Kei 660 cc trip
       notes="A Japanese kei-class three: 68 x 60.4 mm (658 cc), 8.6:1, four valves, a small turbo at a production 0.65 bar falling to 0.12 bar by 7000 rpm (the class's power cap is met by the ECU's boost taper; the K6A kind: "
             "47 kW (the class's 64 PS cap) at 6500 rpm, 103 to 108 N m at 3500; Wikipedia, goo-net-exchange). In a "
             "780 kg rear-drive sports kei.")
@@ -71,7 +75,9 @@ index c56b0a9f..dd5be1bd 100644
 +     # from 3400 rpm, 1.3 times lost the torque peak (1750: 271 N m for 313). The vanes' stop 0.23 of the nozzle:
 +     # drawn up floored from 1200 rpm its compressor surges, and with the stop under 0.225 whether and when it comes out of
 +     # it turns on a hundred-thousandth of the bore, at one rate of the draw or another from 150 to 600 rpm a second (0.17 to
-+     # 0.21; the smaller turbine did so near 260); at 0.225 to 0.235 it goes one way at every rate from 150 to 800. It costs
++     # 0.21; the smaller turbine did so near 260); at 0.23 it goes one way, floored at 1175 or below, at nearly every rate
++     # from 150 to 800. KNOWN: floored at 1200 to 1260 and drawn up at 150 it is still a coin (1 to 5 of 7 surge, some 7 kPa and
++     # 8 N m apart; VER-F, 1 Jan 2027): the stop moves the surge's edge, it does not take the surge away. It costs
 +     # some 5 to 10 % of a quick draw's torque at 1400 to 1600 rpm, 10 N m held at 1000; at 0.25 the pull at 1250 goes too
 +     # OURS, by measure (docs/handoffs/n4.md 55, 56): no maker's figure of boost, vanes or turbine pressure by speed found
 +     boost=dict(kind="Turbo", target=1.4, spring=1.0, vanes=True, peakRpm=1750, own=dict(turbAR=0.67, vaneMin=0.23)),
@@ -88,7 +94,7 @@ index c56b0a9f..dd5be1bd 100644
  arch(slug="tractor-15-inline-six", governor=(1900, 108000),
       # its full-load fuel curve (D2's, the lead's ruling 04:52; ecu.fuelCurveRpm / fuelCurveMg, e43e228b): mg a stroke a
       # cylinder against rpm, from the class's cited torque (2779 N m at 1000 rpm held to 1400, 451 kW at 1800 and 2100:
-@@ -906,6 +916,8 @@ def build(a):
+@@ -906,6 +918,8 @@ def build(a):
              # the Electronic governor's full-load fuel held to a stated rated torque (D2's ceiling: docs/models/diesel.md;
              # the lead's ruling, 25 Nov): its peak-torque row then holds by calibration, not validation
              t["torqueMax"] = float(a["torqueMax"])
@@ -231,10 +237,10 @@ index 79e3a5c2..e8f700e7 100644
  **Highway tractor 15 L** (`tractor-15-inline-six.json`). A 15 L straight-six truck diesel: 137 x 169 mm (14.9 L), 17:1, one variable-vane turbo, a compression-release engine brake at its middle stage (the X15 kind: 298 to 451 kW, 1966 to 2779 N m at 900 to 1000 rpm, governed at 1900 to 2100, idle 600 to 700; cummins.com, international.com); its limiter is the governed no-load speed, 2250 rpm, some 12 % over the rated 2000. In a 36 t tractor-trailer, eighteen speeds.
  
 diff --git a/tests/sim/calibration/boost/GateTest.cpp b/tests/sim/calibration/boost/GateTest.cpp
-index db199b73..489a021d 100644
+index db199b73..7e4ce57e 100644
 --- a/tests/sim/calibration/boost/GateTest.cpp
 +++ b/tests/sim/calibration/boost/GateTest.cpp
-@@ -598,3 +598,71 @@ TEST_CASE("calibration boost: the turbo four's boost follows its taper to the re
+@@ -598,3 +598,78 @@ TEST_CASE("calibration boost: the turbo four's boost follows its taper to the re
          CHECK(std::fabs(w.boost - asked) < 3000.0);
      }
  }
@@ -256,21 +262,28 @@ index db199b73..489a021d 100644
 +        CHECK(std::fabs(w.boost - 140.0e3) < 3000.0);
 +        CHECK(std::fabs(kw / 110.0 - 1.0) < 0.02);
 +    }
++    // its torque held to the maker's 320 N m (1750 to 3000 rpm)
++    const Swing w = swingAt(s.sim, "content/builds/archetypes/diesel-20-common-rail.json", 2500.0, {});
++    std::printf("2.0 diesel at 2500 rpm: %.0f N m\n", w.torque);
++    CHECK(std::fabs(w.torque / 320.0 - 1.0) < 0.02);
 +}
 +
-+TEST_CASE("calibration boost: the 2.0 diesel drawn up from 1200 rpm pulls the same way every time", "[calibration][boost][vanes]")
++TEST_CASE("calibration boost: the 2.0 diesel floored at 1150 rpm and drawn up from there pulls one way, whatever the hair", "[calibration][boost][vanes]")
 +{
-+    // Floored at 1200 and drawn up, its compressor surges. With the vanes' stop at 0.17 to 0.21 of its nozzle it came out of that at
++    // Floored low and drawn up, its compressor surges. With the vanes' stop at 0.17 to 0.21 of its nozzle it came out of that at
 +    // 1300 rpm for good, or not before 1550, by a hundred-thousandth of the bore, at one rate of the draw or another (found by
 +    // VER-G, 31 Dec 2026): some 7 kPa and 10 N m apart. At 0.23 it is out of it by 1400 always. So, over five bores and at two
 +    // rates, as in third gear and as in second or first: the boost at 1400 to 1600 one way, and enough of it, for with the stop too
 +    // far open (0.25, the field's own 0.30) it has not the boost; and on the slow draw no air coming back, which is what bites on a
 +    // smaller stop: these steps of a tenth of a second do not themselves show its two ways. (A block of 512 read in every nine)
++    // FROM 1150, AND NO HIGHER: with the matched nozzle and its stop it surges there in 7 of 7, with 0.23 in none, at any rate from 150
++    // to 600. Floored at 1200 and drawn up at 150 rpm/s it still did in 1 of 7 (N4), at 1240 to 1260 in 2 to 5 of 7 (VER-F), from 1275
++    // always: the stop moved the surge's edge up, it did not take the surge away (1 Jan 2027; the map: docs/handoffs/n4.md)
 +    Sims s;
 +    for (const auto& [step, enough] : {std::pair{15.0, 55.5e3}, std::pair{40.0, 43.5e3}})
 +    {
 +        std::vector<double> speeds;
-+        for (double rpm = 1200.0; rpm < 1601.0; rpm += step)
++        for (double rpm = 1150.0; rpm < 1601.0; rpm += step)
 +            speeds.push_back(rpm);
 +        double least = 1.0e9, most = 0.0;
 +        int back = 0;

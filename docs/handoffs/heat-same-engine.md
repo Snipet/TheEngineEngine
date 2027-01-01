@@ -233,3 +233,17 @@ A device opened again, a sample rate changed, a quality changed: each makes a ne
 ## REFILED as v3 (1 Jan, 01:47 UTC)
 
 **`patches/heat-same-engine-v3.patch`,** sha256 `dcad23106509b9259529954f6834556c747427ec314c2aa8efdd0830bb134d33`, tree ad9fcb5d, one commit over main's 0429792f; d43d7721 is superseded. `sim/` is changed as before. New: the lint's rule is the 16th (B took 14 and 15) and reads every file git knows; which engine a fresh open is, by its figures (VER-S); a model switched and switched back; a scenario's seed writes its `line` too (X). **The whole default tier on that tree: 1120 passed, 2 failed, 0 skipped of 1122:** `ui.build` and `host.sim.bakes`, the stale keys the values bake clears.
+
+## REFILED as v4, laid over the next window (1 Jan)
+
+**`patches/heat-same-engine-v4.patch`,** sha256 `a503baca2130227320833990de25a0b75671ef5b79741da20a975199a2362d98`, tree 55cca74b, one commit over P's 9870ef29 (the 32 over main's 0e841ee6); dcad2310 is superseded. `sim/` is changed as before. **The whole default tier on that tree: 1169 passed, 2 failed, 0 skipped of 1171:** `ui.build` and `host.sim.bakes`, the stale keys the values bake clears. The exhaust's night rows that write a seed: 15 of 15, and G's "every part a rebuild switches" green (708 s). Free disk 19 to 20 GB.
+
+**Re-laid, and what changed:**
+- **Over S1's `s1-high-band-day`** (`GeometryInPlaceTest.cpp`, `clickRun`): three-way; both intents kept, its kept player and the seed's `line`.
+- **G's `g-rebuild-row-hold` needed nothing:** its readings take their seed through the helper that writes `line` beside `noise.rs`.
+- **N1's two new writes in `RadiateTest.cpp`:** the one before the first block is another engine, and writes `line`; the one after it is a moment, and says so. S1's wall writes its own through the helper.
+- **DOES A SEED LEAK THROUGH A KEPT PLAYER (IE-C)? No.** By reading, a reset starts the program up again and `Engine`'s init sets `line` to 0. By a case: a kept player that ran with one `line`, reset and given a second, is the second on a fresh player to the bit; reset with none, the application's.
+- **N1's coming guard, one Bench alive at a time:** "another engine off the line" keeps its two in scopes of their own.
+- The case of a model switched there and back asks a remake of `boost.kind` only, so it holds with the flips' file beneath or without.
+
+**OVER WINDOW (B)** (to the glide's v2, `sim` 2cdfa89e): it goes on by plain `git am`, and its own cases, the flips', the drags', the openings', the duck's and the exhaust's day ones are green there. Its whole tier was not run there.
