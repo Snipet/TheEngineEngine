@@ -3268,3 +3268,21 @@ shipped: the passes) and 1 (converged). Per build the worst cylinder's lowest ov
 Prediction: converged, whole cycle, the port's lowest over its mean on my form 0.50 to 0.80 (N4: 0.52 to 0.77) and on
 pristine 0.70 to 0.90 (N4: 0.73 to 0.89); the at-rest reading far lower (0.003 to 0.42, as before and as N4 reads it
 converged); the passes' figures with the flow near the converged ones (within 0.05).
+
+Read (04:41:01Z), the port's pressure (probes/g-port-pressure.txt); per build the worst cylinder's lowest over its mean:
+| build (0.85 redline) | my form at rest | my form with the flow, passes / converged | pristine with the flow, passes / converged |
+| four | 0.004 | 0.425 / 0.452 | 0.730 / 0.735 |
+| six | 0.152 | 0.631 / 0.653 | 0.891 / 0.893 |
+| five | 0.035 | 0.587 / 0.661 | 0.830 / 0.830 |
+| flat-plane | 0.135 | 0.570 / 0.596 | 0.807 / 0.808 |
+| vee | 0.004 | 0.338 / 0.424 | 0.807 / 0.808 |
+  (whole cycle and open the same: the lowest is always with the valve open.)
+  N4's point 1 CONFIRMED BY MY HAND: the port's pressure with the flow is far above what I read (0.42 to 0.66 of its
+  mean on my form, converged, where at rest I had 0.004 to 0.24). But NOT to N4's figures: N4 gives 0.52 to 0.77 on my
+  form; my four (0.45) and vee (0.42) are under that, and under N3's measured troughs (0.58 to 0.82). Pristine 0.73 to
+  0.91, inside or just over N3's range.
+  My prediction: my form 0.50 to 0.80: MISSED low on the four and the vee; pristine 0.70 to 0.90: HELD but the six
+  (0.89 to 0.91); the passes near the converged within 0.05: MISSED on the five (0.07) and the vee (0.09).
+  WHAT X-051 AND THE GUARD SHOULD READ: the valve's root, faceP(pl + z g q), is what the solve's psi sees. A root in the
+  tail or at the 1000 Pa guard is "the clamp's, not the gas's"; the pipe's pressure at rest is only where the solve
+  starts. So the count X-051 means to make is of the ROOT in the tail, not of the start: X's row; X must agree.
