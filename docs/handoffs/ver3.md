@@ -21,6 +21,7 @@
 | 13 | `s1-wall-carry-v3`, its new cases (v4 to come) | `983d48b3` | GO WITH 1 LOW, only behind `n4-outlet-heat` | 1 Jan 04:38 |
 | 14 | `s1-wall-carry-v4` | `1c3fb4d9` | GO, only behind `n4-outlet-heat` | 1 Jan 05:22 |
 | 15 | `c-compiles-joined` | `07561abc` | GO WITH 1 LOW | 1 Jan 07:03 |
+| 16 | `k-night-lists-window`; `k-soak-three-parts-v9` | `ab2e5737`; `6ff09e48` | GO both, 1 LOW in words; exactly one is laid | 1 Jan 07:10 |
 
 Waiting: `h2-opened-parts` with `heat-switch-keeps` v2, together, on a base that holds `s1-volume-clock`; `h2-starter-back` v3, the difference between its two forms only.
 
@@ -182,3 +183,16 @@ Read for what is new since v3 (section 13). Section 13's condition stands: behin
 - **LOW, not reachable as shipped:** the block above the drop's section (3367 to 3369) asks that a Full program be ready at once, and a compile of its Economy twin left running would be found in its place: red at 3369 when planted. No other case in that entry compiles a twin. Move the first `finishAll()` above that block.
 - **Run:** the saturation report straight before the keep case (seed 4), four abreast: 4 of 4 green. The drop's case green, 28 s. `host.sim.economy.measure` by ctest: green, 175 s.
 - **Not run:** the tier (C's 1127 of 1127); IE-C's four seeds over the whole night's filter; macOS, Windows.
+
+## 16. `k-night-lists-window` `ab2e5737` and `k-soak-three-parts-v9` `6ff09e48` (K): GO both, 1 LOW in words; exactly one is laid
+
+The three parts only on the owner's yes, with no two-part soak running.
+
+- **Base:** main 0e841ee6 + the window's 33, each by plain `git am`: tree 6819a64b, `sim` faccf7a1, `content/builds` 8b7ab8f3. With (A) tree b77ed649, with (B) a19ff3ee.
+- **First commit of each:** `k-host-night-split-v2` (section 11), unchanged by its patch-id. Section 11's condition is met: split and lists come as one step.
+- **Lists:** my own build of (A)'s tree gives 322 night entries by ctest. Each stands in one part, none twice, none missing, none strange: (A) 161 + 161, (B) 108 + 107 + 107. The weights are the same in both. Two of X's entries have none and are dealt at the median, 95 s.
+- **Entries over two thirds of their own TIMEOUT, by weight on the soak's runner: none.** Nearest: `host.sim.nightly` 0.55 (1972 of 3600), `combo.nightly`'s dearest shard 0.53. `host.sim.economy.measure` is read by its own time, not its four lanes' 1089.
+- **Guards, the Test step's own shell with a stand-in ctest, both files:** a new entry, an entry gone, an empty night, a list or the skips' list gone, a skip more or fewer: red; a red ctest stays red. The night's reading 3 of 3 for (A), 9 of 9 for (B). (A) touches nothing under `.github/` or `scripts/`; (B)'s workflow and scripts are those of v8 (section 6), line for line.
+- **LOW, words:** docs/testing.md says now that the gauge is 25 cases and that its reference comes from the window's own soak, which closes section 11's LOW. The next line still scales by 620.57 s as if nothing had changed: say there too "older runs only", when K writes the new figure in.
+- **Not run:** a soak on GitHub's runner; the nights; K's minutes (240 a part for (A), 163 for (B)) are K's reckoning.
+- **Stale as soon as a night entry is added or renamed.**
