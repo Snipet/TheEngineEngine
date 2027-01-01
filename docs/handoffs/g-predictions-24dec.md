@@ -3378,3 +3378,15 @@ Prediction, before they run: the two pulse cases and the gain case GREEN (as on 
 turbo four 6 to 13 dB GREEN (N4: 8.4 to 12.7); the key's census: on for every build with a turbine on the builder,
 off for the rest, 0 not as they should be; the boosted-by-the-machine builds with no turbine: the superchargers, some
 (named when read); the port row: the four and the vee UNDER 0.58 (said), the guard 0; X-051 both arms 0 on all 27.
+
+Read (05:50:23Z), the final form's cases (the window's head, its sim swapped to law/wfinal and back, checked):
+  [pipe-mean]: 5 cases, 483 assertions, ALL GREEN. The pulse 3987.1 / 3987.1 Pa and 4039.8 / 4039.8 Pa; the gain at
+  250 kPa 1.00676 (at the outside's 1.01669); the turbine's loss on the turbo four 12.90 dB at 3000 rpm and 7.56 at
+  6000 (inside 6 to 13; 3000 near its top). THE KEY'S CENSUS: on for 50 shipped builds, off for 255; 0 not as they
+  should be. Boosted by the machine with no turbine in the builder's exhaust (the key off, the valves as they were):
+  11 builds (the superchargers:  archetypes/supercharged-v8-62 boost/roots-v8 combo/findings/x022-supercharger-itb-small-charge combo/findings/x026-redline combo/findings/x026-seed298-leak-back combo/findings/x026-single-big-blower ...).
+  THE PORT ROW (said): the four 0.533 and the vee 0.470 UNDER 0.58 (open); the six 0.697, the five 0.640, the
+  flat-plane 0.605; roots under the knee 42 to 45 % of the open samples; at the guard 0 on all five.
+  X-051: both arms (converged stated, and as shipped with the key converging it) chatter 0, unfinished 0, floored 0
+  on all 27 drives: 54 of 54. So the one block a build runs on the passes before the key is read makes no chatter.
+  My prediction: HELD on every line (the supercharged builds named above).
