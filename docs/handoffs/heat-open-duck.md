@@ -325,3 +325,30 @@ sha256 `e0ea07d6469542623e0ae008ead92eb74708304dbdcebe74a3849fff1ab44c1f`, tree 
   - `gone()` in `listen.fm` is kept as a SAFEGUARD, and no case holds it: it matters only where two fades overlap.
 - **It asks `stepIs`:** for half a second after an opening it glides nothing. What makes another engine of an angle is where each cylinder fires, not which field moved: an angle carried across the turn with its revolution in the same step (IE-3's rule for the hand, the wheel, a step and a typed number) is a small one.
 - **Remade still, and ducked:** a cylinder moved 10 degrees or more in one write; the turn crossed without the revolution; two cylinders brought to fire together; headers grouped by the firing order; a rotary's and a two-stroke's sizes, the stopgap left.
+
+## 19. REFILED: `patches/heat-angle-glide-v2.patch` (1 Jan)
+
+sha256 `35c418d33b38840ce0c2a47e6fa3beb2490945fd509ec5284b661b00aea0ec8b`, tree 92ee896f, `sim` 8b6f1d82; e0ea07d6 IS NOT TO LAND. **It stands on, by sum and in order, the whole window (B):** P's 9870ef29 (the 32 over main's 0e841ee6), `h2-opened-parts-v2` 2f828e73, `heat-switch-keeps-v2` 94c04a54, `h2-air-conditioner-v3` 486bb492, `h2-rotary-idle` 13979ab4, `heat-open-duck-v2` 60d38334. `heat-switch-keeps-v2` is not to land without it.
+- **The whole default tier on that tree: 1178 passed, 2 failed, 0 skipped of 1180, `ui.build` and `host.sim.bakes`, the stale keys. 07:47 to 08:23 UTC, free disk 19 GB at both ends. 307 of 307 builds, nothing dragged: with and without the glide the same to the bit.**
+- **The nights that are its own, run on the tree before this one (da1c41b9, the same `sim` and the same host; one number of one night case differs): the flips' green, 1178 s on a loaded machine; the drags' green, 115 s; the openings' three, two green and one red by its count alone: it expected one engine that stops by itself, `engines/rotary-4`, and `h2-rotary-idle` beneath has cured it. The count is 0 now; that case is run again on this tree when the machine is free, and its line is added here. The hidden case over every build (`[.openall]`, in no run) still expects one and was not tried.**
+
+**THREE PARTS, AND WHO READS WHICH:**
+| part | files | reader |
+|---|---|---|
+| the glide, and the host's one judge of it | `sim/engine.fm`; `host/` `Build.h`, `Build.cpp`, `SimHost.h`, `SimHost.cpp`; `AngleDragTest.cpp`, `ModelFlipTest.cpp`, `GeometryInPlaceTest.cpp`, `OpenDuckTest.cpp` | VER3, VER-G by ear, IE-3 |
+| the duck's click (C's finding) | `OpenDuckTest.cpp`, the windows of `picked()` and `openings()`; words in `Telemetry.h` and `app/Offline.cpp` | C |
+| the flips' night entry (H2's finding) | `tests/sim/core/CMakeLists.txt` | H2, K |
+
+**THE FAULTS OF v1, EACH BY NAME.** The host judged each write alone; the engine judges what has gathered since its last look. Now there is one judge, the engine's question: what will the next block find, against where the cylinders fired at the last one.
+- **IE-3: the V6 at 15 degrees was never silenced,** up to 5.1 of an idle: a pick writes its counts, then its angles, and an angle's "not after all" took back the counts' silence. The silence an angle asks for has a mark of its own; only that can be taken back, and only until a block begins it. IE-3's probe: four builds, 360 picks, 0 not silenced, none stops; the switch 0.73 of an idle at the most, the 2 s after it 0.93 of its bound at the most (three of the four play the same engines: two engines' worth).
+- **VER3, the class:** any asker before the angles (a blower, a fuel, the layout). Nine steps, in a gesture and with none, each also undone: five of nine wrong on v1, none now. Two more members found on the way: angles alone, one cylinder's small step taking back another's pick; and a cycle with a layout, silent 0.4 s for 0.7.
+- **VER3, the memory of a crossing never ended:** a pin by 12 degrees, seconds later its bank by 12: heard. It ends now when the engine has been made again, or after one second; and a step that was no pick is forgotten at the next block.
+- **VER-G, a quick hand:** several moves in one frame, each under ten degrees, together ten or more. Four hands on two engines cased, red in 12 rows on v1. VER-G's probe, 120 drags with up to 33 moves a frame: no engine made while heard.
+- **Found by that probe, in the engine:** a hand that brought an angle back to where it began before the cylinders had followed it left them up to nine degrees short: the fields read as the engine's own again. Mended, cased.
+- **VER-G's three breaks no case saw** (the masses, the longest wait for a firing, headers grouped by the order): each is cased, each red.
+- **VER-G's LOW, left and named:** a V10, a V12, a V16 and the Ws are silent for much of a sweep by a bank: on the way two cylinders come to fire within half a degree of one another, which the simulator refuses, so the engine is another each time.
+- **What still ticks under a dragged bank** (the V6 to 6.6 of an idle, the V8 to 3.3) is the listener's trim of the exhaust, whole steps in one sample: L's file, before this one. **Every figure here was measured WITHOUT `l-firing-trim`;** with it these ticks under a bank move, and so may the levels after a drag; the engine's own figures (speed, firing, engines made) do not.
+
+**C's MEDIUM on the duck's pick case, and what its break found:** a click in the switch itself could be excused by a pop's control. It has its bound by itself now. And both cases began to listen two samples late, so a fall that was a step was heard by neither: red now, up to 13.6 of an idle; the duck as it is 0.59 at the most.
+
+**The flips' night entry:** `core: the idle's flip, one process`, 3000 s, out of the full forms' filter.
