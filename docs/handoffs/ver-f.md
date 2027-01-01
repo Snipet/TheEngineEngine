@@ -98,6 +98,7 @@ Linux container, 4 cores, dev build. No window, no macOS, no Windows.*
 | `n4-diesel-110-kw-v2.patch` (`3fec63d8…`), for the window after the turbo's | **GO WITH** its words on the pull narrowed to what holds, and the coin near 1250 rpm a Known (section 101) |
 | `n4-diesel-110-kw-v3.patch` (`48ff01bb…`), in its place | **GO**: section 101's one thing is mended (section 106) |
 | `n4-rotary-join.patch` (`27165a82…`), turbo window; `n4-low-cases.patch` (`34e6b0f1…`), tests only | **GO** each; the rotary's knock marks are met with C's rule on top, not before (section 106) |
+| The knock bake, before C's file: the V12's lost step at 1456 rpm | no verdict: **the mend is the row's and belongs in the file**; a bar on single steps is added to section 104's bounds (section 107) |
 | `b-garage-unsettled-v2.patch` (`f3c6da96…`), over `n4-predict-settled` | **GO**; its cases hold less than they say (section 97) |
 | `b-garage-unsettled-v3.patch` (`3e8c76d9…`), in its place | **GO**: section 97's MEDIUM is closed (section 102) |
 | `b-garage-unsettled-v4.patch` (`d2faf7c6…`), v3 laid over the next window | **GO**: the two files the same to the blob, one line of `CMakeLists.txt` read |
@@ -2808,3 +2809,49 @@ Each of my four LOWs is red now: the wheel's work left in the gas `TurboTest:538
 
 Against v2 no figure moves. Read: the words in `generate.py`, the case's name and its comments claim one way floored at 1175 and below "at nearly every rate", and the coin from 1200 to 1260 as KNOWN. That is what N4's map and my runs show. The case stands at 1150 and is green; 320 N m is held at 2500 rpm.
 - **LOW, words:** the brief surge on the quickest pulls (600 rpm a second) from 1000 to 1125, which today's engine has not, is on N4's page and not beside the figure.
+
+## 107. The knock bake's V12 at 1456 rpm: whose loss it is, and a bar on single steps; no verdict
+
+*Groundwork before C's file, which I have not had. The tables are mine: S1's cure, 28 petrol builds, 224 rows. Held runs on the joined rotary sim. C's own 7.2 % in the stepped dyno I have not run.*
+
+**Answer: the row's, and it goes in the file.** The cell that does it is a false one, and the 10 % of headroom carries it under full pedal's load.
+
+### How many rows have it (MEASURED)
+
+9 rows of 224 have two cells within 0.05 atm whose limits differ by more than 2.5°. Two are bad, both at 1000 rpm, both a LOWER pedal's cell which still knocks after its correction, beside full pedal's:
+
+| Build | Low pedal's cell | Its neighbour above | What the low pedal's extra retard buys, held |
+|---|---|---|---|
+| `v12-65` | 40.6° at 0.963 atm (pedal 0.25) | 14.2° at 0.994 | nothing: 301 knocks with it, 301 with the row held to 14.2° |
+| `turbo-four-20-gdi` | 26.6° at 0.970 (0.15) | 10.2° at 1.006 | nothing: 102 knocks against 100 |
+
+The next worst is the high-revving six at 1000 rpm, 12.5° beside 4.6°; the other six are 3.7° or less.
+
+### What the headroom does with it (MEASURED, one row worked by hand)
+
+The V12's 1000 rpm row ends at 0.99 atm. With the axis drawn to 1.095 its last two points are 0.967 and 1.095: the first takes the false 30°, and full pedal at 0.99 reads between them, some 25°, where its own cell says 14.2°. Torque in N m, and **no knock in any of these runs**:
+
+| Held | Axis as it is | Axis 10 % on, false cell kept at 30° | Axis 10 % on, row held to the cell above |
+|---|---|---|---|
+| 1000, full pedal | 564.4 | **506.9 (-10.2 %)** | 565.1 |
+| 1250, full | 590.8 | **547.5 (-7.3 %)** | 592.7 |
+| 1456, full | 604.4 | **579.7 (-4.1 %)** | 606.4 |
+| 1456, quarter pedal | 369.0 | 377.7 | **394.0 (+6.8 %)** |
+
+- So it is not one step: it is everything from 1000 to about 1500 rpm, as a driver holding full pedal there would have it.
+- The quarter-pedal loss is in today's table too (360.4). The mend gives it back.
+- On the turbo four the same mend changes nothing held at 1000 and 1300 rpm: torque within 0.1 N m, knocks within 2.
+
+**The mend I would pass (JUDGEMENT):** a cell that still knocks after its correction may not stand above the next cell up in load. The correction has not worked there, so its degrees are no reading. A cell whose correction DID stop the knock stays as it is, even above its neighbour: that one is a reading.
+
+### A mean is not enough: bars on single steps, set before C's file
+
+Section 104's bar, torque down 0.5 % over a pull, passed a table with 7 % gone at one step. Added to it:
+
+1. At full pedal, no step of the stepped dyno, and no held speed, more than **1.5 %** under today's where today's table does not knock there.
+2. At part pedal (0.25 and 0.5) the same, at **3 %**.
+3. A step that loses more must show the knocks it saves. If it cannot, it is a finding, whatever the mean says.
+
+### Not read yet
+
+The top rows, which the headroom and the slope raise by up to 11.0° on the turbo four and `first` sixteen: to be read on C's own tables in a pull, as retard taken and torque against today's, with the headroom alone and the slope alone.
