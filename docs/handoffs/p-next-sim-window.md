@@ -1726,3 +1726,46 @@ before the glide. P laid (B) both ways over the 33 with the head three (07:20), 
 | WITH `-4` and the count v2 | 1323653f | 678f140e | b04f83c2 | 5c393d59 |
 
 L's trim lies plain over the shared port too; neither touches `listen.fm`. The ends move again with the glide v2.
+
+## The last hour's verdicts and files (the lead, 07:41; recorded 07:42)
+
+**(A):**
+- `c-compiles-joined`: VER3 GO WITH 1 LOW (section 15).
+- K's two lists: VER3 GO on both (section 16).
+- IE-C's seeds are due about 07:50. Then the lead's word.
+
+**(B):**
+- `n1-bench-guard`: VER-E GO.
+- `l-firing-trim` ea37104c: filed, and VER-G reads. The gain's bound is ruled to be its condition (c). Four drags over
+  on the sound itself are a card, "the firing's glide".
+- The glide's v2 is in its tier. It answers IE-3's, VER3's two and VER-G's quick hand, each by name. It carries:
+  - `heat-duck-click`;
+  - the flip entry, at TIMEOUT 3000;
+  - a case D asks for: `boost.model` turned on in a running truck-15l-six, in calls of 64 and 4096, the same to the bit.
+- `h2-size-alone` is in its tier; its place goes by what lies plain.
+- K's four shards for `listen.sim` go at the end of (B)'s tests files (L: LENT; VER-E reads).
+- `n1-shared-port-4` and its count v2 stay OUT until the owner's word.
+
+**(C), new or changed:**
+- `heat-same-engine-v4` a503baca: VER-S GO.
+- `g-wall-design-check`: VER-S GO WITH two mends (a missing tag; a wall made for another BORE passes). G refiles.
+- G's `g-pipe-mean` v2 is made, NOT filed. It is laid over (B), with:
+  - D's THREE calls: `valveLaws()` at the end of `readSpec()`, `configure()` and `remodel()`;
+  - VER-F's flap line;
+  - three more mends from G's own list.
+  **N4 FOUND A HARM on it:** the surge's edge goes up on the hot vee (2540 to 2840 rpm) and the flat-plane (2850 to
+  2910). The sizes are the owner's: both go back to the owner with tables AFTER the edge is read on v2.
+- G's `g-converter-stated` (`spec.exhaust.convDrop[side]`): the page is pushed, the code to come. N4's whole exhaust for
+  the four waits on it.
+- N4's THREE, filed, VER-F GO on each:
+  - `n4-rotary-join` 27165a82: the rotary's pull meets VER-F's bar only WITH C's rule as well, so it takes both files;
+  - `n4-diesel-110-kw-v3` 48ff01bb, in v2's place;
+  - `n4-low-cases` 34e6b0f1.
+- A one-seed file of HEAT's is to come under the bake: an engine edited as it runs and the same build opened are to be
+  the same cylinders.
+- C's knock version 9 is due about 13:00, over P's tree d69d7285.
+
+**Cards:**
+- the boost's target by speed (N4), and its cut with retard (H2);
+- the 15 grouped day entries over their 90 s line (K);
+- the firing's glide (HEAT, VER-G).
