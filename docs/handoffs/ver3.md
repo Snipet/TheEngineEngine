@@ -24,6 +24,7 @@
 | 16 | `k-night-lists-window`; `k-soak-three-parts-v9` | `ab2e5737`; `6ff09e48` | GO both, 1 LOW in words; exactly one is laid | 1 Jan 07:10 |
 | 17 | `h2-rotary-idle` | `13979ab4` | GO WITH 2 LOW, only with `h2-size-alone` | 1 Jan 07:49 |
 | 18 | `heat-angle-glide-v2`, the glide and the host's judge (v1 `e0ea07d6`: 2 HIGH) | `35c418d3` | GO WITH 1 LOW | 1 Jan 08:54 |
+| 19 | `k-window-count-22` | `edfd7e82` | GO | 1 Jan 08:56 |
 
 Waiting: `h2-opened-parts` with `heat-switch-keeps` v2, together, on a base that holds `s1-volume-clock`; `h2-starter-back` v3, the difference between its two forms only.
 
@@ -225,3 +226,13 @@ Not read here: the duck's click (C), the flips' night entry (H2, K).
 - **Breaks, 6:** five red (the masses, the longest gap, the headers' grouping, the way back to where it began, the backward step); green: the LOW's.
 - **Run:** the day's [drag], [flip], [opened] and [open] cases green.
 - **Not run:** the tier and the nights (HEAT's 1178 of 1180, the stale keys; its openings' night is to be run again); by ear; with `l-firing-trim`.
+
+## 19. `k-window-count-22` `edfd7e82` (K): GO
+
+For the red of run 53109028760's step "The window's tests' verdict (Linux)": 22 tests ran and passed where the step asked for 21.
+
+- **Base:** a2c92d63. Three lines of `.github/workflows/build.yml`, nothing else.
+- **The names:** the step's own filter on that tree finds 22 entries; the error line and the comment name exactly those. The new one is `shell.probe.wheel`, the window's.
+- **Every other pin a new test can move:** the window's nightly count, 9: still 9, by its own filter; the night's two lists: 322 (section 16); `scripts/soak-skips.txt`: no file of the 33 adds a skip (read).
+- **Run:** the application's tree configured, both filters listed; the workflow parsed.
+- **Not run:** the workflow on GitHub; the 22 tests themselves here (22 of 22 in that run, by K's and the lead's word).
