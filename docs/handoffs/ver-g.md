@@ -2333,7 +2333,37 @@ Not run: a live device, the page's own picks (IE-3's control), the nights. Probe
 
 Not run: the whole tier (the page states it), the nights, a live device, the gas during a drag as a reading (my yardstick is an idle's, so its figures are void), a mouse of real reports. Probe: `verg-glide.cpp.txt`.
 
-## 74. Not shown
+## 74. N1's sign: what the flip does to a person's ear, eight builds
+
+**For the day the owner answers: one build gets a fault it does not have today, and one loses a fault it has.** No cure, no general harm, no new boom. Asked by the lead, 05:27 UTC, 1 Jan; nothing to land. MEASURED, Linux, no ear: N1's two lines (`n1-intake-sign.md`) on the glide's stack (`sim` efee2a49, without L's v2), warm start (heat FREE), the owner's four builds and four more; the seat and the engine bay; idle, a cruise at 2500, a floored pull from 0.2 to 0.95 of the redline in 15 s, held at 0.85 and 0.97, and a lift. The crank's speed the same to the last digit in all 16 pairs.
+
+*How a hollow is read:* half the sum of the two renders is everything else, half their difference is the intake; the whole is set against the two by their powers. **Read at level -24, where the chain is straight (twice the source +6.00 dB in all six parts of six pairs).** At level 0 it is not: the listener's compressor lets 3.6 to 6.0 of 6 dB through, so what is heard is smaller, and is given as heard.
+
+| more than 3 dB under its parts, share of the pull; the deepest | seat today | seat flipped | bay today | bay flipped |
+|---|---|---|---|---|
+| economy four | **33 %; -10.9 at 4969** | 10 %; -3.8 at 2426 | 8 %; -3.5 | none |
+| small block | 17 %; -5.3 at 3123 | none | 4 %; -4.0 | 4 %; -5.8 at 1470 |
+| **boxer, turbo** | none; -2.5 | **36 %; -9.9 at 2677** | none | 6 %; -6.7 at 1692 |
+| kei, turbo | 17 %; -5.5 at 3413 | 7 %; -6.2 at 2017 | none | none |
+| V6, unblown | none | none | 10 %; -4.3 at 4307 | **20 %; -9.8 at 3469** |
+| three, turbo | none | 3 %; -3.1 | none | none |
+| 2.0 diesel | 13 %; -6.5 at 962 | none | none | none |
+| flat six, air-cooled | none | 25 %; -5.3 at 4240 | none | none |
+
+- **WORSE, and I would call it a fault: the boxer at the seat, 2190 to 3670 rpm.** The engine goes hollow in the middle of its pull. Its firing note falls by up to 24 dB (at 2976), the band from 90 to 250 Hz stands 17 dB under its parts. As heard: 9.5 LU down at 2677, 2.3 over the pull. Today it has nothing of the kind.
+- **Worse, by the engine-bay camera alone: the V6, 3270 to 3840 rpm.** Its firing note falls by up to 24 dB; as heard 9.1 LU down at 3435. Today it has a smaller one higher up.
+- **A change, not a fault (judgement):** the flat six at the seat, 1.7 LU down over the pull and even; the kei, whose hollow moves from 3070-3925 to 1820-2220.
+- **BETTER: the economy four at the seat.** Today it is hollow from 4140 to 5760 rpm, and that is the fault N1 and L met; flipped it is heard 10.6 LU louder at 4969. The small block's hollow about 3100 and the diesel's off idle go too (its note +19 dB at 962).
+- **No new boom:** the whole's highest hump over its own run grows by 0.5 dB at the most. By bands, the boxer's bay from 30 to 90 Hz at 1525: +2.0 to +4.5. Idle: within 0.4 LU everywhere.
+- The mean over the eight at the seat is **10 % of the pull hollow before and 10 % after**: N1's "it gives back what it takes", by another measure.
+
+*Judgement, for the owner's question:* the sign cannot be chosen by which is cleaner. If it is turned, the clip to hear first is the boxer's pull from 2000 to 4000 at the seat. **And the boxer and the kei are to be read again after the turbine's loss is mended:** their exhausts stand 13 to 21 LU low today (section 65), and a hollow hangs on how near the two sources are in level.
+
+*A note on N1's tables (READ, and measured on the economy four):* they are at true levels, where the compressor acts on each group alone and on the whole by different amounts. His louder and quieter stand as heard; his "against its groups' powers" is read through it, and his depths are likely too small.
+
+Not run: L's v2 with the flip, the tailpipe camera (N1's moves there are small), the other 25 builds, the gearbox and the road. Renders: section 65's probe with the pull from 0.2 to 0.95 of the redline in 15 s and a place 2 for the bay (camera 3); not filed again.
+
+## 75. Not shown
 
 macOS and Windows; a hand's own pointer (`shell.window.edit` sends SDL's events to a real window); a person's eye or ear; the bore, the stroke or the rod dragged with the engine running; each patch without the others.
 

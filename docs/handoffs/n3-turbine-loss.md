@@ -303,6 +303,8 @@ With the intake's trial as well (both halves): +7.0 / +8.1 / +5.7 floored; one c
 - Veerababu et al.: https://doi.org/10.20855/ijav.2023.28.41959
 - Cha et al.: https://www.jstage.jst.go.jp/article/jsmec/47/3/47_3_873/_pdf
 
+**(Replaced by `n3-port-troughs.md`, 1 Jan, which has more traces and the kinds.)**
+
 ## 11. How low the pressure falls before a real turbine (asked by the lead for G's `g-pipe-mean`, 1 Jan 2027)
 **Two measurements in absolute pressure found. The lowest over a cycle is 0.70 to 0.82 of the mean before a turbine, 0.58 to 0.78 in a port with no turbine. None is near vacuum, and none is a petrol engine at high speed.**
 READ off the figures by eye, good to some 0.03 bar.
