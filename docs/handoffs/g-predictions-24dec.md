@@ -3706,3 +3706,12 @@ boost.scrolls 1, boost.target 60000, full pedal, dyno 2000 rpm, 6 s settled, 30 
 mean pressure, not 17.2; the first primary's port end ran 0.97 to 1.49 bar absolute (mean near 1.2), where N3 read a mean
 of 1.57 and peaks of 2.2 to 2.3 on my form. At my point v2 and (B) differ little (peaks 1.49 and 1.45). The predictions
 (sd about 0.3, peaks 2.1 to 2.4) cannot be judged at the wrong point: said as not met, the setting to be matched to N3's.
+
+## 10:30:56Z, 1 Jan: the lead's test of minutes (10:07): the gain before the heard output's ceiling lowered, before it runs
+The output stage (sim/listen/listen.fm, finish0, :918): a gentle compressor, a limiter holding the peak to 0.85 (:949),
+a soft ceiling, tanh above 0.7 (:958). The gain before it: spec.sound.level (dB). X's row (valve+intake+boost, the mild
+six's pull), sixteen copies, on v2 and on (B), at sound.level 0, -6 and -12; X's excess by event, and the heard peak in
+each event's window. My line of 10:07 ("the output's saturation turns its top into one step") is already contradicted
+by N4's trace (10:07Z: the largest step, 0.343, lies under the ceiling; the ceiling cuts steps). Predictions: the heard
+peak at the late cut under 0.7 at -12 on v2; X's excess on v2 at -6 and -12 within 15 % of its own at 0 (the click is the
+pipe's, not the ceiling's); (B)'s the same.
