@@ -1,4 +1,4 @@
-From f1974ea0eed07face463502453be36a2d05ba606 Mon Sep 17 00:00:00 2001
+From a3c4c301d4de762f8929e31a82c9d83c6c093d73 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Fri, 1 Jan 2027 10:48:52 +0000
 Subject: [PATCH] telemetry, tune: the live point of each ECU map at the load
@@ -17,13 +17,13 @@ Claude-Session: https://claude.ai/code/session_01LFAGgRFLCqUWR2wQGFuR6o
  scripts/lint-air.allow          |  2 +-
  sim/combustion/combustion.fm    |  3 +-
  sim/ecu/ecu.fm                  |  6 +++
- sim/ecu/ecu1.fm                 | 22 ++++-------
+ sim/ecu/ecu1.fm                 |  9 ++++-
  sim/spec/telemetry.fm           |  4 ++
- tests/sim/core/MapLoadsTest.cpp | 65 +++++++++++++++++++++++++++++++++
- tests/ui/views/TuneTests.cpp    | 37 +++++++++++++++++++
+ tests/sim/core/MapLoadsTest.cpp | 66 +++++++++++++++++++++++++++++++++
+ tests/ui/views/TuneTests.cpp    | 37 ++++++++++++++++++
  ui/views/tune/TuneDemo.cpp      | 10 ++++-
  ui/views/tune/TuneWorkspace.cpp | 11 +++++-
- 11 files changed, 146 insertions(+), 22 deletions(-)
+ 11 files changed, 147 insertions(+), 9 deletions(-)
  create mode 100644 tests/sim/core/MapLoadsTest.cpp
 
 diff --git a/docs/models/ecu.md b/docs/models/ecu.md
@@ -122,7 +122,7 @@ index 71eb18fc8..29bfa2f03 100644
  
      // Every map's formula at its breakpoints into the Scope (the host copies them into the build)
 diff --git a/sim/ecu/ecu1.fm b/sim/ecu/ecu1.fm
-index 9833050a3..9b80f0456 100644
+index 9833050a3..6170fbd33 100644
 --- a/sim/ecu/ecu1.fm
 +++ b/sim/ecu/ecu1.fm
 @@ -120,6 +120,8 @@ module Ecu1
@@ -153,23 +153,10 @@ index 9833050a3..9b80f0456 100644
          spark = sparkBase + in->timing;
          lambda = maps.read(&m->lambda, m->lambdaAuto, MAP_LAMBDA, w, load);
          fuelFactor = 1.0f / fmaxf(key.enrich, 0.3f);
-@@ -222,20 +227,7 @@ module Ecu1
-         // both, and a phaser follows what it is asked every 16 samples: at the moment's it never rested)
-         const float wCam = speed.avg * 0.10471976f;
-         loadAvg += (load - loadAvg) * speed.kAvg;
--        plate = running ? maps.read(&m->pedal, m->pedalAuto, MAP_PEDAL, w, pedal) : 0.0f;
--        // (at no more than 0.65 and the plate asked for the pedal, before the limiter's, traction's and a blip's hands on
--        // it; on the formula the plate is the pedal, a map drawn steep opens it on a light one (VER-F): a light pedal near
--        // the idle fills the manifold nearly as a full one does, and read by that alone the cams went to the full load's
--        // advance: the overlap drew the spent gas back, up to two fifths of the charge, which came in hot, knocked at every
--        // firing and lit before its spark (the V12 at 1000 rpm, a pedal of 0.15); with the pedal up the same advance
--        // stopped an engine falling to its idle. So makers read the cams' map by the pedal too: "the lesser of" a map by
--        // the air and one by the throttle (Ford, US 5,609,126), the intake's at rest while the engine idles (Toyota
--        // Technical Training, in NHTSA's INRD-PE21005-17010). Every shipped map asks for the rest up to 0.75, the full
--        // advance from 0.95: at rest up to a pedal of 0.1, free from 0.3. 0.65 was chosen on the 14 builds with a cam map,
--        // 3905 held points, for the least torque lost with no more than 30 % of spent gas; it is one number for all, and
--        // costs the high-revving six 7 % at its worst. Past a pedal of 0.35 it lets go of a boosted load too (3.0 by 0.54:
--        // judgement): docs/handoffs/s1-cam-light-pedal.md)
+@@ -235,7 +240,7 @@ module Ecu1
+         // 3905 held points, for the least torque lost with no more than 30 % of spent gas; it is one number for all, and
+         // costs the high-revving six 7 % at its worst. Past a pedal of 0.35 it lets go of a boosted load too (3.0 by 0.54:
+         // judgement): docs/handoffs/s1-cam-light-pedal.md)
 -        const float camLoad = fminf(loadAvg, 0.65f + plate + 10.0f * fmaxf(plate - 0.35f, 0.0f));
 +        camLoad = fminf(loadAvg, 0.65f + plate + 10.0f * fmaxf(plate - 0.35f, 0.0f));
          camIn = maps.read(&m->camIn, m->camInAuto, MAP_CAM_IN, wCam, camLoad);
@@ -192,10 +179,10 @@ index f98a665b0..0990838b0 100644
      float pressureHf [[ui::label("Combustion noise")]] [[ui::quantity("pressure")]] [[ui::help("Cylinder 1's pressure, high-passed (its second difference), rms over its last cycle")]];
 diff --git a/tests/sim/core/MapLoadsTest.cpp b/tests/sim/core/MapLoadsTest.cpp
 new file mode 100644
-index 000000000..46ecb7687
+index 000000000..164500b31
 --- /dev/null
 +++ b/tests/sim/core/MapLoadsTest.cpp
-@@ -0,0 +1,65 @@
+@@ -0,0 +1,66 @@
 +// MapLoadsTest.cpp: where the ECU reads its maps, told in the telemetry for TUNE's live points (tel.ecu: camLoad, sparkLoad,
 +// knockLoad, pedal). A point drawn elsewhere has a person edit a cell nobody reads (docs/handoffs/s1-tune-loads.md).
 +#include "Engine.h"
@@ -232,6 +219,7 @@ index 000000000..46ecb7687
 +    CHECK(b.tel("ecu.load") > 0.85);                        // (the manifold nearly full)
 +    CHECK(b.tel("ecu.camLoad") == Approx(0.80).margin(1e-4));
 +    CHECK(b.tel("ecu.pedal") == Approx(0.15).margin(1e-4));
++    CHECK(b.field("ecu.one.plate") == Approx(0.15).margin(1e-4));           // (the pedal map's own read: lost once in a merge)
 +    CHECK(b.tel("ecu.sparkLoad") == Approx(b.tel("ecu.load")).margin(1e-4));
 +    // (and the cam stands where its map says at that load)
 +    CHECK(b.field("vt.lab.phIn.phase") == Approx(12.5).margin(1.0));
