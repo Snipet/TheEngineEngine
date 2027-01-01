@@ -3053,3 +3053,13 @@ put back and checked; probes/g-bypass-walk.txt):
   (0.752 against 0.903): the row's edge on ce7e9cf2 is partly its four seeds' draw. The outlet's clip is at the sharpest
   sample in 4 then 2 of 12: it is in the built engine's steps, not the whole of them. Not read: (b) with the outlet's
   cure (waits on N4's lines).
+
+CORRECTION (01:34Z, 1 Jan), by IE-C's reading of my twelve: I wrote "the door GROWS the built engine's sharpest step
+(+18 %, its spread doubled), not only shifts it". NOT SHOWN: the built run's sharpest 1.071 to 1.262e-4 is t 1.42
+(Welch), 1.52 paired, up in 8 of 12; a shuffle of the two groups gives as large a difference 17 % of the time; typed
+over built 0.903 to 0.787, t 1.28; seed 10 alone (0.99 to 2.23e-4) carries much of it. What stands: the door is the
+one commit that changes the built run's samples (the hashes). Whether it grows the step or shifts its moment is open.
+And the row's own spread in my twelve is 0.22 a seed where the case holds 0.10 (RebuildKindTest.cpp's spreads, first,
+settled, sharpest): its floor is too near for four seeds; a restatement by measure is the lead's to rule.
+Prediction (01:34Z), 48 built runs a side (seeds 0 to 47, the built run alone, the sharpest step 2.5 s on), before the
+door (86f0bddb's sim) and at it (7c205305's): the mean up by 5 to 20 %, the paired t over 2; up in 60 % of seeds or more.
