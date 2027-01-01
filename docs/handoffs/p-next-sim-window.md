@@ -1858,3 +1858,14 @@ is the same. The trees were not. Laid again from 0e841ee6 with the 33 rebuilt an
   2ed57d4d.
 - IE-C's other bases for the same order: over a2c92d63, 5a38f19c; over the branch's 6fd0c711, f02bf9cd (3db59575 with
   L's `l-firing-trim-first-level` bb858421 behind the trim). **For the push the base is IE-C's line.**
+
+**(B): L's `l-firing-trim-v2` 21214092 (patch-id ee27e959) IN PLACE OF ea37104c, with `l-firing-trim-first-level` bb858421
+behind it (L, 09:21).** v2 changes only `FiringTrimTest.cpp`, for Windows. P laid (B) whole over `p-A33` (6819a64b) at
+09:23: all plain, and the `sim` is as before at every step.
+
+| (B) | `sim` at the end | tree |
+|---|---|---|
+| WITHOUT the shared port | 44b9681d | **74066d67** |
+| WITH `-4` and the count v2 | 1f2c9bed | 3e6c34e7 |
+
+The push's base is IE-C's line (the branch's 6fd0c711: 3db59575 with the first-level).
