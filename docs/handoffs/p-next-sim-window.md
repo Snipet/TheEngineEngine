@@ -1024,3 +1024,9 @@ and lint was ok (798). The worktree was clean before and after. Free bytes went 
 `host.sim.bakes` passed with the keys. (The lead expected 1151; the count is 1152.) This is the second reading of
 everything but `ui`'s and the shell's entries on the window's tree 5f447ae6, which IE-C runs whole. IE-C confirms the
 tree 5f447ae6 to the hash.
+
+**The count, 1152 for 1151 (P, 02:18):** the entry that is new is **#399, "core: geometry in place: a plenum growing with
+its engine keeps the pressure it stands at"**. It is `s1-high-band-day`'s (15a), a `TEST_CASE` that `ctest -N` lists as
+its own entry, and it passed in the tier (229/1152). It is not `d-signed-speed`'s. That file's one new case ("the
+speed's way: rolling back is under nought ...", `ReverseTest.cpp`) runs inside an existing vehicle entry and adds none
+by `ctest -N`.
