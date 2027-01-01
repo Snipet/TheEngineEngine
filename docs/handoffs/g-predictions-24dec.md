@@ -2845,3 +2845,16 @@ under 30 kPa / the mean while open):
   bar at the valve's opening. Neither gives a trough in absolute terms. So whether a trough near vacuum at a turbo's
   port is real is not settled by a source; my judgement, not shown, is that it is the linear line's, since a real
   pipe cannot carry a rarefaction past the point where its gas reverses (pi -0.72, (iii)). A measured trace is owed.
+
+From N3 (via the lead, 00:17): two measurements of the trough before a turbine in absolute pressure: Venkataraman,
+Stenlaas, Cronhjort (SAE Int. J. Engines 16(7), 2023, 03-16-07-0055, fig. 4: a Scania 12.7 L six; the manifold's lowest
+0.70 to 0.71 of its mean; a port led out with no turbine down to 0.58, 0.65 bar abs) and Raimbault's thesis (fig. 66, a
+turbo petrol three at its exhaust valve, 1000 rpm full load: 0.82); beside them Costall's model (0.65). Nothing found
+goes under 0.58 of its mean. So the bound to lean on: the face's lowest no deeper than 0.55 to 0.6 of its own mean
+while open. From the 00:14 read: pristine 0.55 (the four) to 0.73; my off form 0.004 to 0.15.
+Prediction (00:17Z), which form of the mean holds the face's lowest at 0.55 of its mean or over, on the five builds
+(the same probe and points): the mend on today's floor, the mend with the law, my off form with the pipes after the
+turbine at the outside's, my off form with the valve's gain at the outside's, N3's form (d872f13f + its diff):
+NONE holds it on all five; each reads under 0.3 on the four and the hot vee. (X-051 is red on all of them: the floors
+are this trough reaching 1 kPa; z at the mean makes a swing's share of the mean what it was and its absolute size the
+mean's times, my reading at 15:35.)
