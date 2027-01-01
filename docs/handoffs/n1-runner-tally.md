@@ -708,6 +708,19 @@ place of 2f96c9e1 (removed). One word more, the tag `[rotaries]`: the case, 135 
 idle's rotaries" (113 s and a limit of 1800) and not in "the full forms", which stands at 1005 s against 1800. **It needs
 `h2-rotary-idle` beneath it, as before.**
 
+### 13.2d OVER `h2-size-alone` (09c7f21a) TOO (1 Jan, 09:19 to 10:00): nothing above moves
+
+Base: the branch's a2c92d63 (the keys window pushed, `sim` faccf7a1), H2's and HEAT's five to `sim` f788f36e, `-4`: **`sim`
+89f9ded1**, then the count's v2 and the two bench files. With and without `-4`:
+
+- The 120 idle rows: as in 13.2b to the digit. Full load: as in 13.2c to the digit. The key let go: 0 of 288 stop.
+- **The five rotaries each opened over the four others, over `first` and over `v6-35-na` as it idles** (4 moments, bench and
+  neutral, 240): **0 stop either way**, the two columns the same to the digit, 0 solves. The two rotary cars come in between
+  703 and 1042 rpm.
+- **`v6-35-na` made a four-rotor while it idles: 4 of 4 live** (616 rpm at the least); they all stopped before. `first` and `default` too.
+- The rotaries' night entry green, 3 cases, 0 solves in the count's.
+- **The day tier 1170 of 1171,** no warning; the one red is `host.sim.bakes`, the stamp.
+
 ### 13.2c THE OWNER'S TABLE: today and the window's engine beside the real ones
 
 Full throttle on the dyno, N m, 3 s read after 6. "Today" is `main` (`sim` d872f13f); "then" has H2's law and `-4`.
