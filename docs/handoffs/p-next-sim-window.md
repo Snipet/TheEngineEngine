@@ -1254,3 +1254,16 @@ is seven to nine hours. That makes it a tree nobody ran.
 P's cut tree (0993d9b4, with K's split; release build) had been built before the withdrawal reached P. Its
 `ctest --preset nightly -N` counts **296**, matching K's count (`docs/handoffs/probes/p-cut-tree-nightly-N.txt`). It is
 kept for the record only.
+
+**The window after the keys window, as HEAT gives it (03:12; H2's yes still to come; not laid by P yet):**
+1. `h2-opened-parts-v2` 2f828e73;
+2. `heat-switch-keeps-v2` 94c04a54, `sim` 283084f0 on 88ff5605;
+3. H2's air conditioner v3, not filed;
+4. H2's rotaries, not filed;
+5. `heat-open-duck-v2`, its tier to run, no `sim`;
+6. `heat-angle-glide`, its tier running;
+7. `ie3-bank-glide` 1ef8f363, tests only.
+HEAT tried them by plain `git am` with H2's drafts: all plain, `sim` d742a746 at the end, the same with HEAT's two
+before H2's two. Their base is 88ff5605; this window's final tree is now 5f447ae6 (B's probe behind), so they are to be
+laid again there. P lays and hashes them as their sums are filed. They move `sim`, so that window owes its own keys
+chain.

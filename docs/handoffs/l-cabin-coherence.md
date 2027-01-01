@@ -1,0 +1,104 @@
+# L: is the Driver camera too coherent? (1 Jan 2027)
+
+**The card (the lead, 02:37 UTC), a page and no file, for VER-G to read.** It rides nothing until the turbo's physics
+has landed: it must not be fitted to a fault that is about to move. It starts from VER-G's boxer: v2's boxed pulsing
+and the exhaust cancel in the seat (−13.6 dB in the 125 Hz octave at 3500 rpm); bare, they add.
+
+Measured 02:39 to 03:17 UTC by `date -u`, one reading each, no ear.
+
+## (1) How far it reaches on today's `main` (no v2, no turbo window)
+
+**The setup:**
+- `main` 0429792f (`sim` d872f13f), the 33 shipped builds that play Places (the four `listeners/` V8s as one), at the
+  Driver camera.
+- Floored on the dyno at 0.3, 0.55 and 0.8 of the redline, 4 to 6 s read.
+- **The whole against its six groups' powers summed,** third octaves from 50 Hz to 1.6 kHz. The groups, each kept
+  alone by a PROBE define in scratch: the tailpipes, the intake's mouth, the bay, the bay carrying, the underbody
+  lines, the boom.
+- 693 renders.
+
+**The counts:**
+- **Under 250 Hz, 24 of 33 builds stand more than 3 dB UNDER their powers at some band, and only 4 over.** One
+  engine's pulses, coherent on their paths, cancel more often than they add.
+- **12 builds cancel past −6 dB somewhere:** the V10 −9.2 (50 Hz), the small block −8.4 (200), the VR6 −7.9 (252), the
+  three −7.8 (252), the turbo rotary −7.5 (800), the flat-plane 4.5 −6.9 (50), the roadster −6.8 (126), the flat-six
+  −6.7 (504), the economy four −6.6 (252), the big block −6.4 (252), the flat-plane 3.9 −6.3 (1600), the V6 −6.2 (63).
+- **The level, the whole's LU less its powers':** within 2 dB at all three speeds on 21 of 33. The worst:
+  - the economy four −5.3 (0.8 of the redline);
+  - the hot hatch −4.9;
+  - the small block −4.5;
+  - the roadster −3.9;
+  - **the turbo four ("Try first") +3.0 and −2.3** at two speeds.
+- **Above 500 Hz it is not all within 3:** the turbo rotary at 800 Hz −7.5, the flat-six at 504 −6.7, two builds at
+  1.6 kHz near −6.
+- **So on today's `main`, at the Driver camera, a build's seat level and tone hang on phases as well as levels,** on
+  a third of them by more than 2 dB, and on the turbo four among them. That is part of what the owner may be hearing,
+  on which build and camera not known.
+- **Predictions (02:39:10 by the file), said plainly: all four wrong.**
+  - "Above 500 Hz all within 3": wrong.
+  - "10 to 20 builds departing, more over than under": wrong (24, nearly all under).
+  - "2 to 6 cancelling past −6": wrong (12).
+  - "The LU within 2 on 28 or more": wrong (21).
+
+**A READ finding on the way, and a test of it.**
+- **The intake's monopole has the opposite sign to the exhaust's.** The exhaust radiates the rate of change of its
+  flow OUT (`exhaust/ends.fm:9`). Every intake radiates that of its flow IN: `AirBox` (`qn`, in through the snorkel,
+  `intake/airbox.fm:128`), the extras' box (the throttle's flow), and the machine's inlet (`boost/sound.fm`: "the
+  volume flow in").
+- A mouth that draws in radiates the opposite sign to one that blows out, so one of the two conventions is 180° off.
+- **Tested on five cancelling builds with the mouth's sign flipped** (a PROBE, Places only): the nulls MOVE and do not
+  go. The economy four's LU −5.3 → +0.9; the hot hatch −4.9 → −0.2; the roadster −0.7 → −2.9 (its 63 and 79 Hz now
+  −11); the small block +0.6 → −2.2; the V10 −1.5 → −1.9.
+- **So the sign is a question for the intake's owners (N1, N4), not a cure:** which convention is the physics, and
+  what it does to every build's tone. It moves every build, the reference too, and the reference is held to the bit by
+  rule.
+- Prediction (03:16:40 by the file): "the fours' mouth band mended, the V10's 50 Hz unmoved": half right; the V10's 50 Hz moved too.
+
+## (2) What a real cabin does at 60 to 250 Hz, and what the Driver camera has today
+
+- **A car's cabin is MODAL there, not diffuse.** A sedan cabin of some 3.35 m³ shows large peaks and dips at low
+  frequency, coinciding with its eigenfrequencies; the first near 111 and 130 Hz (COMSOL's car cabin model). Cabin
+  studies limit themselves to under 200 Hz for that reason (Whear 1994, Oxford Brookes, a Rover Metro). The crossover
+  to a diffuse field (Schroeder's frequency) is used for cabin-sized enclosures (Archives of Acoustics).
+  - For that volume and a cabin's short reverberation it lies at or above some 250 Hz. **That is my own working from
+    Schroeder's formula, not a figure I read.**
+- **So my "a real cabin would average the two" was WRONG below some 250 Hz.** At one point in a real cabin the
+  coherent contributions of one engine sum with their phases: a transfer-path analysis sums them complex, not as
+  powers.
+- **What a real cabin has and ours does not:** modal transfer. The phase of each path swings fast with frequency and
+  with the listener's place. A null sits at one rpm and one head position, not across a whole octave at two ears
+  alike.
+- **The Driver camera today:**
+  - the airborne paths (floor, firewall, glass) are dry filters and delays, with no airborne cabin mode. The six cabin
+    modes in `cabin.fm` are the boom's, the structure-borne path only;
+  - its room share is the outside place's reverb × 0.3 (`wetT`, `listen.fm:936`): in a Field, 0.03 of the room dial's
+    share × 0.3, about nothing.
+  - **So the camera is as coherent as a model can be:** two ears 16 cm apart, one phase across each band.
+
+## (3) The smallest honest change, and what I would not do
+
+| change | what it does to the level (the census's column) | to the tone | honest? |
+|---|---|---|---|
+| (a) the paths summed by power below some frequency | each build moves to its powers: −5.3 to +3.0 dB, 12 builds past 2 dB at some speed | every null and every in-phase peak gone | **No:** a real cabin does not sum powers at a point |
+| (b) a little decorrelation (an all-pass a source) | part of (a), by how much it scrambles | nulls shallower, the tone smeared | **No,** the same fiction in small |
+| (c) a larger room share in the cabin | a diffuse part fills the nulls a little; every build louder in the seat by its share | a cabin's reverberation, short and coloured | in kind yes, but a real cabin below 250 Hz is modes, not a diffuse tail |
+| **(d) airborne cabin modes** (the boom's six, or the cabin's own, on the airborne paths' way to the ears) | nulls and peaks move with rpm as in a car; the level by band swings, on average near the powers | a car's cabin | **Yes, and the largest:** a card of its own |
+
+- **"True levels with a fixed gain" is kept by (d) alone,** for it changes the physics of the path, not a gain. (a)
+  and (b) are gains by phase in effect.
+- **What I would NOT do:** (a) or (b); a fit of the cabin's share to make the census's column nought; anything before
+  the turbine's loss lands.
+
+## (4) What it would do to v2's figures on the boxer
+
+- The boxer at 3500, the seat, v2 (on the window's stack): the exhaust and the mouth together −39.7 LU; their powers
+  summed −30.1 (my 02:37 probe).
+- **Under (a) that moment rises some +9.6 LU,** so VER-G's worst eighth of −17 would shrink by about that much, some
+  −7 to −8. That is WORKED OUT from one moment, not run over the pull.
+- Under (d) it is not known. The null would move with rpm, and the boxer's pull would cross it rather than sit in it.
+
+## Sources
+
+- COMSOL, car cabin acoustics model: https://doc.comsol.com/6.1/doc/com.comsol.help.models.aco.car_cabin_acoustics/models.aco.car_cabin_acoustics.pdf
+- Whear 1994, thesis, Oxford Brookes: https://radar.brookes.ac.uk/radar/file/128fcc46-56e5-4728-b73b-6bb3c3bd15f3/1/whear1994investigationRADAR.pdf
+- Modal distribution and crossover in cabin-sized enclosures, Archives of Acoustics: https://acoustics.ippt.pan.pl/index.php/aa/article/view/4290

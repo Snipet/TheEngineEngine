@@ -26,6 +26,19 @@ Both are `git am` files, touch no `sim`, and lie at 20b and 20c of [P's order](p
 
 **Readers, both files:** VER-G: GO, the page ([ver-g.md](ver-g.md), 63). VER-F: GO, the kit ([ver-f.md](ver-f.md), 95). Nothing open.
 
+### Over HEAT's glide: `patches/ie3-bank-glide.patch` `1ef8f363` (1 Jan, 03:10 UTC)
+
+**Never without the glide:** red without it, by design. Tests only, one case, `build.bank.glide`, in `BankDragTests.cpp`; it lies plain after `ie3-pin-table-carry`.
+
+The crossplane V8 of `ref-12` idles in the host. The host is played on the test's own thread, block by block, and its count of engines made (`nMade`) is read between two blocks, so nothing races.
+
+| | Engines made | Silence |
+|---|---|---|
+| A bank dragged through the page, 12 degrees over the turn, back to where it began and out again, in one hand | **0** | none |
+| The angle alone over the turn, as a page without the rule writes it | **1** | one |
+
+**MEASURED** on the duck stack (`37c299c1`) with `wip-heat-glide-NOT-FILED.patch` and both bank files: green; lint 0; the other six bank cases green there. Broken: the revolution not carried, red; the glide taken out of `sim` and host, red. No tier and no night on that stack: the glide is not filed. The case wants one look more when it is.
+
 ### Lines outside my paths, each granted
 
 | File | What | Patch |
