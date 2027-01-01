@@ -497,3 +497,11 @@ it (not before the code is on the branch, not a round later), on the lead's call
 "- tell you when the intake cam map the app baked for this build did not hold the idle you asked, so the engine runs on
 the formula's cam (or on that map, if you switched it on yourself)". My read of the patch's assistant side: GO (shape,
 nothing hidden settable, the description).
+
+### 1 Jan, 11:26 UTC (date -u): owed after HEAT's "a build is pushed whole" lands, for the window after (C)
+
+The lead's word of 11:26: a case of mine as a small file, over HEAT's `Build::whole()` line in `set_fields` (placed before
+`beginGesture`, so that it outlives the gesture's guard and holds its take-back). A whole batch of two fields seen by
+the host as ONE block; a batch faulted part-way (`Host::fault`) seen by the host as NONE. Reader: VER-E. My reading
+given to HEAT and the lead (11:26, not run): nothing read back from the engine between the writes; no other tool of
+mine writes fields by a loop.
