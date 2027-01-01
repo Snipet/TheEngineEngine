@@ -3502,3 +3502,8 @@ with the law / without it; the outlet at the trough (two sides):
   Every trough OVER its outlet, by 0.23 to 0.30 on boost (0.05 to 0.09 at the vee's 1981, 31 kPa). Nothing more than
   0.05 under on either form: BY X's RULE THE LINE STAYS SAID. My prediction: the troughs (0.6 to 0.8) HELD; the vee
   without the law 0 to 0.05 over its outlet MISSED (0.23 to 0.27 over); NOT red: HELD.
+
+CORRECTION (06:14:31Z, X's catch at 06:14Z): in the boosted lug's read I gave the margins over the LOWER of each build's two
+outlet sides. Against the HIGHER side (the one that binds), the margin on boost (100 to 122 kPa) is 0.23 to 0.26, not
+up to 0.30; and the vee at 1981 rpm (31 kPa) is only 0.047 to 0.048 over its outlet (0.790 against 0.742 with the
+law; 0.781 against 0.734 without), not 0.05 to 0.09. The nearest point to the line. The ruling (said) does not move.
