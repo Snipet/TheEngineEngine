@@ -549,6 +549,7 @@ baked cell.** P's keys commit closes it, after stage 1 of the chain.
 | 13 | `g-stated-lengths-v4` | b4527add | plain | ce215d5b |
 | 14 | `c-lobe-mean-v2` | 4ba5ff74 | plain, tests only | ce215d5b |
 | 15 | `s1-volume-clock` | 9bc5a69d | plain | f74170cc |
+| 15a | `s1-high-band-day` (S1; VER3 GO, `ver3.md` section 7), tests only, in place of the split | e04a84b5 | plain behind 15 | f74170cc |
 | **H2's three** | | | | |
 | 16 | `h2-redline-at-rest-v2` | a87221ba | plain | ba235aa9 |
 | 17 | `h2-opened-live` | b44c210b | plain; needs 16 | c00497cc |
@@ -827,3 +828,42 @@ The lead still asks the owner for three parts.
 **`s1-volume-clock`'s "twenty moments" entry** is at 0.75 of its TIMEOUT on the soak's runner (0.84 on the slowest
 class). S1 is asked for a split into two entries of ten before the window is laid: a tests-and-CMake file at **15a,
 straight behind `s1-volume-clock`**, with no `sim`. If the clock leaves by the cut, its split leaves with it.
+
+**THE DOOR IS NAMED: `s1-wall-carry`, for the NA builds and the boosted ones alike (P, bisect by door, 00:39 UTC).**
+The method: one `sim` tree per door from `git archive`, all run on one binary (the 22's build; the `sim` is read at
+run time) with `cams.py` on named builds. A repeat at the 22's head gave the chain's values to the bit.
+
+| door | small-block knock y[1] | v6-35-na knock y[1] | v6 tables | kei knock y[1] | turbo four knock y[1] |
+|---|---|---|---|---|---|
+| ce7e9cf2 | 0.3132034692115188 | 0.31337254590955554 | A | 0.4067051082090868 | 0.48806690811039444 |
+| each of the 16 doors through `h2-recover-means` (9ed65767) | the same | the same | A | the same (at 9ed65767) | the same (at 9ed65767) |
+| `s1-wall-carry` (0f9dbafd) | 0.3132033150047584 | 0.3133738015931761 | B | 0.40380696838320823 | 0.4843515826019527 |
+
+"A" means every knock and cam table hashes as ce7e9cf2's. "B" means both tables change. The kei's cam table does not
+change. The turbo four's knock and cam tables do.
+
+**So one file brings both the NA axes' sixth digit and the boosted builds' 0.7 %: the wall. It moves an AXIS (the
+lead's (d)).** Every other file of the window leaves the rigs' numbers as ce7e9cf2's, to the bit, on these four builds.
+The wall has left. Stage 1 proper, the whole chain on the window as it will be (tree 97dc4133, `sim` faccf7a1: the
+starter v3, ie3-layout-6, d-signed-speed, no wall), started at 00:39. Expected: keys only.
+H2's `h2-opened-parts` at 21b, over faccf7a1: `sim` 070dcefd (H2, 00:33). Not filed yet.
+
+**15a, ruled (the lead, 00:44): `s1-high-band-day` e04a84b5 in place of the split.** It is tests only, and VER3 gives it a GO
+with no findings. Its kept player covers the "twenty moments" entry: 447 s to 142 on S1's machine, some 215 s on the
+soak's runner for a TIMEOUT of 900 (0.24). P laid it at 00:50 over ce7e9cf2 behind `s1-volume-clock`: it goes on plain,
+`sim` f74170cc unchanged, and the window ends at `sim` faccf7a1, tree **607e7acd**, as before but for the tree. It leaves
+with the clock if the clock leaves. The chain running on 97dc4133 is the same `sim`, so its keys stand for 607e7acd.
+
+## KNOWN for this window: the turbine outlet's temperature on a twin scroll (S1, through the lead, 00:44)
+
+IE-3's thump was not the wall's own. S1 reproduced it and found an OLDER fault in `sim/boost/machine.fm`,
+`downpipe()`. On a twin scroll, with one half blowing out and the other drawing in, the outlet's temperature is the
+mixed heat over the NET flow, and it sat at its 2500 K ceiling for 3 ms. The wall only made it meet that fault: 1 of
+200 moments over with the wall, 0 of 200 without.
+- It is on `main` today and in this window, wall or no wall. Any file that moves the idle can meet it in that night
+  case.
+- N4 cures it in `machine.fm` for the TURBO window, with P's bake: it moves sound and perhaps boost on twin-scroll
+  builds, a values matter.
+- For this keys window it stays a named Known. **If `ui.build.exhaustnightly`'s listening case goes red in the
+  window's night, IE-3's probe and the outlet's temperature at that moment say whether it is this Known, before anyone
+  names another file.**
