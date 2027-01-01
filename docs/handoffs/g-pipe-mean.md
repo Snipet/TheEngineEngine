@@ -445,6 +445,11 @@ So nobody should take a torque or tone difference of that size between a turbo a
   - The red is the four's PIPE (N4, the case's owner). Its 52 and 50 mm stand where the real car has some 62 inside (N3's page). N4's file gives the four 62 mm main and tail with its gate at 24.5 mm: 1.63 at 6500, both cases green, no bound moved. That file is N4's, not mine: the lead dropped my second commit.
   - **At N4's values on the final form:** the port row reads 0.671, not 0.529. The pipe alone had left it at 0.525; the gate with it is what lifts it. Torque 307.9 against 302.4 N m; 60 to 250 Hz +4.75 dB; 1 to 8 kHz −4.50 dB (`probes/g-pipe-mean-lug-n4values.txt`).
   - N4's file lies before mine or straight behind it, as N4 finds it green alone or not.
+- **The four's figures above were read on an exhaust that is not the real car's, in two ways that partly cancel** (N3, `n3-pipe-bores.md` section 7):
+  - its pipes are too narrow: 52 / 50 mm, where the real car has 62;
+  - its downpipe and converter are too free: 17.6 kPa, where the real car's two catalysts take some 36 to 50. The turbine's outlet stands at 55 kPa, where the real car has 54 to 70 at full power.
+  - The form itself is untouched by this. The four is read again on N4's whole exhaust (the pipe, the downpipe's loss and the gate as that whole needs) when it exists.
+  - A build cannot state its own converter's loss today. The rule (`slots.fm:1280`, 60 Pa s/m × (T/700)^0.7 over A) is every build's, and a stated field is a line of mine, for card (A)'s file.
 - **N3's outlet line at the lug (X's ask):** 1500 rpm floored. The two forms are within 0.008, and every trough sits on its outlet within 0.06. So the line tells nothing there either, and stays said.
 - **N4's room, with the steepening ON (N4, 06:00Z):** of the 10.67 ms block, the flat-plane 4.06 ms mean and 4.84 worst (today 3.50 and 3.99); the hot vee 3.79 and 4.74.
 - **What moves in combo when it lands (X's count):** 54 of Known.h's 170 records and 16 of N1's 53 rows. X's night runs on the draft before it is filed.
