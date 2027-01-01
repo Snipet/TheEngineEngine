@@ -1,0 +1,508 @@
+From 256a0b6c08d901417443996e90c450c4299f00f9 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Fri, 1 Jan 2027 08:17:38 +0000
+Subject: [PATCH] tests: the app program's rigs play one compiled simulator
+ (app::Options::program), and nothing a case leaves reaches the next
+
+app::Options::program, an application field set by tests alone: a program of `sim` compiled already, played in
+place of a compile of the engine's own (SimAdapter::Options::sim). Empty, as the application always leaves it: the
+engine compiles its own as before. Thirteen rigs in eleven case files take test::sharedSim() (SharedSim.h, the
+executable's one compile); FaultStopTest and AssistantWake's background rig keep their own (a given program is ready
+at once, so `background` does not apply).
+
+SharedSimTest: an engine over the shared program, after another that edited its build, was started and revved and
+was left with its key at start, has every parameter and its sound to the sample as an engine of its own compile.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgPYzYByoQt6gue8ek5
+---
+ app/Engine.cpp                        |   1 +
+ app/Options.h                         |  11 +++
+ tests/shell/CMakeLists.txt            |   1 +
+ tests/shell/app/AskChainTest.cpp      |   4 +
+ tests/shell/app/AssistantWakeTest.cpp |   4 +
+ tests/shell/app/BakeLoweredTest.cpp   |   4 +
+ tests/shell/app/BakeUndoTest.cpp      |   4 +
+ tests/shell/app/EngineChatTest.cpp    |   4 +
+ tests/shell/app/FullRateCurveTest.cpp |   6 ++
+ tests/shell/app/GarageCurveTest.cpp   |   6 ++
+ tests/shell/app/GarageLoadTest.cpp    |   4 +
+ tests/shell/app/KeysTypingTest.cpp    |   4 +
+ tests/shell/app/QualityBakeTest.cpp   |   4 +
+ tests/shell/app/SharedSimTest.cpp     | 127 ++++++++++++++++++++++++++
+ tests/shell/app/WindowStateTest.cpp   |   3 +
+ tests/shell/support/SharedSim.h       |   8 ++
+ 16 files changed, 195 insertions(+)
+ create mode 100644 tests/shell/app/SharedSimTest.cpp
+
+diff --git a/app/Engine.cpp b/app/Engine.cpp
+index 09992ae3f..b16a44c64 100644
+--- a/app/Engine.cpp
++++ b/app/Engine.cpp
+@@ -235,6 +235,7 @@ namespace tee::app
+                 so.background = o.background || o.holdCompile > 0.0;
+                 so.hold = o.holds;
+                 so.warm = !o.cold;      // the application's engine starts warm unless a person chose cold
++                so.sim = o.program;     // a test's program compiled already (Options::program); empty in the application
+                 std::unique_ptr<player::SimAdapter> sim = player::SimAdapter::create(so, e.error);
+                 if (sim)
+                 {
+diff --git a/app/Options.h b/app/Options.h
+index 7570bf1e3..d242cffa4 100644
+--- a/app/Options.h
++++ b/app/Options.h
+@@ -2,10 +2,16 @@
+ #pragma once
+ 
+ #include <filesystem>
++#include <memory>
+ #include <string>
+ #include <utility>
+ #include <vector>
+ 
++namespace tee
++{
++    class Sim;
++}
++
+ namespace tee::app
+ {
+     struct Options
+@@ -78,6 +84,11 @@ namespace tee::app
+         std::string open;               // a bare path (one): the build file the window opens over its launch build, as
+                                         // File, Open opens one ("Open With" on Windows and Linux gives the file so)
+         bool background = false;        // not an option: the window compiles the engine in the background
++        // Not an option, and set by tests alone: a program of `sim` compiled already (Sim::compile with the default
++        // options: no checks), played in place of a compile of its own (SimAdapter::Options::sim), so that a test
++        // program's cases share one (tests/shell/support/SharedSim.h). Empty, as the application always leaves it: the
++        // engine compiles its own, as it always did.
++        std::shared_ptr<tee::Sim> program;
+         // not from the command line: the units the settings file remembers, for the frame ("quantity=unit" lines)
+         std::string unitChoices;
+     };
+diff --git a/tests/shell/CMakeLists.txt b/tests/shell/CMakeLists.txt
+index 3c4b13ed4..a52ef6735 100644
+--- a/tests/shell/CMakeLists.txt
++++ b/tests/shell/CMakeLists.txt
+@@ -163,6 +163,7 @@ endif()
+ # of the assistant's load over unsaved work (its tool, the frame's dialog, a click, the document) in one process.
+ if(TARGET tee_ui_build AND NOT TEE_PLACEHOLDER_PANEL AND COMMAND tee_app_gui)
+   add_executable(tee-shell-app-tests "${CMAKE_CURRENT_SOURCE_DIR}/app/AskChainTest.cpp"
++    "${CMAKE_CURRENT_SOURCE_DIR}/app/SharedSimTest.cpp"
+     "${CMAKE_CURRENT_SOURCE_DIR}/app/AssistantWakeTest.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/app/GarageLoadTest.cpp"
+     "${CMAKE_CURRENT_SOURCE_DIR}/app/KeysTypingTest.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/app/EngineChatTest.cpp"
+     "${CMAKE_CURRENT_SOURCE_DIR}/app/BakeUndoTest.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/app/WindowStateTest.cpp"
+diff --git a/tests/shell/app/AskChainTest.cpp b/tests/shell/app/AskChainTest.cpp
+index 97a3da52f..28c74a002 100644
+--- a/tests/shell/app/AskChainTest.cpp
++++ b/tests/shell/app/AskChainTest.cpp
+@@ -24,6 +24,8 @@
+ #include "tee/assistant/Session.h"
+ #include "tee/assistant/Tools.h"
+ 
++#include "../support/SharedSim.h"
++
+ #include <funkgui/panel/HeadlessHost.h>
+ 
+ #include <catch2/catch_test_macros.hpp>
+@@ -67,6 +69,8 @@ namespace
+         {
+             options.engine = "sim";
+             options.sim = TEE_SOURCE_SIM_DIR;
++            options.program = test::sharedSim();   // the executable's one compile (SharedSim.h)
++            REQUIRE(options.program != nullptr);
+             engine = app::loadEngine(options, 48000.0);
+             REQUIRE(engine.error.empty());
+             REQUIRE(engine.sim != nullptr);
+diff --git a/tests/shell/app/AssistantWakeTest.cpp b/tests/shell/app/AssistantWakeTest.cpp
+index edc12dccf..b6e64df0d 100644
+--- a/tests/shell/app/AssistantWakeTest.cpp
++++ b/tests/shell/app/AssistantWakeTest.cpp
+@@ -18,6 +18,8 @@
+ #include "tee/assistant/Session.h"
+ #include "tee/assistant/Tools.h"
+ 
++#include "../support/SharedSim.h"
++
+ #include <SDL3/SDL.h>
+ 
+ #include <catch2/catch_approx.hpp>
+@@ -391,6 +393,8 @@ TEST_CASE("the assistant's wake: the frame says it waits on a window that does n
+     app::Options options;
+     options.engine = "sim";
+     options.sim = TEE_SOURCE_SIM_DIR;
++    options.program = test::sharedSim();   // the executable's one compile (SharedSim.h)
++    REQUIRE(options.program != nullptr);
+     app::Engine engine = app::loadEngine(options, 48000.0);
+     REQUIRE(engine.error.empty());
+     REQUIRE(engine.sim != nullptr);
+diff --git a/tests/shell/app/BakeLoweredTest.cpp b/tests/shell/app/BakeLoweredTest.cpp
+index 95a67c9b7..0f126323f 100644
+--- a/tests/shell/app/BakeLoweredTest.cpp
++++ b/tests/shell/app/BakeLoweredTest.cpp
+@@ -16,6 +16,8 @@
+ #include "tee/Build.h"
+ #include "tee/ThreadPriority.h"
+ 
++#include "../support/SharedSim.h"
++
+ #include <funkgui/panel/HeadlessHost.h>
+ 
+ #include <catch2/catch_test_macros.hpp>
+@@ -112,6 +114,8 @@ TEST_CASE("app: the bake is below the audio where a device plays, and not lowere
+     app::Options options;
+     options.engine = "sim";
+     options.sim = TEE_SOURCE_SIM_DIR;
++    options.program = test::sharedSim();   // the executable's one compile (SharedSim.h)
++    REQUIRE(options.program != nullptr);
+     app::Engine engine = app::loadEngine(options, 48000.0);
+     REQUIRE(engine.error.empty());
+     REQUIRE(engine.sim != nullptr);
+diff --git a/tests/shell/app/BakeUndoTest.cpp b/tests/shell/app/BakeUndoTest.cpp
+index 57ad17277..5c0d9ac9f 100644
+--- a/tests/shell/app/BakeUndoTest.cpp
++++ b/tests/shell/app/BakeUndoTest.cpp
+@@ -17,6 +17,8 @@
+ #include "views/garage/GarageView.h"
+ #include "tee/Build.h"
+ 
++#include "../support/SharedSim.h"
++
+ #include <funkgui/panel/HeadlessHost.h>
+ 
+ #include <catch2/catch_test_macros.hpp>
+@@ -45,6 +47,8 @@ namespace
+                 options.pilots = { "garage" };
+             options.engine = "sim";
+             options.sim = TEE_SOURCE_SIM_DIR;
++            options.program = test::sharedSim();   // the executable's one compile (SharedSim.h)
++            REQUIRE(options.program != nullptr);
+             engine = app::loadEngine(options, 48000.0);
+             REQUIRE(engine.error.empty());
+             REQUIRE(engine.sim != nullptr);
+diff --git a/tests/shell/app/EngineChatTest.cpp b/tests/shell/app/EngineChatTest.cpp
+index 424e20569..8e4504ed1 100644
+--- a/tests/shell/app/EngineChatTest.cpp
++++ b/tests/shell/app/EngineChatTest.cpp
+@@ -22,6 +22,8 @@
+ #include "tee/assistant/Session.h"
+ #include "tee/assistant/Tools.h"
+ 
++#include "../support/SharedSim.h"
++
+ #include <funkgui/panel/HeadlessHost.h>
+ 
+ #include "../../ui/HostKeys.h"
+@@ -58,6 +60,8 @@ TEST_CASE("the engine card (k): the chat's line holds the keyboard and Claude st
+     app::Options options;
+     options.engine = "sim";
+     options.sim = TEE_SOURCE_SIM_DIR;
++    options.program = test::sharedSim();   // the executable's one compile (SharedSim.h)
++    REQUIRE(options.program != nullptr);
+     app::Engine engine = app::loadEngine(options, 48000.0);
+     REQUIRE(engine.error.empty());
+     REQUIRE(engine.sim != nullptr);
+diff --git a/tests/shell/app/FullRateCurveTest.cpp b/tests/shell/app/FullRateCurveTest.cpp
+index 54a387ea4..b68a803fd 100644
+--- a/tests/shell/app/FullRateCurveTest.cpp
++++ b/tests/shell/app/FullRateCurveTest.cpp
+@@ -17,6 +17,8 @@
+ #include "tee/FullRateProgram.h"
+ #include "tee/SimHost.h"
+ 
++#include "../support/SharedSim.h"
++
+ #include <funkgui/panel/HeadlessHost.h>
+ 
+ #include <catch2/catch_test_macros.hpp>
+@@ -55,6 +57,8 @@ namespace
+         {
+             options.engine = "sim";
+             options.sim = TEE_SOURCE_SIM_DIR;
++            options.program = test::sharedSim();   // the executable's one compile (SharedSim.h)
++            REQUIRE(options.program != nullptr);
+             engine = app::loadEngine(options, 48000.0);
+             REQUIRE(engine.error.empty());
+             REQUIRE(engine.sim != nullptr);
+@@ -409,6 +413,8 @@ namespace
+         {
+             options.engine = "sim";
+             options.sim = TEE_SOURCE_SIM_DIR;
++            options.program = test::sharedSim();   // the executable's one compile (SharedSim.h)
++            REQUIRE(options.program != nullptr);
+             engine = app::loadEngine(options, 48000.0);
+             REQUIRE(engine.error.empty());
+             REQUIRE(engine.sim != nullptr);
+diff --git a/tests/shell/app/GarageCurveTest.cpp b/tests/shell/app/GarageCurveTest.cpp
+index 0dd9982ee..826605377 100644
+--- a/tests/shell/app/GarageCurveTest.cpp
++++ b/tests/shell/app/GarageCurveTest.cpp
+@@ -21,6 +21,8 @@
+ #include "tee/Predict.h"
+ #include "tee/SimHost.h"
+ 
++#include "../support/SharedSim.h"
++
+ #include <funkgui/panel/HeadlessHost.h>
+ 
+ #include <catch2/catch_test_macros.hpp>
+@@ -52,6 +54,8 @@ namespace
+         {
+             options.engine = "sim";
+             options.sim = TEE_SOURCE_SIM_DIR;
++            options.program = test::sharedSim();   // the executable's one compile (SharedSim.h)
++            REQUIRE(options.program != nullptr);
+             engine = app::loadEngine(options, 48000.0);
+             REQUIRE(engine.error.empty());
+             REQUIRE(engine.sim != nullptr);
+@@ -341,6 +345,8 @@ TEST_CASE("GARAGE's card: the cost of a card's curve, the old sweep against the
+     app::Options options;
+     options.engine = "sim";
+     options.sim = TEE_SOURCE_SIM_DIR;
++    options.program = test::sharedSim();   // the executable's one compile (SharedSim.h)
++    REQUIRE(options.program != nullptr);
+     app::Engine engine = app::loadEngine(options, 48000.0);
+     REQUIRE(engine.sim != nullptr);
+     REQUIRE(engine.sim->waitReady(120.0));
+diff --git a/tests/shell/app/GarageLoadTest.cpp b/tests/shell/app/GarageLoadTest.cpp
+index ea22bec0f..bc0e6a62b 100644
+--- a/tests/shell/app/GarageLoadTest.cpp
++++ b/tests/shell/app/GarageLoadTest.cpp
+@@ -29,6 +29,8 @@
+ #include "tee/assistant/Session.h"
+ #include "tee/assistant/Tools.h"
+ 
++#include "../support/SharedSim.h"
++
+ #include <funkgui/panel/HeadlessHost.h>
+ #include <funkgui/text/FontService.h>
+ #include <funkgui/text/TextFit.h>
+@@ -84,6 +86,8 @@ namespace
+                 options.pilots = { "garage" };
+             options.engine = "sim";
+             options.sim = TEE_SOURCE_SIM_DIR;
++            options.program = test::sharedSim();   // the executable's one compile (SharedSim.h)
++            REQUIRE(options.program != nullptr);
+             engine = app::loadEngine(options, 48000.0);
+             REQUIRE(engine.error.empty());
+             REQUIRE(engine.sim != nullptr);
+diff --git a/tests/shell/app/KeysTypingTest.cpp b/tests/shell/app/KeysTypingTest.cpp
+index a2fea6317..8dbac285c 100644
+--- a/tests/shell/app/KeysTypingTest.cpp
++++ b/tests/shell/app/KeysTypingTest.cpp
+@@ -21,6 +21,8 @@
+ #include "views/garage/GarageWorkspace.h"
+ #include "views/valves/ValvesWorkspace.h"
+ 
++#include "../support/SharedSim.h"
++
+ #include <funkgui/desktop/DesktopInput.h>
+ #include <funkgui/panel/HeadlessHost.h>
+ 
+@@ -55,6 +57,8 @@ namespace
+                 options.pilots = { "garage" };
+             options.engine = "sim";
+             options.sim = TEE_SOURCE_SIM_DIR;
++            options.program = test::sharedSim();   // the executable's one compile (SharedSim.h)
++            REQUIRE(options.program != nullptr);
+             engine = app::loadEngine(options, 48000.0);
+             REQUIRE(engine.error.empty());
+             REQUIRE(engine.sim != nullptr);
+diff --git a/tests/shell/app/QualityBakeTest.cpp b/tests/shell/app/QualityBakeTest.cpp
+index 91dac3a36..eb005e9ad 100644
+--- a/tests/shell/app/QualityBakeTest.cpp
++++ b/tests/shell/app/QualityBakeTest.cpp
+@@ -20,6 +20,8 @@
+ #include "tee/Sim.h"
+ #include "tee/SimHost.h"
+ 
++#include "../support/SharedSim.h"
++
+ #include <funkgui/a11y/A11yItem.h>
+ #include <funkgui/panel/HeadlessHost.h>
+ 
+@@ -63,6 +65,8 @@ namespace
+         {
+             options.engine = "sim";
+             options.sim = TEE_SOURCE_SIM_DIR;
++            options.program = test::sharedSim();   // the executable's one compile (SharedSim.h)
++            REQUIRE(options.program != nullptr);
+             engine = app::loadEngine(options, 48000.0);
+             REQUIRE(engine.error.empty());
+             REQUIRE(engine.sim != nullptr);
+diff --git a/tests/shell/app/SharedSimTest.cpp b/tests/shell/app/SharedSimTest.cpp
+new file mode 100644
+index 000000000..3311516d8
+--- /dev/null
++++ b/tests/shell/app/SharedSimTest.cpp
+@@ -0,0 +1,127 @@
++// tests/shell/app/SharedSimTest.cpp: the app program's rigs play one compiled simulator (app::Options::program, over
++// tests/shell/support/SharedSim.h), so that a case costs an adapter and not a compile. What a case leaves set must not
++// reach the next: an engine over the shared program, after another that edited its build, held its key at start, and
++// played with the pedal down, starts as an engine of its own compile does, its parameters and its sound to the sample.
++#include "Engine.h"
++#include "Options.h"
++
++#include "player/SimAdapter.h"
++#include "tee/SimHost.h"
++
++#include "../support/SharedSim.h"
++
++#include <catch2/catch_test_macros.hpp>
++
++#include <algorithm>
++#include <cmath>
++#include <cstring>
++#include <memory>
++#include <string>
++#include <utility>
++#include <vector>
++
++using namespace tee;
++
++namespace
++{
++    app::Engine engineOver(std::shared_ptr<Sim> program)
++    {
++        app::Options options;
++        options.engine = "sim";
++        options.sim = TEE_SOURCE_SIM_DIR;
++        options.program = std::move(program);
++        return app::loadEngine(options, 48000.0);
++    }
++
++    // `blocks` of 800 frames with these controls (none given: as the engine's first blocks before the driver's first
++    // frame): the left channel, appended
++    void play(app::Engine& engine, const ControlsFrame* controls, int blocks, std::vector<float>& out)
++    {
++        std::vector<float> l(800), r(800);
++        if (controls != nullptr)
++            engine.sim->setControls(*controls);
++        for (int i = 0; i < blocks; ++i)
++        {
++            engine.sim->process(l.data(), r.data(), 800);
++            out.insert(out.end(), l.begin(), l.end());
++        }
++    }
++}
++
++TEST_CASE("an engine over the shared program starts as one of its own compile, whatever the engine before it left set",
++          "[shared-sim]")
++{
++    const std::shared_ptr<Sim> program = test::sharedSim();
++    REQUIRE(program != nullptr);
++
++    // the case before: its build edited, its key held at start, then on with the pedal down, played, and left with its
++    // key at start again
++    std::vector<float> before;
++    {
++        app::Engine a = engineOver(program);
++        REQUIRE(a.error.empty());
++        REQUIRE(a.sim != nullptr);
++        REQUIRE(a.sim->waitReady(120.0));
++        REQUIRE(a.sim->host().sim() == program);   // it plays the shared program
++        a.sim->prepare(48000.0, 800);
++        const int size = a.sim->findParam("engine.displacement");
++        REQUIRE(size >= 0);
++        a.sim->set(size, a.sim->get(size) * 1.2);
++        ControlsFrame start;
++        start.ignition = 2;
++        play(a, &start, 30, before);
++        ControlsFrame on;
++        on.ignition = 1;
++        on.throttle = 1.0f;
++        play(a, &on, 60, before);
++        play(a, &start, 10, before);   // and left with its key at start
++    }
++
++    app::Engine next = engineOver(program);
++    REQUIRE(next.error.empty());
++    REQUIRE(next.sim != nullptr);
++    REQUIRE(next.sim->waitReady(120.0));
++    REQUIRE(next.sim->host().sim() == program);   // the same program as the engine before
++    app::Engine own = engineOver(nullptr);
++    REQUIRE(own.error.empty());
++    REQUIRE(own.sim != nullptr);
++    REQUIRE(own.sim->waitReady(120.0));
++    REQUIRE(own.sim->host().sim() != program);    // a compile of its own
++
++    // the parameters: every one as the engine of its own compile has it
++    REQUIRE(next.sim->count() == own.sim->count());
++    REQUIRE(next.sim->count() > 0);
++    int differ = 0;
++    for (int i = 0; i < own.sim->count(); ++i)
++        if (next.sim->get(i) != own.sim->get(i))
++        {
++            ++differ;
++            UNSCOPED_INFO(own.sim->info(i).id << ": " << next.sim->get(i) << " after the engine before, "
++                                              << own.sim->get(i) << " of its own compile");
++        }
++    CHECK(differ == 0);
++
++    // the sound: before any controls are given (what the engine before left would show here), then a start and the
++    // pedal part down, to the sample
++    next.sim->prepare(48000.0, 800);
++    own.sim->prepare(48000.0, 800);
++    std::vector<float> shared, alone;
++    ControlsFrame start;
++    start.ignition = 2;
++    ControlsFrame on;
++    on.ignition = 1;
++    on.throttle = 0.4f;
++    for (auto [engine, out] : { std::pair{ &next, &shared }, std::pair{ &own, &alone } })
++    {
++        play(*engine, nullptr, 10, *out);
++        play(*engine, &start, 30, *out);
++        play(*engine, &on, 60, *out);
++    }
++    REQUIRE(shared.size() == alone.size());
++    REQUIRE(shared.size() == before.size());
++    float loudest = 0.0f;
++    for (float s : alone)
++        loudest = std::max(loudest, std::fabs(s));
++    CHECK(loudest > 0.0f);   // it sounded: the comparison is of something
++    CHECK(std::memcmp(shared.data(), alone.data(), shared.size() * sizeof(float)) == 0);
++}
+diff --git a/tests/shell/app/WindowStateTest.cpp b/tests/shell/app/WindowStateTest.cpp
+index 823ccf9f9..7a8ccdad5 100644
+--- a/tests/shell/app/WindowStateTest.cpp
++++ b/tests/shell/app/WindowStateTest.cpp
+@@ -18,6 +18,7 @@
+  #include <SDL3/SDL.h>
+ #endif
+ 
++#include "../support/SharedSim.h"
+ #include "files/BuildFiles.h"
+ #include "input/Controls.h"
+ #include "player/SimAdapter.h"
+@@ -71,6 +72,8 @@ namespace
+         {
+             options.engine = engineName;
+             options.sim = TEE_SOURCE_SIM_DIR;
++            if (options.engine == "sim")
++                options.program = test::sharedSim();   // the executable's one compile (SharedSim.h)
+             engine = app::loadEngine(options, 48000.0);
+             REQUIRE(engine.error.empty());
+             if (engine.sim != nullptr)
+diff --git a/tests/shell/support/SharedSim.h b/tests/shell/support/SharedSim.h
+index 1216ea265..ab4c113ef 100644
+--- a/tests/shell/support/SharedSim.h
++++ b/tests/shell/support/SharedSim.h
+@@ -37,6 +37,14 @@ namespace tee::test
+         return slot;
+     }
+ 
++    // The same, for a rig that only REQUIREs it (app::Options::program): a compile that fails fails every case of the
++    // simulator's own executables too, where its words are shown.
++    inline std::shared_ptr<Sim> sharedSim()
++    {
++        std::string errors;
++        return sharedSim(errors);
++    }
++
+     // An adapter over the shared program (Options as a case wants them; `directory` and `sim` are set here).
+     inline std::unique_ptr<player::SimAdapter> sharedAdapter(std::string& errors, player::SimAdapter::Options o = {})
+     {
+-- 
+2.43.0
+

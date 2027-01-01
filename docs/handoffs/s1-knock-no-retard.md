@@ -39,7 +39,7 @@ The same, each cylinder held at one retard, no knock control:
 - At a quarter pedal the knock needs some 25 to 30 degrees to go, twice full pedal's. Past that the unlit charge waits hot at the top and lights itself: a thing real engines can do (auto-ignition before the spark), on a charge a real engine would not have here.
 - At 0.15 no retard helps.
 
-**VER-F's 301 knocks with the cell at 40 and 301 with it at 14 are two different things.** Mine, 12 s, knock control on, the row flat: at 14.2 18 % of cycles knock, at 0.03 of full strength: the control's own taps as it holds the rest of the retard; 299 N m. At 40.2 42 % knock, 95 in 100 of them before the spark, at 0.97 of full strength; **189 N m.** So VER-F's cap is right, and by more than the count shows.
+**VER-F's 301 knocks with the cell at 40 and 301 with it at 14 are two different things.** Mine, 12 s, knock control on, the row flat: at 14.2 18 % of cycles knock, at 0.03 of full strength: the control's own taps as it holds the rest of the retard; 299 N m. At 40.2 42 % knock, 95 in 100 of them before the spark, at 0.97 of full strength; **189 N m.** So at 1000 rpm itself the 40 degrees do harm, more than the count shows. **VER-F has since withdrawn its cap** (`ver-f.md`, 108), for a reason that stands beside this: the 1000 rpm row is read up to 2086, and from 1600 to 1800 the quarter pedal truly needs 8 to 10 degrees. So no cap, but a row measured between.
 
 ## 3. What the cam should do there
 
@@ -74,7 +74,7 @@ In `Ecu1`, the cams' maps read at a load of no more than `0.6 + 1.2 x pedal` (on
 
 The mild six's 11.9 at 1814 rpm, the cell that VER-F's nudge tossed, goes too.
 
-**What it does not do:** the V12's quarter pedal keeps a cell above full pedal's (its cam wants some 30 degrees and its knock control 13 even then), so VER-F's cap stays needed. It costs the high-rev six up to 8 % at the lightest pedals.
+**What it does not do:** the V12's quarter pedal keeps a cell above full pedal's (its cam wants some 30 degrees and its knock control 13 even then), so that cell is not cured by this alone. At 1800 rpm, no table, the control's retard at a quarter pedal falls from 9.0 to 5.8 degrees and at 0.15 from 4.0 to 0: the need that VER-F found there is in good part the cam's too. It costs the high-rev six up to 8 % at the lightest pedals.
 
 **Not run:** the idle, a launch, a fall to idle (at a shut pedal the trial reads the cams at 0.6 at every speed, wider than `s1-cam-rest`), the other builds, any tier, the sound. The two numbers are mine, chosen before the trial ran and not tuned since.
 
@@ -96,3 +96,13 @@ By now known to me: the cause (the baked cam's advance at light pedal; figures t
 - At 0.15, 1000 rpm: the V12, the turbo four and the mild six gain 30 % of torque or more, and knock control leaves its stop; at 0.25 within 3 % of the best advance.
 - Above 2500 rpm nothing moves by over 1 % at any pedal (the manifold is under 0.75 there at light pedal).
 - The V12's row at 1000 rpm in the knock bake (the cure B and D): no cell still knocking after its correction; the quarter pedal's cell under 20 degrees.
+
+## The bound chosen: the plan, and how it will be chosen, written at 09:06:49 UTC before any of its figures
+
+The lead: a file, `s1-cam-light-pedal`, for window (C), under the values bake and beneath C's knock version 9. The bound is chosen on all the 15 builds with a baked cam map (`first` carries the turbo four's).
+
+**Measured:** each build held at 1000, 1400, 1800, 2500 and 3500 rpm, at pedals 0.05 to 0.5 (eight), the cam's advance held flat from 0 to its range in six or seven steps and as built; knock control on, no spark table; torque, retard, the burned share of the charge.
+
+**The rule, fixed now:** the form is a line in the pedal, `a + b x pedal`, free at 0.35 and up. Of the lines on a grid of `a` (0.5 to 0.8) and the pedal where it lets go (0.25 to 0.35), I take the one that (1) loses no build more than 5 % of today's torque at any point of pedal 0.1 to 0.3, if there is one, else the least worst loss; and among those (2) has the least mean shortfall from each point's best advance. N3's ceiling on the burned share, when it comes, is a bar over both.
+
+**Predicted:** no line keeps the high-rev six within 5 %; the line chosen lets go near 0.3; the shortfall at 0.15 pedal falls from some 20 % in the mean over the blown builds to under 5; the unblown gain little, but for the V12.
