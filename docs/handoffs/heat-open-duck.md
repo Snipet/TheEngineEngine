@@ -330,7 +330,7 @@ sha256 `e0ea07d6469542623e0ae008ead92eb74708304dbdcebe74a3849fff1ab44c1f`, tree 
 
 sha256 `35c418d33b38840ce0c2a47e6fa3beb2490945fd509ec5284b661b00aea0ec8b`, tree 92ee896f, `sim` 8b6f1d82; e0ea07d6 IS NOT TO LAND. **It stands on, by sum and in order, the whole window (B):** P's 9870ef29 (the 32 over main's 0e841ee6), `h2-opened-parts-v2` 2f828e73, `heat-switch-keeps-v2` 94c04a54, `h2-air-conditioner-v3` 486bb492, `h2-rotary-idle` 13979ab4, `heat-open-duck-v2` 60d38334. `heat-switch-keeps-v2` is not to land without it.
 - **The whole default tier on that tree: 1178 passed, 2 failed, 0 skipped of 1180, `host.sim.bakes`, the stale keys, and `ui.build` (corrected 1 Jan, 09:02 UTC: not the keys alone: stale tables make it bake in full, and on this machine, with other work of mine beside the tier, that ran past the case's 600 s, "baking cam 68 of 70"; on the tree of one-road's v4, more quiet, the same test passed in 351 s). 07:47 to 08:23 UTC, free disk 19 GB at both ends. 307 of 307 builds, nothing dragged: with and without the glide the same to the bit.**
-- **The nights that are its own, run on the tree before this one (da1c41b9, the same `sim` and the same host; one number of one night case differs): the flips' green, 1178 s on a loaded machine; the drags' green, 115 s; the openings' three, two green and one red by its count alone: it expected one engine that stops by itself, `engines/rotary-4`, and `h2-rotary-idle` beneath has cured it. The count is 0 now; that case is run again on this tree when the machine is free, and its line is added here. The hidden case over every build (`[.openall]`, in no run) still expects one and was not tried.**
+- **The nights that are its own, run on the tree before this one (da1c41b9, the same `sim` and the same host; one number of one night case differs): the flips' green, 1178 s on a loaded machine; the drags' green, 115 s; the openings' three, two green and one red by its count alone: it expected one engine that stops by itself, `engines/rotary-4`, and `h2-rotary-idle` beneath has cured it. The count is 0 now; run again on the tree of the file behind this one (section 20), which has this whole file in it: green. The hidden case over every build (`[.openall]`, in no run) still expects one and was not tried.**
 
 **THREE PARTS, AND WHO READS WHICH:**
 | part | files | reader |
@@ -352,3 +352,21 @@ sha256 `35c418d33b38840ce0c2a47e6fa3beb2490945fd509ec5284b661b00aea0ec8b`, tree 
 **C's MEDIUM on the duck's pick case, and what its break found:** a click in the switch itself could be excused by a pop's control. It has its bound by itself now. And both cases began to listen two samples late, so a fall that was a step was heard by neither: red now, up to 13.6 of an idle; the duck as it is 0.59 at the most.
 
 **The flips' night entry:** `core: the idle's flip, one process`, 3000 s, out of the full forms' filter.
+
+## 20. FILED: `patches/heat-duck-stopped.patch` (1 Jan), behind `heat-angle-glide-v2` in window (B)
+
+sha256 `e8a40b6a6123fe861d243361d424afded28cdd5ebdc205eaf05bc969841cb8e3`, tree c5f4a329, `sim` 92ebd8ef; over `heat-angle-glide-v2` 35c418d3 and all that it names. **The whole default tier on that tree, alone on the machine: 1181 passed, 1 failed, 0 skipped of 1182:** `host.sim.bakes`, the stale keys. 09:11 to 09:37 UTC, free disk 19 GB at both ends. The openings' three night cases and the drags' green on it. Measured without `l-firing-trim`, as 19.
+
+| part | files | reader |
+|---|---|---|
+| a stopped engine ends the silence | `host/src/SimHost.cpp`; `OpenDuckTest.cpp` | VER-S, VER-G (the start heard) |
+| an angle nudged just after an opening glides | `sim/engine.fm`, one condition out; `OpenDuckTest.cpp` | VER3 |
+| a small move after a pick is a drag again | a case only, `OpenDuckTest.cpp` | VER-G |
+| a machine switched on, calls of 64 and 4096 | a case only, `ModelFlipTest.cpp` | D |
+
+- **The stuck state, found where VER-S asked one-road and the silence to meet:** the fields of an opened build wait for the 20 ms the sound falls. An engine its third fault in a row stops in those 20 ms falls no further, so they waited as long as it stood stopped, with every later edit behind them, and what was left of the silence lay over the next start. Red without the mend: the edit not taken, the start not heard within 0.2 s.
+- **VER3's LOW:** for half a second after an opening the engine glided no angle and the host did not know it: a pin nudged by 3 degrees at 0.30 or 0.35 s made the engine again as the sound came back. The condition is out; three builds at 0.30, 0.35, 0.80 s: one engine, none heard.
+- **VER-G's LOW on v2** (the memory of a pick ended by its second alone, no case red): cased, red.
+- **D's finding** (`d-switch-blocks.md`): 0 of 98,304 samples apart; 80,791 with `remodel()`'s reading of the Spec out. Not run on faccf7a1.
+
+**THE SUPERBIKE MADE AN INLINE FOUR (IE-3: a thump of 6.5 where there was 2.9): no file moved it.** The pick at 30 moments, 20 ms apart, on three simulators under one host (P's 9870ef29; the flips without the glide; the glide's v2): the worst ten the same, figure for figure. 25 of 30 within about one idle; five pop, 6.84, 6.16, 5.35, 3.08, 1.57 by a thump, 0.51 to 0.66 s after the pick, as the sound returns to a crank that falls to a lean idle. By its loudest 20 ms 1.08 of an idle at the most. `bike-i4-600`: 2 of 20 over 1.5, loudest 1.03; `bike-i4-crossplane`: 2 of 20, 1.02; `economy-four-15`: none. The engine's own, and G's ground; a longer silence would only hide it.
