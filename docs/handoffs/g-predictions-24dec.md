@@ -3756,3 +3756,14 @@ mean's lag, a fault of v2's form; the 1-2 shift's is not that alone.
 ## 10:58:20Z: the meters at 10 ms (scratch), valve+intake+boost, sixteen copies, before it runs
 If the 1-2 shift's click is the mean's lag too, it moves toward (B)'s 1.75 at 10 ms; if not, it stays near 3.0.
 Prediction: it stays near 3.0 (within 15 % of 3.04): the 1-2 shift is another thing. The late cut stays near (B)'s.
+
+Read (11:00:45Z): the meters at 10 ms: valve+intake+boost shift 1-2 2.64 (30 ms 3.04, v2 3.10, (B) 1.75), 2-3 2.16 ((B) 2.42),
+late cut 1.44 ((B) 1.68). "The 1-2 shift stays within 15 % of 3.04": AS PREDICTED at the edge (-13 %), though it moves
+the same way as the rest: the lag is the main road of all three.
+## 11:00:45Z: the pipes' mean over the engine's last cycle (v2 + a cycle meter), before it runs
+The form: the collectors', heads' and mufflers' pressures summed every 4th sample over one engine cycle (120 / rpm s,
+rpm floored at 300) and each cycle's mean published as the pipes' means; the 0.2 s meters stay for the telemetry and the
+bangs. No tuned constant: the cycle is the gas's own period, so a steady engine's mean has no ripple and a cut is
+followed within one cycle. Predictions, sixteen copies, valve+intake+boost and valve+boost+ecu: every shift and cut
+within 15 % of (B)'s or under, the 1-2 shift included; the key-off census 255 of 255 to the bit; [pipe-mean], [wall],
+X-051 green; the ten cars held 10 s within 1 dB of v2's in rms and 2 dB in any octave; torque within 0.5 %.
