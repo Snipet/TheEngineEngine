@@ -1337,3 +1337,7 @@ as one step.
 - (HEAT, 04:25) Row 5 of the window after: `heat-open-duck-v2` 60d38334. It is tree 0273d02b over 88ff5605 + 2f828e73 +
   94c04a54, with no `sim/` (it stays 283084f0). Its tier was 1157 passed, 2 failed, 0 skipped of 1159; P has asked which
   two. The glide's sum follows, and it changes `sim`. (Recorded 04:26.)
+- (HEAT, 04:26) The duck's two reds are the stale keys' pair and nothing else: `host.sim.bakes` (its five
+  `knockLimitCurrent` cases) and `ui.build`. **`heat-switch-keeps-v2` (row 2) does not land without `heat-angle-glide`
+  (row 6)** (the lead, 04:25): VER3's two LOWs on it are mended there. HEAT lays its three again over 0e841ee6 (read tree
+  9870ef29) when the glide is filed.
