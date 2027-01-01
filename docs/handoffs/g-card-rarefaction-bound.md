@@ -35,7 +35,10 @@
    - `diesel.brakes` green, unloosened;
    - X-051 green;
    - the six's level read, since the point is to keep what the mean gives.
-5. **The first measure before anything is built:** how often such a bound would act on the five X-051 builds at load and at a cruise, on my off form. If it acts on more than a few per cent, it is the model and not a bound, as the lead's bar for the guard had it.
+5. **The first measure before anything is built:** on the five X-051 builds at load and at a cruise, on my off form:
+   - how often such a bound would act. If it acts on more than a few per cent, it is the model and not a bound, as the lead's bar for the guard had it.
+   - **the face's lowest over its own mean, beside it** (the lead, 00:52Z): 0.28 is theory's floor, and the measured traces never go under 0.58 at load. **A form that sits AT 0.28 often is still not the engine.**
+6. **When:** not started now. It is its own work, placed after the turbo window has landed and the owner has heard it (the lead, 00:52Z).
 
 ## Not known
 
