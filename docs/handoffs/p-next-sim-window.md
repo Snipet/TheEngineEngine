@@ -951,3 +951,30 @@ can then tell a file that moves the engine from one that shifts a sample.
   by itself: every knock table's axis moves by up to its rounding, and its cells by the bake's scatter. So it belongs
   in the values bake's push, with the tie rule, where the owner's table comes before anything lands. It is not for a keys
   window. The code is C's (`host/src/Bake.cpp`, where the axis is made). P does not write it.
+
+## `s1-cam-rest` LEAVES THE WINDOW (the lead, 01:33); the tree changes again (P, 01:37 UTC)
+
+- **Why it leaves.** IE-C's first night on the 25 was red on G's `RebuildKindTest.cpp:202`: `first`, with
+  `exhaust.bypass` 0 to 1, typed over built 0.693 for a floor of 0.70 (0.752 on ce7e9cf2), the same to the digit three
+  times. G walked the 17 `sim` commits and found ONE door: `s1-cam-rest`. Over twelve seeds, the built engine's sharpest
+  step grows 18 % and its spread doubles. It goes to the window after, with S1's account of it. H2's `h2-cam-stage-v3`
+  rested on it too, for the values bake's push.
+- **The day tier on 90d2c8d6 was stopped** at 310 of 1152, none red. That tree is superseded.
+- **Without it, laid by trial over ce7e9cf2, everything lies PLAIN.** The `sim` after each group:
+  - D's and the words file: 4eb22308;
+  - the starter's three: f5e14f6d;
+  - `s1-valves-in-place`: daa25015;
+  - `v-cam-write`: daaa0913;
+  - N1's two: 5003522f;
+  - G's and C's: c490ba6d;
+  - the clock and 15a: 17a50c5a;
+  - H2's three: d3fd2a12;
+  - FP's two and 20a: d3fd2a12;
+  - 21a: **c8de3a3d**.
+  The tree is **97318104cceec2fd575b667c9cdc1e806405a92e**, and the keys chain on it started at 01:36.
+- **But two files rest on `s1-cam-rest` by their filings:**
+  - `v-cam-write` was filed over `s1-valves-in-place` then `s1-cam-rest` (`v-cam-write.md`:5). VER3 measured it there,
+    and its page says the V12 dies of far cam writes unless the cam at rest holds the phasers.
+  - `s1-volume-clock`'s VER3 base held 6d2278b0.
+  By the rule given for G, they and 15a would leave with it. **That tree lies plain too: without `s1-cam-rest`,
+  `v-cam-write`, the clock and 15a, `sim` 2f165341 at 21a, tree 2c5353a8.** The lead rules which.

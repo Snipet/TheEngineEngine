@@ -137,3 +137,4 @@ Case scripts: /tmp/claude-0/s/754125156528/scratchpad/w/case.sh, mk_refusal.py, 
 (1 Jan 01:16) opened-parts OUT (VER3 HIGH). Window final at faccf7a1 (607e7acd). KEYS COMMIT 5501c828 HELD: tree 90d2c8d659e45059e488a36e95c607cc709a58a5, builds 8b7ab8f3; patch p-window-keys.patch 41ada483, patch-id feb55884. Sent to lead, IE-C, X.
 (1 Jan 01:20) 20b/20c laid plain, keys cherry-pick plain: tree 88ff5605 (builds 8b7ab8f3). Day tier on 90d2c8d6 from clean build started 01:19.
 (1 Jan 01:21) Card: round the knock axis at the bake (S1's thought), for C with the tie rule; cost one bake version, a values bake.
+(1 Jan 01:37) cam-rest out (G's RebuildKind:202 door). Day tier on 90d2c8d6 stopped at 310/1152. Without cam-rest: all plain, sim c8de3a3d, tree 97318104 (chain started 01:36). v-cam-write & clock rest on cam-rest: alt tree 2c5353a8 sim 2f165341. Lead rules.
