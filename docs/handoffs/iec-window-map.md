@@ -20,7 +20,7 @@ Each tree differs from the next in tests or pages alone; `sim` and `content` are
 
 | Run | Tree | Result |
 |---|---|---|
-| Builds and lint (dev and release on every tree; asan on `184364ca`, the application on it and `c18bad7a`) | all five | exit 0, no warning; lint ok, 803 sources |
+| Builds: release on `5f447ae6`, `184364ca`, `9870ef29`, `6819a64b`; dev on all but `5f447ae6`; asan on `184364ca`; the application on `184364ca`, `c18bad7a`. Lint on all | as named | exit 0, no warning; lint ok, 803 sources |
 | Day tier, whole | `184364ca` | **1171 of 1171**, 1442 s |
 | `shell.app.cases` 1 to 8 | `c18bad7a` | 8 of 8 |
 | The exhaust's day entries | `9870ef29` | 4 of 4 |
