@@ -878,3 +878,19 @@ memory, called at the head of `readSpec()`. Nothing in it is HEAT's. One line mo
 is not model 1. So the holding stands: it may land on VER3's word on it alone. For the bake, P expects keys only: a bake
 opens nothing over a running engine. It still moves the `sim`, so the keys are baked again on 070dcefd after the
 faccf7a1 chain.
+
+**STAGE 1 ON THE WINDOW WITHOUT THE WALL: KEYS ONLY (P, the chain, finished 01:09).** The tree was 97dc4133, `sim`
+faccf7a1: the window to 21a with H2's starter v3, `ie3-layout-6` and `d-signed-speed`, and no wall. 15a is tests only
+and changes no `sim`.
+- The build was clean. gen1's idle gate: 31 of 31 within their bands, warm and cold.
+- cams.py: rc 0, no kept formula, 982 s. gen2's gate: 31 of 31.
+- bake-maps.json sha256 c03c5e42. 58 files move.
+- **Every difference against ce7e9cf2 is a key field:**
+  - `knockLimitKey` 57;
+  - `camInKey` 29;
+  - `stillKnocking.key` 9;
+  - bake-maps.json's keys.
+- **No cell moves, and no axis moves.**
+- `ui.build` with these keys: 34.74 s.
+So the 22's moves were the wall's alone, as the bisect said. 21b (`sim` 070dcefd) moves the `sim` once more: the same
+chain on tree da9d010b started at 01:09. Those keys are the commit's.

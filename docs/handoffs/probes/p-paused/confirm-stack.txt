@@ -133,3 +133,4 @@ Case scripts: /tmp/claude-0/s/754125156528/scratchpad/w/case.sh, mk_refusal.py, 
 (1 Jan 00:39) Bisect: the wall is the one door (NA and boosted: kei 0.4067->0.4038, t4 0.4881->0.4844 only with the wall). Chain on faccf7a1 (97dc4133) started 00:39. opened-parts over faccf7a1: 070dcefd (H2).
 (1 Jan 00:50) 15a s1-high-band-day e04a84b5 laid plain, sim f74170cc; end faccf7a1 tree 607e7acd. KNOWN: downpipe() twin-scroll outlet temp at 2500 K ceiling (S1); N4 cures in turbo window.
 (1 Jan 00:56) 21b h2-opened-parts 71ea706f laid plain: sim 070dcefd, tree da9d010b. Keys chain again on 070dcefd after faccf7a1's.
+(1 Jan 01:09) Stage 1 on faccf7a1 (97dc4133): KEYS ONLY: knockLimitKey 57, camInKey 29, stillKnocking.key 9, no cell, no axis; bake-maps c03c5e42; ui.build 34.74 s. Chain on 070dcefd (da9d010b) started 01:09.
