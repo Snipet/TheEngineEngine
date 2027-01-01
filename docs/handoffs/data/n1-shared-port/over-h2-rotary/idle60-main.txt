@@ -1,0 +1,10 @@
+IDLE archetypes/rotary-twin-13 mode0 922 to 1052, died at 0.0 s
+IDLE archetypes/rotary-twin-13 mode1 930 to 1050, died at 0.0 s
+IDLE archetypes/rotary-twin-na-side-port mode0 911 to 1050, died at 0.0 s
+IDLE archetypes/rotary-twin-na-side-port mode1 920 to 1051, died at 0.0 s
+IDLE engines/ref-16-rotary-2 mode0 846 to 947, died at 0.0 s
+IDLE engines/ref-16-rotary-2 mode1 852 to 948, died at 0.0 s
+IDLE engines/rotary-3 mode0 0 to 1821, died at 38.0 s
+IDLE engines/rotary-3 mode1 0 to 1639, died at 20.3 s
+IDLE engines/rotary-4 mode0 0 to 0, died at 7.0 s
+IDLE engines/rotary-4 mode1 0 to 1537, died at 17.6 s
