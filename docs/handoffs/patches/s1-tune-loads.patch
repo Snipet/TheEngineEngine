@@ -1,4 +1,4 @@
-From a049de620f5c1ec222330eefe0f3d379910129bc Mon Sep 17 00:00:00 2001
+From f1974ea0eed07face463502453be36a2d05ba606 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Fri, 1 Jan 2027 10:48:52 +0000
 Subject: [PATCH] telemetry, tune: the live point of each ECU map at the load
@@ -17,17 +17,17 @@ Claude-Session: https://claude.ai/code/session_01LFAGgRFLCqUWR2wQGFuR6o
  scripts/lint-air.allow          |  2 +-
  sim/combustion/combustion.fm    |  3 +-
  sim/ecu/ecu.fm                  |  6 +++
- sim/ecu/ecu1.fm                 |  9 ++++-
+ sim/ecu/ecu1.fm                 | 22 ++++-------
  sim/spec/telemetry.fm           |  4 ++
  tests/sim/core/MapLoadsTest.cpp | 65 +++++++++++++++++++++++++++++++++
  tests/ui/views/TuneTests.cpp    | 37 +++++++++++++++++++
  ui/views/tune/TuneDemo.cpp      | 10 ++++-
  ui/views/tune/TuneWorkspace.cpp | 11 +++++-
- 11 files changed, 146 insertions(+), 9 deletions(-)
+ 11 files changed, 146 insertions(+), 22 deletions(-)
  create mode 100644 tests/sim/core/MapLoadsTest.cpp
 
 diff --git a/docs/models/ecu.md b/docs/models/ecu.md
-index 31991362a..7d769fbcb 100644
+index 31991362a..7754169a3 100644
 --- a/docs/models/ecu.md
 +++ b/docs/models/ecu.md
 @@ -151,7 +151,10 @@ stalls under a 400 N m load, and runs down to rest with the key off.
@@ -37,7 +37,7 @@ index 31991362a..7d769fbcb 100644
 -(1 while a limiter acts), `load` (the maps' y axis now). Exhaust temperature is `exhaust.portTemperature`.
 +(1 while a limiter acts), `load` (the maps' y axis now), `camLoad`, `sparkLoad`,
 +`knockLoad` (where the cam maps, the spark's and the knock-limit table were read: the cams' at no more than 0.65 and the
-+pedal, below a pedal of 0.3; the spark's formula and the knock limit over 1 atm), `pedal` (the pedal map's y axis: the
++plate asked for, below a plate of 0.3; the spark's formula and the knock limit over 1 atm), `pedal` (the pedal map's y axis: the
 +driver's, or what a held speed or a blip asks). Exhaust temperature is `exhaust.portTemperature`.
  
  ## Integrated
@@ -122,7 +122,7 @@ index 71eb18fc8..29bfa2f03 100644
  
      // Every map's formula at its breakpoints into the Scope (the host copies them into the build)
 diff --git a/sim/ecu/ecu1.fm b/sim/ecu/ecu1.fm
-index 38f93a293..f96ef1e14 100644
+index 9833050a3..9b80f0456 100644
 --- a/sim/ecu/ecu1.fm
 +++ b/sim/ecu/ecu1.fm
 @@ -120,6 +120,8 @@ module Ecu1
@@ -130,7 +130,7 @@ index 38f93a293..f96ef1e14 100644
      float boost;        // Pa over the air
      float loadAvg;      // the manifold over the outside (0 to 1 and past it, boosted), its firings' ripple smoothed out
 +    float sparkLoad;    // where the spark's map is read (its formula: over 1 atm)
-+    float camLoad;      // where the cams' maps are read: loadAvg, at no more than the pedal allows
++    float camLoad;      // where the cams' maps are read: loadAvg, at no more than the plate asked for allows
      float camIn;
      float camEx;
      float lift;
@@ -153,24 +153,37 @@ index 38f93a293..f96ef1e14 100644
          spark = sparkBase + in->timing;
          lambda = maps.read(&m->lambda, m->lambdaAuto, MAP_LAMBDA, w, load);
          fuelFactor = 1.0f / fmaxf(key.enrich, 0.3f);
-@@ -232,7 +237,7 @@ module Ecu1
-         // the 14 builds with a cam map, 3905 held points, for the least torque lost with no more than 30 % of spent gas; it
-         // is one number for all, and costs the high-revving six 7 % at its worst. Past a pedal of 0.35 it lets go of a
-         // boosted load too (3.0 by 0.54: judgement): docs/handoffs/s1-cam-light-pedal.md)
--        const float camLoad = fminf(loadAvg, 0.65f + pedal + 10.0f * fmaxf(pedal - 0.35f, 0.0f));
-+        camLoad = fminf(loadAvg, 0.65f + pedal + 10.0f * fmaxf(pedal - 0.35f, 0.0f));
+@@ -222,20 +227,7 @@ module Ecu1
+         // both, and a phaser follows what it is asked every 16 samples: at the moment's it never rested)
+         const float wCam = speed.avg * 0.10471976f;
+         loadAvg += (load - loadAvg) * speed.kAvg;
+-        plate = running ? maps.read(&m->pedal, m->pedalAuto, MAP_PEDAL, w, pedal) : 0.0f;
+-        // (at no more than 0.65 and the plate asked for the pedal, before the limiter's, traction's and a blip's hands on
+-        // it; on the formula the plate is the pedal, a map drawn steep opens it on a light one (VER-F): a light pedal near
+-        // the idle fills the manifold nearly as a full one does, and read by that alone the cams went to the full load's
+-        // advance: the overlap drew the spent gas back, up to two fifths of the charge, which came in hot, knocked at every
+-        // firing and lit before its spark (the V12 at 1000 rpm, a pedal of 0.15); with the pedal up the same advance
+-        // stopped an engine falling to its idle. So makers read the cams' map by the pedal too: "the lesser of" a map by
+-        // the air and one by the throttle (Ford, US 5,609,126), the intake's at rest while the engine idles (Toyota
+-        // Technical Training, in NHTSA's INRD-PE21005-17010). Every shipped map asks for the rest up to 0.75, the full
+-        // advance from 0.95: at rest up to a pedal of 0.1, free from 0.3. 0.65 was chosen on the 14 builds with a cam map,
+-        // 3905 held points, for the least torque lost with no more than 30 % of spent gas; it is one number for all, and
+-        // costs the high-revving six 7 % at its worst. Past a pedal of 0.35 it lets go of a boosted load too (3.0 by 0.54:
+-        // judgement): docs/handoffs/s1-cam-light-pedal.md)
+-        const float camLoad = fminf(loadAvg, 0.65f + plate + 10.0f * fmaxf(plate - 0.35f, 0.0f));
++        camLoad = fminf(loadAvg, 0.65f + plate + 10.0f * fmaxf(plate - 0.35f, 0.0f));
          camIn = maps.read(&m->camIn, m->camInAuto, MAP_CAM_IN, wCam, camLoad);
          // (an intake that closes too late pushes its charge back and idles on a full manifold: at rest it neither idled nor
          // started (V, 30 Dec: one of 360 degrees on the hot vee), with the map's whole advance it dipped deep. A degree of
 diff --git a/sim/spec/telemetry.fm b/sim/spec/telemetry.fm
-index f98a665b0..6d72f8363 100644
+index f98a665b0..0990838b0 100644
 --- a/sim/spec/telemetry.fm
 +++ b/sim/spec/telemetry.fm
 @@ -234,6 +234,10 @@ module EcuTel
      float smoke [[ui::label("Smoke")]] [[ui::help("A diesel's filter smoke number, 0 to 10")]];
      int limiter [[ui::label("Limiter")]] [[ui::help("1 while a limiter acts (rev, launch, flat-shift, pit)")]];
      float load [[ui::label("Load")]] [[ui::quantity("ratio")]] [[ui::help("The maps' y axis now: the manifold over the air outside")]];
-+    float camLoad [[ui::label("Cams' load")]] [[ui::quantity("ratio")]] [[ui::help("The cam maps' y axis now: the load, its ripple smoothed out, at no more than the pedal allows")]];
++    float camLoad [[ui::label("Cams' load")]] [[ui::quantity("ratio")]] [[ui::help("The cam maps' y axis now: the load, its ripple smoothed out, at no more than the throttle asked for allows")]];
 +    float sparkLoad [[ui::label("Spark map's load")]] [[ui::quantity("ratio")]] [[ui::help("The spark map's y axis now: the formula's over 1 atm, a table's over the air outside")]];
 +    float knockLoad [[ui::label("Knock limit's load")]] [[ui::quantity("ratio")]] [[ui::help("The knock-limit table's y axis at the last charge: the manifold over 1 atm")]];
 +    float pedal [[ui::label("ECU's pedal")]] [[ui::quantity("fraction")]] [[ui::help("The pedal map's y axis now: the driver's, or what a held speed or a blip asks")]];
