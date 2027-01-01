@@ -1585,3 +1585,12 @@ tests only).
 **(4) Stage 1 on (B) as a trial:** the chain on tree 7fa9bcd8 (`sim` 4d6d8533, without `-4`) started at 05:29. Keys only
 are expected, and the rotaries' cells under H2's idle law are where to look. The real chain runs on (B)'s final tree,
 which will have `-4` and the glide's v2.
+
+**STAGE 1 TRIAL ON (B): KEYS ONLY (P, chain on tree 7fa9bcd8, `sim` 4d6d8533, 05:29 to 05:59; recorded 05:59).**
+- Both idle gates passed, 31 of 31 warm and cold. cams.py: rc 0, no kept formula, 981 s.
+- bake-maps.json: sha256 4a0b8db8.
+- 58 files move against (A)'s keys (`content/builds` 8b7ab8f3), and **every difference is a key field**:
+  `knockLimitKey` 57, `camInKey` 29, `stillKnocking.key` 9, and bake-maps' keys. **No cell and no axis moves, the
+  rotaries' included**, under H2's idle law and the air conditioner.
+- Without `n1-shared-port-4` (N1's held points say it owes the keys alone) and without the glide's v2. The real chain
+  runs on (B)'s final tree.
