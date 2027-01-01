@@ -2074,3 +2074,34 @@ BEFORE THEM.**
 - The light-pedal file FP names is 7a7b59e4; P's card above names e59c91df. P will lay the one S1 last filed, and will
   match the two before laying.
 - `fp-tune-dots` 1fa18590 stays as filed, behind whatever `s1-tune-loads` becomes.
+
+### (B): `h2-rotary-key` LAID AND MATCHED (11:34 UTC); (B)'s head final (the lead, 11:35)
+
+- `h2-rotary-key.patch` sha256 c45be21dd6e338745832f1822b8bb912eab2ce610f67f937ba208a0dd5588796 (filed 6c1aadc4).
+  Over 6fd0c711 with the fourteen (e215639d) and it: **tree fc2edd1a, `sim` e2052fca**, tests 5a6230a1,
+  `content/builds` 8b7ab8f3 (unchanged). The same tree whether it is laid last or in its place after `h2-size-alone`.
+- With `fp-gears-redrawn-sure` 0a568b8c at item 4: tree 072ef8ec, `sim` e2052fca, either place. Over it, all plain and
+  `sim` e2052fca throughout: `ie3-bank-glide` (613c4539), `k-core-flips-split` (1a3044b9), `k-listen-shards`
+  (62714819), `iec-look-slash-v2` 430a0083 (5768eb29).
+- The lead's head for (B), which P's lay matches: `n1-one-bench`, `n1-bench-guard`, `s1-one-player-v2`,
+  `fp-gears-redrawn-sure`, `b-economy-drop-joined` (to be filed; VER3 reads), the fourteen, `h2-rotary-key`,
+  `ie3-bank-glide`, `k-core-flips-split`, `k-listen-shards`, `iec-look-slash-v2`, then the keys commit.
+  (`k-app-cases-shards` of 24 Dec is not in it; it no longer applies to `tests/shell/CMakeLists.txt`.)
+- (B)'s keys chain on `sim` e2052fca began at 11:34 UTC. P expects keys only.
+
+### The window after (B): its head (the lead, 11:35)
+
+- `b-shared-sim` fc9c0998 (VER-E GO, section 67; two LOWs), IE-3's `ie3-stage-sides-2` 97dab062 and `ie3-listen-bound`
+  785fa044 (tests only; VER-G GO; plain last on e215639d, with the two e6bd69ec), and H2's `h2-size-ports` (VER3's LOW
+  of section 21; written, not built). None is in (B).
+
+### (C): S1's pedal line
+
+- `s1-tune-loads` b005c34f is VOID (VER-E NO-GO HIGH, section 68). Whatever ran over it is void.
+- S1's renewed `s1-cam-light-pedal` is 7a7b59e4; it replaces the e59c91df on P's card above.
+- FP says `s1-tune-loads` 62fbb326 reads the pedal's map again (FP's case). P lays it once S1's and FP's tiers are in,
+  with `fp-tune-dots` 1fa18590 behind it.
+- The lead's ruling for C's one file (11:32) is C's to carry: the raise (knock version 10), the cam's rows by the probe
+  with N1's take-back, one part-load column at load 0.90 (`kCamBakeVersion` 10), spark rows by the probe off, S1's bound
+  beneath (the two together or not at all). C's estimate: 17:00 to 17:30 UTC.
+- HEAT's "a build is pushed whole" comes for (C) over one-road v4; its tier runs on d5a89a41.
