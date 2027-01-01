@@ -3492,3 +3492,13 @@ the mean under its outlet and the law's form is not. My 1500 rpm had 6 to 22 kPa
 the six at 2000 and 2500 rpm floored, both forms. Prediction: boost 60 to 120 kPa at 2500; the troughs 0.6 to 0.8;
 without the law the vee 0.00 to 0.05 over its outlet, with it 0.05 to 0.15 over: the line NOT red (nothing more than
 0.05 under).
+
+Read (06:13:02Z), the boosted lug (probes/g-pipe-mean-lug-n4values.txt, its tail), the trough over its own cylinder's mean,
+with the law / without it; the outlet at the trough (two sides):
+  vee 2485 rpm (boost 122 kPa): 0.745 / 0.720; outlet 0.487 and 0.448 / 0.488 and 0.449.
+  vee 1981 rpm (boost 31 kPa): 0.790 / 0.781; outlet 0.703 and 0.742 / 0.697 and 0.734.
+  six 2020 rpm (boost 100 kPa): 0.772 / 0.752; outlet 0.517 and 0.497 / 0.521 and 0.500.
+  six 2532 rpm (boost 100 kPa): 0.754 / 0.735; outlet 0.476 and 0.510 / 0.505 and 0.473.
+  Every trough OVER its outlet, by 0.23 to 0.30 on boost (0.05 to 0.09 at the vee's 1981, 31 kPa). Nothing more than
+  0.05 under on either form: BY X's RULE THE LINE STAYS SAID. My prediction: the troughs (0.6 to 0.8) HELD; the vee
+  without the law 0 to 0.05 over its outlet MISSED (0.23 to 0.27 over); NOT red: HELD.
