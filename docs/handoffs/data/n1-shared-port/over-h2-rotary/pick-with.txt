@@ -1,0 +1,25 @@
+PICK archetypes/v6-35-na k0 least 0 after 0 state 2 plenum least 16.3 kPa solves 0 intake.model 1 [0.0 rpm700 p43k th0.150] [0.3 rpm880 p17k th0.072] [0.7 rpm367 p54k th0.280] [1.0 rpm95 p97k th0.518] [1.3 rpm0 p101k th0.690] [1.6 rpm0 p101k th0.800] [1.9 rpm0 p101k th0.912] [2.3 rpm0 p101k th1.000] [2.6 rpm0 p101k th1.000] [2.9 rpm0 p101k th1.000] [3.2 rpm0 p101k th1.000] [3.5 rpm0 p101k th1.000] [3.9 rpm0 p101k th1.000] [4.2 rpm0 p101k th1.000]
+PICK archetypes/v6-35-na k1 least 0 after 0 state 2 plenum least 18.4 kPa solves 0 intake.model 1
+PICK archetypes/v6-35-na k2 least 0 after 0 state 2 plenum least 19.3 kPa solves 0 intake.model 1
+PICK archetypes/v6-35-na k3 least 0 after 0 state 2 plenum least 17.9 kPa solves 0 intake.model 1
+PICK archetypes/v6-35-na k4 least 296 after 754 state 2 plenum least 14.8 kPa solves 0 intake.model 1 [0.0 rpm684 p33k th0.073] [0.3 rpm399 p67k th1.000] [0.7 rpm1236 p57k th0.042] [1.0 rpm933 p31k th0.585] [1.3 rpm920 p32k th0.468] [1.6 rpm965 p29k th0.398] [1.9 rpm913 p30k th0.382] [2.3 rpm849 p42k th0.466] [2.6 rpm897 p42k th0.464] [2.9 rpm920 p40k th0.440] [3.2 rpm868 p30k th0.416] [3.5 rpm855 p43k th0.389] [3.9 rpm844 p38k th0.401] [4.2 rpm823 p32k th0.364]
+PICK archetypes/v6-35-na k5 least 296 after 754 state 2 plenum least 14.8 kPa solves 0 intake.model 1
+PICK archetypes/v6-35-na k6 least 296 after 754 state 2 plenum least 14.8 kPa solves 0 intake.model 1
+PICK archetypes/v6-35-na k7 least 296 after 754 state 2 plenum least 14.8 kPa solves 0 intake.model 1
+PICK first k0 least 686 after 753 state 2 plenum least 38.9 kPa solves 0 intake.model 1 [0.0 rpm750 p51k th0.150] [0.3 rpm879 p41k th0.084] [0.7 rpm757 p49k th0.151] [1.0 rpm714 p60k th0.151] [1.3 rpm733 p57k th0.155] [1.6 rpm737 p49k th0.138] [1.9 rpm724 p47k th0.149] [2.3 rpm736 p49k th0.146] [2.6 rpm740 p49k th0.146] [2.9 rpm744 p49k th0.147] [3.2 rpm750 p50k th0.145] [3.5 rpm752 p49k th0.146] [3.9 rpm751 p49k th0.147] [4.2 rpm752 p49k th0.147]
+PICK first k1 least 680 after 752 state 2 plenum least 41.2 kPa solves 0 intake.model 1
+PICK first k2 least 695 after 753 state 2 plenum least 37.8 kPa solves 0 intake.model 1
+PICK first k3 least 692 after 754 state 2 plenum least 40.1 kPa solves 0 intake.model 1
+PICK first k4 least 653 after 752 state 2 plenum least 37.4 kPa solves 0 intake.model 1 [0.0 rpm784 p42k th0.127] [0.3 rpm676 p52k th0.182] [0.7 rpm738 p45k th0.083] [1.0 rpm668 p56k th0.199] [1.3 rpm755 p42k th0.096] [1.6 rpm681 p57k th0.183] [1.9 rpm770 p49k th0.115] [2.3 rpm713 p58k th0.166] [2.6 rpm750 p52k th0.151] [2.9 rpm723 p49k th0.147] [3.2 rpm724 p47k th0.149] [3.5 rpm733 p48k th0.146] [3.9 rpm738 p50k th0.146] [4.2 rpm743 p48k th0.146]
+PICK first k5 least 653 after 752 state 2 plenum least 37.4 kPa solves 0 intake.model 1
+PICK first k6 least 653 after 752 state 2 plenum least 37.4 kPa solves 0 intake.model 1
+PICK first k7 least 653 after 752 state 2 plenum least 37.4 kPa solves 0 intake.model 1
+PICK default k0 least 828 after 892 state 2 plenum least 21.0 kPa solves 0 intake.model 0 [0.0 rpm900 p49k th0.150] [0.3 rpm1178 p29k th0.119] [0.7 rpm894 p21k th0.125] [1.0 rpm782 p30k th0.126] [1.3 rpm988 p30k th0.119] [1.6 rpm993 p32k th0.110] [1.9 rpm876 p29k th0.122] [2.3 rpm946 p33k th0.113] [2.6 rpm994 p31k th0.105] [2.9 rpm796 p30k th0.119] [3.2 rpm952 p29k th0.112] [3.5 rpm954 p28k th0.104] [3.9 rpm826 p29k th0.115] [4.2 rpm975 p28k th0.113]
+PICK default k1 least 844 after 873 state 2 plenum least 22.3 kPa solves 0 intake.model 0
+PICK default k2 least 839 after 932 state 2 plenum least 23.6 kPa solves 0 intake.model 0
+PICK default k3 least 817 after 964 state 2 plenum least 21.3 kPa solves 0 intake.model 0
+PICK default k4 least 913 after 917 state 2 plenum least 21.2 kPa solves 0 intake.model 0 [0.0 rpm1953 p28k th0.482] [0.3 rpm1350 p47k th0.513] [0.7 rpm1113 p42k th0.544] [1.0 rpm1355 p36k th0.463] [1.3 rpm1620 p36k th0.400] [1.6 rpm1548 p52k th0.372] [1.9 rpm1081 p40k th0.475] [2.3 rpm1238 p29k th0.318] [2.6 rpm1135 p33k th0.308] [2.9 rpm1157 p38k th0.273] [3.2 rpm1068 p37k th0.258] [3.5 rpm1105 p35k th0.235] [3.9 rpm1070 p35k th0.216] [4.2 rpm1064 p37k th0.205]
+PICK default k5 least 913 after 917 state 2 plenum least 21.2 kPa solves 0 intake.model 0
+PICK default k6 least 913 after 917 state 2 plenum least 21.2 kPa solves 0 intake.model 0
+PICK default k7 least 913 after 917 state 2 plenum least 21.2 kPa solves 0 intake.model 0
+All tests passed (27421 assertions in 1 test case)

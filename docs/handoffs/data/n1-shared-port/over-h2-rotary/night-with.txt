@@ -1,0 +1,27 @@
+135.222 s: shared ports: a minute of warm idle on every shipped rotary, never solved together
+engines/ref-16-rotary-2 at 273 K, intake.model 0, engine.wallHeat 0: 843 to 1001 rpm, 900 asked
+engines/ref-16-rotary-2 at 273 K, intake.model 0, engine.wallHeat 1: 845 to 993 rpm, 900 asked
+engines/ref-16-rotary-2 at 273 K, intake.model 1, engine.wallHeat 0: 835 to 1019 rpm, 900 asked
+engines/ref-16-rotary-2 at 273 K, intake.model 1, engine.wallHeat 1: 839 to 975 rpm, 900 asked
+engines/ref-16-rotary-2 at 300 K, intake.model 0, engine.wallHeat 0: 839 to 1012 rpm, 900 asked
+engines/ref-16-rotary-2 at 300 K, intake.model 0, engine.wallHeat 1: 846 to 985 rpm, 900 asked
+engines/ref-16-rotary-2 at 300 K, intake.model 1, engine.wallHeat 0: 829 to 1022 rpm, 900 asked
+engines/ref-16-rotary-2 at 300 K, intake.model 1, engine.wallHeat 1: 856 to 970 rpm, 900 asked
+engines/rotary-3 at 273 K, intake.model 0, engine.wallHeat 0: 630 to 829 rpm, 700 asked
+engines/rotary-3 at 273 K, intake.model 0, engine.wallHeat 1: 651 to 764 rpm, 700 asked
+engines/rotary-3 at 273 K, intake.model 1, engine.wallHeat 0: 633 to 845 rpm, 700 asked
+engines/rotary-3 at 273 K, intake.model 1, engine.wallHeat 1: 645 to 801 rpm, 700 asked
+engines/rotary-3 at 300 K, intake.model 0, engine.wallHeat 0: 652 to 797 rpm, 700 asked
+engines/rotary-3 at 300 K, intake.model 0, engine.wallHeat 1: 642 to 817 rpm, 700 asked
+engines/rotary-3 at 300 K, intake.model 1, engine.wallHeat 0: 636 to 843 rpm, 700 asked
+engines/rotary-3 at 300 K, intake.model 1, engine.wallHeat 1: 647 to 797 rpm, 700 asked
+engines/rotary-4 at 273 K, intake.model 0, engine.wallHeat 0: 646 to 807 rpm, 700 asked
+engines/rotary-4 at 273 K, intake.model 0, engine.wallHeat 1: 584 to 929 rpm, 700 asked
+engines/rotary-4 at 273 K, intake.model 1, engine.wallHeat 0: 644 to 824 rpm, 700 asked
+engines/rotary-4 at 273 K, intake.model 1, engine.wallHeat 1: 611 to 876 rpm, 700 asked
+engines/rotary-4 at 300 K, intake.model 0, engine.wallHeat 0: 642 to 824 rpm, 700 asked
+engines/rotary-4 at 300 K, intake.model 0, engine.wallHeat 1: 605 to 906 rpm, 700 asked
+engines/rotary-4 at 300 K, intake.model 1, engine.wallHeat 0: 639 to 825 rpm, 700 asked
+engines/rotary-4 at 300 K, intake.model 1, engine.wallHeat 1: 617 to 863 rpm, 700 asked
+112.696 s: the rotaries hold their idle in cold air and warm, the runners' waves and the walls' heat on and off
+All tests passed (106299 assertions in 2 test cases)
