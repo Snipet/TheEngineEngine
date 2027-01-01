@@ -1769,3 +1769,17 @@ L's trim lies plain over the shared port too; neither touches `listen.fm`. The e
 - the boost's target by speed (N4), and its cut with retard (H2);
 - the 15 grouped day entries over their 90 s line (K);
 - the firing's glide (HEAT, VER-G).
+
+**(B) row 6: `heat-angle-glide-v2` FILED (HEAT, 08:24): 35c418d3, in place of e0ea07d6 (do not land).** HEAT's tier was
+1178 passed, 2 failed, 0 skipped of 1180. P laid it at 08:26:
+- over 9870ef29 and the five before it in HEAT's order (without L's trim): tree **92ee896f**, HEAT's to the hash.
+- (B) in full over the 33 with the head three, all plain:
+
+| (B) | after L's trim | after the glide v2 | at the end (with `ie3-bank-glide`) | tree |
+|---|---|---|---|---|
+| WITHOUT the shared port (default) | a094be2c | **fae2e32f** | **fae2e32f** | 2ed57d4d |
+| WITH `-4` and the count v2 | 678f140e | 3612db4a | 3612db4a | 0d515c66 |
+
+The glide v2 lies plain over L's trim, though HEAT measured it without the trim beneath, so its tier has not run over
+the trim. HEAT's small duck file follows right behind it when its tier is in. Still to come: that file, `h2-size-alone`
+and K's listen shards.
