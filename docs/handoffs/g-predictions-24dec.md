@@ -3334,3 +3334,20 @@ Prediction, before the run: the whole default tier (ctest -LE nightly) on the wi
 wcleanC: every entry passes but host.sim.bakes (the knock table, stale on any sim change) and the cases that hold a
 turbo build's exhaust sound or pressure to today's figures, which move: I expect 2 to 8 such, named when read. Each red
 is read and said, not loosened; the ones a mean of the pipes' is meant to move are the file's to restate with a reason.
+
+Read (05:37:17Z), the whole default tier on the window's head with its sim swapped to wcleanC (the clean form + the scratch
+route for (a); swapped back and checked): 1147 passed, 5 failed, 0 skipped of 1152.
+  host.sim.bakes (known). And four that are the form's:
+  - host.sim.cases, EngineTest.cpp:1128: first.json stepped at 1503 rpm, 224.7 N m +- 2 % (N1's holds): 5.46 N m off (2.4 %).
+  - calibration.boost.rest, GateTest.cpp:81: the turbo four's exhaust port over its intake port < 1.7 (Watson and
+    Janota 1.0 to 1.5): 1.77.
+  - exhaust.harness, ExhaustTest.cpp:355: a housing's junction passive, rise <= 1.03: 1.298 (N4: the steepening's
+    switch alone).
+  - listen.sim, listen/EngineTest.cpp:472 and :847: an exposed-against-cabin gap (-13.47 for under -15.19) and burned
+    over carved (-32.3 for over -28.6).
+  My prediction (2 to 8 that hold a turbo build's sound or pressure): HELD in count; the back-pressure ratio over its
+  source is a FINDING, not a figure to restate.
+Prediction, before it runs: N4's variant, the same clean form with the steepening KEPT ON under the key (Duct::linear
+never set), on those four entries and the brakes (diesel.brakes): exhaust.harness GREEN (N4); the brakes' 12 GREEN
+(N4: the shaft 0.94 of its limit); the back-pressure ratio unmoved by the steepening (still over 1.7: it is the
+mean's); the torque at 1503 and the two listening cases: I do not know which half moves them; said when read.
