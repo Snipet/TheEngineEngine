@@ -461,3 +461,70 @@ So nobody should take a torque or tone difference of that size between a turbo a
 - **What moves in combo when it lands (X's count):** 54 of Known.h's 170 records and 16 of N1's 53 rows. X's night runs on the draft before it is filed.
 - **The whole default tier on the final form:** running.
 - **Readers:** D (the lent line), VER-F (the code and the claims), VER-G (by ear: the owner's complaint), X (its night), N4 (the 13 builds' held points; `GateTest`).
+
+## 12. v2 (1 Jan, the lead's word at 06:48Z): D's form of the lend, VER-F's flap line, and every downstream read listed
+
+v2 is one commit over `g-wall-design-check` (86471205, on `g-rebuild-row-hold` 6bac5b2e): 26605fb7 in my window tree. It replaces the draft (599e2d8a, `fb28c71d…`), which readers should not read further. The patch and its sha come in 12e.
+
+### 12a. What v2 carries over the draft
+
+1. **D's condition on the lend** (`d-lend-valve-laws.md`). The key reads `exh.b.turbined`, which `configure()` makes, while the draft asked for it only in `readSpec()`, which runs before `configure()`. So a start's first call ran on the passes for one host block, and the sound depended on the block size: the rally five was 0.71 apart on a peak of 0.65 from 16 ms on, which I measured on the draft as D did. v2 takes D's `valveLaws()` as written, called at the end of `readSpec()` and of `configure()` (`engine.fm:2556`, calls at `:847` and `:2656`). The comment that the key had made untrue is restated, in D's words.
+2. **VER-F's flap line** (`slots.fm:1330`). The flap's loss carried the main pipe's density from the outside's pressure to the flap's. Under the mean, that density already stands at the pipe's mean, so the pressure was counted twice. The line now carries it from the pipe's own mean.
+3. **Three mends of my own from the list (12b).** Each is a read of the same kind as the flap's, and none was seen by any case before v2:
+   - (a) **`Duct::wall`'s viscosity is now taken at the pipe's mean** (`duct.fm:331, 340`), and the wall is remade when the mean moves 2 % (`:384`). My page (section 0, item 3) said this was done. The draft left it at the outside's, which made the walls' loss √(P/p_out) too deep before a turbine. **This was a miss of mine, and VER-F found it.**
+   - (b) **The main pipe behind a fitted flap stands at the pressure after the flap** (`pFa`, `slots.fm:1130`), not before it. VER-F measured the draft's way at under 2 % of torque.
+   - (c) **A primary and a collector stand at the collectors' mean only where their chain of collectors ends at a side with a turbine** (`slots.fm:1100`). An open stack, or a side with no turbine, stays at the outside's. **The H pipe stands at its two sides' mean** (`slots.fm:1145`). The draft left the H pipe at the outside's, between two pipes at their means. I found that while writing 12b.
+   - None of the three changes a key-off build (12c).
+
+### 12b. Every read of a pipe's pressure or density behind the mean (line numbers in v2's tree)
+
+| where | what it reads | verdict |
+|---|---|---|
+| `duct.fm:367, 380` (`Duct::set`) | z and rho at the pipe's mean | the definition: **once** |
+| `duct.fm:331, 340, 384` (`Duct::wall`) | viscosity over density | **MENDED** (12a 3a) |
+| `duct.fm:649` (the steepening) | `outside() + 2 mInF`: the local absolute pressure. The waves are gauge over the outside and carry the mean (the housing's and the downpipe's handshake, `boost/machine.fm:725`: "the pressure above the outside") | **right** |
+| `duct.fm:752` (`Valve::faceP`), `:764` (`gkOf`) | the port's mean, handed | **once** |
+| `engine.fm:2191`; `exhaust.fm:1146` | each valve, and the backflow book's `vLaw`, handed its port's mean | **once** (D: lent) |
+| `slots.fm:932, 933` (`areaLoss`), and `lossKap` at 1188, 1203–1204, 1245–1246, 1355–1359, 1396, 1493–1510, 1534–1541, 1589–1611, 1654–1655, 1700 | K ½ ρ u² on each joint's own pipe's density (collectors, primaries' steps, mid joints, the muffler's inlets, outlets and chambers, the bypass, the tail's joints, the H pipe's) | **once**: each on the volume flow of its own pipe, at its own mean |
+| `slots.fm:1330` (the flap) | `mp->rho × pB / p` | **MENDED** (VER-F) |
+| `slots.fm:1130` (the main pipe behind a flap) | its mean | **MENDED** (12a 3b) |
+| `slots.fm:1308` (`rCat`) | a linear resistance on the volume flow, 60 Pa s/m³ × (T/700)^0.7 over A: viscous, so it reads the temperature and no density or pressure | **right** |
+| `slots.fm:1486` (`rPerf`) | a share of the muffler gas's ρc, at the muffler's mean | **once** |
+| `slots.fm:1212` (an open primary's end) | its exit loss on its pipe's rho | **right after 3c** (an open stack is at the outside's; before 3c a turbined engine's open stack would have been at the collectors' mean; no shipped build has one) |
+| `slots.fm:1668, 1672` (the tails' ends), `:1686` (the external gate's end) | the pipes open to the air, at the outside's | **right** |
+| `slots.fm:1699` (the H pipe's joint) | the collector's or the main pipe's rho | **once** |
+| `slots.fm:1100, 1145` (where the means stand) | the primaries, collectors and H pipe | **MENDED** (12a 3c) |
+| `network.fm:529, 578` (flow noise) | ½ ρ u² on its pipe's own density | **once**: before a turbine it reads the gas's real density now, so the hiss moves with the key |
+| the turbine (`boost/machine.fm:725`, `housing`, `downpipe`) | the pipes' drive 2a/z and admittance 1/z, at their own z, returning a gauge pressure | **once**: it reads z, which the mean sets, and adds nothing of its own |
+| `exhaust.fm:923` (the wall heat's Reynolds number) | the port's measured mean (`pPortMean`), not the pipe's field | **right**: its own measure |
+
+### 12c. Measured on v2 (predicted at 06:56:23Z in `g-predictions-24dec.md`; reads there)
+
+- **The key-off census:** 255 of 255 the same to the bit as the window's sim (faccf7a1), 2 s of each build's key start hashed. All 50 keyed builds differ, as they must. The key census case: 50 on, 255 off, 0 wrong.
+- **D's case** (new, `PipeMeanTest.cpp`): a turbined build's cold start in calls of 64, 512 and 4096 samples, for the rally five, the hot vee and `first`. It is the same to the bit on v2, and RED on the draft (0.71, 0.19 and 0.074 apart, from 16 ms on).
+- **VER-F's case** (new, `PipeMeanTest.cpp`): the flap shut at 1000 rpm, no fuel, the turbine modelled.
+
+  | build | kPa before the flap, with the key off (window, faccf7a1) | draft | v2 | braking N m, key off | draft | v2 |
+  |---|---|---|---|---|---|---|
+  | pickup 6.7 | 120.0 | 350.4 | 120.0 | −175 | −295 | −171 |
+  | tractor 15 | 123.6 | 268.2 | 128.6 | −694 | −777 | −696 |
+
+  The case holds each within 10 % of the key-off figure. It is RED on the draft.
+- **The wall case** (new, `WallDesignTest.cpp`): `first` at full load at 6000 rpm, 9 pipes at their own mean, up to 339 kPa, every wall made at it. It is RED on the draft: 9 pipes' walls sat at the outside's.
+  - `WallDesignTest`'s check (b) now allows a pipe's own mean: within 4 % (the 2 % remake and 2 % of drift).
+  - `harness.fm`'s `wallShelf` zeroes the probe's mean.
+  - So v2 lays BEHIND `g-wall-design-check`.
+- **X-051's two arms:** 0 on every drive (its 6 cases green). `[pipe-mean]`: 8 cases green. `[wall]`: 3 green.
+- **v2 against the draft on the 50 keyed builds** (`probes/g-pipe-mean-v2-move.txt`). My prediction was under 1 dB in any band and under 1 % in torque. **MISSED as written:**
+  - 30 of 100 rows moved over 1 dB, most in 31.5–63 Hz, up to 3.66 dB. Above 63 Hz, 13 rows moved over 1 dB, at most 1.44.
+  - One torque row moved over 1 %: the turbo four at cruise, +1.21 %.
+  - The rms level moved within 0.5 dB everywhere.
+  - **The measure cannot resolve this.** D's change alone acts only in the first ~16 ms, yet it moves the same rows by as much: 31 rows over 1 dB, up to 3.66 below 63 Hz, and 1.96 above. So a one-second window's octave bands carry about 2 dB of trajectory spread, and what the rest of v2 moves (at most 1.61 dB above 63 Hz, 1.13 % torque) is not told apart from that spread by this probe.
+  - The wall mend should lift the highs before a turbine by a fraction of a dB. It is not resolved here either.
+- **The default tier on v2:** running (12e).
+
+### 12d. Not done, said
+
+- The intake under boost (section 0, item 5): unchanged, as before.
+- VER-F measures the wall by ear. I have not measured it by ear.
+- **The readers' reads wait for v2's sha:** X's night, N4's 13 held points, VER-G's ear, VER-F's code read, and D on its lend (D's own form is taken as written).
