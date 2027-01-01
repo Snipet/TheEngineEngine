@@ -8,7 +8,7 @@ output sample. One run a row, no seeds. The real side is N3's (`n3-brick-loss.md
 
 1. **The field does what it says.** Before the brick stands R times the flow plus what stands behind it, on every row.
 2. **The 40 % is not the brick's. It is the twin scroll's starved half on `first`,** known since 23 December
-   (`twin-scroll-feed.md`) and mended in the turbo window. On one-scroll builds the flow and the mass agree within 1.2 %.
+   (`twin-scroll-feed.md`) and mended in the turbo window. On one-scroll builds the flow and the mass agree within 1.4 %.
 3. **The clean read of the flow that G's page says is owed is there already:** `exh.b.net.bQ[exh.b.kMain[s]]`, the
    junction's own signed flow, each sample. No new field is wanted.
 4. **Against a real brick:** stated at full flow it is right there and about twice too much at 0.3 of the redline.
@@ -37,7 +37,8 @@ output sample. One run a row, no seeds. The real side is N3's (`n3-brick-loss.md
 | the three | 37.1; 48.3; 64.2 | 10.2; 24.9; 44.7 | 26.9; 23.4; 19.4 |
 | `first` | 33.1; 50.4; 71.8 | 10.8; 32.5; 57.3 | 22.4; 17.9; 14.5 |
 
-(`first` is G's row: 33.4, 49.7 and 70.5 there.) The rise is 0.69 to 0.79 of R q's here. Foreseen 0.75 to 0.95: low for the three.
+(`first` is G's row: 33.4, 49.7 and 70.5 there.) The rise before the brick is 0.75 to 0.83 of R q's here, as foreseen
+(0.75 to 0.95).
 
 ## Against a real brick
 
