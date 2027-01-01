@@ -99,7 +99,17 @@ The owner's three answers are in: rows; each cylinder kept; counts with no crank
 
 ### v6: first in the window, the air conditioner's over it
 
-Ruled 31 Dec, 22:54 UTC: the page has no `sim` of its own and does not wait for the rotaries' bake. v6 is v4's lines, and v5's: every added and removed line the same (sorted, one hash, `54fbb988`), only the lines around them differ. **Laid** by IE-3 over `ce7e9cf2` in P's order, every `sim` hash as P has it: 1 to 20, then v6 plain at 20a (`9ed65767`, unmoved), then `s1-wall-carry` plain (`0f9dbafd`). `h2-starter-back-v2` went on by three-way, as for P. `ui`'s day tier on the whole of it, the wall on top (tree `310381b6`): 506 of 506, lint 0 (23:02 to 23:07 UTC). Its night: running; the verdict comes here.
+Ruled 31 Dec, 22:54 UTC: the page has no `sim` of its own and does not wait for the rotaries' bake. v6 is v4's lines, and v5's: every added and removed line the same (sorted, one hash, `54fbb988`), only the lines around them differ. **Laid** by IE-3 over `ce7e9cf2` in P's order, every `sim` hash as P has it: 1 to 20, then v6 plain at 20a (`9ed65767`, unmoved), then `s1-wall-carry` plain (`0f9dbafd`). `h2-starter-back-v2` went on by three-way, as for P. `ui`'s day tier on the whole of it, the wall on top (tree `310381b6`): 506 of 506, lint 0 (23:02 to 23:07 UTC). Its night is below.
+
+**The night, with the wall on top: 29 of 30** (31 Dec, 23:07 to 23:57 UTC, alone; tree `310381b6`; 17,102 MB free before, 15,601 after). Red: `ui.build.exhaustnightly`, one line: `first.json`, the muffler's length typed 960 samples on, its first write's thump 0.659011 of the idle's own, 0.5 allowed. Not run again.
+
+**It is `s1-wall-carry`'s, MEASURED, not this page's.** That one hand alone, in a tree without this page, over the `sim` of each commit: 0.10 to 0.11 on `ce7e9cf2` and on all sixteen of the window's `sim` commits before the wall; 0.659011 with the wall. Over a cycle, 25 moments 240 samples apart: 0.05 to 0.13 without the wall; with it 0.66 at 960 and at most 0.11 at the others. Ruled: the wall leaves the window until S1 has cured it. **The thirtieth** on the window without it: that entry whole, green in 485 s (1 Jan, 00:09 to 00:17 UTC, alone; tree `c8e11f5b`, `sim` `9ed65767`; 15,487 MB free before, 15,415 after), 0.10 at the same place. So v6's night: 29 on `310381b6`, the thirtieth on `c8e11f5b`, by ruling.
+
+**The tool, for the next one: a bisect by the simulator alone, no build between.** The tests compile `sim/` as they start, so one binary can be given any commit's:
+
+1. Apply [probes/ie3-sim-bisect.patch](probes/ie3-sim-bisect.patch) in a scratch tree (never to land) and build `tee-ui-build-tests`.
+2. For each commit: `git archive COMMIT sim content | tar x -C DIR/COMMIT`.
+3. `PSIM=DIR/COMMIT/sim PFILE=first.json PROW="the muffler's length out, typed" tee-ui-build-tests build.exhaustnightly.listen`. Some 25 s each; four at a time, 18 commits took two minutes. `TEE_LISTEN_EVERY=240` adds the whole cycle.
 
 ### v5: over the air conditioner's file
 

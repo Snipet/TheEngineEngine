@@ -353,3 +353,20 @@ On the off tree: 27 passed, 4 failed, 3 skipped of 34. The same four, and the br
 - So the rise from 1500 to 2000 is in the source's shape. The fall from 2000 to 2400 is not; it is on 1d41b0ad already.
 - 25 Nov's figures on the diesel package were 288 / 359 / 331, the same shape. The vane command holding the shaft under its limit at 2400 (0.713 of it then) is my guess at why, not shown.
 - **combo.switch 10 and 6, X's word (15:18Z):** under X's judge v4 both rows are green: no record is owed. Copy 0 is mine to the digit (2.66 and 2.52, `probes/x-coin-model/v4-window-night-rows.txt`, lines 7132–7140 and 7793–7800); the five copies' medians are 0.915 and 0.768 of v4's bound (2.4439). The red was the old judge reading copy 0 alone.
+
+## 10. WITHDRAWN FROM THE TURBO WINDOW (the lead's ruling, 00:25Z 1 Jan; written 00:25Z)
+
+**`g-pipe-mean` is withdrawn from the turbo window. The window is pristine for the turbos: nothing of this file ships in it.** That means not the pipes' mean before the turbine, not the pipes after it at their side's mean, not the valve's gain, not the steepening off under the key. The reason is this evening's three tables, all in `g-predictions-24dec.md`:
+
+1. **The valve floor (X-051) is red on every form of the mean** (00:14Z): mine, the law, both cuts, N3's, and with N4's gate stroke. At 0.85 of the redline the valve's face reaches its 1 kPa floor on the turbo four, the rally five and the hot vee, where pristine never goes under 150 kPa.
+2. **No form of the mean holds the face's lowest at 0.55 of its mean while open** (00:20Z). Pristine holds 0.55 to 0.73 at load; every form of the mean reads 0.003 to 0.15. So the depth comes from z at the mean itself, with nothing in the linear line to bound a rarefaction as a gas does. N3's two measured sources give 0.58 to 0.82: Venkataraman, Stenlåås and Cronhjort, SAE Int. J. Engines 16(7), 2023, fig. 4; and Raimbault's thesis, fig. 66. They support my judgement that the model's trough is the linear line's; they do not prove it.
+3. **Road (ii), a guard at the valve's face no lower than 0.55 of the port's mean, is refused by its own bar** (00:24Z). It acts on 24 to 37 % of open samples floored and 4.5 to 14 % at a cruise, where the limit was 5 %. It also leaves two builds under 0.55 (0.534, 0.541).
+
+**Pristine's own lowest AT A CRUISE is 0.43 to 0.59 of its mean (the rally five the lowest): N3's 0.55 is a figure at load, and no bound for the whole map.**
+
+- X-097 stays a watch on pristine, as X has it.
+- The owner is told plainly that this road to a louder turbo engine is not ready.
+- What follows is a study for a later window, a page and no file:
+  - (a) which part of the mend gave the builder's six its +3 to 5 dB, each part alone on pristine, with its bars;
+  - (b) road (i), the rarefaction bounded where the gas reverses, as a card;
+  - (c) the superbike's pop.

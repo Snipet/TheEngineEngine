@@ -1,4 +1,4 @@
-From 58e15b06fb9678deba606d04f818a030708a9378 Mon Sep 17 00:00:00 2001
+From 5a168879324b49da282e8e80102caf24c1463c6b Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 31 Dec 2026 18:47:15 +0000
 Subject: [PATCH] engine: what a step of the Spec is to the engine, in one
@@ -36,9 +36,10 @@ Claude-Session: https://claude.ai/code/session_01LFAGgPeYuNm1DBm6zZhAPk
  sim/core/layouts.fm                    |  10 ++-
  sim/ecu/ecu.fm                         |   2 +
  sim/engine.fm                          | 120 +++++++++++++++++++++++--
+ tests/sim/core/EngineTest.cpp          |   2 +-
  tests/sim/core/GeometryInPlaceTest.cpp |   4 +
  tests/sim/core/OpenedLiveTest.cpp      | 116 +++++++++++++++++++++++-
- 5 files changed, 242 insertions(+), 10 deletions(-)
+ 6 files changed, 243 insertions(+), 11 deletions(-)
 
 diff --git a/sim/core/layouts.fm b/sim/core/layouts.fm
 index a0c85921..de8e1c82 100644
@@ -85,7 +86,7 @@ index 304b01a9..29618949 100644
          one.speed.last = rpm;
          one.speed.rate = 0.0f;
 diff --git a/sim/engine.fm b/sim/engine.fm
-index c5d4bff0..f2c2464f 100644
+index c5d4bff0..fcbf967f 100644
 --- a/sim/engine.fm
 +++ b/sim/engine.fm
 @@ -175,6 +175,18 @@ enum
@@ -122,7 +123,7 @@ index c5d4bff0..f2c2464f 100644
 +    float stepRest;     // the rest of what configure reads, as one number
 +    int stepModel[11];  // each model switch as last asked for (holdModel puts the field back until the fade)
 +    int step;           // its answer for this call (holdModel and all that follow in readSpec may ask it)
-+    int stepLast;       // the last one but STEP_NONE
++    int stepLast;       // the last one but STEP_NONE while it ran
 +    float opened;       // s left in which a remake is that opening's (0: none)
 +    int openedNow;      // 1: an opening not yet come in
      float showGear;     // driven: -1 R, 0 N, 1 to 6; -2 played from the keys
@@ -258,7 +259,7 @@ index c5d4bff0..f2c2464f 100644
      {
          Dials* s = &set;
 +        step = stepIs();
-+        if (step != STEP_NONE)
++        if (step != STEP_NONE && ecu.state == 2)
 +            stepLast = step;
 +        if (step == STEP_OPENING && ecu.state == 2)
 +        {
@@ -268,6 +269,19 @@ index c5d4bff0..f2c2464f 100644
          if (moved(0, spec.engine.rev))
          {
              geoSig = geometry();
+diff --git a/tests/sim/core/EngineTest.cpp b/tests/sim/core/EngineTest.cpp
+index a042d3e2..694e1f0c 100644
+--- a/tests/sim/core/EngineTest.cpp
++++ b/tests/sim/core/EngineTest.cpp
+@@ -695,7 +695,7 @@ TEST_CASE("a custom engine written from its table configures as its table does (
+         if (p.rfind("spec.engine.", 0) == 0) return "the custom fields themselves";
+         if (p.find(".rev") != std::string::npos || p.find("revSeen") != std::string::npos || p.find("modelRev") != std::string::npos)
+             return "the Spec's revision counts";
+-        if (p == "customUse" || p == "geoSig" || p == "geoUsed") return "the custom geometry's switch and signature";
++        if (p == "customUse" || p == "geoSig" || p == "geoUsed" || p == "stepRest") return "the custom geometry's switch and signature";
+         // (card N1, geometry in place: geometry()'s parts as signatures, 0 or the size alone with custom off)
+         if (p == "laySig" || p == "layUsed" || p == "laySeen" || p == "shapeSig" || p == "shapeUsed" || p == "shapeSeen"
+             || p == "massSig" || p == "massUsed")
 diff --git a/tests/sim/core/GeometryInPlaceTest.cpp b/tests/sim/core/GeometryInPlaceTest.cpp
 index e021804f..3c97b6e5 100644
 --- a/tests/sim/core/GeometryInPlaceTest.cpp

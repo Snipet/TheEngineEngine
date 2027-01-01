@@ -12,6 +12,8 @@
 | 4 | `h2-recover-means` | `814bce59` | GO | 31 Dec 21:10 |
 | 5 | `heat-switch-keeps` | `a320bb6f` | **NO GO as it stands: 1 HIGH**, 1 LOW | 31 Dec 22:18 |
 | 6 | `k-soak-three-parts-v8`; `k-night-lists-two` | `8e58f94d`; `6be9d2aa` | GO both; exactly one is laid | 31 Dec 22:27 |
+| 7 | `s1-high-band-day` | `e04a84b5` | GO | 1 Jan 00:05 |
+| 8 | `h2-starter-back-v3` | `91c3d28d` | GO | 1 Jan 00:25 |
 
 Waiting: `h2-opened-parts` with `heat-switch-keeps` v2, together, on a base that holds `s1-volume-clock`; `h2-starter-back` v3, the difference between its two forms only.
 
@@ -74,3 +76,23 @@ The three parts only on the owner's yes, with no two-part soak running.
 - **Entries over two thirds of their own TIMEOUT, by weight on the soak's runner: none.** Nearest: `combo.nightly` shard 11, 0.53. `host.sim.economy.measure` is read by its own 272 s (estimated), not the 1089 of its four lanes.
 - **Not run:** a soak on GitHub's runner; the nights; K's minutes.
 - **Stale as soon as a night case is added or renamed.** Withdrawn by K, my GO with it: v7 `1e489d1a`.
+
+## 7. `s1-high-band-day` `e04a84b5` (S1): GO
+
+Tests only, for the push after the window. Closes both LOWs of section 1.
+
+- **Base:** section 1's, with `s1-volume-clock` on it. `sim` 62445ed1, unchanged; `tests` b147cd20.
+- **The kept player, reset, against a player of its own:** nine runs of the cases' shape (`first` and the roadster, 0, 1 and 18 writes, three other noise streams): the sound the same to the bit, no float store apart after the reset and load. No case holds two at once (read).
+- **5 s heard against 10:** the same verdict on the shipped simulator and on four broken ones (pipes stepped, pipes in 10 ms, the volume at 20 and at 6 a second). The loudest frame and sharpest step that a break makes fall within 0.9 s of the write.
+- **The plenum's bound, 0.985:** 200 moments a build: `first` 0.9884 to 0.9931, the roadster 0.9916 to 0.9965; with the line out 0.9685 to 0.9758 and 0.9718 to 0.9812. The case itself is red on both builds with the line out.
+- **Run:** every "geometry in place" entry, day and night, four abreast: 47 of 47. The day case 21 s alone and 27 s beside three others, the new case 12 and 15 s.
+- **Not run:** the whole tier (one test file); the old form of the case beside the new (S1's table has it).
+
+## 8. `h2-starter-back-v3` `91c3d28d` (H2): GO
+
+Read for the difference from v2 1fc8ac2c, no more.
+
+- **Base:** ce7e9cf2 + D's five (b9163b47, 71ea0a19, 2ddec866, cb741302, 70d8deae), `sim` 4eb22308. With it `sim` 05293e93, `tests` be4b3e73. `h2-starter-back-cases` and `h2-two-stroke-start` go on behind it by plain `git am`: `sim` 4f71e0e4, then f5e14f6d. All P's figures.
+- **The difference:** one line of context, D's `&& ownClutch == 0` at the starter's switch. Every added and removed line is v2's.
+- **With D's file, measured on f5e14f6d:** every build started by the key in a car or on its motorcycle, in neutral and with first asked, the clutch up (bikes and small engines four moments each, the other 237 one). 39 crank in first; 36 run on, all ten motorcycles among them. The three that do not: two diesel pickups, automatics, which lose the starter as they find their gear (on D's page, as before); and `combo/findings/x007-heavy-piston`, a fuzz build, dead in first 4 of 4 with H2's file and without it.
+- **Not run:** the tier and the nights on it (H2: 1137 of 1138, `host.sim.bakes`; 14 of 14).

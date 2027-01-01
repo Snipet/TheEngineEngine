@@ -1,4 +1,4 @@
-# B: the G29 on Windows without outside software: the probe's two roads (the code: `b-g29-probe-v3.patch`)
+# B: the G29 on Windows without outside software: the probe's two roads (the code: `b-g29-probe-v4.patch`)
 
 *31 Dec 2026, 14:15 UTC by `date -u` (14:15:45); the lead's four things taken at 14:16 (`date -u` 14:16:39). The lead's card of 10:30 UTC: the probe grown to try both of M3's roads
 (`docs/handoffs/m3-wheel.md`) and print what it finds, so that the owner runs one thing on their machine and we
@@ -272,7 +272,7 @@ A run with no terminal and no wheel ends 0: there is no G29 in compatibility mod
   So `--switch` is how we learn whether Windows lets us do what Logitech's software and macOS do. The physical switch
   only chooses PS3 or PS4; neither is the G29's own mode.
 
-## v3: VER-S's mend and its two others (31 Dec, 22:25 UTC by `date -u` 22:25:59): FILED
+## v3: VER-S's mend and its two others (31 Dec, 22:25 UTC by `date -u` 22:25:59): REPLACED by v4 below (VER-S: SAFE, one mend more)
 
 This replaces v2. VER-S gave v2 a GO with one mend before the owner is given it. That mend and VER-S's two other
 points are made here. The owner still runs nothing until VER-S's word on v3 and the lead's after it.
@@ -308,3 +308,53 @@ at b9e7fa17. It applies plain on ddf6d3a8 too. It touches B's paths only.
     entries passed 43, failed 0, skipped 0 of 43.
 - **Not run** on Windows or on a wheel. Windows' console read was not looked at by VER-S. There the same `_Exit` ends
   a run whose read still waits.
+
+## v4: after the second report, wait and look, whatever its write returns (1 Jan, 00:20 UTC by `date -u` 00:20:42): FILED
+
+This replaces v3. VER-S read v3 as safe to run, with one mend more before the owner's trial: the second report makes
+the wheel leave the computer, so its write may come back as failed BECAUSE it worked. VER-S measured it with a
+pretended wheel that takes the switch and returns -1: v3 then said the second was not sent, did not wait, and found
+no wheel, though the wheel had switched. So the owner's one trial would have told them the wrong thing. The mend is
+the lead's words of 22:41.
+
+The file is `patches/b-g29-probe-v4.patch` (sha256 009b8235), one commit, c14c6a7d (tree 760c974e), over the branch
+at b9e7fa17. It applies plain on 7e8569e6 too. It touches B's paths only.
+
+- **After the second report, whatever its write returns:** nothing more is sent, and the wheel is waited for and looked
+  at. If the write reported a failure, it says so: "...reported a failure: ... Nothing more is sent; the wheel may
+  have switched all the same: waiting to see". Then one of three ends:
+  - "it took: the wheel came back in its own mode, as <name> (...)", with "(though the write reported a failure)" when
+    it did; road 2 then reads that wheel;
+  - "it did not take: the wheel is there as it was, in compatibility mode (no 0xC24F within 5 s)";
+  - "the wheel did not come back within 5 s, in either mode: unplug it and plug it in again (it then starts as it
+    does from the box)".
+- **After a failed first write** (VER-S's LOW): "NOTHING MORE SENT: the wheel should be as it was.", where v3 had "is".
+- **Cases:** 16 `[wheel][probe]`, green twice. The new one has a stand-in that takes the switch and returns -1, one
+  that never took it, and one whose wheel leaves and never comes back, each with a failed second write; and the
+  last end after a good second write too.
+- **Breaks**, each red at its case:
+  - returning at once after a failed second write, as v3 did: the new case;
+  - "as it was" never told from "not back": three cases.
+- **The tier on c14c6a7d**, every tree from empty, 23:45 to 00:20 UTC:
+  - lint ok (781 sources);
+  - the `dev` tree with no warning of ours: passed 1138, failed 0, skipped 0 of 1138;
+  - the app tree with no warning of ours: the window step passed 22, failed 0, skipped 0 of 22; its other `shell.`
+    entries passed 43, failed 0, skipped 0 of 43.
+- **Not run** on Windows or on a wheel.
+
+### VER-S's GO on v4, and its one LOW (1 Jan, 00:24 UTC)
+
+VER-S's GO: the difference read, the 16 cases green twice, and the real program with a pretended wheel on a terminal
+giving the right words at each of the three ends and after a failed first write, with two writes at the most.
+
+**The LOW: 5 s to come back may be too short.** VER-S measured a pretended wheel back after 8 s: it was told "did not
+come back ... unplug it", though it had switched. Unplugging then undoes what the trial was to see. Windows' first
+set-up of a new USB device may take longer than 5 s (VER-S's judgement).
+
+**For the owner, while v4 is as it is:** if the probe says the wheel did not come back, do NOT unplug it at once. Leave
+it plugged in for half a minute, then run `TheEngineEngine.exe --probe-input --probe-wheel` again, WITHOUT `--switch`.
+That run sends nothing and shows which mode the wheel is in: its own (0xC24F: the switch took) or compatibility
+(0xC294: it did not). Unplug it only after that, to undo the switch.
+
+The cure is a wait of 30 s in place of 5 (`WheelProbeOptions::comeBackMs`). It costs nothing with a quick wheel. It
+would be a v5, on the lead's word.

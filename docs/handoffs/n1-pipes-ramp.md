@@ -1241,3 +1241,9 @@ Data: `data/n1-law065.txt`.
 
 **Not yet on the final tree:** X's judge (cold and warm) on rows 5 and 6. X's warm pass of 24 Dec 19:24Z was on the
 plain tip.
+
+## The red night entry of 31 Dec 23:59 (`first.json`, the muffler's length typed, 0.659 for 0.5): not `n1-pipes-ramp-law-v2` (1 Jan, 00:01)
+
+- **Read:** the law ramps `lay.pipeD` and `lay.tailD` alone, and only when the sizes in place ask for others. A muffler's length is `ExhaustSpec::mufLen`, glided by `Slots::glide()`, which the file does not touch.
+- **Run:** `first` idling, `exhaust.mufLen` typed to 0.40 and 0.80 m (and the main pipe's bore, and nothing typed), at three moments; the file's `sim` hunks on 4426ef63 against 4426ef63: the same sound to the bit in the first 21 ms and over 2 s, 24 of 24.
+- **Not run:** the entry's own case (its stated 0.40, moved to 0.80), nor the file together with the others of the window.

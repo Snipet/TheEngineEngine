@@ -125,3 +125,9 @@ Case scripts: /tmp/claude-0/s/754125156528/scratchpad/w/case.sh, mk_refusal.py, 
 (31 Dec 23:20, stamp corrected from 23:22) Lead 23:19: H2 plan ruled: starter v3 (05293e93) + opened-parts (21b after wall, 81b181aa) this window; AC refile, rotary idle, N1's two next window. P: opened-parts may land without HEAT's v2 (stepIs self-contained in engine.fm, read from WIP). N1 correction: -4 keys only; loaded cell moves -> H2's rotary law first.
 (31 Dec 23:20, stamp corrected from 23:24) VER-G: layout-6 GO measured at 20a (9ed65767, ui 506/506); joins on IE-3's night green (9/30 at 23:09).
 (31 Dec 23:29) ui.build stale-keys test on wA: keys matching 38.2 s; content/builds at 193b31fe (stale keys) 159.8 s, user 5m23. IE-C's 191.6 s growth = live bake for stale keys.
+(31 Dec 23:35) d-truck-sounds-words fdbd7a77 laid at 5a plain (4eb22308); whole order to a4aa026b tree 9f26fb6e (with layout-6, signed-speed). Chain on IE-C's 22 (94fc8413) running from 23:30.
+(31 Dec 23:50) VER-E final: d-window-cases GO, d-signed-speed GO (section 62). Window's sim with 21a: a4aa026b (before 21b).
+(31 Dec 23:56) VER-E: truck-sounds-words GO, LOW closed (section 62, bb1e8d81).
+(1 Jan 00:18) starter v3 91c3d28d plain 05293e93; wall leaves (IE-3's thump); window ends 9ed65767 / faccf7a1 (tree 97dc4133); stage 1 bisect: doors to 15d37ce2 all ce7e9cf2's to the bit; rest running. Night step added.
+(1 Jan 00:23) K's seconds: 8,922 s; cut (A) no N1/clock: plain, G over no N1 untested, 21a 99843698; (B) also no G: 21a 547af1fb tree 30eef1b3, P's pick. Clock split at 15a.
+(1 Jan 00:39) Bisect: the wall is the one door (NA and boosted: kei 0.4067->0.4038, t4 0.4881->0.4844 only with the wall). Chain on faccf7a1 (97dc4133) started 00:39. opened-parts over faccf7a1: 070dcefd (H2).

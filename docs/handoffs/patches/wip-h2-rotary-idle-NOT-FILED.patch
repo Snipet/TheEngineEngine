@@ -1,0 +1,270 @@
+From b2ed2396e18b6bdc4789a67ec030d4207b53f422 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 31 Dec 2026 15:34:25 +0000
+Subject: [PATCH] ecu: the rotaries of three and four rotors hold their idle
+
+On the reference's ECU engines/rotary-3 swung by 1700 rpm at its idle and
+engines/rotary-4 stopped, some 25 s from its start. The idle valve did it: its
+air comes a manifold's filling late, and a rotary's torque falls off under
+its idle. Held by the valve's gentle hand and its quick one, the speed was
+always answered after it had gone.
+
+A rotary of its own geometry, of two rotors or more, is held by the spark now: a stronger hand that
+looks further ahead, the valve all but still, no quick hand; the values lie
+inside the range that holds two, three and four rotors with the runners'
+waves and the walls' heat on or off. More than 50 rpm under its idle the
+valve winds faster: with the waves on four rotors want twice the valve a
+start leaves them.
+
+engines/ref-16-rotary-2 is such a rotary too and hunted in cold air; it holds
+its idle as well. The reference's own preset does not read this.
+
+No other engine reads any of it. (A comment beside it on the air conditioner's
+lead quoted N3's trial wrongly: put right.)
+
+Cases: four rotors by day, both intakes, the key let go as the engine
+catches, and three blips in cold air; by night, in an entry of their own, the
+three engines at 273 and 300 K under every pair of the two switches. The
+nightly case that asserted the stall is turned over.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgPeYuNm1DBm6zZhAPk
+---
+ sim/ecu/ecu.fm                 | 33 ++++++++----
+ sim/engine.fm                  |  2 +
+ tests/sim/core/CMakeLists.txt  |  4 +-
+ tests/sim/core/OwnIdleTest.cpp | 97 ++++++++++++++++++++++++++++++++++
+ 4 files changed, 125 insertions(+), 11 deletions(-)
+
+diff --git a/sim/ecu/ecu.fm b/sim/ecu/ecu.fm
+index 543004e4..7315547b 100644
+--- a/sim/ecu/ecu.fm
++++ b/sim/ecu/ecu.fm
+@@ -40,10 +40,23 @@ const float OWN_QUICK_FROM = 0.08f;
+ // coming; without it a big cam stepped to a small one at the idle killed the big twins
+ const float OWN_CATCH_GAIN = 0.6f;
+ const float OWN_CATCH_FROM = 0.3f;
++// A rotary of its own geometry and of two rotors or more is held by the spark, its valve all but still: its torque falls off
++// under the idle, and the valve's air, which comes a manifold's filling late, swung three rotors by 1700 rpm and four until they
++// stopped. The spark's gain, a share of the torque per 1000 rpm, and how far ahead it looks on the speed's rate, s: inside what holds two, three
++// and four, the runners' waves and the walls' heat on or off (2.8 to 3.6 with 0.18 to 0.2; at 2.4, or at 0.14, four rotors with
++// the walls' heat on stop: H2, docs/handoffs/h2.md 22); and the valve's gain, with no quick hand beside it
++const float ROTARY_TRIM_GAIN = 3.0f;
++const float ROTARY_TRIM_LOOK = 0.19f;
++const float ROTARY_IDLE_GAIN = 0.03f;
++// Under its idle the valve winds so fast (a share a second for each 1000 rpm; the Maps ECU's does so on a
++// sag, idle.fm): with the runners' waves on (intake.model 1) four rotors want twice the valve a start leaves them, and stopped
++// before it came; and in cold air with the walls' heat on they sink on the spark's last share before they misfire. From 50 rpm
++// under; in the first 5 s from 100 and half as fast, or it winds up on the dip after a start's flare and idles 250 high for 10 s
++const float ROTARY_SAG_RATE = 4.0f;
+ 
+-// The air conditioner: its idle valve opens this long before its clutch closes, s, while the manifold fills (N3's one trial:
+-// stepped together four engines still stopped, 0.2 s before none of 18). Feed-forward for it is ordinary practice (US patent
+-// 4,724,810)
++// The air conditioner: its idle valve opens this long before its clutch closes, s, while the manifold fills (N3's
++// trial at a constant 18 N m on 18 engines: stepped together one stopped, 0.2 s before none). Feed-forward for it is ordinary
++// practice (US patent 4,724,810)
+ const float AIR_CON_LEAD = 0.2f;
+ // and neither in the first seconds after a start, whose flare falls fast enough by itself (as idle.fm's start phase: judgement)
+ const float AIR_CON_AFTER = 3.0f;
+@@ -126,6 +139,7 @@ module Ecu
+     int cylinders;
+     int ownCrank;       // 1: an engine on its own geometry, two-stroke or four (spec.engine.custom; Engine sets it): the starter's help
+     int ownGeometry;    // 1: a four-stroke on its own geometry (spec.engine.custom; Engine sets it): the idle loop's own gain
++    bool rotary;        // such a one of two rotors or more
+     float fireGap;      // and the longest gap between two of its firings, crank degrees
+     float blow[2];      // each bank's blowdown gas, K (Combustion writes it at each exhaust valve's opening)
+     float vSlip;        // the vehicle's values (vehicle()), and whether it has given them
+@@ -313,7 +327,8 @@ module Ecu
+             // (0.15: the reference's before a first start)
+             // (as the Maps ECU's: what waited while the dyno held the speed is given as it lets go)
+             const int held = state == 0 ? IDLE_FREE : heldBy(drive, gear, clutch);
+-            const float gain = fabsf(ie) > 0.1f ? 0.5f : OWN_IDLE_RATE;
++            const bool early = sinceStart < 5.0f;
++            const float gain = rotary && ie > (early ? 0.1f : 0.05f) ? (early ? 0.5f : 1.0f) * ROTARY_SAG_RATE : (fabsf(ie) > 0.1f ? 0.5f : OWN_IDLE_RATE);
+             if (held == IDLE_DYNO)
+                 idleHeld = idleWaits(gain, idleHeld, idleInt, ie, d16);
+             else
+@@ -328,12 +343,12 @@ module Ecu
+         }
+         else if (rpmAvg < idleRpm + 500.0f)
+             idleInt = fminf(fmaxf(idleInt + 0.5f * ie * d16, 0.0f), 1.0f);
+-        bypass = idleInt + (own ? OWN_IDLE_GAIN : 0.5f) * iep;
++        bypass = idleInt + (rotary ? ROTARY_IDLE_GAIN : (own ? OWN_IDLE_GAIN : 0.5f)) * iep;
+         if (own)
+         {
+             const float waits = fireGap / (0.006f * idleRpm);       // ms, at the idle asked
+             const float quick = fminf(fmaxf(2.5f * (20.0f / fmaxf(waits, 1.0f) - 0.35f), 0.1f), 1.0f);
+-            bypass += OWN_QUICK_GAIN * quick * fmaxf(iep - OWN_QUICK_FROM, 0.0f)
++            bypass += (rotary ? 0.0f : OWN_QUICK_GAIN * quick) * fmaxf(iep - OWN_QUICK_FROM, 0.0f)
+                       + OWN_CATCH_GAIN * fmaxf(iep - OWN_CATCH_FROM * idleRpm * 0.001f, 0.0f);
+         }
+         bypass = fminf(fmaxf(bypass, 0.0f), 1.0f);
+@@ -341,7 +356,8 @@ module Ecu
+         if (airConWait > 0.0f)
+             bypass = fminf(bypass + airConAir, 1.0f);
+         // and the spark, which acts at once: more torque when the speed sags, less when it runs up
+-        trim = rpmAvg < idleRpm + 450.0f ? fminf(fmaxf(1.0f + 1.6f * (idleRpm - rpmAvg - 0.08f * rpmRate) * 0.001f, 0.55f), 1.35f) : 1.0f;
++        const float asks = 1.0f + (rotary ? ROTARY_TRIM_GAIN : 1.6f) * (idleRpm - rpmAvg - (rotary ? ROTARY_TRIM_LOOK : 0.08f) * rpmRate) * 0.001f;
++        trim = rpmAvg < idleRpm + 450.0f ? fminf(fmaxf(asks, 0.55f), 1.35f) : 1.0f;
+         // driven, it is an ECU's idle spark: with the throttle shut it takes the torque down as far as idling needs, without
+         // the step back to full at idle + 450 (an engine whose cam and boost give more than its friction there, the
+         // throttle shut, would run up into the overrun cut and out again, over and over); with the throttle open it only
+@@ -351,8 +367,7 @@ module Ecu
+         // its blips
+         if (drive != 0 || (own && pedal < 0.02f && keyCount == 0))
+         {
+-            const float tr = 1.0f + 1.6f * (idleRpm - rpmAvg - 0.08f * rpmRate) * 0.001f;
+-            trim = pedal < 0.02f ? fminf(fmaxf(tr, 0.3f), 1.35f) : fminf(fmaxf(tr, 1.0f), 1.35f);
++            trim = pedal < 0.02f ? fminf(fmaxf(asks, 0.3f), 1.35f) : fminf(fmaxf(asks, 1.0f), 1.35f);
+         }
+         // holding a key's speed, the ECU trims the same way (as a drive-by-wire car holds revs in neutral)
+         if (keyCount > 0 && state == 2 && drive == 0 && target > idleRpm + 120.0f && rpmAvg > target - 400.0f)
+diff --git a/sim/engine.fm b/sim/engine.fm
+index 156d6a8e..6c3cd4cd 100644
+--- a/sim/engine.fm
++++ b/sim/engine.fm
+@@ -469,6 +469,7 @@ module Engine
+         ecu.ownGeometry = 0;
+         ecu.ownCrank = 0;
+         ecu.fireGap = 0.0f;
++        ecu.rotary = false;
+         cycleRefused = 0;
+         tsSig = 0.0f;
+         quiet = 1.0e9f;
+@@ -799,6 +800,7 @@ module Engine
+         ecu.ownGeometry = customUse != 0 && cycleUse == 0 ? 1 : 0;   // (a two-stroke idles by its slide)
+         ecu.ownCrank = customUse;
+         ecu.fireGap = longestGap();
++        ecu.rotary = ecu.ownGeometry != 0 && fuelUse == 0 && lay.rotary != 0 && ecu.fireGap < 270.0f;    // (one rotor fires once a turn: as the twins)
+         // (a two-stroke rotary is no engine any model defines: refused, the rotary run as itself; X-025)
+         cycleRefused = spec.engine.cycle != 0 && customUse != 0 && lay.rotary != 0 ? 1 : 0;
+         mechanicsSetup();
+diff --git a/tests/sim/core/CMakeLists.txt b/tests/sim/core/CMakeLists.txt
+index b1f51a63..f72c724e 100644
+--- a/tests/sim/core/CMakeLists.txt
++++ b/tests/sim/core/CMakeLists.txt
+@@ -29,13 +29,13 @@ set_tests_properties("core: engines opened live, one process" PROPERTIES TIMEOUT
+ # one row of each kind, the sentinels, a full 15 s: in feet the V12 at 0.05, in heldtwin the V12 100 rpm under, in jolts the twin
+ # 180's cam, the W12's air conditioner, the V10 90's key off 0.5 s and the V-twin 90's cam step; a braked car's all do, in moves)
+ add_test(NAME "core: the engine's cases' full forms, one process"
+-         COMMAND tee-tests-core "[engine][nightly]~[aircon]~[cold]~[feet]~[held]~[heldtwin]~[jolts]~[moves]~[restarts]" --durations yes)
++         COMMAND tee-tests-core "[engine][nightly]~[aircon]~[cold]~[feet]~[held]~[heldtwin]~[jolts]~[moves]~[restarts]~[rotaries]" --durations yes)
+ set_tests_properties("core: the engine's cases' full forms, one process" PROPERTIES TIMEOUT 1800 LABELS "core;engine;nightly")
+ # Each TIMEOUT: over one and a half times what CI's slowest class would take, by the full forms' entry, 230 s here and 528 there (K):
+ # and a fifth more, this machine's own spread; quiet, here, 30 Dec: feet 492 s, held 497, heldtwin 233, jolts 323, moves 341,
+ # restarts 525. COST: ctest starts the dearest
+ # first, on a fresh runner too, so that these do not make the job's tail
+-foreach(_tee_idle "feet 2400" "held 2400" "restarts 2400" "jolts 1500" "moves 1500" "heldtwin 1200" "cold 1800" "aircon 1500")
++foreach(_tee_idle "feet 2400" "held 2400" "restarts 2400" "jolts 1500" "moves 1500" "heldtwin 1200" "cold 1800" "aircon 1500" "rotaries 1800")
+   separate_arguments(_tee_idle)
+   list(GET _tee_idle 0 _tee_tag)
+   list(GET _tee_idle 1 _tee_limit)
+diff --git a/tests/sim/core/OwnIdleTest.cpp b/tests/sim/core/OwnIdleTest.cpp
+index 6723c315..2481c43e 100644
+--- a/tests/sim/core/OwnIdleTest.cpp
++++ b/tests/sim/core/OwnIdleTest.cpp
+@@ -1059,3 +1059,100 @@ TEST_CASE("the air conditioner stops no engine that has room for it, whenever it
+         CHECK(std::fabs(sum / n - asked) < 25.0);
+     }
+ }
++
++// The rotaries on the reference's ECU (Ecu::rotary; docs/handoffs/h2.md 22): three rotors swung by 1700 rpm and four stopped, some 25 s
++// from their start, by the idle valve's late air. The spark holds them now. With the runners' waves on four rotors want twice the
++// valve a start leaves them (they stopped within 3 s): the row there is by day, short
++namespace
++{
++void rotaryIdles(const char* build, double kelvin, int waves, int walls, double wait, double listens, double within)
++{
++    INFO(build << " at " << kelvin << " K, intake.model " << waves << ", engine.wallHeat " << walls);
++    Bench b(build);
++    std::string error;
++    REQUIRE(b.player().setSpec("env.temperature", kelvin, error));
++    REQUIRE(b.player().setSpec("intake.model", double(waves), error));
++    REQUIRE(b.player().setSpec("engine.wallHeat", double(walls), error));
++    for (const tee::HeldValue& h : tee::warmEngine())
++        b.player().instance().write(b.player().schema(), h.path, h.value, error);
++    b.ctl().mode = 0;
++    b.start(wait);
++    double least = 1.0e9, most = 0.0;
++    b.play(listens, [&] {
++        const double rpm = b.field("ecu.rpmAvg");
++        least = std::min(least, rpm);
++        most = std::max(most, rpm);
++    });
++    const double asked = b.field("ecu.idleRpm");
++    std::printf("%s at %.0f K, intake.model %d, engine.wallHeat %d: %.0f to %.0f rpm, %.0f asked\n", build, kelvin, waves, walls, least, most, asked);
++    CHECK(least > asked - within);
++    CHECK(most < asked + within);
++}
++}
++
++TEST_CASE("the rotaries of three and four rotors hold their idle", "[core][engine][idle]")
++{
++    rotaryIdles("engines/rotary-4", 288.15, 0, 0, 8.0, 4.0, 200.0);
++    rotaryIdles("engines/rotary-4", 288.15, 1, 0, 8.0, 4.0, 200.0);
++}
++
++// The key let go as it catches: the start's flare pulls its manifold down and it falls through its idle on a valve half of what it wants
++TEST_CASE("a four-rotor with its runners' waves on lives when the key is let go as it catches", "[core][engine][idle]")
++{
++    for (const double kelvin : {288.15, 300.15})
++    {
++        INFO(kelvin << " K");
++        Bench b("engines/rotary-4");
++        std::string error;
++        REQUIRE(b.player().setSpec("env.temperature", kelvin, error));
++        REQUIRE(b.player().setSpec("intake.model", 1.0, error));
++        for (const tee::HeldValue& h : tee::warmEngine())
++            b.player().instance().write(b.player().schema(), h.path, h.value, error);
++        b.ctl().mode = 0;
++        b.play(0.2);
++        b.ctl().ignition = tee::EnginePlayer::kIgnitionStart;
++        for (int i = 0; i < 600 && b.field("ecu.state") != 2.0; ++i)
++            b.play(double(Bench::kBlock) / Bench::kRate);
++        REQUIRE(b.field("ecu.state") == 2.0);
++        b.ctl().ignition = tee::EnginePlayer::kIgnitionOn;
++        double least = 1.0e9;
++        b.play(5.0, [&] { least = std::min(least, b.field("crank.rpm")); });
++        std::printf("engines/rotary-4 at %.0f K, the key let go as it catches: least %.0f rpm, after 5 s %.0f\n", kelvin, least, b.field("ecu.rpmAvg"));
++        CHECK(b.field("ecu.rpmAvg") > 500.0);
++    }
++}
++
++// Falling from a blip, its manifold emptied by the overrun, in cold thick air
++TEST_CASE("a four-rotor blipped in cold air lands on its idle", "[core][engine][idle]")
++{
++    Bench b("engines/rotary-4");
++    std::string error;
++    REQUIRE(b.player().setSpec("env.temperature", 253.15, error));
++    for (const tee::HeldValue& h : tee::warmEngine())
++        b.player().instance().write(b.player().schema(), h.path, h.value, error);
++    b.ctl().mode = 0;
++    b.start(6.0);
++    for (const double later : {0.0, 0.05, 0.1})
++    {
++        INFO("the blip " << later << " s on");
++        b.play(later);
++        b.ctl().throttle = 0.4f;
++        b.play(0.3);
++        b.ctl().throttle = 0.0f;
++        double least = 1.0e9;
++        b.play(3.5, [&] { least = std::min(least, b.field("ecu.rpmAvg")); });
++        std::printf("engines/rotary-4 at 253 K, blipped: least %.0f rpm, then %.0f\n", least, b.field("ecu.rpmAvg"));
++        CHECK(least > 300.0);
++    }
++}
++
++// Under every pair of the two switches a person may turn (the lead). Four rotors with the walls' heat on burn unevenly from turn to
++// turn: seven forms of the law left the same swing, some 560 to 900 rpm, which is why those rows are wider
++TEST_CASE("the rotaries hold their idle in cold air and warm, the runners' waves and the walls' heat on and off", "[core][engine][idle][nightly][rotaries]")
++{
++    for (const char* build : {"engines/ref-16-rotary-2", "engines/rotary-3", "engines/rotary-4"})
++        for (const double kelvin : {273.15, 300.15})
++            for (const int waves : {0, 1})
++                for (const int walls : {0, 1})
++                    rotaryIdles(build, kelvin, waves, walls, 9.0, 20.0, walls != 0 && std::string(build) == "engines/rotary-4" ? 300.0 : 170.0);
++}
+-- 
+2.43.0
+

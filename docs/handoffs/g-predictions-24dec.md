@@ -2809,3 +2809,118 @@ by the folder's swap, checked, the off tree put back and checked, 20:31 to 20:38
   (b) X-051: pristine + the stroke GREEN: HELD. The off form + the stroke RED, its floors 36 / 589 / 5672 / 12858 /
       1927 / 1715 against the off form's 55 / 209 / 4944 / 11979 / 2392 / 1805: within half and twice: HELD for five of
       the six rows, MISSED for the builder's six (2.8 times). The stroke neither makes nor cures X-051 beside the mean.
+
+Prediction (00:10Z, 1 Jan), g-pipe-mean's first debt: X-051's face pressures. Scratch counters in Valve::flow, the
+exhaust's side (ex 1), while its area is open: the face's linear pressure faceP(outside + 2 b), its lowest, and the
+share of open samples under 30 kPa absolute; the five X-051 builds (turbo-four-20-gdi, straight-six-twin-turbo-30,
+inline-five-turbo-rally, flat-plane-v8-39-twin-turbo, twin-turbo-hot-vee-v8-40) floored on the dyno at 0.85 of the
+redline, 4 s settled, 1 s counted, per cylinder; pristine 1d41b0ad against my off form:
+  (a) pristine: every cylinder's lowest over 40 kPa; none under 30;
+  (b) the off form: the lowest at or under 5 kPa on the three rows with the most floors (five, flat-plane, hot vee),
+      under 30 kPa on 0.5 to 5 % of their open samples; the four and the six higher, under 1 %.
+  (c) the mean face pressure while open higher on the off form than on pristine by about the pipes' mean (pTurb).
+
+Read (00:13Z, 1 Jan), X-051's face pressures (scratch probe [.gface]; TEE_CORE_SIM on pristine and the off form, each
+with the face counters; floored at 0.85 of the redline, 4 s settled, 1 s counted; lowest kPa abs / % of open samples
+under 30 kPa / the mean while open):
+  | build | pristine | the off form |
+  | turbo-four-20-gdi (5778 rpm) | 150.2 / 0 % / 273.5 | 1.0 (the faceP floor) / 5.07 % / 241.7 |
+  | straight-six-twin-turbo-30 (5954) | 189.4 / 0 % / 268.0 | 35.0 / 0 % / 229.6 |
+  | inline-five-turbo-rally (5947) | 185.6 / 0 % / 278.4 | 8.1 / 1.14 % / 232.6 |
+  | flat-plane-v8-39-twin-turbo (6793) | 240.6 / 0 % / 328.0 | 36.0 / 0 % / 267.4 |
+  | twin-turbo-hot-vee-v8-40 (5780) | 223.6 / 0 % / 327.2 | 1.0 / 2.93 % / 282.8 (cylinders 2 and 3 7.4 %) |
+  (a) pristine over 40 kPa, none under 30: HELD (the lowest 150 kPa).
+  (b) the off form at or under 5 kPa on the five, the flat-plane and the hot vee: HELD for the hot vee alone; the five
+      8.1, the flat-plane 36.0: MISSED; the four and the six under 1 %: the six HELD, the four MISSED (5.07 %, to the
+      floor itself).
+  (c) the mean while open higher on the off form by about pTurb: MISSED, the other way: it is LOWER by 38 to 61 kPa,
+      though pTurb stands higher (202 against 190 kPa on the four).
+  So under the mean the face's pressure swings from some 250 kPa over its floor down to the floor itself, where
+  pristine's stays within some 120 kPa of its mean: the waves are deeper, not the mean higher. The floor-hits X-051
+  counts on its pull are this. The dyno points are not X-051's pull scenario: said.
+  THE PHYSICAL QUESTION (the lead's): a source for a real turbo port's absolute pressure across a cycle at some 3 bar
+  before the turbine: NOT FOUND in two searches. What was found is general: Heywood (Internal Combustion Engine
+  Fundamentals) on blowdown across the exhaust valve up to 3 to 4 atmospheres; a twin-scroll explainer
+  (x-engineer.org) that the wave-driven trough after a pulse can fall below the turbine inlet's pressure, from some 4
+  bar at the valve's opening. Neither gives a trough in absolute terms. So whether a trough near vacuum at a turbo's
+  port is real is not settled by a source; my judgement, not shown, is that it is the linear line's, since a real
+  pipe cannot carry a rarefaction past the point where its gas reverses (pi -0.72, (iii)). A measured trace is owed.
+
+From N3 (via the lead, 00:17): two measurements of the trough before a turbine in absolute pressure: Venkataraman,
+Stenlaas, Cronhjort (SAE Int. J. Engines 16(7), 2023, 03-16-07-0055, fig. 4: a Scania 12.7 L six; the manifold's lowest
+0.70 to 0.71 of its mean; a port led out with no turbine down to 0.58, 0.65 bar abs) and Raimbault's thesis (fig. 66, a
+turbo petrol three at its exhaust valve, 1000 rpm full load: 0.82); beside them Costall's model (0.65). Nothing found
+goes under 0.58 of its mean. So the bound to lean on: the face's lowest no deeper than 0.55 to 0.6 of its own mean
+while open. From the 00:14 read: pristine 0.55 (the four) to 0.73; my off form 0.004 to 0.15.
+Prediction (00:17Z), which form of the mean holds the face's lowest at 0.55 of its mean or over, on the five builds
+(the same probe and points): the mend on today's floor, the mend with the law, my off form with the pipes after the
+turbine at the outside's, my off form with the valve's gain at the outside's, N3's form (d872f13f + its diff):
+NONE holds it on all five; each reads under 0.3 on the four and the hot vee. (X-051 is red on all of them: the floors
+are this trough reaching 1 kPa; z at the mean makes a swing's share of the mean what it was and its absolute size the
+mean's times, my reading at 15:35.)
+
+Read (00:20Z), the face's lowest over its mean while open, by form (the same probe; the five builds four / six / five /
+flat-plane / hot vee; lowest kPa / mean kPa -> the ratio):
+  | pristine 1d41b0ad | 0.55 / 0.71 / 0.67 / 0.73 / 0.68 |
+  | the mend, today's floor | 1.0/242.7 0.004 / 24.4/228.9 0.11 / 1.0/234.6 0.004 / 20.7/268.6 0.08 / 1.0/286.3 0.003 |
+  | the mend, the law | 0.004 / 25.2/228.1 0.11 / 3.2/233.1 0.014 / 29.8/267.9 0.11 / 0.004 |
+  | off, after the turbine at the outside's | 0.004 / 31.3/229.2 0.14 / 5.3/232.8 0.02 / 37.9/267.4 0.14 / 0.004 |
+  | off, the valve's gain at the outside's | 0.004 / 13.9/223.7 0.06 / 1.0/218.1 0.005 / 10.8/256.2 0.04 / 0.003 |
+  | N3's form (d872f13f's sim on 1d41b0ad's tests and content: said) | 0.004 / 18.3/225.3 0.08 / 0.004 / 15.3/263.7 0.06 / 0.004 |
+  | my off form | 0.004 / 0.15 / 0.03 / 0.13 / 0.004 |
+  NONE holds 0.55: HELD as predicted. Every form of the mean, N3's included, takes the four, the five and the hot vee to
+  the 1 kPa floor. The measured troughs (0.58 to 0.82 of the mean, N3's two sources) say a real pipe does not, and
+  pristine (0.55 to 0.73, no mean) does not either. So the trough's depth is not a matter of which pipes take the mean,
+  nor of the valve's gain: it is what z at the mean does to every swing at once (the same share, its absolute size
+  the mean's times), with nothing in the line to bound a rarefaction the way a real gas bounds it.
+  My reading, not shown: the honest cures are (i) the mean in z with the rarefaction bounded where the gas would reverse
+  (the law's rarefaction side, which (iii) showed breaks the brake as built: its speed stalls the trough), or (ii) z at
+  the mean with the line's waves clamped at the face to no lower than a set share of the pipe's mean (a guard with a
+  measured figure under it, 0.55). Neither is built. (ii) is a guard, not physics, and is the lead's to rule.
+
+Prediction (00:21Z, 1 Jan), road (ii) as ruled (00:20): a TRIAL, not filed. THE GUARD: each cylinder's arriving exhaust
+wave bE (after the shared port's half-shift, before stepAreas, so the valve's solve and the cylinder's ppE both see
+it) held so that the face's linear pressure outside + 2 bE is no lower than 0.55 of its port's mean (exh.portMean:
+0 under model 0 and unblown, where the guard cannot act). engine.fm beside my lent line: a second lent line if it
+lands. Counted: open-valve samples and those clamped, per build. On my off form (tree-clamp), against pristine and the
+off form:
+  (1) X-051 GREEN; the face's lowest over its mean while open 0.55 or more on all five (by construction of the
+      guard's floor against the port's mean, which stands above the face's mean: so over 0.55 of the face's);
+  (2) the guard acts on 1 to 6 % of open samples floored at 0.85 of the redline on the four and the hot vee (their
+      under-30-kPa shares were 5.1 and 2.9 %, and the guard's line is higher), under 1 % on the six and the flat-plane,
+      and 0 at a cruise (0.3 pedal, 2500 rpm); I expect the four to be over 5 % and (ii) refused by the 5 % bar;
+  (3) at the cruise (where it does not act) mass, pTurb and shaft the same as the off form to 0.1 %; at full load
+      within 1 % except the four;
+  (4), (5): read only if (1) to (3) hold.
+
+Read (00:24Z, 1 Jan), road (ii), the face guard as a trial (scratch probe [.gclampbars], TEE_CORE_SIM; the off form
+with the guard, tree-clamp; each build floored at 0.85 of the redline and at a cruise, 0.3 pedal and 2500 rpm; the
+face's lowest over its own mean while open / the guard's share of open samples):
+  | build | pristine floored, cruise | off floored, cruise | the guard floored | the guard cruise |
+  | turbo four | 0.549, 0.505 | 0.004, 0.204 | 0.576 / 32.0 % | 0.599 / 14.1 % |
+  | builder six | 0.711, 0.592 | 0.152, 0.491 | 0.609 / 24.3 % | 0.625 / 4.5 % |
+  | rally five | 0.668, 0.429 | 0.035, 0.330 | 0.598 / 36.5 % | 0.621 / 11.0 % |
+  | flat-plane | 0.733, 0.506 | 0.135, 0.442 | 0.534 / 34.4 % | 0.607 / 6.9 % |
+  | hot vee | 0.700, 0.503 | 0.004, 0.357 | 0.541 / 30.9 % | 0.570 / 6.9 % |
+  BAR 2 FAILS: the guard acts on 24 to 36 % of the open samples floored and 4.5 to 14 % at a cruise; the ruled limit
+  is 5 %: by the lead's word (ii) IS REFUSED. It is not a guard here but the model.
+  BAR 1 FAILS on two: the face's lowest over its own mean 0.534 (the flat-plane) and 0.541 (the hot vee): the guard's
+  floor is 0.55 of the PORT's mean, and the face's own mean while open stands above it: my "by construction" was
+  wrong. (X-051 not run: the trial is refused on bar 2 before it.)
+  Against my prediction: (1) MISSED (two under 0.55); (2) 1 to 6 %: MISSED by far (24 to 36 %); "the four over 5 % and
+  (ii) refused": HELD, and every build with it; (3) not read as a bar (the trial refused): at the cruise the guard
+  acts too (4.5 to 14 %), so no point of "where it does not act" was found among these.
+  Seen beside it, said: pristine's own lowest at a cruise is 0.43 to 0.59 of its mean, the five the lowest: the 0.55
+  of N3's sources is a figure at load; a light load's pipes ring deeper on pristine too.
+
+Prediction (00:26Z, 1 Jan), study (a) for a later window (a page, no file): which part of the mend gave the builder's six
+its +3 to 5 dB, each ALONE on pristine: R-after (the pipes after the turbine at their side's mean; those before it at
+the outside's, so the valve's gain reads 0; today's steepening on), R-gain (no pipe at a mean; the valves handed the
+port's mean, outside + pTurb; today's steepening on), R-steep (no mean, no gain; the key's pipes read linearly). Bars
+per remnant: the six's whole level (the bench's left channel, [.gsound], its four rows) against today; X-051 by the
+folder's swap; diesel.brakes by the swap; the face's lowest over its mean floored and at a cruise ([.gclampbars]).
+  (a) the six's rise is mostly R-gain's: at least 2 of the 3 to 5 dB at the redline rows (the valve's gain sets how
+      much each release puts into the pipe); R-after under 1 dB; R-steep under 0.5 dB (it was within 0.3 of the law);
+  (b) X-051 GREEN on all three (the floors came from z at the mean before the turbine, which none of them has);
+  (c) diesel.brakes GREEN on all three (the brake was lost to the pre-turbine mean with steepening);
+  (d) the face's lowest over its mean at 0.55 or more floored on all three, as pristine.

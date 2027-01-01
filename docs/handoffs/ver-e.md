@@ -89,6 +89,9 @@
 | `d-truck-sounds-v3.patch` | `60529e3e…` | no verdict, replaced: heard too loud in the cabin (section 60) |
 | `d-truck-sounds-v4.patch` | `2ddec866…` | **GO** with `d-window-cases` (section 61) |
 | `d-reverse-stays.patch` | `cb741302…` | **GO**, the same sum over v4 (sections 58, 61) |
+| `d-window-cases.patch` | `70d8deae…` | **GO** (section 62) |
+| `d-signed-speed.patch` | `c3b26c83…` | **GO** (section 62) |
+| `d-truck-sounds-words.patch` | `fdbd7a77…` | **GO** (section 62) |
 | `ie1-text-over.patch` | first `048d4926…` (section 9); refiled `353cfcd4…` | READ, right; not run by me; it waits for the open rows |
 
 ## 1. Today's cam stage: IE-C's three (verdict 12:24 UTC)
@@ -2099,3 +2102,21 @@ The lead's ruling: warm, 10 s of idle, 48 kHz, drive mode with the gear out, bot
 - **Times at -j4:** `vehicle.clutch` 270 s against 90. `d-window-cases` cures it, and the window does not land without it.
 - **Why my per-truck figures parted from D's by 5 dB(A):** I cut my second of idle out and weighed the piece; the rumble stopping dead at the edge is a click. Weighed whole, or with the edge tenths left out, the litre six reads +0.1 and -0.1 at 10 and 12 s, the V8 +5.3 and +5.4, the mechanical -1.4 and -1.9. D's medians are right.
 - NOT RUN: Windows, macOS, `asan` (no `ui/` file is touched); an ear is VER-G's, not mine.
+
+## 62. `d-window-cases` and `d-signed-speed`, the end of the next `sim` window (written 23:48 UTC, 31 Dec)
+
+Laid over 185d5759 in P's order: `d-clutch-state-tel-v4`, `d-starter-own-clutch`, `d-truck-sounds-v4`, `d-reverse-stays`, then these two. All plain; `sim` 4eb22308, then c9aec5a3, as their pages say.
+
+**`d-window-cases` `70d8deae9b4e8e91106abbe6dc36e899410d8b4775882ddab8a1e4a4c1bac87d`: GO.**
+
+**`d-signed-speed` `c3b26c839ffd5ac30d330a1b1d2935e6004f03b127a573330d8b425f8b5f5410`: GO.**
+
+- **The whole default tier on both: 1,136 of 1,137.** Red: `host.sim.bakes`, on the keys. No warning, lint clean.
+- **The entries, seconds here:** by day at -j4 `vehicle.clutch` 25, `.word` 28, `.reverse` 27 (one entry of 270 before). By night, one at a time: 173, 148, 139, 179, 210, all passed. The vehicle's 113 cases: none lost, none in two entries.
+- **Seventeen breaks** of the reverse, the word, the refusals and the air: nine red by day, seven by night, among them the four of mine that no case saw on the sounds' second form and the reference car's reverse past its redline. The one left (the reference's car asked for reverse again while it is in it and runs forwards) I hold unreachable, READ.
+- **The signed speed:** four more breaks, three red by day (the way taken from the gear, km/h, a lagging value). The fourth, `car.v` for `speedNow()`, reads the same on every car the case drives. Nothing in `sim/` reads the field, and the sound is the same to the bit with and without it on the litre six, the V8 and the 600, 120 renders standing at idle (the driven ones are D's, 36 of 36).
+- **What the day no longer holds,** by night only now: the over-rev on the way into reverse; the word's 2.25 s clock on a drive (its arithmetic stays by day in "clutch word: over 5 rad/s"); the levels of the trucks' sounds on a truck (their gains stay pinned by day on the listener's path).
+- **LOW, words:** `TruckSoundsTest.cpp` still says "one truck's moves by 2 to 5 dB(A) with the moment (VER-E)". I withdrew that (section 61): some 0.5.
+- **Seen, not theirs:** four other day entries stand over 90 s at -j4 here: two of `core` (183 and 136), `listen.sim` 98, `exhaust.engine-2` 93.
+- NOT RUN: Windows and macOS, so the slow runners' seconds are D's arithmetic; the other packages' nights; `asan` (no `ui/` file is touched).
+- **The LOW IS CLOSED (23:51 UTC) by `d-truck-sounds-words` `fdbd7a77857cf0b3986e9e620a6669c55e0c385e5df163c918fef4d1d013f3f7`: GO.** Two comments in `TruckSoundsTest.cpp`; with the comments taken out the file is the same to the byte. Laid plain behind `d-window-cases`, `d-signed-speed` plain over it (`sim` c9aec5a3). Its figures (up to 1 dB(A), 2.5 on the mechanical over the bay, by five moments) are D's; my two moments do not part from them. No tier run for it.
