@@ -911,3 +911,15 @@ chain on tree da9d010b started at 01:09. Those keys are the commit's.
     keys hash the `sim`, the build and the bake's version, so they are the same for both. The chain's diff was applied
     over 607e7acd byte for byte. lint ok (798).
 - The final night (IE-C everything but `combo`, X `combo`) starts on the lead's word, on tree 90d2c8d6.
+
+**20b and 20c, IF THEIR READERS' GO AND NIGHT ARE IN (IE-3, filed 01:02; VER-G and VER-F reading).** They touch `ui/` and
+`tests/ui/` alone:
+- 20b: `ie3-bank-drag-2` 9ef4ccc1;
+- 20c: `ie3-pin-table-carry` bbd9a367.
+P laid them at 01:20 over the window's 20a (commit 8d468d34): both go on plain, `sim` 9ed65767. Then `d-signed-speed`
+goes on plain, `sim` faccf7a1. **P's keys commit 5501c828 then lies the same over them, by cherry-pick, plain:**
+`content/builds` 8b7ab8f3 and `content` 677732ef, as without them, with 58 files. The tree with 20b, 20c and the keys is
+`88ff5605bc9fad4367e9e62576865552e77e21fb`. The keys need no new bake for them.
+
+The day tier on the exact tree 90d2c8d6 (the lead, 01:18) started at 01:19 from a clean build. The free bytes at the
+start were 25,275,305,984.
