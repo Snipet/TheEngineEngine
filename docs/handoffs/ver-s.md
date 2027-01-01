@@ -1559,7 +1559,7 @@ Laid on the window's `sim` faccf7a1 and `h2-opened-parts-v2` (without IE-3's two
 MEASURED, all against the tree beneath it:
 
 - **Nothing flipped:** 305 of 305 files the same to the bit.
-- **480 flips each side,** at idle on eight builds (six of them not in HEAT's night case: tractor, blown V8, V10, three-cylinder, kei, two motorcycles among them), and at full load on the dyno and on a little pedal on four: **none stops; none falls more than 2 % of the idle below today's remake, none flares more than 2 % over it.** At full load the crank is steadier than today (the V12's cams: 4.97 for 5.18 of its idle). The steered manifold never went over what today's remake reaches.
+- **480 flips each side,** at idle on eight builds, none of them in HEAT's night case (tractor, blown V8, V10, VR6, three-cylinder, kei, two motorcycles), and at full load on the dyno and on a little pedal on four: **none stops; none falls more than 2 % of the idle below today's remake, none flares more than 2 % over it.** At full load the crank is steadier than today (the V12's cams: 4.97 for 5.18 of its idle). The steered manifold never went over what today's remake reaches.
 - **Flurries:** 84 runs of 40 random flips on seven builds: none lost, stuck, silent, faulted or dead.
 - **HEAT's seven day cases green; each of the four new parts is held:** the manifold out 4 red, the hand-over 1, the step's question 6, the 10 ms 2.
 
