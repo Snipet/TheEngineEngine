@@ -1,0 +1,3 @@
+# $1 sim folder, $2 from, $3 to, $4 sweep or -
+cd /tmp/claude-0/s/333497898995/scratchpad/jr; [ "$4" = - ] || export VWD_SWEEP=1; export VWD_TAG=$1 VWD_FROM=$2 VWD_TO=$3
+mount --bind $PWD/../hv/$1/sim $PWD/../jd/sim; ./vwd "vwd" 2>&1 | grep -E "^VWD|FAILED|error|rror:" | head -4

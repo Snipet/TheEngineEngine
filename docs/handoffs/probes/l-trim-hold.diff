@@ -1,0 +1,27 @@
+diff --git a/sim/listen/listen.fm b/sim/listen/listen.fm
+index 0709cd355..a8af3fed8 100644
+--- a/sim/listen/listen.fm
++++ b/sim/listen/listen.fm
+@@ -1020,7 +1020,7 @@ module Listen
+         }
+         // (1.25 times in 25 ms: within the duck's bound of 1.25 in any 20 ms, docs/handoffs/heat-open-duck.md, with a
+         // fifth to spare; 7.8 dB in some 100 ms; landing on the level exactly)
+-        if (exLoud != loudTgt)
++        if (0 != 0 && exLoud != loudTgt)   // PROBE (l-firing-trim.md): the trim held at its first value
+         {
+             const float by = expf(0.22314355f * 16.0f / (0.025f * rate));
+             exLoud = loudTgt > exLoud ? fminf(exLoud * by, loudTgt) : fmaxf(exLoud / by, loudTgt);
+diff --git a/tests/sim/listen/FiringTrimTest.cpp b/tests/sim/listen/FiringTrimTest.cpp
+index 1660aad55..220336537 100644
+--- a/tests/sim/listen/FiringTrimTest.cpp
++++ b/tests/sim/listen/FiringTrimTest.cpp
+@@ -231,6 +231,9 @@ TEST_CASE("the firing's trim: the step of n_eff under a drag is no click", "[lis
+     for (Drag d : everyDrag())
+     {
+         d.toStep = true;
++        if (const char* only = std::getenv("FT_ONLY"))   // PROBE (l-firing-trim.md): these build:field pairs only
++            if (std::string(only).find(d.build + ":" + d.field) == std::string::npos)
++                continue;
+         const Heard h = dragged(d);
+         if (!h.stepped)
+             continue;
