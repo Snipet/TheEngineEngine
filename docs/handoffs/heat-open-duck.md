@@ -271,7 +271,7 @@ sha256 `07fb10365d616ef36c4ab126d0d57149ab08a2ca4aa00eea3beb20a76f8fae31`, tree 
 ## 16. REFILED: `patches/heat-switch-keeps-v2.patch` (1 Jan)
 
 sha256 `94c04a5437ab79c99297b6da916f82aca4dc895524423a3e86df957e7e4a4940`, tree 6b3472a1, `sim` 283084f0; a320bb6f is superseded. **It stands on, in order:** P's coming window with IE-3's two and P's keys (I rebuilt it from P's table by `git am`, all plain, to P's own tree 88ff5605, `sim` faccf7a1; its files by sum on `p-next-sim-window.md`), then `h2-opened-parts-v2` 2f828e73. **Form A, predict-start and one-road are NOT under it:** they come later, and the three cases of form A's own file that speak of a flip go with them.
-- **The whole default tier on that tree: 1152 passed, 2 failed, 0 skipped of 1154: `ui.build` and `host.sim.bakes`, the stale keys a `sim` file always leaves for the keys bake. Lint ok. Free disk 20 GB before and after. Its night cases, seven engines at three moments: green, on the tree of the glide's first form over this one.**
+- **The whole default tier on that tree: 1152 passed, 2 failed, 0 skipped of 1154: `ui.build` and `host.sim.bakes`, the stale keys a `sim` file always leaves for the keys bake. Lint ok. Free disk 20 GB before and after. Its night cases, seven engines at three moments: green, on the glide's tree over this one.**
 - **No switch flipped: 307 of 307 builds the same sound to the bit** as on the tree beneath (7 s, two simulators built side by side). **Each cure taken out is red** (the manifold kept: 4 checks; the 10 ms: 2; the ECU's handing over: 1; the step's question: 6).
 
 **WHAT WAS WRONG IN a320bb6f** (VER-G; VER3; my own walk):
@@ -290,6 +290,7 @@ sha256 `94c04a5437ab79c99297b6da916f82aca4dc895524423a3e86df957e7e4a4940`, tree 
 
 - **KNOWNS, over 3 dB(A) and standing because today is louder:** the rotary's cams +6.0 (today +10.2), the big block's +5.8 (+14.5), the twin-turbo six's `car` and `voices` +3.8 and `wallHeat` +3.1 (+13.7), its cams +3.3 (+9.7), the rotary's `intake` +3.3 (+9.2), the V12's cams +3.3 (+11.0), the flat-plane's +3.2 (+8.7).
 - **VER-G's LOW is closed:** `ecu` on `twin-turbo-hot-vee-v8-40`, the corner at 20.5 ms is under the idle's own now (VER-G, 03:34 UTC).
+- **NOT TO LAND WITHOUT `heat-angle-glide` (section 18),** which mends VER3's two LOWs on it.
 - **The readers:** VER-S GO (480 flips more, 84 runs of 40 random ones), VER-G GO by ear (26 of 26 inside the bound, `ver-g.md` 70). VER3 GO with 2 LOW (305 openings as good as the base or better, 200 flips by five roads): what the manifold keeps is to be forgotten when another engine is made, and two lines no case held. The first and a case for the second go in the glide's file, over this one; `gone()` in `listen.fm` stays a safeguard: the engine's own fade outlasts the listener's. Not tried by anyone: a flip in gear.
 - **The first 100 ms:** at the most 1.54 of an idle (the Default's `fuel` given back); `sound` 2.0 (another listener). `exhaust.model`: none of 32 over 1.5.
 - **Safeguards, and no case holds them (VER-S):** `exh.clear()`, `pipes()`, the throttle's sizes and `readSpec()` in `remodel()`. Each taken out left v1's day cases green (VER-S), and `exh.clear()` these too (the other three not tried again): what they do is done again elsewhere within a few blocks.
@@ -300,9 +301,25 @@ sha256 `94c04a5437ab79c99297b6da916f82aca4dc895524423a3e86df957e7e4a4940`, tree 
 
 sha256 `60d383347ee61ab5769f8fd3594f283dc84421bf5db2d60514dabc672081b0b4`, tree 0273d02b, over 16; 07fb1036 is superseded. No byte of `sim/`. C has read v1 as owner with no fault, VER-G GO 36 of 36, IE-3 over the picks.
 - **The whole default tier on that tree: 1157 passed, 2 failed, 0 skipped of 1159: the same two stale keys. Its three night cases on that tree: green. Free disk 20 GB before and after.**
+- **The readers:** VER-G GO by ear (36 openings again and 18 others, `ver-g.md` 72; `madeHeard` 0 in all 76 runs). C: no fault in `host/`; one MEDIUM on the pick case, mended in `heat-duck-click`, over the glide.
 - **The list has a keeper, and a telltale (the lead's c, some 25 lines):** `HostStats::madeHeard` counts an engine made under a running one while it is heard, with the field last written; `tee` run offline fails on it and names the field. The night walks every field on five kinds of engine now (a V-twin at 90 added: 11 fields make another), 380 s.
 - **What the owner SEES:** the level meter falls with the sound at a pick and comes back with it. That is what is heard. The engine's own readings go on. An engine that is stopping is not ducked, nor one of a program that does not say it runs.
 - **THE BOUNDS' CASE WITH THE DUCK TAKEN OUT: red 8 of 8,** the switch 1.26 to 3.04 of an idle for a bound of 1.25. IE-3's control over the picks: 58 of 58 over, up to 6.6.
 - **Two measures now (the lead, G):** the corner, which tells a click, and **the loudest 20 ms, which is what a person hears:** within 1.25 of an idle's or the engine's own start. Four builds by day: 0.94 to 1.10; the 83 engines and archetypes by night: 82 within their bound, the most 1.36 (`pushrod-v6-38`, under its own start's), and one, `rotary-4`, stops by itself.
 - **A POP IS EXCUSED ONLY BY ITS TWIN:** a layout picked, and over the bound: the case takes the same engine alone, lets it fall from a like speed, and asks for as sharp a pop at a like speed. The superbike made an inline four, 12 moments: two with a pop, 3.98 and 2.11 of an idle by a tick; alone 14.1 and 4.3. **By loudness 1.02 and 1.00: it is hardly heard.** (On the older stack one moment, 4.25 and 12.6.) It is a poor burn on the way down to a lean idle, lit in the header (G: `g-card-overrun-pop.md`); I had called it the overrun's.
 - **IE-3's four-rotor:** my case found `first` made one stopping 4 of 12, on H2's first draft; mended by H2. On b44c210b I could not repeat IE-3's tick in 24 moments: open.
+
+## 18. FILED: `patches/heat-angle-glide.patch` (1 Jan)
+
+sha256 `e0ea07d6469542623e0ae008ead92eb74708304dbdcebe74a3849fff1ab44c1f`, tree 16be38f0, over 17 (and it goes on behind H2's two files): a crank pin or a bank's angle dragged on a running engine is heard as it turns.
+- **The whole default tier on that tree: 1158 passed, 2 failed, 0 skipped of 1160: the same two stale keys. Its night cases and the flips': green. `sim` b4435b58 over P's tree 9870ef29, where all three go on plain. Free disk 20 GB before and after.**
+- **Eleven drags on five engines, slow, fast, to and fro:** no tick or thump over 1.14 of an idle, no engine made. **THE CRANK DURING THE DRAG (the lead's tenth): 682 to 717 of 700 rpm on the eights and the sixes, 891 to 909 of 900 on the V12, 659 to 735 of 700 on the V-twin,** where the remade one fell to 300 (VER-G).
+- **Nothing dragged: 307 of 307 builds the same sound to the bit** as on the tree beneath.
+- After it the engine fires to the bit as one built so, and pulls within 0.11 %.
+- **THREE EXISTING CASES ARE CHANGED, AND NONE LOOSENED** (`GeometryInPlaceTest.cpp`): "a remake keeps the crank's speed", "a remake on the engine dyno keeps the crank's speed", "a stream of layout writes remakes at most twice a second". Each judges a REMAKE and asked for it by one degree of a crank pin; one degree glides now, by this file's purpose, so nothing was made to judge. They ask by twelve degrees, a pick. Every bound is the one that stood.
+- **VER3's two LOWs on `heat-switch-keeps-v2` are mended HERE (the lead, 04:25 UTC): that file is not to land without this one.**
+  - `airMean`, `airKept`, `airLeft` are cleared in `configure()`: another engine made within half a second of a flip of the cams' model is not steered toward the last one's air. Cased; red with the lines out.
+  - A switch flipped back within the fade leaves the engine as one never touched, to the bit. Cased; red with `flipped &= ~(1 << k)` out.
+  - `gone()` in `listen.fm` is kept as a SAFEGUARD, and no case holds it: it matters only where two fades overlap.
+- **It asks `stepIs`:** for half a second after an opening it glides nothing. What makes another engine of an angle is where each cylinder fires, not which field moved: an angle carried across the turn with its revolution in the same step (IE-3's rule for the hand, the wheel, a step and a typed number) is a small one.
+- **Remade still, and ducked:** a cylinder moved 10 degrees or more in one write; the turn crossed without the revolution; two cylinders brought to fire together; headers grouped by the firing order; a rotary's and a two-stroke's sizes, the stopgap left.
