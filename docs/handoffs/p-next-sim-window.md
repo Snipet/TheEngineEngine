@@ -1151,3 +1151,23 @@ PREDICTIONS:
   standard error, a different draw.
 - **P5.** The NA small-block's 0.04 is the same mechanism in small: one cell at the knock limit's edge.
 The runs follow. Each result is set beside its prediction, right or wrong.
+
+**RESULTS, run 1 (02:36): the turbo four's spark bake alone, its shipped build (cam held), `tee-dyno --bake-spark` with the
+defaults, on `sim`s 1.50, 1.49 and 1.51 (about 37 s each, 368 to 382 s of engine time).**
+- **P1: RIGHT.** The cells move without the cam. 1786 rpm at 1.05 atm reads 0.0, 3.3 and 0.0. 5714 at 1.96 reads 1.5,
+  1.3 and 0.0. 1000 at 0.78 reads 11.5, 11.3 and 12.4. 4929 at 1.93 reads 2.3, 2.5 and 3.3.
+- **P2: WRONG in its mechanism.** The measured points' own mean retards move by only 0.3 to 0.4 deg across the three
+  nudges, deep cells and shallow alike (`docs/handoffs/probes/p-t4-spark-points.txt`). The big moves come from two
+  CLIFFS in the bake's rules, not from a read still moving:
+  1. **The knock limit's cliff** (`Bake.cpp` 1149): `cell.limit = retardMean >= knockLimit ? retardMean + margin : 0`.
+     With `knockLimit` 0.5 and `margin` 2.0, a point whose mean retard reads 0.6 writes 2.6 deg, and one that reads 0.4
+     writes 0. At 5714 rpm and 100 kPa the point read 0.6, 0.6 and 0.3, so the cell at 1.96 reads 1.5, 1.3 and 0.0. A
+     0.3 deg coin in the read becomes a 2.6 deg step in the table.
+  2. **The cascade's cliff** (`Bake.cpp` 1095 to 1112): a lower step is measured only at the speeds still knocking at
+     the step above. At 1786 rpm and pedal 0.25, the point read 0.3, **0.6** and 0.3. Only on 1.49 did it pass 0.5, so
+     only 1.49 measured 0.15 and 0.08 there (50 points against 48). Those two new points put 3.3 deg into the cell at
+     1.05 atm, where the other two read 0.0.
+  The boost at these points is not hunting: the loads agree within 0.03 atm.
+- **P4: RIGHT, as far as it goes.** The nudge moves each point's mean within about 0.2 deg of the others, which is a
+  different draw of the same mean. The cells are near a cliff, and the draw decides which side they fall on.
+- **P3, longer dwell:** running now (`--window 4 --most 32`). **P5:** the small-block follows.
