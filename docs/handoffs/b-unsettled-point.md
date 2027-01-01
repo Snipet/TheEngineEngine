@@ -195,3 +195,44 @@ commit 63a25a48, as v1 was. A plain `git am` over N4's gives tree e5d7442a.
   - the app tree with no warning of ours: the window step passed 21, failed 0, skipped 0 of 21; its other `shell.`
     entries passed 43, failed 0, skipped 0 of 43;
   - 24 GB free after it.
+
+## v3 FILED (1 Jan, 04:38 UTC by `date -u` 04:38:16): `patches/b-garage-unsettled-v3.patch`, for VER-F; v2 is replaced
+
+VER-F's GO on v2 (section 97 of `ver-f.md`) came with a MEDIUM for the cases, the lead's to do next: no test failed
+when the words were not drawn at all, when both lines lay on each other, when the ring was on the power curve or at
+the next point, when a limiter's point was marked, or with the cursor's reach at 3 steps. What a person sees was held
+by the pictures alone. v3 adds the cases; the drawing is v2's, unchanged.
+
+The file is `patches/b-garage-unsettled-v3.patch` (sha256 3e8c76d9), one commit, c86931d1 (tree c01e6081), over N4's
+commit 63a25a48, as v1 and v2. A plain `git am` over N4's gives tree c01e6081.
+
+**Four new cases on the drawn frame** (`GarageUnsettledTest.cpp`, `[garage][unsettled]`, 7 in all, green twice):
+- APART: both builds flagged at one speed. The text the cursor brings inside the plot falls in exactly two rows, and
+  the first ends before the second begins. It reads below the title line (the plot's own readout) and above the
+  plot's bottom (the hover help under it, which the cursor also brings).
+- ON: three points flagged on one torque curve, at the 2nd, 6th and 9th points. Their rings' heights keep the
+  torque's proportions there: 0.889, against power's -4.2 and the next points' 0.333. The places keep the points'
+  spacing.
+- LIMITER: a point the limiter cut, flagged, draws the same prims as with no flag, and the cursor says nothing there.
+- REACH: two points flagged, the first at the curve's start (1000 rpm, the axis from 0). Inside the curve the words
+  hold where that point is the nearest, some one step round it. Past the curve's start they begin no further out
+  than 0.65 of a step before the point. Inside the curve the reach cannot show, since the nearest point always lies
+  within half a step.
+
+**Breaks**, each red at its own case (MEASURED):
+- the words not drawn: APART;
+- both lines at one height: APART;
+- the ring on the power curve: ON;
+- the ring at the next point: ON;
+- a limiter's point marked (the flags read without `flagsAt`): LIMITER;
+- the cursor's reach at 3 steps: REACH, "the first run begins 2 steps before its point".
+
+**Not in it:** VER-F's LOW, a build beside its own copy reading the same in both lines at 1100 (each line in its
+curve's ink would tell them apart). It is for the next touch.
+
+**The tier on c86931d1** (N4's file under it), every tree from empty, 04:01 to 04:37 UTC:
+- lint ok (779 sources);
+- the `dev` tree with no warning of ours: passed 1121, failed 1, skipped 0 of 1122. The one red is
+  `host.sim.bakes`, N4's and the bake's: `EngineTest.cpp:1660`, five times and nothing else, as ruled.
+- the app tree with no warning of ours: the window step passed 21, failed 0, skipped 0 of 21; its other `shell.`
+  entries passed 43, failed 0, skipped 0 of 43.
