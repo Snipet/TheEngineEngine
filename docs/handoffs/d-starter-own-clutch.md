@@ -42,9 +42,9 @@ not in gear? **MEASURED, 1 Jan: none, warm, as the application starts an engine.
 run warm, idled 3 s, stopped, a gear asked with the engine off, started: after 4 s with START let go as it catches, four moments; the key off for 0.2 s, four moments; after 4 s with
 START held 3 s.
 
-- **Of the 300 whose engine runs at all: 2700 starts of 2700 in gear live,** 2511 by the paddle, 189 by the lever with the pedal down (every eighteen-speed, the pickups, the automatics, the
-  motorcycles that took no paddle while stopped).
-- The five that never start, in neutral either: five of the combination tests' found faults (`x007`, `x026` twice, `x036`, `x039`). Nobody is offered them as a car.
+- **Of the 300 whose engine runs at all: 2700 starts of 2700 in gear live,** 2511 by the paddle, 189 by the lever with the pedal down (the eighteen-speeds and the boxes that take no gear by the paddle;
+  the probe pressed the pedal on the automatics too, which have none: in the application they start in neutral alone, and the light says so).
+- The five that never start, in neutral either: five of the combination tests' found faults (`x007`, `x026` twice, `x036`, `x039`), under `combo/findings`.
 - **The large diesel trucks have no such door.** An eighteen-speed is not a box that works its own clutch: in gear with the pedal up the starter is held off and the light says so; with it
   down H2's help is there as in neutral.
 - **Cold, one in twelve:** the V8 of `combo/pack/v8-pops-*`, on the Maps ECU, which H2's help does not reach: START let go 0.15 s after the press, in gear: dead once in 12 moments, in neutral
