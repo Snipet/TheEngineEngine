@@ -1,0 +1,30 @@
+#include "sim/core/Engine.h"
+#include <catch2/catch_test_macros.hpp>
+#include <algorithm>
+#include <cmath>
+#include <cstdio>
+#include <cstdlib>
+#include <sstream>
+using tee::test::core::Bench; using P = tee::EnginePlayer;
+// floored in neutral onto the limiter, 3 s after 2 s; each 4 samples the collectors' raw pressure, my own one-cycle one-pole of it, the pipe's pMean
+TEST_CASE("tmp g4", "[.tmpg4]")
+{
+    std::istringstream in(std::getenv("NAMES")); std::string n, e;
+    while (in >> n)
+    {
+        Bench b(n); auto& p = b.player(); auto& c = b.ctl(); b.start(1.5); c.throttle = 1.0f; b.play(2.0);
+        float l[4], r[4]; double rawl = 1e9, under = 0, m = 0, mh = 0, ml = 1e9, rawh = 0, ph = 0, pl = 1e9, rh = 0, rl = 1e9, out = 0, jump = 0, was = 0, ms = 0, sumraw = 0; bool on = false; std::vector<double> jc; const int N = 36000; std::vector<double> cyc;
+        std::string tr;
+        for (int i = 0; i < N; ++i)
+        {
+            p.process(l, r, 4); double pc = 0; int nc = 0;
+            for (int k = 0; k < 4; ++k) { double j = -1, f = 1, v = 0; p.read("exh.b.jCol[" + std::to_string(k) + "]", j, e); p.read("exh.b.colFed[" + std::to_string(k) + "]", f, e); if (j >= 0 && f < 0.5) { p.read("exh.b.net.jP[" + std::to_string(int(j)) + "]", v, e); pc += v; ++nc; } }
+            pc /= std::max(nc, 1); const double rpm = b.tel("engine.speed") * 9.5493; const double k = 1 - std::exp(-4 * std::max(rpm, 300.0) / (120 * 96000.0 / 2)); m = on ? m + k * (pc - m) : pc; on = true; double v = 0; p.read("exh.b.net.d[0].pMean", v, e);
+            if (i > 2000) { mh = std::fmax(mh, m); ml = std::fmin(ml, m); rawh = std::fmax(rawh, pc); rawl = std::fmin(rawl, pc); under += pc < -101325 ? 1 : 0; ph = std::fmax(ph, v); pl = std::fmin(pl, v); sumraw += pc; ms += 1; cyc.push_back(m); }
+            rh = std::fmax(rh, rpm); rl = std::fmin(rl, rpm); for (float x : l) { out = std::fmax(out, std::fabs(x)); jump = std::fmax(jump, std::fabs(x - was)); was = x; }
+            if (std::getenv("TR") && i > 20000 && i < 24000 && i % 40 == 0) { char t[64]; std::snprintf(t, 64, " %.0f/%.0f/%.0f", pc / 1000, m / 1000, (v - 101325) / 1000); tr += t; }
+        }
+        std::sort(cyc.begin(), cyc.end());
+        std::printf("G4 %-38s rpm %.0f to %.0f; collectors over the air kPa: raw least %.0f, under a vacuum %.2f %% of looks, most %.0f, mean %.0f; my cycle mean %.0f to %.0f (median %.0f, 99 %% %.0f); the pipe's %.0f to %.0f; out peak %.2f, largest step %.2f%s\n", n.c_str(), rl, rh, rawl / 1000, 100 * under / ms, rawh / 1000, sumraw / ms / 1000, ml / 1000, mh / 1000, cyc[cyc.size() / 2] / 1000, cyc[cyc.size() * 99 / 100] / 1000, (pl - 101325) / 1000, (ph - 101325) / 1000, out, jump, tr.c_str());
+    }
+}

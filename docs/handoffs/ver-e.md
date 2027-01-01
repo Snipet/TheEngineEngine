@@ -99,6 +99,8 @@
 | `fp-gears-redrawn-sure.patch` | `0a568b8c…` | **GO** (section 66) |
 | `b-shared-sim.patch` | `fc9c0998…` | **GO** (section 67) |
 | `s1-tune-loads.patch` | `b005c34f…` (before it `c19e9923…`, `67b6ea99…`) | **NO-GO**: no pedal reaches the plate (section 68) |
+| `k-core-flips-split.patch` | `21399900…` | **GO** (section 69) |
+| `k-listen-shards.patch` | `2ede75c0…` | **GO** (section 69) |
 | `ie1-text-over.patch` | first `048d4926…` (section 9); refiled `353cfcd4…` | READ, right; not run by me; it waits for the open rows |
 
 ## 1. Today's cam stage: IE-C's three (verdict 12:24 UTC)
@@ -2233,3 +2235,19 @@ Laid over 185d5759 in P's order: `d-clutch-state-tel-v4`, `d-starter-own-clutch`
 - **READ, no finding:** the ECU reads the cams at the speed averaged over 35 ms and the page goes by the speed now; they part in a hard pull alone.
 - The first filing failed lint at `combustion.fm:385`; the later ones are clean.
 - RAN: `ui.tune.*` and `ui.build.tune*` by day, 12 of 12; the `ui.` entries under `asan`, 509 of 509; S1's two cases of the fields. NOT RUN: the tier; the fields are VER-F's.
+
+## 69. K's two splits for window (B) (written 11:53 UTC, 1 Jan)
+
+Laid at the end of (B) as P has it: fifteen files over 6fd0c711, tree 5a71c848, `sim` 4719dd24, P's to the hash. Both plain, tests only, each one `CMakeLists.txt`. No warning.
+
+**`k-core-flips-split` `21399900900b9f558f84ce4561f78ac7a8694cea23ec345b553f4efb97e86bb5`: GO.**
+
+- By the program's own lists: 99 cases are 85 and 14, none in both; the four day entries are the 141 of `[engine]~[nightly]` to the name. The two filters part the old one by logic, so a case added later cannot fall out between them (READ).
+- Green: 244 s and 127 s alone, the same at -j4. **Known, K's own words:** the first still stands over the 90 s of 01-rules.
+
+**`k-listen-shards` `2ede75c0c5e6549dd706a5e2b7272d7b310c5ce7f384e933f47774a319f9fd22`: GO.**
+
+- The six shards, four cases each, are the 24 to the name. Green: 17 to 37 s at -j4.
+- `--order decl` is needed: without it the shards take 9 cases twice and lose 9 here (K saw 5 and 5; it goes by the seeds).
+- **LOW:** nothing holds that. With `--order decl` lost one day, or the count and the range parted, cases go unrun and every entry stays green. The application's shards have `shell.app.entries` for it; `listen.sim` has no such entry.
+- NOT RUN for either: the rest of the tier, the nights, Windows, macOS.

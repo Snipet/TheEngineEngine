@@ -1,0 +1,124 @@
+From 30235c8a4e2ced067fa784d1475b6b8335272909 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Fri, 1 Jan 2027 10:48:41 +0000
+Subject: [PATCH] engine: a bore typed on a piston engine that keeps a rotary's
+ ports is the same engine
+
+Engine::stepIs compares what of the engine moved beside its size. It took the
+size's own fields off the whole sum, and the rest kept the sum's rounding. A
+rotary picked back to pistons keeps its ports' angles, which make that sum 37738
+to 74538: the rounding passed the thousandth allowed for it, and a bore typed
+alone counted as another engine 52 to 368 times of 400 and held the crank for
+its 0.2 to 0.4 s (VER3). The size's fields are added last now, and what is beside
+them is compared as it is, with no allowance.
+
+Case: a bore typed 40 times with the ports left in: 0 another engine; 10 before.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgPeYuNm1DBm6zZhAPk
+---
+ sim/engine.fm                     | 22 +++++++++++-----------
+ tests/sim/core/OpenedLiveTest.cpp | 22 ++++++++++++++++++++++
+ 2 files changed, 33 insertions(+), 11 deletions(-)
+
+diff --git a/sim/engine.fm b/sim/engine.fm
+index 250955c3e..f82ed5f4b 100644
+--- a/sim/engine.fm
++++ b/sim/engine.fm
+@@ -677,7 +677,7 @@ module Engine
+         lay.load(set.layout);
+         customUse = spec.engine.custom ? 1 : 0;
+         layoutRefused = 0;
+-        geoUsed = geometry();
++        geoUsed = geometry(true);
+         geoSig = geoUsed;
+         laySig = layoutGeometry();
+         layUsed = laySig;
+@@ -1422,12 +1422,12 @@ module Engine
+ 
+     // A sum of what makes a custom engine (spec.engine's custom fields, each with its own weight), to see it changed: 0
+     // while custom is off, whatever the fields hold
+-    float geometry()
++    float geometry(bool sizes)      // (with the bore and the stroke in it, or what is beside them)
+     {
+         const EngineSpec* s = &spec.engine;
+         if (!s->custom)
+             return 0.0f;
+-        float g = 1.0f + 3.0f * (float)s->cylinders + 5.0f * (float)s->rotors + 7.0f * s->bore + 11.0f * s->stroke
++        float g = 1.0f + 3.0f * (float)s->cylinders + 5.0f * (float)s->rotors + (sizes ? 7.0f * s->bore + 11.0f * s->stroke : 0.0f)
+                   + 13.0f * s->rodLength + 17.0f * s->pistonMass + 19.0f * s->rodMass + 23.0f * s->rodRecip
+                   + 29.0f * s->flywheelInertia + 31.0f * s->portExOpen + 37.0f * s->portExDur + 41.0f * s->portInOpen
+                   + 43.0f * s->portInDur;
+@@ -2730,11 +2730,12 @@ module Engine
+         cam[7] = (float)spec.valve.liftThrottle;
+         // (what else configure reads; not every field: a switch moved with the builder's pipe lengths, the runners' or a map is a flip,
+         // for whoever keeps the engine through one builds those again)
+-        const float rest = geometry() + 3.7f * (float)e->layout + (e->custom ? 71.0f : 0.0f) + 0.77f * e->compression + 1.3f * e->boreStroke
+-                           + 5.3f * (float)spec.boost.kind + 0.91f * spec.boost.level + 1.7f * spec.boost.size + 2.1f * spec.exhaust.headers
+-                           + 2.3f * spec.exhaust.pipe + 2.9f * spec.exhaust.crossover + 3.1f * spec.exhaust.muffler;
+-        // (that less the size's own fields: a hand on the bore, the stroke or the size's dial moves these and nothing else)
+-        const float other = rest - 1.3f * e->boreStroke - (e->custom ? 7.0f * e->bore + 11.0f * e->stroke : 0.0f);
++        // (the size's own fields apart, and last: a hand on the bore, the stroke or the size's dial moves these and nothing else. Taken
++        // off the whole again they left its rounding, past any bound where a piston engine keeps a rotary's ports: VER3)
++        const float other = geometry(false) + 3.7f * (float)e->layout + (e->custom ? 71.0f : 0.0f) + 0.77f * e->compression
++                            + 5.3f * (float)spec.boost.kind + 0.91f * spec.boost.level + 1.7f * spec.boost.size + 2.1f * spec.exhaust.headers
++                            + 2.3f * spec.exhaust.pipe + 2.9f * spec.exhaust.crossover + 3.1f * spec.exhaust.muffler;
++        const float rest = other + 1.3f * e->boreStroke + (e->custom ? 7.0f * e->bore + 11.0f * e->stroke : 0.0f);
+         const int valves = modelMoved(0, spec.valve.model);
+         int works = valves;     // what moved of the cams: what works them, the intake's, the exhaust's
+         int inSide = 0;
+@@ -2759,8 +2760,7 @@ module Engine
+             camsMoved += by != 0.0f ? 1 : 0;
+             stepCam[i] = cam[i];
+         }
+-        // (the thousandth: what is left of a size moved alone by the rounding)
+-        const bool sized = fabsf(litres - stepSize) > 0.1f * stepSize && (fabsf(other - stepElse) > 0.001f || works + inSide + exSide > 0);
++        const bool sized = fabsf(litres - stepSize) > 0.1f * stepSize && (other != stepElse || works + inSide + exSide > 0);
+         const bool another = count != stepCount || cycle != stepCycle || fuel != stepFuel || sized || works + inSide + exSide > 1;
+         if (camsMoved != 0)
+             dragOn = DRAGS_FOR;
+@@ -2789,7 +2789,7 @@ module Engine
+         }
+         if (moved(0, spec.engine.rev))
+         {
+-            geoSig = geometry();
++            geoSig = geometry(true);
+             laySig = layoutGeometry();
+             shapeSig = shapeGeometry();
+             massSig = massGeometry();
+diff --git a/tests/sim/core/OpenedLiveTest.cpp b/tests/sim/core/OpenedLiveTest.cpp
+index f582a577b..381a16221 100644
+--- a/tests/sim/core/OpenedLiveTest.cpp
++++ b/tests/sim/core/OpenedLiveTest.cpp
+@@ -517,6 +517,28 @@ TEST_CASE("a size typed at the idle holds no crank", "[core][engine][opened]")
+         }
+ }
+ 
++// So too on a piston engine that keeps the ports of a rotary it was: they are large numbers beside a bore (VER3)
++TEST_CASE("a bore typed on a piston engine with a rotary's ports left in it is the same engine", "[core][engine][opened]")
++{
++    Bench b("first");
++    std::string error;
++    REQUIRE(b.field("spec.engine.rotors") == 0.0);
++    for (const auto& [field, value] : {std::pair<const char*, double>{"engine.portExOpen", 700.0}, {"engine.portInOpen", 300.0}})
++        REQUIRE(b.player().setSpec(field, value, error));
++    b.start(1.0);
++    const double bore = b.field("spec.engine.bore");
++    int another = 0;
++    for (int i = 1; i <= 40; ++i)
++    {
++        b.write("stepLast", 0.0);
++        REQUIRE(b.player().setSpec("engine.bore", bore * (i % 2 == 0 ? 1.0 : 1.12 + 0.003 * i), error));
++        b.play(0.03);
++        another += b.field("stepLast") == 3.0 ? 1 : 0;
++    }
++    std::printf("a bore typed 40 times, ports left in: another engine %d times\n", another);
++    CHECK(another == 0);
++}
++
+ // Openings that come one on another, faster than an engine comes in, hold its crank once
+ TEST_CASE("openings one on another hold the crank once", "[core][engine][opened]")
+ {
+-- 
+2.43.0
+

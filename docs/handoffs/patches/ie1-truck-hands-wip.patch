@@ -1,4 +1,4 @@
-From 409d662a58ad08c3c1b450daf07b0e9df47ff51b Mon Sep 17 00:00:00 2001
+From bd80640f9c05db799179bda39a8f51727a78007e Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 31 Dec 2026 18:24:10 +0000
 Subject: [PATCH] input: the eighteen-speed's clutch, lever and revs are worked
@@ -18,22 +18,25 @@ ruling). A gear that cannot be had is let go, never waited for with the driver's
 throttle taken away (VER-F, H2): reverse while it rolls forward; a gear past what
 holds the engine over its idle; one that a climb takes away first; one refused twice.
 
-The hands never make a grind (the lead's rule). The lever goes when the speeds have
-met and stay met, the quiet after the torque comes off by the gear's own turns, the
-shaft of a revved engine waited for by its speed and not by the clock, and a clutch
-that a large sound buffer may not have seen yet is not counted on.
+The hands never make a grind (the lead's rule). With the torque off the driveline
+knocks in its play for a while, and the box's output with it: the lever waits for the
+worst of that, by the gear's own turns, at a stand from the moment the wheels have
+stopped. The shaft of a revved engine is waited for by its speed and not by the clock,
+and a clutch that a large sound buffer may not have seen yet is not counted on.
 
 On a hill the truck is held: rolling back against a forward gear, the service brake to
 a stand, first, and off as the throttle pulls (VER-G: it rolled back for good, for
-car.speed has no sign; the wheels' speed has). The clutch opens on the engine's own
+car.speed has no sign; car.velocity has). The clutch opens on the engine's own
 speed too: braked hard by the handbrake it was dragged to a stall.
 
 What each gear wants comes from the car the simulator plays (PlayedCar, as CAR's chart
 has it): the box's ratios are written once.
 
-By day two of the five trucks and eight gears; by night all five and all eighteen at
-the menu's largest sound buffer, five and ten per cent up from a stand and rolling back,
-and 1,250 presses of any key at all: no grind, no stall.
+By day two of the five trucks and eight gears; by night, a case a truck, all eighteen
+gears at the menu's largest sound buffer, five and ten per cent up from a stand and
+rolling back, and 1,250 presses of any key at all, at 10 to 144 frames a second: no
+grind by the box's own count, no gear in with the speeds more than 7 of the 8 rad/s
+apart, no stall. The [truck] cases have ctest entries of their own (K).
 
 Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01LFAGgQTQxKcHy5oqJpr6UJ
@@ -41,18 +44,18 @@ Claude-Session: https://claude.ai/code/session_01LFAGgQTQxKcHy5oqJpr6UJ
  app/Offline.cpp                    |  11 +
  docs/controls.md                   |  34 +-
  shell/CMakeLists.txt               |   1 +
- shell/input/Controls.cpp           |  28 +-
- shell/input/Controls.h             |  19 +-
+ shell/input/Controls.cpp           |  26 +-
+ shell/input/Controls.h             |  20 +-
  shell/input/Driver.cpp             |  65 ++++
  shell/input/Driver.h               |  29 +-
- shell/input/TruckHands.cpp         | 405 ++++++++++++++++++++
+ shell/input/TruckHands.cpp         | 401 ++++++++++++++++++++
  shell/input/TruckHands.h           | 108 ++++++
  tests/shell/CMakeLists.txt         |  10 +-
- tests/shell/ControlsTest.cpp       | 579 +++++++++++++++++++++++++++++
+ tests/shell/ControlsTest.cpp       | 581 +++++++++++++++++++++++++++++
  tests/shell/GearboxDrivingTest.cpp |   3 +-
  tests/shell/app/DriveRig.h         | 123 ++++++
  tests/shell/app/TruckHandsTest.cpp | 479 ++++++++++++++++++++++++
- 14 files changed, 1873 insertions(+), 21 deletions(-)
+ 14 files changed, 1869 insertions(+), 22 deletions(-)
  create mode 100644 shell/input/TruckHands.cpp
  create mode 100644 shell/input/TruckHands.h
  create mode 100644 tests/shell/app/DriveRig.h
@@ -81,7 +84,7 @@ index 28e44f820..d14418ec8 100644
              frameServices.setDriveStyle = [kept](int s) { kept->driveStyle = s; };
              frameServices.stillKnocking = [kept] { return kept->bake.stillKnocking(); };
 diff --git a/docs/controls.md b/docs/controls.md
-index b3049fcdf..a3780e2e4 100644
+index b1144e445..f5db35feb 100644
 --- a/docs/controls.md
 +++ b/docs/controls.md
 @@ -54,8 +54,7 @@ for the gearbox loaded (a row on the SETTINGS page is U1's, to come):
@@ -94,9 +97,9 @@ index b3049fcdf..a3780e2e4 100644
  ("the clutch, to pull away") and when a gate was refused ("the gear did not go in: the clutch down, or the revs
  matched"), so a gear that did not go in is not mistaken for a delay. Until 27 Nov the shifter's gates were always
  sought (the owner: "a small delay in shifting ... I cannot stall it"). On 27 Nov the owner ran it on their Mac with
-@@ -84,15 +83,28 @@ Reference, reads no gearbox and is driven as a manual's paddles whatever the fie
-   R, and out of D only at a crawl (under 5 km/h): at speed Q does nothing, so a press hoping for a kickdown never drops
-   the car into neutral. N is N at any speed; the reverse key R (the box takes it only at a crawl); 1 to 6 and the
+@@ -86,15 +85,28 @@ Reference, reads no gearbox and is driven as a manual's paddles whatever the fie
+   forwards over 5 km/h; once in, it stays until another gear is asked for; rolling backwards it goes in, up to the
+   speed at which it would take the engine past its redline); 1 to 6 and the
    shifter's forward gates D; its reverse gate R; out of every gate N.
 -- **Eighteen-speed: the lever, and your clutch.** The truck's box has no clutch of its own and no synchromesh in its
 -  main box: the lever reaches it whatever the automatic clutch says, and the clutch pedal is yours (Left Shift, or
@@ -121,7 +124,7 @@ index b3049fcdf..a3780e2e4 100644
 +  - **On a hill the truck is held.** Rolling back with a forward gear in or asked for, the service brake brings it to a
 +    stand, first goes in, and the brake is let go as you pull away with the throttle; the status line says so. N, or the
 +    clutch setting Yours, lets it go at once.
-+  - **Reverse** is driven at up to 5 km/h. E while it rolls back is the same: neutral, the brake, first at the stand.
++  - **Reverse** goes in at the stand. E while it rolls back is the same: neutral, the brake, first at the stand.
 +  - Asked before the start, the gear goes in once the engine runs. N at speed and then E is a gear the engine can hold. The
 +    keys 1 to 4 are the lever's positions in the range and split that are on (key 1 is third), 5 the L slot (gears 1 and
 +    2), 6 nothing; Z splits the gear, X sets the range for the next move of the lever.
@@ -133,7 +136,7 @@ index b3049fcdf..a3780e2e4 100644
  Until 27 Nov the automatic, the CVT and the eighteen-speed sat in neutral whatever was pressed (the automatic clutch
  held the lever they read at neutral; 13 shipped builds: the owner's report). `tests/shell/GearboxDrivingTest.cpp`
 diff --git a/shell/CMakeLists.txt b/shell/CMakeLists.txt
-index bf0a55919..fac7f4b74 100644
+index 8564204c0..c6a2c0ca2 100644
 --- a/shell/CMakeLists.txt
 +++ b/shell/CMakeLists.txt
 @@ -18,6 +18,7 @@
@@ -145,19 +148,20 @@ index bf0a55919..fac7f4b74 100644
    input/WheelMap.cpp
    input/g29/G29.cpp
 diff --git a/shell/input/Controls.cpp b/shell/input/Controls.cpp
-index 707a606e6..e28f1c27e 100644
+index 707a606e6..a404f8274 100644
 --- a/shell/input/Controls.cpp
 +++ b/shell/input/Controls.cpp
-@@ -24,6 +24,8 @@ namespace tee::input
+@@ -24,6 +24,9 @@ namespace tee::input
          drivenHandle_ = telemetry.findValue(telemetry::kDriven);
          carSpeedHandle_ = telemetry.findValue(telemetry::kCarSpeed);
          shiftHandle_ = telemetry.findValue(telemetry::kShift);
 +        redlineHandle_ = telemetry.findValue(telemetry::kRedline);
 +        wheelHandles_ = { telemetry.findValue("car.wheelSpeed[2]"), telemetry.findValue("car.wheelSpeed[3]") };     // (the rear's: a truck's driven)
++        velocityHandle_ = telemetry.findValue("car.velocity");
          // the build's fields, where the telemetry's source is a Player (the simulator, the reference, the tone: each is a
          // ParamSource too): the gearbox a press drives (Driver::setGearbox)
          params_ = dynamic_cast<const ParamSource*>(&telemetry);
-@@ -47,7 +49,10 @@ namespace tee::input
+@@ -47,7 +50,10 @@ namespace tee::input
              case 2: return "Dual clutch: it works its own clutch; the shifter's gates are sought.";
              case 3: return "Automatic: its selector, R N D, whatever this says.";
              case 4: return "CVT: its selector, R N D, whatever this says.";
@@ -169,7 +173,7 @@ index 707a606e6..e28f1c27e 100644
              default:
                  return m == ClutchMode::shifter   ? "Manual: the shifter is the lever, its clutch yours; keys and paddles shift."
                         : m == ClutchMode::automatic ? "Manual: everything shifts for you, the shifter too; no clutch to work."
-@@ -264,6 +269,23 @@ namespace tee::input
+@@ -264,6 +270,20 @@ namespace tee::input
              driver_.setGearbox(gearboxOf(*params_));
              boxKind_ = boxKindOf(*params_);
          }
@@ -180,20 +184,17 @@ index 707a606e6..e28f1c27e 100644
 +                std::copy(g.overall.begin(), g.overall.end(), overall_.begin());
 +                seen.overall = &overall_;
 +                seen.radius = static_cast<float>(g.radius);
-+                // which way it rolls: the wheels' (car.speed has no sign), as last seen where they are locked or all but still
 +                const bool told = wheelHandles_[0] >= 0 && wheelHandles_[1] >= 0;
 +                const float fast = seen.kmh / 3.6f;
 +                seen.wheel = told ? static_cast<float>(0.5 * (read(wheelHandles_[0]) + read(wheelHandles_[1]))) : fast / seen.radius;
-+                if (std::fabs(seen.wheel) * seen.radius > 0.02f)
-+                    backwards_ = seen.wheel < 0.0f;
-+                seen.road = backwards_ ? -fast : fast;
++                seen.road = velocityHandle_ >= 0 ? static_cast<float>(read(velocityHandle_)) : fast;    // (car.speed has no sign)
 +                if (const int grade = params_ != nullptr ? params_->findParam("env.grade") : -1; grade >= 0)
 +                    seen.grade = static_cast<float>(params_->get(grade));
 +            }
          sink_->setControls(driver_.advance(dt, seen));
      }
  
-@@ -323,7 +345,9 @@ namespace tee::input
+@@ -323,7 +343,9 @@ namespace tee::input
              const std::string note = "clutch: yours (Left Shift)";
              return status_.empty() ? note : status_ + "   " + note;
          }
@@ -205,7 +206,7 @@ index 707a606e6..e28f1c27e 100644
          const std::string note = "eighteen-speed: the clutch is yours (Left Shift, or the wheel's pedal); start in L "
                                   "(key 5) with the clutch down";
 diff --git a/shell/input/Controls.h b/shell/input/Controls.h
-index c6c26e8ee..6b1ea5151 100644
+index c6c26e8ee..3b6f67d52 100644
 --- a/shell/input/Controls.h
 +++ b/shell/input/Controls.h
 @@ -10,7 +10,9 @@
@@ -244,14 +245,19 @@ index c6c26e8ee..6b1ea5151 100644
          // The services a Panel is made with. They hold `this`: the Controls outlive the Panel.
          AppServices services();
  
-@@ -102,6 +114,11 @@ namespace tee::input
+@@ -97,11 +109,15 @@ namespace tee::input
+     private:
+         ControlSink* sink_;
+         const TelemetrySource* telemetry_;
+-        int stateHandle_ = -1, gearHandle_ = -1, drivenHandle_ = -1, carSpeedHandle_ = -1;
++        int stateHandle_ = -1, gearHandle_ = -1, drivenHandle_ = -1, carSpeedHandle_ = -1, velocityHandle_ = -1;
+         const ParamSource* params_ = nullptr;           // the build's fields, where the source has them
          int boxKind_ = -1;                              // boxKindOf, as last read
          int shiftHandle_ = -1;                          // car.shift (3: a gear refused)
          bool refused_ = false, inGearAtRest_ = false;
 +        std::function<Gears()> gears_;
 +        std::array<float, TruckHands::kGears> overall_{};
 +        std::array<int, 2> wheelHandles_{ -1, -1 };
-+        bool backwards_ = false;
 +        int redlineHandle_ = -1;
          Driver driver_;
          std::vector<Binding> bindings_;
@@ -459,10 +465,10 @@ index 40a5f8b3d..ae94076db 100644
          float seekWait_ = 0;
 diff --git a/shell/input/TruckHands.cpp b/shell/input/TruckHands.cpp
 new file mode 100644
-index 000000000..50f8bbd41
+index 000000000..c584a5275
 --- /dev/null
 +++ b/shell/input/TruckHands.cpp
-@@ -0,0 +1,405 @@
+@@ -0,0 +1,401 @@
 +// shell/input/TruckHands.cpp: TruckHands.h.
 +#include "input/TruckHands.h"
 +
@@ -566,9 +572,7 @@ index 000000000..50f8bbd41
 +            return 1.0f;
 +        if (braked(s))
 +            return 0.70f;
-+        const float foot = 0.70f - 0.45f * smooth((s.crank - s.idle - 4.0f) / 45.0f);
-+        // (reverse stays in only with the pedal past half way, vehicle.fm's eighteen(): it is driven on the slipping clutch)
-+        return s.gear < 0 ? std::max(foot, 0.53f) : foot;
++        return 0.70f - 0.45f * smooth((s.crank - s.idle - 4.0f) / 45.0f);
 +    }
 +
 +    // The engine pulled under its idle, or about to be: braked hard, the wheels slow long before the road says so.
@@ -580,7 +584,7 @@ index 000000000..50f8bbd41
 +    // The driver's own brake down, and the road near the idle's speed or under it: to a stand, and the clutch not against it.
 +    bool TruckHands::braked(const Seen& s) noexcept
 +    {
-+        return s.brake > 0.1f && s.gear > 0 && atRoad(s, s.gear) < 1.3f * s.idle;
++        return s.brake > 0.1f && s.gear != 0 && atRoad(s, s.gear) < 1.3f * s.idle;
 +    }
 +
 +    int TruckHands::had(const Seen& s, int asked, int now) noexcept
@@ -863,8 +867,6 @@ index 000000000..50f8bbd41
 +        o.clutch = foot;
 +        o.brake = hold_;
 +        o.throttle = set >= 0.0f ? set : std::clamp(gas, 0.0f, 1.0f) * s.throttle;
-+        if (s.gear < 0)                    // (the box lets reverse go at 5 km/h: the pedal eases off before it)
-+            o.throttle *= std::clamp((1.30f + s.road) / 0.35f, 0.0f, 1.0f);
 +        return o;
 +    }
 +}
@@ -983,10 +985,10 @@ index 000000000..3431dcfe4
 +    };
 +}
 diff --git a/tests/shell/CMakeLists.txt b/tests/shell/CMakeLists.txt
-index 0ed88e714..cb599ab39 100644
+index ef34a19b2..6a7900287 100644
 --- a/tests/shell/CMakeLists.txt
 +++ b/tests/shell/CMakeLists.txt
-@@ -166,7 +166,8 @@ if(TARGET tee_ui_build AND NOT TEE_PLACEHOLDER_PANEL AND COMMAND tee_app_gui)
+@@ -168,7 +168,8 @@ if(TARGET tee_ui_build AND NOT TEE_PLACEHOLDER_PANEL AND COMMAND tee_app_gui)
      "${CMAKE_CURRENT_SOURCE_DIR}/app/BakeUndoTest.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/app/WindowStateTest.cpp"
      "${CMAKE_CURRENT_SOURCE_DIR}/app/DetachedKeysTest.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/app/DynoFailTest.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/app/GarageCurveTest.cpp"
      "${CMAKE_CURRENT_SOURCE_DIR}/app/FaultStopTest.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/app/QualityBakeTest.cpp"
@@ -996,7 +998,7 @@ index 0ed88e714..cb599ab39 100644
    # SDL3 in every tree (the wake's case needs its events and timers only), not just through FunkGui::desktop below
    target_link_libraries(tee-shell-app-tests PRIVATE FunkGui::core SDL3::SDL3 tee_shell_sdl Catch2::Catch2WithMain)
    tee_app_gui(tee-shell-app-tests)
-@@ -215,7 +216,7 @@ if(TARGET tee_ui_build AND NOT TEE_PLACEHOLDER_PANEL AND COMMAND tee_app_gui)
+@@ -217,7 +218,7 @@ if(TARGET tee_ui_build AND NOT TEE_PLACEHOLDER_PANEL AND COMMAND tee_app_gui)
    # 8 shards (K, 24 Dec, on the round after the application's): the 23 cases sum to 199.5 s here; at 5 the last
    # shard, where the fault-stop cases lie together, took 76.4 s alone and 78.6 s beside the others; at 8 the slowest is
    # 49.3 s by the cases' own times (6 and 7 leave it at 67.3)
@@ -1005,7 +1007,7 @@ index 0ed88e714..cb599ab39 100644
                        "shell;app" 8)
    # (what a bake begun by a new program says, across QUALITY changes: QualityBakeTest's by-day cases, each in a shard of
    # its own: side by side at the cases' list's end they made its last shard 138 s, VER-S, 24 Dec; split by K's word into
-@@ -247,7 +248,10 @@ if(TARGET tee_ui_build AND NOT TEE_PLACEHOLDER_PANEL AND COMMAND tee_app_gui)
+@@ -249,7 +250,10 @@ if(TARGET tee_ui_build AND NOT TEE_PLACEHOLDER_PANEL AND COMMAND tee_app_gui)
    # so its entries never run side by side)
    tee_shell_app_entry(shell.app.bake "[garage][bake]~[undo]~[nightly]~[pilot]" "-bake" "shell;app" 3)
    set_tests_properties(shell.app.bake.1 shell.app.bake.2 shell.app.bake.3 PROPERTIES RESOURCE_LOCK app-bake-stale)
@@ -1018,7 +1020,7 @@ index 0ed88e714..cb599ab39 100644
    # entry of their own so that the present cases' entry keeps its time; the bake's (a minute) in the soak tier.
    tee_shell_app_entry(shell.app.pilot "[pilot]~[nightly]" "-pilot" "shell;app" 4)
 diff --git a/tests/shell/ControlsTest.cpp b/tests/shell/ControlsTest.cpp
-index c1f70f322..7287c028e 100644
+index c1f70f322..95bace88e 100644
 --- a/tests/shell/ControlsTest.cpp
 +++ b/tests/shell/ControlsTest.cpp
 @@ -6,9 +6,13 @@
@@ -1035,7 +1037,7 @@ index c1f70f322..7287c028e 100644
  #include <initializer_list>
  #include <limits>
  #include <string>
-@@ -1067,3 +1071,578 @@ TEST_CASE("shell: the Controls read the crank's speed and the idle's for DYNO",
+@@ -1067,3 +1071,580 @@ TEST_CASE("shell: the Controls read the crank's speed and the idle's for DYNO",
      rig.frames(2);
      CHECK(rig.controls.frame().dynoSpeed == Approx(250.0));
  }
@@ -1435,19 +1437,21 @@ index c1f70f322..7287c028e 100644
 +        CHECK((frames(d, 12).lever == 0) == !steep);
 +        CHECK(d.frame().clutch == 0.0f);
 +    }
-+    SECTION("in reverse the pedal stays past half way, where the box holds the gear, however the engine turns")
++    SECTION("in reverse the clutch comes up with the revs as in any gear, the pedal the driver's, and goes down under the brake")
 +    {
 +        d.press(Action::reverse);
 +        CHECK(pushed() == -1);
 +        seen.gear = -1;
-+        seen.speed = 180.0f;
 +        frames(d, 60);
-+        CHECK(d.frame().clutch > 0.5f);
-+        CHECK(d.frame().clutch < 0.6f);
++        CHECK(d.frame().clutch > 0.6f);
++        seen.speed = 180.0f;
 +        d.set(Source::keyboard, Action::throttle, true);
++        rolling(-2.0f);                                             // (7 km/h)
 +        CHECK(frames(d, 60).throttle == 1.0f);
-+        rolling(-1.38f);                                            // 5 km/h, where the box lets it go: the throttle has eased off
-+        CHECK(frames(d, 2).throttle < 0.05f);
++        CHECK(d.frame().clutch < 0.3f);
++        d.set(Source::keyboard, Action::throttle, false);
++        d.set(Source::keyboard, Action::brake, true);
++        CHECK(frames(d, 30).clutch >= 0.7f);
 +    }
 +    SECTION("over the redline: the gear that is in stays, and the lever says so")
 +    {

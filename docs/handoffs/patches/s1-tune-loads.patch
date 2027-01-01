@@ -1,4 +1,4 @@
-From a3c4c301d4de762f8929e31a82c9d83c6c093d73 Mon Sep 17 00:00:00 2001
+From d56a872800566bd22f175b74c3c48408ba551d90 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Fri, 1 Jan 2027 10:48:52 +0000
 Subject: [PATCH] telemetry, tune: the live point of each ECU map at the load
@@ -12,18 +12,18 @@ the page's other points. Told, read by nothing in the simulator: no sound and no
 Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01LFAGgRFLCqUWR2wQGFuR6o
 ---
- docs/models/ecu.md              |  5 ++-
+ docs/models/ecu.md              |  5 +-
  docs/ui/tune.md                 |  3 +-
  scripts/lint-air.allow          |  2 +-
  sim/combustion/combustion.fm    |  3 +-
  sim/ecu/ecu.fm                  |  6 +++
- sim/ecu/ecu1.fm                 |  9 ++++-
+ sim/ecu/ecu1.fm                 |  9 +++-
  sim/spec/telemetry.fm           |  4 ++
- tests/sim/core/MapLoadsTest.cpp | 66 +++++++++++++++++++++++++++++++++
- tests/ui/views/TuneTests.cpp    | 37 ++++++++++++++++++
- ui/views/tune/TuneDemo.cpp      | 10 ++++-
- ui/views/tune/TuneWorkspace.cpp | 11 +++++-
- 11 files changed, 147 insertions(+), 9 deletions(-)
+ tests/sim/core/MapLoadsTest.cpp | 91 +++++++++++++++++++++++++++++++++
+ tests/ui/views/TuneTests.cpp    | 52 +++++++++++++++++++
+ ui/views/tune/TuneDemo.cpp      | 10 +++-
+ ui/views/tune/TuneWorkspace.cpp | 11 +++-
+ 11 files changed, 187 insertions(+), 9 deletions(-)
  create mode 100644 tests/sim/core/MapLoadsTest.cpp
 
 diff --git a/docs/models/ecu.md b/docs/models/ecu.md
@@ -179,10 +179,10 @@ index f98a665b0..0990838b0 100644
      float pressureHf [[ui::label("Combustion noise")]] [[ui::quantity("pressure")]] [[ui::help("Cylinder 1's pressure, high-passed (its second difference), rms over its last cycle")]];
 diff --git a/tests/sim/core/MapLoadsTest.cpp b/tests/sim/core/MapLoadsTest.cpp
 new file mode 100644
-index 000000000..164500b31
+index 000000000..52d6a30ff
 --- /dev/null
 +++ b/tests/sim/core/MapLoadsTest.cpp
-@@ -0,0 +1,66 @@
+@@ -0,0 +1,91 @@
 +// MapLoadsTest.cpp: where the ECU reads its maps, told in the telemetry for TUNE's live points (tel.ecu: camLoad, sparkLoad,
 +// knockLoad, pedal). A point drawn elsewhere has a person edit a cell nobody reads (docs/handoffs/s1-tune-loads.md).
 +#include "Engine.h"
@@ -190,7 +190,9 @@ index 000000000..164500b31
 +
 +#include <catch2/catch_approx.hpp>
 +
++#include <initializer_list>
 +#include <string>
++#include <utility>
 +
 +using Catch::Approx;
 +using tee::test::core::Bench;
@@ -219,7 +221,7 @@ index 000000000..164500b31
 +    CHECK(b.tel("ecu.load") > 0.85);                        // (the manifold nearly full)
 +    CHECK(b.tel("ecu.camLoad") == Approx(0.80).margin(1e-4));
 +    CHECK(b.tel("ecu.pedal") == Approx(0.15).margin(1e-4));
-+    CHECK(b.field("ecu.one.plate") == Approx(0.15).margin(1e-4));           // (the pedal map's own read: lost once in a merge)
++    CHECK(b.field("ecu.one.plate") == Approx(0.15).margin(1e-4));
 +    CHECK(b.tel("ecu.sparkLoad") == Approx(b.tel("ecu.load")).margin(1e-4));
 +    // (and the cam stands where its map says at that load)
 +    CHECK(b.field("vt.lab.phIn.phase") == Approx(12.5).margin(1.0));
@@ -249,22 +251,59 @@ index 000000000..164500b31
 +    high.play(0.2);
 +    CHECK(high.tel("ecu.sparkLoad") == Approx(high.tel("ecu.load")).margin(1e-4));
 +}
++
++// (two files, each green alone, took the pedal map's read out of the ECU between them: clean to lay, clean to the lint)
++TEST_CASE("the throttle follows the pedal's map: a full pedal fills the manifold, and a map drawn lower is heard at once",
++          "[core][engine][ecu]")
++{
++    Bench b("archetypes/v12-65");
++    held(b, 101325.0, 3000.0, 1.0);
++    const double full = b.tel("ecu.load"), pull = b.tel("engine.torque");
++    CHECK(b.field("ecu.one.plate") == Approx(1.0).margin(1e-4));
++    CHECK(full > 0.95);
++    // A fifth of the throttle at any pedal, drawn while it runs
++    for (const auto& [path, value] : std::initializer_list<std::pair<const char*, double>>{
++             {"nx", 2.0}, {"ny", 2.0}, {"x[0]", 100.0}, {"x[1]", 900.0}, {"y[0]", 0.0}, {"y[1]", 1.0}, {"z[0][0]", 0.2},
++             {"z[0][1]", 0.2}, {"z[1][0]", 0.2}, {"z[1][1]", 0.2}})
++        b.write(std::string("spec.ecu.maps.pedal.") + path, value);
++    b.write("spec.ecu.maps.pedalAuto", 0.0);
++    b.play(2.0);
++    std::printf("the V12 at 3000 rpm on a full pedal: load %.3f and %.0f N m; its pedal's map drawn at 0.2: %.3f and %.0f\n", full, pull,
++                b.tel("ecu.load"), b.tel("engine.torque"));
++    CHECK(b.field("ecu.one.plate") == Approx(0.2).margin(1e-4));
++    CHECK(b.tel("ecu.load") < 0.9 * full);
++    CHECK(b.tel("engine.torque") < 0.9 * pull);
++}
 diff --git a/tests/ui/views/TuneTests.cpp b/tests/ui/views/TuneTests.cpp
-index 484250dd1..483559585 100644
+index 484250dd1..5bc14c63d 100644
 --- a/tests/ui/views/TuneTests.cpp
 +++ b/tests/ui/views/TuneTests.cpp
-@@ -106,6 +106,43 @@ namespace
+@@ -106,6 +106,58 @@ namespace
          return 0;
      }
  
 +    // On a light pedal the ECU reads the cams' maps at less than the manifold's load (ecu.camLoad): the lit cell of the intake
-+    // cam's table is the one it reads, so that an edit there is heard; the lambda's goes by the load; and with no such number
-+    // (an older program) the cam's does too.
++    // cam's table and of the exhaust's is the one it reads, so that an edit there is heard; the lambda's goes by the load; and
++    // with no such number (an older program) the cams' do too.
 +    VIEW_TEST(testTuneCamLive, "tune.camlive")
 +    {
-+        StageRig rig(tee::ui::makeTuneWorkspace, 1100, 700, 1.0f, 4.6);
-+        tee::ui::tunedemo::fillDocument(rig.demo.doc);
-+        auto& doc = rig.demo.doc;
++        // (the demo has no exhaust cam's map: the intake's, by its name)
++        const tee::ui::DemoHooks own = tee::ui::DemoHooks::of({ "tune" });
++        std::vector<tee::ui::FieldInfo> fields = tee::ui::demoFields(own);
++        for (std::size_t i = 0, n = fields.size(); i < n; ++i)
++            if (tee::ui::FieldInfo f = fields[i]; f.path.rfind("ecu.maps.camIn", 0) == 0)
++            {
++                f.path.replace(0, 14, "ecu.maps.camEx");
++                fields.push_back(f);
++            }
++        tee::ui::DemoRig demo(4.6, own);
++        tee::ui::MemoryDoc doc(fields);
++        tee::ui::tunedemo::fillDocument(doc);
++        tee::ui::WorkspaceContext ctx{ doc, demo.engine, demo.engine, demo.engine, demo.units, demo.selection, demo.app };
++        auto ws = tee::ui::makeTuneWorkspace(ctx);
++        funkgui::HeadlessHost host(*ws, 0, 1.0f);
++        host.resize(1100, 700);
++        ws->place({ 0.0f, 0.0f, 1100.0f, 700.0f });
 +        tee::ui::Map16 m = doc.map(doc.find("ecu.spark"));
 +        m.nx = 3;
 +        m.ny = 4;
@@ -273,23 +312,24 @@ index 484250dd1..483559585 100644
 +        const double loads[4] = { 0.0, 0.80, 0.95, 2.0 };
 +        for (int j = 0; j < 4; ++j)
 +            m.y[j] = loads[j];
-+        for (const char* p : { "ecu.maps.lambda", "ecu.maps.camIn" })
++        for (const char* p : { "ecu.maps.lambda", "ecu.maps.camIn", "ecu.maps.camEx" })
 +            doc.setMap(doc.find(p), m);
-+        rig.demo.engine.set("engine.state", 2.0);
-+        rig.demo.engine.set("engine.speed", 104.7);
-+        rig.demo.engine.set("ecu.load", 0.94);
-+        rig.demo.engine.set("ecu.camLoad", 0.80);
++        demo.engine.set("engine.state", 2.0);
++        demo.engine.set("engine.speed", 104.7);
++        demo.engine.set("ecu.load", 0.94);
++        demo.engine.set("ecu.camLoad", 0.80);
 +        int c = -1, r = -1;
 +        const auto lit = [&](int map) {
-+            tee::ui::tuneChoose(*rig.ws, map);
-+            rig.settle();
-+            tee::ui::MapEdit* e = tee::ui::tuneMapEdit(*rig.ws);
++            tee::ui::tuneChoose(*ws, map);
++            host.tick(3);
++            tee::ui::MapEdit* e = tee::ui::tuneMapEdit(*ws);
 +            return e != nullptr && e->liveCell(c, r) ? r : -1;
 +        };
 +        CHECK(lit(3) == 1);
 +        CHECK(c == 0);
++        CHECK(lit(4) == 1);
 +        CHECK(lit(1) == 2);
-+        rig.demo.engine.forget("ecu.camLoad");
++        demo.engine.forget("ecu.camLoad");
 +        CHECK(lit(3) == 2);
 +        return 0;
 +    }

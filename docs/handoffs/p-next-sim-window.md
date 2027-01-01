@@ -2074,3 +2074,94 @@ BEFORE THEM.**
 - The light-pedal file FP names is 7a7b59e4; P's card above names e59c91df. P will lay the one S1 last filed, and will
   match the two before laying.
 - `fp-tune-dots` 1fa18590 stays as filed, behind whatever `s1-tune-loads` becomes.
+
+### (B): `h2-rotary-key` LAID AND MATCHED (11:34 UTC); (B)'s head final (the lead, 11:35)
+
+- `h2-rotary-key.patch` sha256 c45be21dd6e338745832f1822b8bb912eab2ce610f67f937ba208a0dd5588796 (filed 6c1aadc4).
+  Over 6fd0c711 with the fourteen (e215639d) and it: **tree fc2edd1a, `sim` e2052fca**, tests 5a6230a1,
+  `content/builds` 8b7ab8f3 (unchanged). The same tree whether it is laid last or in its place after `h2-size-alone`.
+- With `fp-gears-redrawn-sure` 0a568b8c at item 4: tree 072ef8ec, `sim` e2052fca, either place. Over it, all plain and
+  `sim` e2052fca throughout: `ie3-bank-glide` (613c4539), `k-core-flips-split` (1a3044b9), `k-listen-shards`
+  (62714819), `iec-look-slash-v2` 430a0083 (5768eb29).
+- The lead's head for (B), which P's lay matches: `n1-one-bench`, `n1-bench-guard`, `s1-one-player-v2`,
+  `fp-gears-redrawn-sure`, `b-economy-drop-joined` (to be filed; VER3 reads), the fourteen, `h2-rotary-key`,
+  `ie3-bank-glide`, `k-core-flips-split`, `k-listen-shards`, `iec-look-slash-v2`, then the keys commit.
+  (`k-app-cases-shards` of 24 Dec is not in it; it no longer applies to `tests/shell/CMakeLists.txt`.)
+- (B)'s keys chain on `sim` e2052fca began at 11:34 UTC. P expects keys only.
+
+### The window after (B): its head (the lead, 11:35)
+
+- `b-shared-sim` fc9c0998 (VER-E GO, section 67; two LOWs), IE-3's `ie3-stage-sides-2` 97dab062 and `ie3-listen-bound`
+  785fa044 (tests only; VER-G GO; plain last on e215639d, with the two e6bd69ec), and H2's `h2-size-ports` (VER3's LOW
+  of section 21; written, not built). None is in (B).
+
+### (C): S1's pedal line
+
+- `s1-tune-loads` b005c34f is VOID (VER-E NO-GO HIGH, section 68). Whatever ran over it is void.
+- S1's renewed `s1-cam-light-pedal` is 7a7b59e4; it replaces the e59c91df on P's card above.
+- FP says `s1-tune-loads` 62fbb326 reads the pedal's map again (FP's case). P lays it once S1's and FP's tiers are in,
+  with `fp-tune-dots` 1fa18590 behind it.
+- The lead's ruling for C's one file (11:32) is C's to carry: the raise (knock version 10), the cam's rows by the probe
+  with N1's take-back, one part-load column at load 0.90 (`kCamBakeVersion` 10), spark rows by the probe off, S1's bound
+  beneath (the two together or not at all). C's estimate: 17:00 to 17:30 UTC.
+- HEAT's "a build is pushed whole" comes for (C) over one-road v4; its tier runs on d5a89a41.
+
+### (B)'s keys chain on `sim` e2052fca: KEYS ONLY (11:34 to 11:59 UTC; P's prediction held)
+
+The chain ran on wm, tree 54fd3e2d. That is the fifteen less FP's gears; FP's file has no `sim/`.
+
+| Step | Result |
+|---|---|
+| gen1 | idle 31 of 31, warm and cold (11:37) |
+| `cams.py` | rc 0, kept the formula 0, 1024 s (11:54) |
+| gen2 | idle 31 of 31 (11:58) |
+
+- 58 files under `content/builds`, 141 lines each way. Every change is a key: 57 `knockLimitKey`, 29 `camInKey`,
+  9 `stillKnocking/key`. **No value moved.**
+- `bake-maps.json` sha256 62873fb1e625bbc7ead6429b02f8ffe2f7ae47e632ecdc8ac48495cc21544902.
+- ui.build: 1 of 1 passed, 78.4 s. On 7fa9bcd8 it took 41.7 s, with fresh keys both times; the time is stated only as
+  read.
+- The keys stay in scratch (the diff's sha256 starts c77d63ff) until the keys commit, last in (B), once
+  `b-economy-drop-joined` is filed and laid.
+
+### (C): HEAT's `heat-build-whole` (HEAT, 12:00 UTC)
+
+- `heat-build-whole.patch` sha256 5b10d997618833092beba9295b0b5a56ec920ba1b7880b06adb9e24ec6eb90e5, behind
+  `heat-one-road-v4`. HEAT's figure is tree d5a89a41, `sim` c32be379, laid without L's trim, `n4-predict-settled` or
+  FP's file beneath. It touches `host/`, `sim/engine.fm`, one line each in `shell/files/BuildFiles.cpp` and
+  `assistant/src/Tools.cpp`, and tests.
+- P laid it at 12:01 over (B) as it now stands (tree 5768eb29, `sim` e2052fca: all of (B) less `b-economy-drop-joined`
+  and the keys). **All plain:**
+
+| after | `sim` | tree |
+|---|---|---|
+| `n4-predict-settled` | e2052fca | fc2728c8 |
+| `heat-same-engine-v4` (form A v4) | 9ccb5804 | 456d0529 |
+| `heat-spread-in-place` | e5391873 | 8cd9eb27 |
+| `heat-predict-start` | e5391873 | 5f681ec5 |
+| `heat-one-road-v4` | e5391873 | d0b25d10 |
+| `heat-build-whole` | b2061486 | ab31bc6b |
+
+- It changes `sim`, so it moves (C)'s keys. That is already (C)'s one values bake; it adds no bake.
+
+### PAUSED on the owner's word (the lead, 12:02 UTC): where P stands
+
+- **Done and measured:**
+  - `h2-rotary-key` matches H2's tree fc2edd1a and `sim` e2052fca.
+  - The rest of (B) lays plain as far as it is filed: tree 5768eb29.
+  - (B)'s keys chain on e2052fca changed keys only (see above).
+  - `heat-build-whole` lays plain in (C): tree ab31bc6b.
+- **Running:** nothing. The keys chain ended at 11:59 UTC. P has no reminders or watchers left; the 11:46 one fired
+  and ended.
+- **Kept in scratch, not filed:**
+  - the keys diff `w/WBK/keys-e2052fca.diff` (sha256 starts c77d63ff);
+  - the wm worktree, at tree 54fd3e2d with the keys;
+  - wk2, where (B) and (C) are laid (branch `pc`, tree ab31bc6b).
+  Scratch may be cleared. If it is, the keys chain is run again on `sim` e2052fca, about 25 min.
+- **Exact next step, on the lead's word:**
+  1. When `b-economy-drop-joined` is filed and read, lay it at item 5 and match the tree.
+  2. Make (B)'s keys commit last: 58 files under `content/builds`, keys only, no [soak] line.
+  3. Then (C): lay `s1-cam-light-pedal` 7a7b59e4 and `s1-tune-loads` 62fbb326 (once their tiers are in),
+     `fp-tune-dots` 1fa18590, C's one file (C's estimate 17:00 to 17:30), then P's one values bake.
+- **Owed to others:** nothing. IE-C and X still need "fc2edd1a / e2052fca, keys only". P asked the lead to pass it on,
+  having no session id for either.
