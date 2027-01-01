@@ -2,7 +2,7 @@
 
 Window (C), under the one values bake, beneath C's knock version 9. Ruled by the lead on 1 Jan: one line, 0.65 + pedal, in
 this file now; the number a build gets is baked with the cam band later. How 0.65 was chosen, and why the knock at a light
-pedal is the cams': `s1-knock-no-retard.md`. IN WORK: not filed.
+pedal is the cams': `s1-knock-no-retard.md`. Filed for its readers; the day tier and the idle's night entries still running.
 
 ## The line, and two things the chosen one did not say
 
@@ -22,3 +22,77 @@ pedal is the cams': `s1-knock-no-retard.md`. IN WORK: not filed.
 4. Tip-in from 0.1 to 0.5 at 1000, 1250 and 1500 rpm, over 0.15 s and over 2 s: the most the torque moves from one working
    turn to the next is at most a fifth over what it is without the line.
 5. 3000, 4000 and 5000 rpm, pedals 0.1 to 0.35: the same at 0.1; none loses over 3 % elsewhere.
+
+## What came (`probes/s1-cam-light-pedal-runs.txt`; each point one run a side, no seeds)
+
+| | Foreseen | Measured |
+|---|---|---|
+| Idle, 10 s | the same | the same to the last digit on 14 of 14 |
+| Pedal up from 2000, 4000 rpm | none stops, none 30 rpm deeper | none stops; the deepest 10 rpm deeper (the four-cam V8, one of its four); the mild six 16 to 18 SHALLOWER from 2000 (its cam was still 60 degrees forward half a second on) |
+| Away in first, full pedal | the same | the same on 14 of 14 |
+| Away in first, 0.1 to 0.2 | the losers 5 % later at the most | the high-rev six 5.8 % later to 10 km/h at 0.1: OVER what I foresaw. The economy four at most 2.6 %. The three-cylinder is no later |
+| Tip-in, 0.1 to 0.5 | the most in a turn a fifth over | 81 of 84 within; over it: the turbo four at 1000 (7 to 11 N m in a turn) and 1250 rpm (8 to 10), the V12 at 1000 (34 to 41), all over 2 s. No dip: at most 4 N m down in a turn |
+| 3000 to 5000 rpm | the same at 0.1; none over 3 % down | 196 of 252 the same to the digit, 41 of 42 at 0.1; the worst -1.75 % (the high-rev six, 3000, 0.15); the mild six +11 to +14 % at 3000 |
+
+**Held at 1000, 1400 and 1800 rpm, pedals 0.1 to 0.25 (168 points, the shipped tables, no answer worked out from a grid):**
+knocks counted 1325 without, 36 with; points with more than 3 knocks in 3 s: 37 without, 3 with. 72 points gain over 2 %,
+21 lose over 2 %.
+
+**Away on a tenth of the pedal, the mild six:** 10 km/h after 6.3 s and 283 knocks; with the line 1.75 s and none. That is
+the one a driver meets first.
+
+## Whom it costs: known, and why
+
+| Build | Worst | N m | Where |
+|---|---|---|---|
+| The three-cylinder turbo | -7.8 % | 79.6 to 73.4 | 1000 rpm, pedal 0.2 |
+| The high-rev six | -7.1 % | 137.7 to 127.9 | 1000 rpm, pedal 0.1 |
+| The economy four | -3.7 % | 95.6 to 92.0 | 1000 rpm, pedal 0.15 |
+| The flat-plane V8 4.5 | -2.4 % | 248.4 to 242.4 | 1800 rpm, pedal 0.25 (it knocked there) |
+
+The first and third are a little worse than the grid had told (-6.7, -3.5): these are the figures. The other ten lose under 2 %
+anywhere. **The loss is the line's fault, not right for the engine:** these three draw little exhaust back, so there the
+advance only traps more air. **Its cure is the baked number:** the load at a shut pedal from which a build's bound runs to 0.95
+at a pedal of 0.30. To check that bake by: 0.50 V12, mild six, flat-plane turbo, four-cam V8; 0.60 turbo four, hot vee; 0.65
+boxer, flat-plane V8, V10; 0.70 V6, turbo V6; 0.80 high-rev six; 0.85 economy four, three-cylinder (none then loses over 2 %,
+none over 30 % of spent gas).
+
+## Its cases, and what breaks them
+
+- **The ECU's own** (`CamRestEcuTest.cpp`; it replaces my case of 24 Dec, whose band is gone): the map read at 9 pedals and 3
+  speeds; falling to the idle moves the cam nowhere; a pedal put down over a second brings it with no step over 0.1 degrees;
+  a map drawn on into boost is reached; V's late intakes as they were.
+- **The V12 held at 1000 rpm and 0.15:** at most 3 knocks in 3 s (277 without), the cam under 15 degrees.
+- **The mild six away on a tenth of its pedal:** 10 km/h in under 3 s (4.3 without, 1.7 with).
+
+| Broken | Red |
+|---|---|
+| The line taken out (today's) | all three |
+| The load alone, no rule at all | all three, and 2 of the late-intake cases (the V12 dragged to 360 degrees stops) |
+| A switch at a pedal of 0.3 | the ECU's own |
+| No letting go for boost | the ECU's own, in its 2 lines of a boosted map |
+| 0.75 for 0.65 | the ECU's own, and the V12's |
+
+**Said openly.** (1) I wrote an engine case of the tip-in too, with bounds of a fifth of the whole rise in a turn and 3 % of it back: seven engines broke them
+WITHOUT the line (a pedal's first tenth brings more than that), and the switch above passed them, for the phaser's own 200
+degrees a second hides it. It guarded nothing and is out; the 84 rows above are the evidence, the ECU's case the guard.
+(2) The V12's braked cases of `s1-cam-rest` no longer go red with every rule taken out: the idle's loop has changed since.
+They hold an engine that idles on; what holds the cam is the ECU's case.
+
+## The late intake
+
+The line below it, V's, still reads the manifold alone: such an engine needs its advance at a light pedal as at the idle.
+Decided, not overlooked. At a pedal of 0.05 it now gets what it needs (15 degrees at 130) and not the whole map's 50.
+
+## Also held here, for after C's tables (the lead, 09:38)
+
+A knock is silent unless the charge lit before its spark (`cylinder.fm:655`, `combustion.fm:591`): VER-G's line, how loud a
+hard knock is at a full pedal, N1 on a real one's ring, a case red today, the owner told first. With it N3's: `knock.fm` counts
+the spent gas's heat and not that it slows the lighting.
+
+## The patch
+
+`patches/s1-cam-light-pedal.patch`: `ecu1.fm` (one line, 3 out), two cases in a new file, one anew, the fixture. By plain
+`git am` on the window's tree with s1-one-player-v2 and also over s1-wall-carry-v4. `h2-cam-stage-v3` touches the same lines
+and is laid again over it (H2). Every shipped table's key moves: the one bake.
+Readers: VER-F (the physics), VER-G (feel and sound at a light pedal), N1 (pins at a light pedal).

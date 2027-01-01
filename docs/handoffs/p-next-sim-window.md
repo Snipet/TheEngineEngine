@@ -1906,3 +1906,20 @@ agree to the hash. X's `combo` night, IE-C's night part A and IE-3's last count 
    moves tests only; a mend of the engine moves `sim` and the nights with it.
 2. `h2-rotary-key`: one line of `sim`, if it is filed in time and read.
 3. K's four shards for `listen.sim` and IE-C's `iec-look-slash`: no `sim`.
+
+**(B) BECOMES FIFTEEN (the lead, 10:10): H2's `h2-rotary-key` is now REQUIRED.**
+- **Why:** VER3 found `h2-size-alone`'s night case ("a four-rotor stays close to its idle", bound 90 rpm) red on 2 of 4
+  other moments of the noise. H2 traced it to A REAL DIP on `engines/rotary-4` on the bench. With a light pedal let go,
+  some turns misfire, some 200 rpm under its idle, and it is back within half a second. It is not the pick and not the
+  key. No shipped build has it, and in the car it is 0 of 48 seeds.
+- **A KNOWN, with its figures. No bound is widened over it.** The case is made anew over seeds and stands in
+  `h2-rotary-key`.
+- **`h2-rotary-key`'s `sim`:** one line for the key, and a comment. A four-rotor picked live and switched off within
+  some 5 s did not start again 40 times of 96; with it, 0 of 96.
+- Its tier and nights run from 10:10; it is to be filed about 11:10. Readers: VER3 and VER-G.
+- **The nights on e215639d (`sim` 4719dd24) go on as they are.** With its filing, H2 gives a census of which shipped
+  builds and night entries are bit for bit the same with and without its line. Only what the line moves is run again on
+  the final tree.
+- **(B)'s list then:** the fifteen, with FP's `fp-gears-redrawn-sure` at the head (asked 10:03, for the Windows red),
+  K's four shards and `iec-look-slash-v2`. P gives the final tree and `sim` when H2 and FP have filed. K's lists go by
+  name on the final tree, where the case's name may be new or renamed (H2 says).
