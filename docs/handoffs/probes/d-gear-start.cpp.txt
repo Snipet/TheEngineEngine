@@ -1,0 +1,64 @@
+#include "sim/core/Engine.h"
+#include "tee/Warm.h"
+#include <catch2/catch_test_macros.hpp>
+#include <algorithm>
+#include <cmath>
+#include <cstdio>
+#include <cstdlib>
+#include <filesystem>
+#include <sstream>
+#include <vector>
+using tee::test::core::Bench;
+using P = tee::EnginePlayer;
+// Warm, as the application starts an engine. how 1: idled 3 s and a moment, the key off 4 s, a gear asked, START let go as tel.engine.state says running (or after 3 s);
+// how 2: the key off 0.2 s, the gear asked with START, held 1 s; how 3: as 1, START held 3 s. gear 1: by the paddle; 2: by the lever, the pedal down and kept down.
+// Alive: over half its idle 4 s after the key is let go. Neutral (0) is run where a start in gear died.
+TEST_CASE("tmp gearstart", "[.tmpgs]")
+{
+    const int part = std::atoi(std::getenv("PART"));
+    std::vector<std::string> names;
+    if (const char* some = std::getenv("NAMES")) { std::istringstream in(some); std::string n; while (in >> n) names.push_back(n); }
+    else
+    {
+        const auto root = std::filesystem::path(TEE_SOURCE_DIR) / "content" / "builds";
+        for (const auto& e : std::filesystem::recursive_directory_iterator(root))
+            if (e.path().extension() == ".json" && e.path().filename() != "bake-maps.json" && e.path().filename() != "cam-maps.json") names.push_back(std::filesystem::relative(e.path(), root).replace_extension("").generic_string());
+    }
+    std::sort(names.begin(), names.end());
+    const bool all = std::getenv("ALL") != nullptr;
+    for (std::size_t n = std::size_t(part); n < names.size(); n += 4)
+    {
+        bool paddle = true;
+        for (int how : {1, 2, 3})
+            for (int moment = 0; moment < (how == 3 ? 1 : 4); ++moment)
+            {
+                auto run = [&](int gear) {
+                    Bench b(names[n]);
+                    std::string er;
+                    for (const tee::HeldValue& h : tee::warmEngine()) b.player().instance().write(b.player().schema(), h.path, h.value, er);
+                    auto& c = b.ctl();
+                    c.mode = P::kModeDrive; b.start(3.0 + 0.07 * moment);
+                    const double before = b.tel("engine.speed");
+                    c.ignition = P::kIgnitionOff; b.play(how == 2 ? 0.2 : 4.0);
+                    if (how != 2) { c.ignition = P::kIgnitionOn; b.play(0.2); }
+                    if (gear == 2) c.clutch = 1.0f;
+                    if (gear == 1) c.shiftUp += 1;
+                    if (gear == 2) c.lever = 1;
+                    if (gear && how != 2) b.play(0.5);
+                    c.ignition = P::kIgnitionStart;
+                    double t = 0, caught = -1;
+                    b.play(how == 2 ? 1.0 : 3.0, [&] { t += 512.0 / 48000.0; if (caught < 0 && t > 0.05 && b.tel("engine.state") > 1.5 && b.tel("engine.state") < 2.5) { caught = t; if (how == 1) c.ignition = P::kIgnitionOn; } });
+                    c.ignition = P::kIgnitionOn;
+                    b.play(4.0);
+                    const int g = int(std::lround(b.tel("car.gear"))); const bool ok = b.tel("engine.speed") > 0.5 * b.tel("engine.idle");
+                    std::printf("GT %s how %d moment %d gear %d got %d before %.0f caught %.2f end %.0f of %.0f %s\n", names[n].c_str(), how, moment, gear, g, before * 9.5493, caught, b.tel("engine.speed") * 9.5493, b.tel("engine.idle") * 9.5493, ok ? "ok" : "DEAD");
+                    std::fflush(stdout);
+                    return std::pair{g, ok};
+                };
+                if (all) { run(0); run(1); continue; }
+                auto r = run(paddle ? 1 : 2);
+                if (paddle && r.first == 0) { paddle = false; r = run(2); }
+                if (!r.second) run(0);
+            }
+    }
+}

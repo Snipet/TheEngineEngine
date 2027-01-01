@@ -34,3 +34,21 @@ Over the light's v4 (sim 2fd31a1f, tests d3939cdd) it gives sim 3acc1067, tests 
 `ctest -LE nightly -j4`, 13:56:11 to 14:14:28 UTC: **1105 passed, 2 failed, 0 skipped of 1107**; the two are the stale tables
 (`host.sim.bakes`, `ui.build`). For its first two minutes light git and lint runs of mine shared the machine. `vehicle.clutch` 199.5 s in it: over the
 90 s of 01-rules section 3, by the cases of this window and of `d-clutch-closing`; `d-clutch-case-day` and `d-window-cases` bring it back. Lint exit 0.
+
+## A start in gear with H2's starter under it (the lead's question of 31 Dec, 23:18)
+
+H2's half second of help (`h2-starter-back-v3`) asks for neutral or a clutch that is down, so a box that works its own clutch does not get it in gear. Does any build start in neutral and
+not in gear? **MEASURED, 1 Jan: none, warm, as the application starts an engine.** My stack (c9aec5a3) with H2's v3 as it lay in the folder, NOT FILED, on 31 Dec 23:18; 305 builds, each
+run warm, idled 3 s, stopped, a gear asked with the engine off, started: after 4 s with START let go as it catches, four moments; the key off for 0.2 s, four moments; after 4 s with
+START held 3 s.
+
+- **Of the 300 whose engine runs at all: 2700 starts of 2700 in gear live,** 2511 by the paddle, 189 by the lever with the pedal down (every eighteen-speed, the pickups, the automatics, the
+  motorcycles that took no paddle while stopped).
+- The five that never start, in neutral either: five of the combination tests' found faults (`x007`, `x026` twice, `x036`, `x039`). Nobody is offered them as a car.
+- **The large diesel trucks have no such door.** An eighteen-speed is not a box that works its own clutch: in gear with the pedal up the starter is held off and the light says so; with it
+  down H2's help is there as in neutral.
+- **Cold, one in twelve:** the V8 of `combo/pack/v8-pops-*`, on the Maps ECU, which H2's help does not reach: START let go 0.15 s after the press, in gear: dead once in 12 moments, in neutral
+  never; the same with H2's file and without it; held, it lives 12 of 12. On main, before this file, 31 of its 36 starts in gear die. The other builds were run cold at four moments, by a
+  probe that held START 3 s: none that lives in neutral died in gear but these three of that one engine.
+
+Probe: `probes/d-gear-start.cpp.txt`.
