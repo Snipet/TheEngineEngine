@@ -43,7 +43,7 @@ v4's tests over the window's own `sim` (the wall's `sim/` lines out, every test 
 
 **No day case hears the tick on an engine.** By day it is held on one pipe, by night on an engine at idle.
 
-**v4's runs:** the exhaust's three day entries, the idle's night and the typed length's night on tree 981681be: 5 of 5; G's whole night case on a tree that differs from it in other cases and comments alone: green (610 s). Lint ok. The whole day tier on 981681be is running at this writing.
+**v4's runs:** the exhaust's three day entries, the idle's night and the typed length's night on tree 981681be: 5 of 5; G's whole night case on a tree that differs from it in other cases and comments alone: green (610 s). Lint ok. The whole day tier on 981681be (04:55 to 05:16 UTC): 1170 passed, 1 failed, 0 skipped of 1171; the one is `host.sim.bakes`, the tables' keys, stale after any edit of `sim/`, as written down before the run. The tree's other nights were not run. G: GO on its case (05:09); VER3's read is owed.
 
 ## v2 and v3: the thump it met, the bake's axis, and a typed length
 

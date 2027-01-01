@@ -1427,3 +1427,98 @@ ddd36321, building again):**
 3. **For the window AFTER** (with the duck and the glide): HEAT's `heat-duck-click`, tests and words, over the glide.
    C's read of the duck's v2 found that the pick case's window began two samples late, so a fall made a step was not
    heard. It is mended: the step reads red at up to 13.6 of an idle, and the duck as it is reads 0.59 at most.
+
+**The window after the keys window, laid by P over 9870ef29 (05:11), HEAT's figures to the hash:**
+
+| # | file | sum | lies | `sim` after |
+|---|---|---|---|---|
+| 1 | `h2-opened-parts-v2` | 2f828e73 | plain | 15af241d |
+| 2 | `heat-switch-keeps-v2` (only with 6) | 94c04a54 | plain | 283084f0 |
+| 5 | `heat-open-duck-v2` | 60d38334 | plain, no `sim` | 283084f0 |
+| 6 | `heat-angle-glide` | e0ea07d6 | plain | **b4435b58** |
+
+The tree is ae4afb1f. It is laid without H2's air conditioner and rotaries (rows 3 and 4; new sums not yet in).
+`heat-duck-click` (tests and words) follows behind 6. `ie3-bank-glide` 1ef8f363 (row 7) is not yet laid. That window
+moves `sim`, so it owes its own keys chain on its final `sim`.
+
+## VER-F's second hand on the cliffs, and the unblown read (the lead, 05:14). PREDICTION, pushed before any run (05:15:20 UTC)
+
+VER-F nudged the gas-speed factor of the wall heat (`sim/core/wallheat.fm` :100 and :136, by 1 and 2 parts in 100,000)
+on five builds, five bakes each, spark stage alone, cam held. VER-F confirms the cliffs (with C's ramp the moves fall
+under 0.7), but finds that they are not the whole:
+- **(a) The read itself moves on unblown engines, with no cliff near.** The 3.5 V6 at 3314 rpm and a quarter pedal reads
+  5.1, 3.1, 1.8, 1.8 and 2.2 deg. The V12 at 4257, full, reads 2.5, 1.5, 0.8, 3.1 and 2.4.
+- **(b) A tie in the loads:** two of the rotary's steps at 4829 rpm at 1.45 atm.
+- **(c) The same point reads 0.1 or 7.1 by which speeds ran before it:** 2 such in 705 points.
+
+**P's check, asked:** the same two points under P's nudge (`duct.fm:379`, 1.49, 1.50 and 1.51, one binary, spark stage
+alone on the shipped builds): each point's own mean retard, three bakes, and the retard's trace over one dwell.
+
+**P's PREDICTION:**
+- My nudge moves both points' mean retard by **more than 1 deg** across the three: a different draw of the same
+  chaotic run, just as VER-F's does. So the read's own scatter is a **third cause**, general to unblown builds at some
+  points, and C's file must cure it too.
+- My turbo four's 0.2 typical was the typical point. VER-F's two are the bad tail.
+- The trace will show the mean taken over two 1 s windows holding only a few of the control's sawtooth periods. At
+  3314 rpm and a quarter pedal the knocks are few, so the windows' counts are small and the mean jumps by a whole step.
+
+**RESULTS (05:20): VER-F's two unblown points under P's nudge.** The shipped builds, spark stage alone, one binary; three
+bakes each (1.50, 1.49, 1.51). Each entry is the POINT's own mean retard, in deg.
+
+| point | 1.50 | 1.49 | 1.51 | spread | VER-F's five (wall-heat nudge) |
+|---|---|---|---|---|---|
+| `v6-35-na` 3314 rpm, pedal 0.25 | 5.1 | 4.9 | 5.1 | **0.2** | 5.1, 3.1, 1.8, 1.8, 2.2 |
+| `v6-35-na` 3314, pedal 1.00 | 3.2 | 3.0 | 3.8 | 0.8 | |
+| `v12-65` 4257 rpm, pedal 1.00 | 2.5 | 2.9 | 1.5 | **1.4** | 2.5, 1.5, 0.8, 3.1, 2.4 |
+| `v12-65` 4257, pedal 0.50 | 5.2 | 4.6 | 3.2 | 2.0 | |
+| `v12-65` 4257, pedal 0.15 | 1.6 | 1.8 | 3.7 | 2.1 | |
+
+- **The prediction was HALF RIGHT.**
+  - **The V12: RIGHT.** My nudge moves its point reads by 1.4 to 2.1 deg with no cliff near, so the read's own scatter
+    is a THIRD CAUSE beside the two cliffs, and C's file must cure it too.
+  - **The V6 at a quarter pedal: WRONG.** My nudge moves it by only 0.2 deg, where VER-F's moves it by 3.3. The bases
+    agree (5.1 on both sides).
+- So **VER-F's nudge reaches something mine does not: the cylinder's heat.** On that point the wall-heat factor moves
+  the knock itself, not only the draw. It reads as a trend over VER-F's five (5.1, then 3.1, then 1.8), not a coin. That is
+  a sensitivity of the read to the wall heat, worth VER-F's and HEAT's look: is a part in 100,000 of the wall's gas-speed
+  factor meant to move a quarter-pedal knock by 3 deg?
+- **The trace over the dwell was NOT obtained.** `tee-dyno --predict --history` prints only the cycles' torque, and with
+  the build's table off it did not reach the bake's knock-limited state at that point. The retard's sawtooth over the two
+  windows needs a hook in the predictor, which P has not written. Whether the mean is taken over whole periods of the
+  control's sawtooth, and how many, is NOT answered here.
+- In passing: at 4257 rpm full pedal, with the table off, 1.51 gave the same cycles to the digit as 1.50. A nudge does not
+  always reach a given run.
+- **For the turbo window (the lead, 05:14):** the values bake waits for **"the table holds under a meaningless nudge on
+  blown AND unblown builds"**, not for a date.
+Data: `docs/handoffs/probes/p-unblown-nudge/`.
+
+**S1's reading (05:24, `s1-knock-read.md`), and P's second hand on it from the bakes' own print, with no hook (05:25).**
+S1 finds that at VER-F's two points the engine does NOT knock in the dwell: 0 knocks are counted. The read is the
+retard left by the point run before on the same instance (1000 rpm), falling at 2 deg/s. Set to 0 as the point
+begins, both read 0.000.
+
+**P's check:** the bake prints each point's "tooth" (`retardTooth` = the most retard less the mean). For a retard that
+only FALLS at 2 deg/s over the two 1 s windows, the tooth is exactly 2.0. Real knocking gives a sawtooth with a small
+tooth.
+
+| bake (P's six runs of the night) | points with retard 0.5 or more | of them, tooth 1.8 or more (a pure fall, no knock) |
+|---|---|---|
+| `v6-35-na`, 1.50 / 1.49 / 1.51 | 17 / 18 / 17 | **7 / 7 / 7** |
+| `v12-65`, 1.50 / 1.49 / 1.51 | 20 / 20 / 20 | **8 / 10 / 8** |
+| `turbo-four-20-gdi`, three, and three at 4x dwell | 37 to 40 | **0** |
+| `small-block-57-carb`, three | 3 | **0** |
+
+VER-F's two points are among them: the V6 at 3314 and a quarter pedal (tooth 2.0), and the V12 at 4257, full, 0.50 and
+0.15 (tooth 1.9).
+
+**So S1 is right, and P CORRECTS his 05:21 line.** What P called "the read's own scatter, a third cause" on the V12 is
+**retard carried over from the point before**. The nudge moves how long that point held, and so how much retard is
+left. It is not knock, and not the draw of a knocking read.
+- On the turbo four and the small-block, every read is real knock (teeth of 0.4 to 0.8). There the two cliffs and the
+  draw stand as found.
+- **The third cause is a carried state of the predictor's instance. Its cure is the point's retard at 0 as it begins
+  (S1's 0.000), C's to put in the bake or the predictor.** C's file then cures the cliffs, and this beside them.
+- **A finder for anyone, without a hook:** in any bake's print, a cell whose tooth is 2.0 (1.8 or more) with its mean
+  over 0.5 is carried retard, not knock.
+- VER-F's (c) (the same point reading 0.1 or 7.1 by which speeds ran before it) is, by this, the same cause.
+Data: `docs/handoffs/probes/p-unblown-nudge/tooth.txt`.
