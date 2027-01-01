@@ -1,0 +1,61 @@
+From 2a6a4a7e74f7a7b2e86351522b0fa73aaf2d8031 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Fri, 1 Jan 2027 11:27:16 +0000
+Subject: [PATCH] tests: listen: listen.sim in six shards, in declared order
+
+listen.sim ran its 24 [sim] cases in 158 s alone here, past the 90 s
+line for a grouped day entry on CI's slower Linux class (some 265 s
+there on 1 Jan). It is now listen.sim.0 to .5: "[sim]" --order decl
+--shard-count 6 --shard-index N, with listen.sim's labels and TIMEOUT.
+Alone here they take 19.1, 44.6, 38.2, 30.8, 35.8 and 28.1 s. The cost
+is five more compiles of sim/, some 33 CPU-s a run.
+
+Four shards would leave the second at some 67 s here (the level cases
+fall together in declared order). Catch cuts the declared order into
+contiguous runs: with the default random order the shards take cases
+twice and lose others (4 shards: 5 twice, 5 lost), so --order decl is
+part of the form. By --list-tests the six are the 24 exactly, none
+twice. listen.sim-tags is unchanged, and green. On L's lend, which
+covers six.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgPuDhrgAnggttDA8nH
+---
+ tests/sim/listen/CMakeLists.txt | 20 +++++++++++++-------
+ 1 file changed, 13 insertions(+), 7 deletions(-)
+
+diff --git a/tests/sim/listen/CMakeLists.txt b/tests/sim/listen/CMakeLists.txt
+index 590822a24..cf36f040b 100644
+--- a/tests/sim/listen/CMakeLists.txt
++++ b/tests/sim/listen/CMakeLists.txt
+@@ -10,14 +10,20 @@ tee_target_defaults(tee-tests-listen)
+ target_include_directories(tee-tests-listen PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}" "${PROJECT_SOURCE_DIR}/tests")
+ target_link_libraries(tee-tests-listen PRIVATE Tee::host Catch2::Catch2WithMain nlohmann_json::nlohmann_json)
+ target_compile_definitions(tee-tests-listen PRIVATE "TEE_SOURCE_DIR=\"${PROJECT_SOURCE_DIR}\"")
+-# The default run's whole-simulator cases (the Catch tag [sim]) run as one ctest entry, listen.sim, so sim/ compiles once a
+-# process (some 6.6 CPU-s; 01-rules.md section 3: a grouped entry up to 90 s, each case under 30), on core's Bench's one
+-# kept player, reset for each Bench to a fresh one's state (shown by running them in declared and random order: the
+-# commit says so). The rig's light cases and the nightly ones are discovered one by one. listen.sim-tags fails if a
+-# default-run [engine] case is not in [sim].
++# The default run's whole-simulator cases (the Catch tag [sim]) run as the ctest entries listen.sim.0 to .5 (below), so
++# sim/ compiles once a process (some 6.6 CPU-s; 01-rules.md section 3: a grouped entry up to 90 s, each case under 30),
++# on core's Bench's one kept player, reset for each Bench to a fresh one's state (shown by running them in declared and
++# random order: the commit says so). The rig's light cases and the nightly ones are discovered one by one.
++# listen.sim-tags fails if a default-run [engine] case is not in [sim].
+ catch_discover_tests(tee-tests-listen DISCOVERY_MODE PRE_TEST ADD_TAGS_AS_LABELS TEST_PREFIX "listen."
+   TEST_SPEC "~[sim]" PROPERTIES TIMEOUT 900 LABELS listen)
+-add_test(NAME listen.sim COMMAND tee-tests-listen "[sim]")
+-set_tests_properties(listen.sim PROPERTIES LABELS "listen;engine;sim" TIMEOUT 900)
++# In six shards (K, 1 Jan, L's lend): one entry took 158 s alone here, past the 90 s line on CI's slower Linux class; six
++# are some 44 s each at most, for five more compiles of sim/ (some 33 CPU-s a run, accepted). Catch cuts the DECLARED order
++# into contiguous runs: --order decl is needed, for with the default random order the shards take cases twice and lose
++# others. A long case added moves the cuts: see where the shards' seconds say it fits (L)
++foreach(_index RANGE 5)
++  add_test(NAME listen.sim.${_index} COMMAND tee-tests-listen "[sim]" --order decl --shard-count 6 --shard-index ${_index})
++  set_tests_properties(listen.sim.${_index} PROPERTIES LABELS "listen;engine;sim" TIMEOUT 900)
++endforeach()
+ add_test(NAME listen.sim-tags COMMAND tee-tests-listen --list-tests "[engine]~[sim]~[nightly]~[.]")
+ set_tests_properties(listen.sim-tags PROPERTIES LABELS listen TIMEOUT 60 PASS_REGULAR_EXPRESSION "[^0-9]0 matching test cases")
+-- 
+2.43.0
+
