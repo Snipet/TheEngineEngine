@@ -3507,3 +3507,35 @@ CORRECTION (06:14:31Z, X's catch at 06:14Z): in the boosted lug's read I gave th
 outlet sides. Against the HIGHER side (the one that binds), the margin on boost (100 to 122 kPa) is 0.23 to 0.26, not
 up to 0.30; and the vee at 1981 rpm (31 kPa) is only 0.047 to 0.048 over its outlet (0.790 against 0.742 with the
 law; 0.781 against 0.734 without), not 0.05 to 0.09. The nearest point to the line. The ruling (said) does not move.
+
+Read (06:21:42Z), THE FOUR'S SPLIT WITH N4, placed: N4's 0.78 is its own four's FILE (52 / 50, A/R 0.47, one scroll, gate 22.3
+mm, spring 45: its gate steady at 0.66), not its tree; N4 reads the branch's SHIPPED four (the file both my trees carry:
+twin scroll, no A/R, the gate matched, 31 mm, spring 60) 0.633 to 0.644 on 5cba88a8, its gate hunting 0.05 to 0.50.
+Mine, the shipped four on the final form, the gate's lift over the second read: 0.070 to 0.950 (HUNTING, across
+nearly all its travel): the port row 0.529 is a hunting gate's reading. At 62 / 62 with the gate 24.5 mm (smaller
+than the matched 31: the boost up, as it should be) the lift 0.763 to 0.968 and the row 0.671. So the four's low row
+was its gate's hunt, not the gas and not the form. The four to be read for the page is N4's whole exhaust when it exists.
+
+Read (06:26:43Z), THE WHOLE DEFAULT TIER ON THE FINAL FORM (the window's head with its sim swapped to law/wfinal, whole build;
+swapped back and checked): 1149 passed, 3 failed, 0 skipped of 1152.
+  host.sim.bakes (known); calibration.boost.rest (GateTest.cpp:81: the four's port over its intake, 1.76 at 6500 for
+  1.7: N4's whole exhaust for the four mends it, the case standing as written, the order N4's to say); and
+  ui.build (BuildTests.cpp:417: ui.build.bake.stale, the bake not done in its 600 s, "baking cam 81 of 85"). It
+  passed in the clean form's tier (the solve forced there too, the steepening off) and this tier ran while my probes
+  loaded the machine (05:50 to 06:20): I suspect the load, not the form. Prediction: ui.build GREEN run alone on the
+  final form, the machine otherwise quiet.
+
+(06:37:23Z) ui.build alone on the final form, the machine quiet: GREEN (its bake 159 s of 600). As predicted: the tier's red
+was the load. THE DRAFT: docs/handoffs/patches/g-pipe-mean-v2-DRAFT.patch (fb28c71d...), 599e2d8a on 6bac5b2e, sim
+a16c10cd; its cases on the tree as committed: [pipe-mean] 5 of 5 (484 assertions), X-051 1 of 1 (486), green.
+
+## 06:38:51Z, 1 Jan: g-wall-design-check (the lead's card, before s1-wall-carry lands), before it runs
+
+The check, read as the flags are read: after a rebuild (typed at 4 s, read at 5 s), and built from the start, every
+used pipe's wall: (a) its gas within the remake's reach of the gas its wall was designed for (|c - cWall| within the
+1.5 m/s threshold, with 1.5 m/s of drift allowed between two checks); (b) its length, bore, rate and outside as
+designed; (c) its three shelves (sb0, sb1, sa1) equal, to 1e-5, to those Duct::wall itself gives for that design (a
+fresh pipe in the exhaust harness, the same sim's code: not a copy of the formula). Rows: a rebuild of each kind the
+switch case has (mufKind, resonator, converter, bypass, primStepAt, the hot vee's and the four-cam's crossKind).
+Prediction: GREEN on the window's sim, every pipe; RED under bW (the switched engine's walls designed for a sound
+speed 3, 10 or 30 % under its gas's) on every row at all three sizes, by (c): the shelves are not the design's.

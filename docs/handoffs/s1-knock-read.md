@@ -48,7 +48,45 @@ All 41 lie within 0.2 degree of the mean at every window. A count of knocks does
 
 **4. The coin is there and does not matter.** The nudged runs part from the unnudged (a cylinder's retard by over 0.5 degree) after 2.4 to 5.9 s, and the mean does not care.
 
-**5. Entering a point makes knocks of its own.** Started fresh, the V12 at 2086 rpm reads 3.58 over 2.1 to 4.1 s and 2.20 from 6 s on. So a cure is best judged against a long hold: running now, four engines, for three forms.
+**5. Entering a point makes knocks of its own.** Started fresh, the V12 at 2086 rpm reads 3.58 over 2.1 to 4.1 s and 2.20 from 6 s on. So a cure is best judged against a long hold: below.
+
+## The cures, against a long hold
+
+The long hold: every cell of the spark stage, the retard begun at 0, held 40 s at least, the last 30 s read. Each form baked three times (unnudged, +1e-5, -1e-5).
+
+- **A:** the retard to 0 as the point begins. **B:** to 0 at the first counted cycle, once the settling cycles are over. **C:** nothing zeroed; the dwell may not end while the two windows' mean retards differ by over 0.3. **D, with B:** no point ends before it has counted two windows.
+
+| | worst error, degrees | false cells in three bakes | worst spread over the nudges | points a bake | engine time a bake, s |
+|---|---|---|---|---|---|
+| V6, today | 5.11 | 24 | 3.37 | 25 | 120 |
+| A | 0.26 | 0 | 0.28 | 17 | 58 |
+| B | 0.18 | 0 | 0.15 | 17 | 57 |
+| C | 0.15 | 0 | 0.15 | 17 | 90 |
+| B and D | 0.18 | 0 | 0.15 | 17 | 76 |
+| V12, today | 7.34 | 33 | 2.06 | 35 | 177 |
+| A | 0.19 | 0 | 0.30 | 24 | 108 |
+| B | 0.35 | 1 | 0.54 | 24 to 25 | 102 |
+| C | 0.67 | 3 | 0.17 | 25 | 138 |
+| B and D | 0.35 | 1 | 0.50 | 24 to 25 | 124 |
+
+(A false cell: 0.5 degree or more where the long hold reads less. The V12's one is 0.54 against 0.19.)
+
+**The two turbos** (`turbo-four-20-gdi`, `rotary-twin-13`) have another thing in them, next section, so their worst errors say nothing of the form. Their false cells in three bakes: today 3 and 7; A 2 and 0; B 4 and 0; C 1 and 0; B and D 3 and 0. VER-F's rotary point, 4829 rpm at its top step: today 3.45, 4.27, 4.93; A 2.00 to 2.83; B 2.07 to 2.28; B and D 1.64 to 2.28; C 1.23 to 1.33; the long hold 0.93.
+
+**What D is for.** Begun at 0, a cell that barely knocks (the four at 4143 rpm, 0.79 in the long hold) can settle in under a second before its first knock, and read 0. Today the leftover held it there for seconds.
+
+**Judgement: B and D.** It is the shortest that does not need the leftover to keep a marginal point watched. A and C would do. C's ramp is still wanted for the marginal cells: they read 0 or 0.9 by the draw under every form.
+
+## A second thing, on turbos near their spool: minutes, not history
+
+The long hold reads 14.9 at the four's 1786 rpm and the rotary's 1957, full pedal, where every bake reads 5 to 11. One point alone, held 180 s, two runs each, the retard averaged over 2 s:
+
+| s | 4 | 8 | 20 | 40 | 60 | 80 | 100 | 180 |
+|---|---|---|---|---|---|---|---|---|
+| rotary, 1957 rpm | 3.3 | 7.0 | 9.7 | 11.9 | 13.6 | 14.4 | 14.7 | 14.9 |
+| turbo four, 1786 rpm | 4.0 | 5.7 | 6.5 | 7.5 | 8.9 | 11.6 | 14.9 | 14.9 |
+
+The manifold climbs with it: the four from 1.49 to 2.18 atm, the rotary from 1.35 to 1.55. READ as: later spark, hotter exhaust, more boost, more knock. The cell is written at the load the point had, so 5.4 degrees at 1.49 atm is a fair pair for that load; the table does not have the load the held engine ends at. Whether a car would hold that for a minute and a half is not this page's. N2's and N4's ground: a card, not a part of this cure.
 
 ## How my predictions did
 
