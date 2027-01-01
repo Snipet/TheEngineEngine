@@ -92,6 +92,7 @@ Linux container, 4 cores, dev build. No window, no macOS, no Windows.*
 | `n4-four-spring-45.patch` (`9ab458f8…`), with `n4-gate-stroke` and one bake | **GO**: section 91's condition met (section 94) |
 | `ie3-bank-drag-2.patch` (`9ef4ccc1…`), then `ie3-pin-table-carry.patch` (`bbd9a367…`), the kit's part | **GO** each: section 93's one thing is mended (section 95) |
 | `iex-near-on-map.patch` (`91def7ff…`), tests only | **GO**, one LOW (section 96) |
+| `b-garage-unsettled-v2.patch` (`f3c6da96…`), over `n4-predict-settled` | **GO**; its cases hold less than they say (section 97) |
 
 **Across all of them: a golden here does not see colour** (MEASURED). `funkgui::fingerprint` hashes the geometry and the glyphs and leaves every colour out. So what these
 drawings say by ink alone (strong for stated and faint for derived, amber for a doubt) is held by no golden. It needs a check of its own.
@@ -2477,3 +2478,31 @@ Section 93's two LOWs (the part card, a pin moved through a page) have their cas
 - **LOW: one point on the map and the other past its edge is now held by nothing.** The old form caught it by luck, 3 frames under its bound. The page is right there today. The same line said of each point by itself would hold it. For IE-X's next touch; it need not hold the window.
 - **The floors have room and bite.** On P's window 62 frames for 20. Green over the turbo window's `sim` and baked content (17, the stroke, the four's spring), as shipped and the displacement moved by -3, 2 and 4 hundred-thousandths. 100 px lies between an idle (55 at the most, the vee) and a drive (297 at the least, IE-X's).
 - IE-X's caution stands: without the two `iex-air-named` a red at `:796` is the page's. Both are in `main`.
+
+## 97. `b-garage-unsettled` v2 (`f3c6da96…`): GARAGE rings a point not settled: GO; its cases hold less than they say
+
+*1 January 2027, 01:02 to 02:54 UTC; v1 (`a4809740…`) read and run first. Plain by `git am` over `n4-predict-settled` on `fd9b542a`, B's tree to the hash. Every line read, `GarageWorkspace.cpp`'s too. Built whole with the application, 0 warnings; lint 0; the garage's and the frames' 37 entries 37 of 37; its own cases. The whole tier is B's (1121 of 1122, the bake's key).*
+
+**v1's fault, MEDIUM, found here and mended:** the words ran out of the plot and over WHAT DIFFERS with shipped names (the turbo four and the kei, at 1440; the four's line alone at 1100). Now a line a build, the name cut, the phrase whole. Looked at, at 900 and 1100, with four pairs of names: inside the plot each time.
+
+**What was asked**
+
+- **The ring and the words.** There is ONE compare plot, torque and power on it, both builds: the ring goes on the torque curve alone, as DYNO's does. The pictures, made by me: three rings where the three flags are, the curve running on through; each phrase right at its point, beside the ring, no figure.
+- **A curve with nothing unsettled, to the pixel:** three widths, the cursor off and at five places, with no flag, with a ripple, with a forced point: 54 frames the same as before. (That is the old drawing beside the new, not a golden.)
+- **The accessibility** says the whole names and phrases, and nothing at a settled point.
+- **Can it show early? READ:** it does not compile without N4's file. With it, it needs no bake: it reads the predictor's flags, so rings show as soon as both are in. Nothing wrong in that; but the bake is not what holds it back.
+- A limiter's point is silent. A forced point has DYNO's ring and none here: meant, B says, and its page now does.
+
+| Break (on v2) | What fails |
+|---|---|
+| The words kept from the accessibility (v1) | `GarageUnsettledTest:152` to `:156` |
+| The wrong build's name (v1) | `:154` |
+| **The words not drawn at all** | **NO TEST FAILS:** the new case counts any text the cursor brings |
+| Both lines at one height, one over the other | **NO TEST FAILS** |
+| The ring on the power curve; at the next point; not dashed | **NO TEST FAILS**, each: rings are counted, not placed |
+| The limiter's point marked; a forced one marked | **NO TEST FAILS**, each |
+| The cursor's reach three steps for 0.6 | **NO TEST FAILS** |
+
+- **MEDIUM, for the cases and not the page:** what a person sees here (the words drawn, where the ring stands) is held by nothing but these pictures. For B's next touch.
+- **LOW:** a build beside its own copy reads the same in both lines at 1100, for the names are cut alike. Each line in its curve's ink would tell them apart.
+- **LOW, old, not B's:** the plot's readout lies over its own title at 1100, and COMPARING's second name runs out of its bar.
