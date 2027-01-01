@@ -2959,3 +2959,13 @@ freed, it does not fall: the loudest 20 ms 1.57 times the idle's (3.9 dB), no po
   (a) 8 to 16 times, a poor-burn pop: NOT READ: HEAT's fixture is not the build as shipped on 1d41b0ad ("made an inline
       four", "its idle of 860"): the build, its set values and its tree are owed from HEAT before the figure can be
       read again. (b) the lift census: not run before (a) stands.
+
+HEAT's fixture (01:04Z, probes/heat-pick-pop.cpp.txt): bike-superbike with engine.layout 5, pin [0, 180, 180, 0], fireRev
+[0, 1, 0, 1] written in one gesture: a flat-plane inline four that idles at 860. And its 12.6 is the sharpest ONE-SAMPLE
+corner (the second difference) over the idle's, not a loudest 20 ms; over 1 ms (48 samples) 7.5. The fall (HEAT's
+control): started by the key, pedal 0.1 until the crank is 1.5 times its idle, then 0, free, 1.5 s listened.
+Prediction (01:04Z, 1 Jan), that engine on pristine 1d41b0ad with my pop counters, 24 falls:
+  (a) the pops are the overrun cut's (kind 2: the crank well over its idle, pedal up, the fuel cut), none a poor
+      burn's; a few falls in 24 pop;
+  (b) the tick 8 to 16 times the idle's where one pops (HEAT's 12.6), the 1 ms thump 5 to 10 (HEAT's 7.5), the loudest
+      20 ms only 1.5 to 3 times (a carved pulse lasts 0.25 to 0.85 ms).
