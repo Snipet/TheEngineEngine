@@ -105,8 +105,34 @@ Each build's worst cylinder, lowest over mean with the flow. Under 0.58 would be
   turbine's outlet pressure is gas that cannot exist, and it is red.
   - **Its allowance is not set yet.** G and I set it from G's readings on the five builds: each build's lowest port
     pressure and its own turbine outlet pressure, both over the port's mean, at the same point.
-  - I asked G for them at 05:59. The allowance will be written here with the figures it comes from. Until then the
-    line is computed and said, not red.
+  - **G's figures (06:02:52; probes/g-pipe-mean-trough-census.txt).** Final form, converged, at 0.85 of the redline,
+    over the trough cylinder's own mean, with the law / without it:
+
+    | build | trough | outlet at the trough | outlet's lowest | outlet's mean |
+    |---|---|---|---|---|
+    | four | 0.537 / 0.487 | 0.379 / 0.401 | 0.360 / 0.364 | 0.411 / 0.414 |
+    | six | 0.687 / 0.673 | 0.380, 0.400 / 0.378, 0.398 | 0.355 / 0.356 | 0.383 / 0.382 |
+    | five | 0.649 / 0.662 | 0.393 / 0.399 | 0.345 / 0.352 | 0.379 / 0.381 |
+    | flat-plane | 0.609 / 0.592 | 0.298, 0.296 / 0.297, 0.295 | 0.284 / 0.287 | 0.301 / 0.302 |
+    | vee | 0.476 / 0.401 | 0.346, 0.310 / 0.360, 0.319 | 0.269 / 0.280 | 0.327 / 0.331 |
+
+  - **Every trough is over its outlet.** With the law the margin is 0.13 to 0.31 of the mean; without it, 0.04 to
+    0.30. The nearest is the vee without the law: 0.401 against 0.360.
+  - **So the check fails: the line does not turn the form without the law red at full load.** On these points it
+    would bite on nothing anyone can show, and a red line must be shown to bite before it is one.
+  - **Why, by reading:** N3 gave the floor for a long gap between pulses into an entry. At 0.85 of the redline the
+    gaps are at their shortest: the next pulse arrives before the trough can fall to the outlet. So these points are
+    outside the line's own condition, and they neither test it nor refute it.
+  - **My ruling on it:**
+    - Computed and SAID on every build: the margin, trough less the outlet at the trough.
+    - **Not red** until a read shows it biting. G reads the same five at a long-gap point (the lug: low speed, full
+      pedal) on both forms.
+    - If the form without the law falls under its outlet there and the law's form does not, the line is red at that
+      kind of point. Its allowance is then set from those figures and written here.
+    - If nothing falls under at the lug either, the line stays said, and the row's red rests on the six's measured
+      0.55 alone.
+  - **The four's split:** G has taken it with N4. G's two ways agree on G's tree, the trees differ, and it is with
+    N4 now.
 - **The row prints, for every build:** the build, its kind, its reading, and N3's band for that kind. A build outside
   its band is a line in the night's summary (the lead's ruling).
 - **Not yet, the turbo four:** G reads 0.515 to 0.533 and N4 reads 0.78 on what should be the same form. G splits it,
