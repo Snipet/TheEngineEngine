@@ -32,4 +32,4 @@ speeds, four pedals), torque to 0.001 N m, load, cam, knocks and retard the same
 **Known.** An intake cam parked too late is advanced by a second reading, at the manifold's own load; the dot shows the map's. No
 shipped build has one. Under `ecu.model 0` the four are 0, as `load` is.
 
-Its day tier is running.
+Day tier, over `s1-cam-light-pedal` on the window's tree: 1171 passed, 1 failed of 1172 (host.sim.bakes, the keys).
