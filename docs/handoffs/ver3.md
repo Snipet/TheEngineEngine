@@ -25,6 +25,7 @@
 | 17 | `h2-rotary-idle` | `13979ab4` | GO WITH 2 LOW, only with `h2-size-alone` | 1 Jan 07:49 |
 | 18 | `heat-angle-glide-v2`, the glide and the host's judge (v1 `e0ea07d6`: 2 HIGH) | `35c418d3` | GO WITH 1 LOW | 1 Jan 08:54 |
 | 19 | `k-window-count-22` | `edfd7e82` | GO | 1 Jan 08:56 |
+| 20 | `iec-look-slash` | `cc8a4da6` | GO WITH 1 LOW | 1 Jan 09:57 |
 
 Waiting: `h2-opened-parts` with `heat-switch-keeps` v2, together, on a base that holds `s1-volume-clock`; `h2-starter-back` v3, the difference between its two forms only.
 
@@ -236,3 +237,17 @@ For the red of run 53109028760's step "The window's tests' verdict (Linux)": 22 
 - **Every other pin a new test can move:** the window's nightly count, 9: still 9, by its own filter; the night's two lists: 322 (section 16); `scripts/soak-skips.txt`: no file of the 33 adds a skip (read).
 - **Run:** the application's tree configured, both filters listed; the workflow parsed.
 - **Not run:** the workflow on GitHub; the 22 tests themselves here (22 of 22 in that run, by K's and the lead's word).
+
+## 20. `iec-look-slash` `cc8a4da6` (IE-C): GO WITH 1 LOW
+
+- **Base:** `6fd0c711`, plain `git am`. Clang 18, MinGW's headers and libc++ 18 installed here for it.
+- **It cries at what it should.** The check over every source and header of ours: on `a2c92d63` (803 files) exactly `BankDragTests.cpp:458` and `EngineChoiceTests.cpp:341`, the two red on Windows; on `6fd0c711` (804 files) nothing. Through the whole script, with the two faults put back uncommitted: both named, exit 1.
+- **Its cases:** 36 of 36 green. Five breaks, each red: the pattern out, `==` out, comments read, `generic_string()` taken for `string()`, the finding not counted in the exit.
+- **Quiet at** `generic_string()`, a path printed or joined with "/x", a comment, a text with no slash, two paths held against each other.
+- **LOW 1: the same fault in other words is passed over.** 17 forms tried that are equally wrong on Windows and are not named. The likely ones: `"a/b" == p.string()`, `find(std::string("/x"))`, `compare("a/b")`, `find_last_of("/")`, `strstr(p.string().c_str(), "/x")`, Catch's `ContainsSubstring("/x")`, and the call broken over two lines. The docstring owns only to the variable. None of the ones I searched the tree for (the reversed `==`, `compare`, `find_*_of`, Catch's matchers) is in it today, so nothing is missed now; one line in the docstring, or the reversed `==` and `find_*_of` in the pattern, would do.
+- **A note, no finding:** it goes by the word `string()`, so a JSON value's `.string() == "https://a/b"` would be named wrongly. There is none in the tree.
+- **It adds no step:** neither ctest nor build.yml calls the look; it is run by hand before a push.
+- **`docs/handoffs/probes/iec-pins.py` (a look, no verdict):** on `a2c92d63` with K's 22 it agrees with the tree on 22, 9, the night's 322 in 2 parts and the skips' 14. Turned wrong one at a time, it names: a count, a name missing from the list, a lost night entry, a changed skip, a build folder that is not there. Three things it lets by with exit 0: (a) a count written another way (`"$ran" = 9`) while the other stays, though its text says such a form is never passed over; (b) a `part-3.txt` in the folder that build.yml does not run, for the workflow names parts 1 and 2 by hand; (c) by its text, not run: nothing ties the two builds to TREE, so an old build folder answers for an old tree.
+- **Not run:** the look over all 236 sources of the window (IE-C's run); Windows itself.
+
+It does not hold (B); it may go with it.

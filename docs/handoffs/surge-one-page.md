@@ -49,7 +49,7 @@ Held: swept down from a quiet 3000 rpm and up again. The pull: floored in sixth 
 | **inertia and shape** | 2400; 2400 | **493, 610, 754, 737, 702** | none | 12.6 |
 | the same, half the hole | not run | 524, 646, 758, 739, 697 | none | 12.3 |
 
-  So the leak takes back 83 N m of the 116 gained at 2000 and gives the top some of its loss back; the pull stays clean. The hole is that engine's model's, on a larger V8: for ours it is a guess.
+  So the leak takes back 83 N m of the 116 gained at 2000 and gives the top some of its loss back; the pull stays clean. The hole is set to Ford's measured crossing, one engine's: with it the other scroll's pulse stands 0.28 and 0.44 as high as the cylinder's own on ours, 0.3 to 0.5 on theirs (`n4.md` section 73).
 
 **Floored from a cruise at a HELD speed:** N m after 1, 2, 5, 60 s; air back from 4 to 6 s.
 
