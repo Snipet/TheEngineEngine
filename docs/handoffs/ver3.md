@@ -15,6 +15,7 @@
 | 7 | `s1-high-band-day` | `e04a84b5` | GO | 1 Jan 00:05 |
 | 8 | `h2-starter-back-v3` | `91c3d28d` | GO | 1 Jan 00:25 |
 | 9 | `c-drop-bound` | `50fa4dd6` | GO WITH 1 LOW | 1 Jan 01:36 |
+| 10 | `h2-opened-parts-v2` (the first form `71ea706f`: NO GO, 1 HIGH) | `2f828e73` | GO WITH 3 LOW | 1 Jan 03:33 |
 
 Waiting: `h2-opened-parts` with `heat-switch-keeps` v2, together, on a base that holds `s1-volume-clock`; `h2-starter-back` v3, the difference between its two forms only.
 
@@ -109,3 +110,16 @@ One file of tests, for the macOS red of run 53049823445.
 - **Breaks:** the service waiting for the compile, and the destructor joining every compile: each red at 3404, 3405 and 3406.
 - **Run:** the case 3 of 3; the whole entry `host.sim.bakes` once, 27 cases, 116 s, green.
 - **Not run:** macOS; under load (C's 50 of 50 and 5 of 5); the tier. That the red was a late wake-up is C's inference; I have not reproduced it either.
+
+## 10. `h2-opened-parts-v2` `2f828e73` (H2): GO WITH 3 LOW
+
+- **Base:** ce7e9cf2 + the window's files as P lists them, without `s1-wall-carry`, with `d-signed-speed`: `sim` faccf7a1. With it `sim` 15af241d, `tests` 3ffcd6a1, H2's figures.
+- **The first form, `71ea706f`: NO GO, 1 HIGH** (1 Jan 01:05, withdrawn). A cam lobe's peak dragged in VALVES writes lift and centreline at every frame; each frame counted as another engine opened, and the crank was held for the whole drag: the pedal dead at 750 rpm for 1.5 s, a coast standing at 4742 rpm.
+- **v2:** the same drag, idling, at two pedals and coasting, on `first` and `cams/race`: the base's rpm to the figure, held in 0 of 281 blocks. It tells another's cams by the sides moved, intake and exhaust, not by how many fields.
+- **LOW 1: a size typed by more than a tenth still holds the crank some 0.3 s** at the idle: with the pedal put down in the same moment the engine answers 0.3 s late (the bore x1.18 on `first`; the same where a drag's first frame is that large). Before the file it answered at once.
+- **LOW 2: the two extra turns where sizes or cams glide in are held by no case:** taken out, every `[opened]` case is green, and seven pairs of mine, in neutral, four moments each, live alike. They make part of LOW 1's wait. Show what they are for, or leave them out.
+- **LOW 3: a load split over two calls gets no help, and the application can split one:** `SimHost` pushes a build field by field, with no mark for the whole, and the audio thread takes what is there. `parts/cars/tractor` over `cams/continuous-lift` in neutral: whole, 0 of 8 stop; the exhaust's fields one block late, 8 of 8 (8 of 8 without the file too). It needs a block to fall inside the pushes, so it is rare. The mend would be the host's.
+- **305 openings one after another:** stops without and with: bench 6 and 5, neutral 4 and 5. Those left are four fuzz findings that die alone and `engines/rotary-4`, which stops by itself. Under half the idle 8 and 6, 10 and 6; over 1.5 of it 99 and 77, 84 and 61.
+- **Breaks, 8:** seven red (the sides' rule, the drag's memory, the second opening's guard, the 60 degrees, the grain, the turns at most, the size); green: LOW 2's.
+- **Run:** tier alone 1151 of 1152, `host.sim.bakes` (the stale keys). Nothing opened: 60 builds the same to the bit.
+- **Not run:** the nights (H2's); the application itself; stage B's lobe, which the rule does not read.
