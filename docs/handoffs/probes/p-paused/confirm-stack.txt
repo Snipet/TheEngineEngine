@@ -139,3 +139,6 @@ Case scripts: /tmp/claude-0/s/754125156528/scratchpad/w/case.sh, mk_refusal.py, 
 (1 Jan 01:21) Card: round the knock axis at the bake (S1's thought), for C with the tie rule; cost one bake version, a values bake.
 (1 Jan 01:37) cam-rest out (G's RebuildKind:202 door). Day tier on 90d2c8d6 stopped at 310/1152. Without cam-rest: all plain, sim c8de3a3d, tree 97318104 (chain started 01:36). v-cam-write & clock rest on cam-rest: alt tree 2c5353a8 sim 2f165341. Lead rules.
 (1 Jan 01:41) REVERSED: cam-rest stays; tree 90d2c8d6 with keys 5501c828. 97318104 / 2c5353a8 put aside. g-rebuild-row-hold at 13a when filed. Day tier on 90d2c8d6 restarted 01:41 clean.
+(1 Jan 02:12) Day tier 90d2c8d6 clean build: 1152/1152 rc 0 (01:41:40-02:11:36), lint ok, free 24.92G->15.41G. IE-C's window tree 5f447ae6 matched.
+(1 Jan 02:22) Boosted nudge (1.49/1.51 at duct.fm:379 on faccf7a1): kei axis -0.7..-1.4%, t4 -0.6..-1.0% (28-29 knock cells, up to 3.3 deg; cam 8-10); small-block 1e-5. 1.50 control identical. The wall's 0.7% is scatter.
+(1 Jan 02:30) Axis card first half: axis = 0.2..max measured manifold (closed boost loop overshoot); stated = 1+target/101325 (9 of 11 within 0.35%; t4 +1.47, rotary +2.16, five +0.94); AXIS HELD: t4 still 5-7 cells >0.5 deg, max 3.35 -> axis not the cause.

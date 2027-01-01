@@ -1,0 +1,10 @@
+1.50 kei-660-triple-turbo y ['+0.0000%', '+0.0000%', '+0.0000%'] knock cells 0 max 0.0 
+1.50 turbo-four-20-gdi y ['+0.0000%', '+0.0000%', '+0.0000%'] knock cells 0 max 0.0 cam cells 0
+1.50 small-block-57-carb y ['+0.0000%', '+0.0000%', '+0.0000%'] knock cells 0 max 0.0 
+1.49 kei-660-triple-turbo y ['-0.7045%', '-0.9342%', '-1.0482%'] knock cells 4 max 0.42 
+1.49 turbo-four-20-gdi y ['-0.7318%', '-0.9203%', '-1.0068%'] knock cells 29 max 3.27 cam cells 8
+1.49 small-block-57-carb y ['-0.0019%', '-0.0027%', '-0.0033%'] knock cells 1 max 0.04 
+1.51 kei-660-triple-turbo y ['-0.9134%', '-1.2112%', '-1.3589%'] knock cells 4 max 0.43 
+1.51 turbo-four-20-gdi y ['-0.5991%', '-0.7535%', '-0.8243%'] knock cells 28 max 2.7 cam cells 10
+1.51 small-block-57-carb y ['-0.0023%', '-0.0033%', '-0.0039%'] knock cells 1 max 0.02 
+done 02:21:03

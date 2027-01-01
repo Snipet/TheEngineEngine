@@ -1018,3 +1018,105 @@ P laid both over 5501c828 at 01:52: plain. The tree is **91b169cbf2177c9e0bc727c
   `content/builds` 8b7ab8f3. Without 20b and 20c, the tree is IE-C's 91b169cb.
 - The push: C's mend went out at 01:54 (head 0e841ee6). The window is laid over the mended head once `main` has moved to
   it. Its `sim` and `content` are ce7e9cf2's, so the hashes stand.
+
+**THE DAY TIER ON 90d2c8d6 (P, a clean build, 01:41:40 to 02:11:36): 1152 OF 1152, rc 0.** The build had 0 warnings
+and lint was ok (798). The worktree was clean before and after. Free bytes went from 24,922,521,600 to 15,406,432,256.
+`host.sim.bakes` passed with the keys. (The lead expected 1151; the count is 1152.) This is the second reading of
+everything but `ui`'s and the shell's entries on the window's tree 5f447ae6, which IE-C runs whole. IE-C confirms the
+tree 5f447ae6 to the hash.
+
+**The count, 1152 for 1151 (P, 02:18):** the entry that is new is **#399, "core: geometry in place: a plenum growing with
+its engine keeps the pressure it stands at"**. It is `s1-high-band-day`'s (15a), a `TEST_CASE` that `ctest -N` lists as
+its own entry, and it passed in the tier (229/1152). It is not `d-signed-speed`'s. That file's one new case ("the
+speed's way: rolling back is under nought ...", `ReverseTest.cpp`) runs inside an existing vehicle entry and adds none
+by `ctest -N`.
+
+**THE BOOSTED BUILDS' AXIS IS SCATTER TO ABOUT A PER CENT (P, measured, 02:22; the lead's 01:02 (2)).** The nudge was
+S1's meaningless one: the wall's redesign drift at `sim/exhaust/duct.fm:379` set to 1.49 or 1.51 for 1.5, on the
+window's `sim` faccf7a1 without the wall. It was run on one binary with `cams.py`, against faccf7a1's own bake. A 1.50
+control (textually different, the same float) gives the same result to the bit on all three builds.
+The knock axis y[1..3], the cells moved (of 64), and their largest move:
+
+| nudge | kei-660-triple-turbo | turbo-four-20-gdi | small-block-57-carb |
+|---|---|---|---|
+| 1.49 | -0.70 / -0.93 / -1.05 %; 4 cells, 0.42 deg | -0.73 / -0.92 / -1.01 %; 29 cells, 3.27 deg; cam 8 | -0.0019 / -0.0027 / -0.0033 %; 1 cell, 0.04 |
+| 1.51 | -0.91 / -1.21 / -1.36 %; 4 cells, 0.43 deg | -0.60 / -0.75 / -0.82 %; 28 cells, 2.70 deg; cam 10 | -0.0023 / -0.0033 / -0.0039 %; 1 cell, 0.02 |
+
+**So the wall's 0.7 % on the kei (and 0.8 % on the turbo four) is inside what a change that means nothing gives.**
+- The boosted builds' load axis is a coin to about 1 %.
+- The turbo four's knock table is a coin in 28 or 29 of 64 cells, up to 3.3 deg.
+- The NA axis is a coin in its 5th to 6th significant digit.
+What this means:
+- **For the owner's table of moved cells in any values bake:** a boosted build's moved cell is read against that depth.
+- **For the rounding card:** four or five digits holds the NA axes. It cannot hold a boosted axis that moves by a per
+  cent for nothing, because a grid coarse enough to hold it would be coarser than the table's purpose. A boosted axis
+  would want to be set from the build's stated boost, not measured from a run. That is C's to weigh.
+The wall still lands with a values bake. Data: `docs/handoffs/probes/p-boosted-axis-nudge.txt`.
+
+## "The axis from the build's stated boost, not measured": the first half of the card (P, 02:30 UTC; for C and N4; rides no window)
+
+**(a) What sets a knock table's load axis today** (`host/src/Bake.cpp`, `knockBake`, read on faccf7a1):
+- The axis is eight loads, evenly spaced from 0.2 atm to `most` (lines 1159 to 1166).
+- `most` is the largest `load` of any valid measured cell, floored at 0.3. It is not a stated figure.
+- A cell's `load` is its point's first field, `engine.manifold`, over 101325 (line 1143): the manifold pressure the
+  predictor's point read.
+- On a turbo, the top step is full pedal with `boost.target` set to the build's own top (lines 1042 to 1044, "boostAuto
+  on"). So `most` is the manifold pressure the gate's loop actually reached at the highest speed that reached it.
+- **So it is a maximum over runs of a closed boost loop.** A 1 % change of a duct's constant moves it about 1 % because
+  the loop's settling and overshoot at the top target move: the measured figure is that sensitive, and the maximum picks
+  whichever point overshot most.
+- On the NA builds it is the wide-open manifold, near 1.0, which a nudge moves only in the 5th digit.
+
+**(b) What "stated" would be, build by build:** 1 + `boost.target` / 101325, the top target the bake itself commands.
+Against today's shipped axis top:
+
+| build | kind | target, kPa | stated top, atm | today's top | today over stated |
+|---|---|---|---|---|---|
+| `boxer-four-turbo-unequal` | Turbo | 100 | 1.9869 | 1.9889 | +0.10 % |
+| `flat-plane-v8-39-twin-turbo` | Twin turbos | 130 | 2.2830 | 2.2756 | -0.33 % |
+| `inline-five-turbo-rally` | Turbo | 130 | 2.2830 | 2.3046 | +0.94 % |
+| `kei-660-triple-turbo` | Turbo | 65 | 1.6415 | 1.6469 | +0.33 % |
+| `rotary-twin-13` | Twin turbos | 70 | 1.6908 | 1.7273 | +2.16 % |
+| `straight-six-twin-turbo-30` | Twin turbos | 100 | 1.9869 | 1.9844 | -0.13 % |
+| `supercharged-v8-62` | Supercharger | 62 | 1.6119 | 1.6094 | -0.16 % |
+| `three-cylinder-10-turbo` | Turbo | 100 | 1.9869 | 1.9883 | +0.07 % |
+| `turbo-four-20-gdi` | Turbo | 120 | 2.1843 | 2.2165 | +1.47 % |
+| `twin-turbo-hot-vee-v8-40` | Twin turbos | 120 | 2.1843 | 2.1867 | +0.11 % |
+| `v6-35-twin-turbo-pickup` | Twin turbos | 100 | 1.9869 | 1.9916 | +0.23 % |
+
+- Nine of the eleven are within 0.35 %.
+- The turbo four (+1.47 %), the rotary (+2.16 %) and the five (+0.94 %) overshoot their own target by more than the
+  nudge's reach. On those three the measured axis is the loop's overshoot, not the build.
+- The supercharger has no loop: its boost is its pulley's, so its `target` field is not what it reaches. Its stated top
+  would come from its ratio, N4's field, and wants N4's word.
+- The NA builds' stated top would be 1.0 against today's 0.990 to 1.016.
+
+**(c) THE TEST, with the axis HELD.** P's prediction: that the cells would still move. P did not write it down before the
+run, so it counts for nothing here. P took the nudged bakes (1.49 and 1.51 at `duct.fm:379`, on faccf7a1, one binary)
+and read every row onto faccf7a1's own axis by the bake's own interpolation (linear, clamped at the ends), against
+faccf7a1's table:
+
+| nudge | build | cells moved, raw | over 0.5 deg, raw | largest, raw | cells moved, axis held | over 0.5 deg, held | largest, held |
+|---|---|---|---|---|---|---|---|
+| 1.49 | kei | 4 | 0 | 0.42 | 5 | 0 | 0.41 |
+| 1.49 | turbo four | 29 | 6 | 3.27 | 33 | 5 | 3.35 |
+| 1.51 | kei | 4 | 0 | 0.43 | 5 | 0 | 0.42 |
+| 1.51 | turbo four | 28 | 8 | 2.70 | 35 | 7 | 2.35 |
+
+**THE CELLS DO NOT HOLD ON A FIXED AXIS: the turbo four still moves 5 to 7 cells by over half a degree, up to 3.35.**
+So the axis is not the cause of the cells' scatter. The cells themselves are coins: each cell's mean retard over a
+boost loop that settles differently. **By the lead's own test, this card is another.** A stated axis would make the
+byte diff of the axis quiet, but it would not make the tables steady.
+Caveat: holding the axis by reading again is not the bake run with its axis pinned. The measured cells' own loads move
+too, and re-reading uses them as they fell. The bake has no door to pin its axis (the axis is made after the
+measuring), so a pinned run needs C's code.
+
+**(d) What it would cost, if it were done anyway:** one `kKnockBakeVersion`. Every boosted table's axis would move once,
+by today-over-stated: up to 2.2 % on the rotary and 1.5 % on the turbo four, and within 0.35 % on nine. Their cells
+would be re-read once, and then bake to the same scatter as now. The NA tables would move by up to 1.6 % (the hot
+hatch's 1.0155) if their top were stated as 1.0. It buys a quiet axis for a keys window and nothing for the cells.
+
+**What the cells want instead (P's reading, for C and N4):** the scatter is per cell, in a closed loop's settling. So
+it is the tie rule's to judge: a cell moves only outside its own nudge range, as ruled at 07:05. The boosted builds'
+ranges will be wide, the turbo four's to 3 deg. The owner's table carries the "within a meaningless nudge's reach"
+column, filled from these nudges. Data: `docs/handoffs/probes/p-boosted-axis-held.txt`.

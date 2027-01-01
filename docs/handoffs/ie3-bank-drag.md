@@ -24,6 +24,8 @@ Both are `git am` files, touch no `sim`, and lie at 20b and 20c of [P's order](p
 
 **KNOWN, in both:** "Fires" and the amber show when the hand lets go, not during the drag (the page is made again then); the FIRING drawing follows all along. The assistant's edits are not carried; the amber covers them.
 
+**Readers, both files:** VER-G: GO, the page ([ver-g.md](ver-g.md), 63). VER-F: GO, the kit ([ver-f.md](ver-f.md), 95). Nothing open.
+
 ### Lines outside my paths, each granted
 
 | File | What | Patch |

@@ -1,0 +1,2066 @@
+From ae71ed853f7704bc23940a0a56d725aed2d67dac Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 31 Dec 2026 18:24:10 +0000
+Subject: [PATCH] input: the eighteen-speed's clutch, lever and revs are worked
+ for the keys and paddles
+
+The owner could not get the large diesels out of neutral (31 Dec), and chose that the
+automatic clutch cover that box as it does the others. Its box has no synchromesh:
+the lever goes in only where the speeds meet, and grinds otherwise. So a pair of hands
+(TruckHands) does what a driver does: from a stand the clutch to the floor until the
+input shaft is braked, then the lever; moving, double-clutched: out to neutral, the engine brought a little over the
+gear's speed, the clutch down, and the lever as the shaft coasts to it; the splitter
+with the clutch down for a moment. In DRIVE alone. A wheel's shifter with its
+clutch pedal, the clutch setting Yours, BENCH and the dynos are as they were.
+
+A truck come to a stand in a gear above first goes to first by itself (the lead's
+ruling). A gear that cannot be had is let go, never waited for with the driver's
+throttle taken away (VER-F, H2): reverse while it rolls forward; a gear past what
+holds the engine over its idle; one that a climb takes away first; one refused twice.
+
+The hands never make a grind (the lead's rule). The lever goes when the speeds have
+met and stay met, the quiet after the torque comes off by the gear's own turns, the
+shaft of a revved engine waited for by its speed and not by the clock, and a clutch
+that a large sound buffer may not have seen yet is not counted on.
+
+On a hill the truck is held: rolling back against a forward gear, the service brake to
+a stand, first, and off as the throttle pulls (VER-G: it rolled back for good, for
+car.speed has no sign; the wheels' speed has). The clutch opens on the engine's own
+speed too: braked hard by the handbrake it was dragged to a stall.
+
+What each gear wants comes from the car the simulator plays (PlayedCar, as CAR's chart
+has it): the box's ratios are written once.
+
+By day two of the five trucks and eight gears; by night all five and all eighteen at
+the menu's largest sound buffer, five and ten per cent up from a stand and rolling back,
+and 1,250 presses of any key at all: no grind, no stall.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgQTQxKcHy5oqJpr6UJ
+---
+ app/Offline.cpp                    |  11 +
+ docs/controls.md                   |  34 +-
+ shell/CMakeLists.txt               |   1 +
+ shell/input/Controls.cpp           |  28 +-
+ shell/input/Controls.h             |  19 +-
+ shell/input/Driver.cpp             |  65 ++++
+ shell/input/Driver.h               |  29 +-
+ shell/input/TruckHands.cpp         | 398 +++++++++++++++++++++++
+ shell/input/TruckHands.h           | 108 +++++++
+ tests/shell/CMakeLists.txt         |   3 +-
+ tests/shell/ControlsTest.cpp       | 491 +++++++++++++++++++++++++++++
+ tests/shell/GearboxDrivingTest.cpp |   3 +-
+ tests/shell/app/DriveRig.h         | 113 +++++++
+ tests/shell/app/TruckHandsTest.cpp | 417 ++++++++++++++++++++++++
+ 14 files changed, 1701 insertions(+), 19 deletions(-)
+ create mode 100644 shell/input/TruckHands.cpp
+ create mode 100644 shell/input/TruckHands.h
+ create mode 100644 tests/shell/app/DriveRig.h
+ create mode 100644 tests/shell/app/TruckHandsTest.cpp
+
+diff --git a/app/Offline.cpp b/app/Offline.cpp
+index 28e44f82..d14418ec 100644
+--- a/app/Offline.cpp
++++ b/app/Offline.cpp
+@@ -324,6 +324,17 @@ namespace tee::app
+             frameServices.playedCar = [kept, sim = engine.sim]() -> const ui::PlayedCar& {
+                 return kept->car.of(sim->ready() ? sim->host().sim() : std::shared_ptr<Sim>(), kept->file.build());
+             };
++            // an eighteen-speed's shifts by the keys ask the same car what its gears want
++            controls.setGears([weak = std::weak_ptr(kept), sim = engine.sim] {
++                input::Controls::Gears gears;
++                if (const auto k = weak.lock())
++                {
++                    const ui::PlayedCar& car = k->car.of(sim->ready() ? sim->host().sim() : std::shared_ptr<Sim>(), k->file.build());
++                    gears.overall = car.overall;
++                    gears.radius = car.radius;
++                }
++                return gears;
++            });
+             frameServices.driveStyle = [kept] { return kept->driveStyle; };
+             frameServices.setDriveStyle = [kept](int s) { kept->driveStyle = s; };
+             frameServices.stillKnocking = [kept] { return kept->bake.stillKnocking(); };
+diff --git a/docs/controls.md b/docs/controls.md
+index b3049fcd..a3780e2e 100644
+--- a/docs/controls.md
++++ b/docs/controls.md
+@@ -54,8 +54,7 @@ for the gearbox loaded (a row on the SETTINGS page is U1's, to come):
+   only, the status line says "clutch: yours (Left Shift)".
+ 
+ It is a manual's setting (and the reference's car's): a sequential and a dual clutch work their own clutch and seek a
+-gate whatever it says, an automatic and a CVT are their selector, and the eighteen-speed's lever is the shifter's and
+-its clutch always yours. On a manual with the shifter in a gate the status line says when the car is in gear at rest
++gate whatever it says, an automatic and a CVT are their selector, and the eighteen-speed is below. On a manual with the shifter in a gate the status line says when the car is in gear at rest
+ ("the clutch, to pull away") and when a gate was refused ("the gear did not go in: the clutch down, or the revs
+ matched"), so a gear that did not go in is not mistaken for a delay. Until 27 Nov the shifter's gates were always
+ sought (the owner: "a small delay in shifting ... I cannot stall it"). On 27 Nov the owner ran it on their Mac with
+@@ -84,15 +83,28 @@ Reference, reads no gearbox and is driven as a manual's paddles whatever the fie
+   R, and out of D only at a crawl (under 5 km/h): at speed Q does nothing, so a press hoping for a kickdown never drops
+   the car into neutral. N is N at any speed; the reverse key R (the box takes it only at a crawl); 1 to 6 and the
+   shifter's forward gates D; its reverse gate R; out of every gate N.
+-- **Eighteen-speed: the lever, and your clutch.** The truck's box has no clutch of its own and no synchromesh in its
+-  main box: the lever reaches it whatever the automatic clutch says, and the clutch pedal is yours (Left Shift, or
+-  the wheel's pedal); the application works no clutch and matches no revs, so a shift without the clutch, or without
+-  the revs matched, grinds as the box says. The keys 1 to 4 (and the shifter's gates 1 to 4) are the lever's
+-  positions, 5 the L slot (gears 1 and 2, low range), 6 nothing, reverse R, N neutral. E and Q are the next gear of
+-  the eighteen in order, up or down: the lever's position and the splitter and range that gear wants, refused at 1 and
+-  18; Z and X then toggle from where the press left them. A truck starts in L (key 5, or the shifter's gate 5) with the
+-  clutch down: key 1 is third, and a clutch let up there without throttle stalls it. While an eighteen-speed is loaded
+-  the status line says the clutch is yours and where to start.
++- **Eighteen-speed: worked for you by the keys and the paddles** in DRIVE, in the default and Automatic (since 31 Dec, the
++  owner's choice). E and Q are the next gear of the eighteen in order, refused at 1 and 18. The truck's box has no
++  synchromesh, so the shift takes its time: from a stand the clutch goes to the floor, the gear goes in after some half a
++  second (more with the engine racing) and the clutch comes up with the throttle; moving, the lever waits in neutral while
++  the engine is brought to the gear's speed (up to some three seconds from second to third). The throttle is yours again once
++  it is in.
++  - **Come to a stand in a gear above first, it goes to first by itself.** Up to fourth can be chosen at a stand.
++  - **A gear that cannot be had is not waited for:** pressed past what holds the engine over its idle, the presses are
++    dropped; down past the redline is not taken; reverse not while it rolls forward; nor, up a hill, a gear the truck would
++    have slowed out of before the engine has fallen to it (some two seconds in neutral: the splitter's half still is). The
++    gear that is in stays, and the pedal yours. Down in a gear too high for the speed is the highest that holds the engine.
++  - **On a hill the truck is held.** Rolling back with a forward gear in or asked for, the service brake brings it to a
++    stand, first goes in, and the brake is let go as you pull away with the throttle; the status line says so. N, or the
++    clutch setting Yours, lets it go at once.
++  - **Reverse** is driven at up to 5 km/h. E while it rolls back is the same: neutral, the brake, first at the stand.
++  - Asked before the start, the gear goes in once the engine runs. N at speed and then E is a gear the engine can hold. The
++    keys 1 to 4 are the lever's positions in the range and split that are on (key 1 is third), 5 the L slot (gears 1 and
++    2), 6 nothing; Z splits the gear, X sets the range for the next move of the lever.
++- **Eighteen-speed by hand:** a wheel's shifter with its clutch pedal, the clutch setting Yours, and the modes other than
++  DRIVE. The lever is what you push and the clutch yours (the pedal, or Left Shift); nothing matches the revs, and a gear
++  that is not met grinds, as the box says. A truck starts in L with the clutch down: key 1 is third, and a clutch let up
++  there without throttle stalls it. The status line then says the clutch is yours and where to start.
+ 
+ Until 27 Nov the automatic, the CVT and the eighteen-speed sat in neutral whatever was pressed (the automatic clutch
+ held the lever they read at neutral; 13 shipped builds: the owner's report). `tests/shell/GearboxDrivingTest.cpp`
+diff --git a/shell/CMakeLists.txt b/shell/CMakeLists.txt
+index bf0a5591..fac7f4b7 100644
+--- a/shell/CMakeLists.txt
++++ b/shell/CMakeLists.txt
+@@ -18,6 +18,7 @@
+ add_library(tee_shell_core STATIC
+   input/Keys.cpp
+   input/Driver.cpp
++  input/TruckHands.cpp
+   input/Controls.cpp
+   input/WheelMap.cpp
+   input/g29/G29.cpp
+diff --git a/shell/input/Controls.cpp b/shell/input/Controls.cpp
+index 707a606e..e28f1c27 100644
+--- a/shell/input/Controls.cpp
++++ b/shell/input/Controls.cpp
+@@ -24,6 +24,8 @@ namespace tee::input
+         drivenHandle_ = telemetry.findValue(telemetry::kDriven);
+         carSpeedHandle_ = telemetry.findValue(telemetry::kCarSpeed);
+         shiftHandle_ = telemetry.findValue(telemetry::kShift);
++        redlineHandle_ = telemetry.findValue(telemetry::kRedline);
++        wheelHandles_ = { telemetry.findValue("car.wheelSpeed[2]"), telemetry.findValue("car.wheelSpeed[3]") };     // (the rear's: a truck's driven)
+         // the build's fields, where the telemetry's source is a Player (the simulator, the reference, the tone: each is a
+         // ParamSource too): the gearbox a press drives (Driver::setGearbox)
+         params_ = dynamic_cast<const ParamSource*>(&telemetry);
+@@ -47,7 +49,10 @@ namespace tee::input
+             case 2: return "Dual clutch: it works its own clutch; the shifter's gates are sought.";
+             case 3: return "Automatic: its selector, R N D, whatever this says.";
+             case 4: return "CVT: its selector, R N D, whatever this says.";
+-            case 5: return "Eighteen-speed: the lever is the shifter's and the clutch always yours.";
++            case 5:
++                return m == ClutchMode::yours ? "Eighteen-speed: the keys move the lever; the clutch is yours."
++                     : m == ClutchMode::shifter ? "Eighteen-speed: the keys shift, clutch and all; the shifter's clutch is yours."
++                                                : "Eighteen-speed: everything shifts for you, the shifter too; no clutch to work.";
+             default:
+                 return m == ClutchMode::shifter   ? "Manual: the shifter is the lever, its clutch yours; keys and paddles shift."
+                        : m == ClutchMode::automatic ? "Manual: everything shifts for you, the shifter too; no clutch to work."
+@@ -264,6 +269,23 @@ namespace tee::input
+             driver_.setGearbox(gearboxOf(*params_));
+             boxKind_ = boxKindOf(*params_);
+         }
++        seen.redline = redlineHandle_ >= 0 ? static_cast<float>(read(redlineHandle_)) : 0.0f;
++        if (driver_.gearbox() == Gearbox::eighteen && gears_)
++            if (const Gears g = gears_(); g.overall.size() == overall_.size() && g.radius > 0.0)
++            {
++                std::copy(g.overall.begin(), g.overall.end(), overall_.begin());
++                seen.overall = &overall_;
++                seen.radius = static_cast<float>(g.radius);
++                // which way it rolls: the wheels' (car.speed has no sign), as last seen where they are locked or all but still
++                const bool told = wheelHandles_[0] >= 0 && wheelHandles_[1] >= 0;
++                const float fast = seen.kmh / 3.6f;
++                seen.wheel = told ? static_cast<float>(0.5 * (read(wheelHandles_[0]) + read(wheelHandles_[1]))) : fast / seen.radius;
++                if (std::fabs(seen.wheel) * seen.radius > 0.02f)
++                    backwards_ = seen.wheel < 0.0f;
++                seen.road = backwards_ ? -fast : fast;
++                if (const int grade = params_ != nullptr ? params_->findParam("env.grade") : -1; grade >= 0)
++                    seen.grade = static_cast<float>(params_->get(grade));
++            }
+         sink_->setControls(driver_.advance(dt, seen));
+     }
+ 
+@@ -323,7 +345,9 @@ namespace tee::input
+             const std::string note = "clutch: yours (Left Shift)";
+             return status_.empty() ? note : status_ + "   " + note;
+         }
+-        if (driver_.gearbox() != Gearbox::eighteen)
++        if (driver_.truckHeld())
++            return (status_.empty() ? "" : status_ + "   ") + "held on the hill by the brake: the throttle, to pull away";
++        if (driver_.gearbox() != Gearbox::eighteen || driver_.truckWorked())
+             return status_;
+         const std::string note = "eighteen-speed: the clutch is yours (Left Shift, or the wheel's pedal); start in L "
+                                  "(key 5) with the clutch down";
+diff --git a/shell/input/Controls.h b/shell/input/Controls.h
+index c6c26e8e..6b1ea515 100644
+--- a/shell/input/Controls.h
++++ b/shell/input/Controls.h
+@@ -10,7 +10,9 @@
+ 
+ #include <chrono>
+ #include <cstdint>
++#include <functional>
+ #include <string>
++#include <utility>
+ #include <vector>
+ 
+ namespace tee::input
+@@ -50,7 +52,7 @@ namespace tee::input
+ 
+         // The line AppServices::status answers; the application sets it when it changes.
+         void setStatus(std::string status) { status_ = std::move(status); }
+-        // The line, and after it what the gearbox asks of the driver (an eighteen-speed: the clutch is theirs).
++        // The line, and after it what the gearbox asks of the driver (an eighteen-speed not worked for them: the clutch).
+         std::string status() const;
+ 
+         // ---- the assistant's start key (the engine card: the owner's ruling, 29 Nov) ----------------------------------
+@@ -84,6 +86,16 @@ namespace tee::input
+         std::string engineState() const;
+         double engineRpm() const;
+ 
++        // The car the simulator plays, for an eighteen-speed's shifts: the turns of the crank to one of the driven wheels in each
++        // gear, and the wheels' radius (m), asked for while such a box is loaded. Its answer, empty while there is none, comes
++        // from the simulator, so the box's ratios are written once.
++        struct Gears
++        {
++            std::vector<double> overall;
++            double radius = 0.0;
++        };
++        void setGears(std::function<Gears()> played) { gears_ = std::move(played); }
++
+         // The services a Panel is made with. They hold `this`: the Controls outlive the Panel.
+         AppServices services();
+ 
+@@ -102,6 +114,11 @@ namespace tee::input
+         int boxKind_ = -1;                              // boxKindOf, as last read
+         int shiftHandle_ = -1;                          // car.shift (3: a gear refused)
+         bool refused_ = false, inGearAtRest_ = false;
++        std::function<Gears()> gears_;
++        std::array<float, TruckHands::kGears> overall_{};
++        std::array<int, 2> wheelHandles_{ -1, -1 };
++        bool backwards_ = false;
++        int redlineHandle_ = -1;
+         Driver driver_;
+         std::vector<Binding> bindings_;
+         std::string status_;
+diff --git a/shell/input/Driver.cpp b/shell/input/Driver.cpp
+index 3d8c0823..4e831cdb 100644
+--- a/shell/input/Driver.cpp
++++ b/shell/input/Driver.cpp
+@@ -3,6 +3,7 @@
+ 
+ #include <algorithm>
+ #include <cmath>
++#include <utility>
+ 
+ namespace tee::input
+ {
+@@ -67,6 +68,7 @@ namespace tee::input
+         gate = std::clamp(gate, -1, 6);
+         const bool lever = gearbox_ == Gearbox::manual && clutchModeOf(settings_) == ClutchMode::shifter;
+         gateSought_ = lever && !clutchPedal && gate != 0;
++        const bool truck = gearbox_ == Gearbox::eighteen && clutchPedal && clutchModeOf(settings_) == ClutchMode::shifter;
+         if (lever && clutchPedal)
+         {
+             gateLever_ = gate;
+@@ -74,7 +76,9 @@ namespace tee::input
+             return;
+         }
+         gateLever_ = 0;
++        const bool hand = truck && (gate != 0 || byHand_);
+         requestGear(gate);
++        byHand_ = hand;             // the truck's lever itself, its clutch the driver's, until a key or a paddle asks
+     }
+ 
+     bool Driver::held(Action a) const noexcept
+@@ -118,6 +122,13 @@ namespace tee::input
+         {
+             const int bit = action == Action::splitter ? kButtonSplitter : action == Action::range ? kButtonRange : kButtonEngineBrake;
+             latched_ ^= bit;
++            if (action == Action::splitter && gearbox_ == Gearbox::eighteen)
++            {
++                // (the other half of the gear that is asked; the range, like the box's, waits for the lever)
++                const TruckHands::Out at = TruckHands::placeOf(hands_.asked());
++                if (at.lever > 0)
++                    hands_.ask(TruckHands::gearOf(at.lever, at.range, (latched_ & kButtonSplitter) != 0));
++            }
+             return;
+         }
+         if (action == Action::start)
+@@ -178,6 +189,8 @@ namespace tee::input
+         {
+             if (gear <= 5)                                   // 1 to 4 the positions, 5 the L slot, 6 nothing
+                 lever_ = gear;
++            byHand_ = false;
++            askHands();
+             seeking_ = false;
+             return;
+         }
+@@ -292,6 +305,53 @@ namespace tee::input
+         }
+         lever_ = lever;
+         latched_ = (latched_ & ~(kButtonRange | kButtonSplitter)) | (r != 0 ? kButtonRange : 0) | (s != 0 ? kButtonSplitter : 0);
++        byHand_ = false;
++        askHands();
++    }
++
++    void Driver::askHands()
++    {
++        if (gearbox_ != Gearbox::eighteen)
++            return;
++        const bool range = lever_ != kLeverL && (latched_ & kButtonRange) != 0;
++        hands_.ask(lever_ < 0 ? -1 : TruckHands::gearOf(lever_, range, (latched_ & kButtonSplitter) != 0));
++    }
++
++    bool Driver::workTruck(float dt, const EngineSeen& seen)
++    {
++        const bool can = worked_ = gearbox_ == Gearbox::eighteen && settings_.mode == kModeDrive && settings_.autoClutch && !byHand_ && seen.gearKnown && seen.overall != nullptr;
++        const bool was = std::exchange(handsOn_, can && seen.running);
++        if (was && !handsOn_)
++        {
++            // stalled, switched off, or taken over: nothing half done is left, and an engine that stopped is out of gear
++            hands_.reset();
++            if (!seen.running && can)
++                lever_ = 0;
++            askHands();
++        }
++        else if (!was && handsOn_)
++            hands_.take(sentLever_, (sentButtons_ & kButtonRange) != 0, (sentButtons_ & kButtonSplitter) != 0);
++        if (!handsOn_)
++        {
++            if (can)
++                frame_.lever = 0;       // (a gear asked for before the start waits for the engine: no starter turns it in gear)
++            return can;
++        }
++        const TruckHands::Seen s{ dt, seen.speed, seen.idle, seen.redline, seen.road, seen.wheel, seen.radius, seen.grade, seen.gear, frame_.throttle, frame_.brake, seen.overall };
++        const int asked = hands_.asked();
++        const TruckHands::Out o = hands_.advance(s);
++        if (hands_.asked() != asked)    // not to be had: the lever and the switches say the gear that is in again
++        {
++            const TruckHands::Out at = TruckHands::placeOf(hands_.asked());
++            lever_ = at.lever;
++            latched_ = (latched_ & ~(kButtonRange | kButtonSplitter)) | (at.range ? kButtonRange : 0) | (at.split ? kButtonSplitter : 0);
++        }
++        frame_.lever = o.lever;
++        frame_.throttle = o.throttle;
++        frame_.brake = std::max(frame_.brake, o.brake);
++        frame_.clutch = hands_.shifting() ? o.clutch : std::max(frame_.clutch, o.clutch);
++        frame_.buttons = (latched_ & ~(kButtonRange | kButtonSplitter)) | (o.range ? kButtonRange : 0) | (o.split ? kButtonSplitter : 0);
++        return true;
+     }
+ 
+     void Driver::setGearbox(Gearbox g)
+@@ -301,6 +361,8 @@ namespace tee::input
+         gearbox_ = g;
+         select_ = 0;
+         lever_ = 0;
++        hands_.reset();
++        handsOn_ = byHand_ = worked_ = false;
+         gateLever_ = 0;
+         seeking_ = false;
+     }
+@@ -441,6 +503,9 @@ namespace tee::input
+         frame_.shiftUp = shiftUp_;
+         frame_.shiftDown = shiftDown_;
+         frame_.buttons = latched_;
++        workTruck(dt, seen);
++        sentLever_ = frame_.lever;
++        sentButtons_ = frame_.buttons;
+         frame_.mode = settings_.mode;
+         // DYNO's hold: the speed taken while the mode was another, kept while the engine runs in DYNO. Sent in DYNO alone:
+         // in the others it would be a new frame of controls at every ripple of the crank
+diff --git a/shell/input/Driver.h b/shell/input/Driver.h
+index 40a5f8b3..ae94076d 100644
+--- a/shell/input/Driver.h
++++ b/shell/input/Driver.h
+@@ -28,9 +28,11 @@
+ //              reverse key: R (the box refuses it above a crawl); 1 to 6 and the shifter's forward gates: D; its
+ //              reverse gate R; out of every gate N. No gear key seeks.
+ //   eighteen   the eighteen-speed (sim/vehicle/roadranger.fm), which reads only the lever's positions (1 to 4, 5 the
+-//              L slot, -1 reverse), the splitter and range bits and the clutch pedal: the lever is sent whatever the
+-//              automatic clutch says, and the clutch is the driver's (nothing here moves a pedal or matches revs: a
+-//              driver who does neither grinds, as the box says). Keys and gates 1 to 4: the lever's positions; 5: the
++//              L slot, -1 reverse), the splitter and range bits and the clutch pedal. With the automatic clutch on, a gear
++//              asked for by a key or a paddle is worked for the driver, clutch, throttle and all (TruckHands.h), where the
++//              car's own ratios are known (EngineSeen::overall). Otherwise, and in a shifter's gate with a clutch pedal,
++//              the lever is sent as it is and the clutch is the driver's (a driver who does neither clutch nor revs
++//              grinds, as the box says). Keys and gates 1 to 4: the lever's positions; 5: the
+ //              L slot; 6: nothing; reverse -1; N 0. A shift up or down: the next gear of the eighteen in order (the
+ //              lever, the splitter and the range that gear wants: roadranger.fm's gearOf), refused at 1 and 18; Z and
+ //              X then toggle from where the press left them.
+@@ -41,6 +43,7 @@
+ #pragma once
+ 
+ #include "input/Keys.h"
++#include "input/TruckHands.h"
+ #include "tee/app/Sources.h"
+ 
+ #include <array>
+@@ -60,6 +63,7 @@ namespace tee::input
+     //   automatic  everything sought and robotised, the shifter's gates too: a shifter without the pedal
+     //   yours      the keys move the lever too; the clutch is yours (Left Shift, or the wheel's pedal)
+     enum class ClutchMode : std::uint8_t { shifter, automatic, yours };
++    inline constexpr int kModeDrive = 1;       // MODE_DRIVE
+     inline constexpr int kModeDyno = 2;        // ControlsFrame::mode's MODE_DYNO_ENGINE
+     inline constexpr float kCrawlKmh = 5.0f;   // the automatic's own crawl (gearbox.fm: into R only under it)
+ 
+@@ -104,6 +108,12 @@ namespace tee::input
+         bool gearKnown = false;     // false: no gearbox to ask (the gear keys then do nothing with the automatic clutch)
+         int gear = 0;
+         float kmh = 0.0f;           // the car's speed (car.speed), for the selector's step out of D
++        float redline = 0.0f;       // rad/s
++        // An eighteen-speed: its car as the simulator plays it, for TruckHands (whose words these are); null: not known
++        const std::array<float, TruckHands::kGears>* overall = nullptr;
++        float radius = 0.0f;
++        float road = 0.0f, wheel = 0.0f;    // m/s and rad/s, backwards below 0
++        float grade = 0.0f;
+     };
+ 
+     class Driver
+@@ -155,6 +165,10 @@ namespace tee::input
+ 
+         // The toggles that are on, as ctl.buttons' bits (BTN_SPLITTER 16, BTN_RANGE 32, BTN_ENGINE_BRAKE 64).
+         int latchedButtons() const noexcept { return latched_; }
++        // An eighteen-speed's clutch is worked for the driver (TruckHands.h), as of the last frame.
++        bool truckWorked() const noexcept { return worked_; }
++        // ... and held by the brake, on a hill it rolled back on.
++        bool truckHeld() const noexcept { return handsOn_ && hands_.holding(); }
+ 
+         // Whether the start key does anything (false while the engine is not ready to play: its compile). Off: a press
+         // from any source is dropped, and a crank under way stops.
+@@ -216,6 +230,15 @@ namespace tee::input
+         int select_ = 0;            // the selector's R -1, N 0, D 1 (Gearbox::selector)
+         float kmh_ = 0.0f;          // the car's speed as last seen (advance)
+         void eighteenStep(int by);  // the next gear of the eighteen, up (1) or down (-1)
++        // The eighteen-speed's clutch and lever worked for the driver: the automatic clutch on, the gears asked for by the
++        // keys or the paddles (a shifter's gate with a clutch pedal is the lever itself), what its gears want known.
++        TruckHands hands_;
++        bool byHand_ = false;       // the shifter's gate is the lever
++        bool handsOn_ = false;      // the hands worked the last frame
++        bool worked_ = false;       // it is theirs to work (the engine running or not)
++        int sentLever_ = 0, sentButtons_ = 0;   // the last frame's
++        void askHands();            // the gear the lever and the knob's switches name now
++        bool workTruck(float dt, const EngineSeen& seen);     // the frame's lever, switches and pedals; false: the driver's own
+         int seek_ = 0;              // the gear a key asked for (seeking_ says whether one did)
+         bool seeking_ = false;
+         float seekWait_ = 0;
+diff --git a/shell/input/TruckHands.cpp b/shell/input/TruckHands.cpp
+new file mode 100644
+index 00000000..13ca46cc
+--- /dev/null
++++ b/shell/input/TruckHands.cpp
+@@ -0,0 +1,398 @@
++// shell/input/TruckHands.cpp: TruckHands.h.
++#include "input/TruckHands.h"
++
++#include <algorithm>
++#include <cmath>
++
++namespace tee::input
++{
++    namespace
++    {
++        constexpr int kLeverL = 5;
++        constexpr int kStartTop = 4;           // the highest gear the hands start the truck in (the L slot, then the lever's first)
++        constexpr float kStand = 0.12f;        // m/s: the truck stands
++        constexpr float kStood = 0.25f;        // s: a truck braked to a stand rocks through it (MEASURED: to 0.9 km/h): it stands after this
++
++        constexpr float kMeet = 2.5f;          // rad/s at the crank: as much of the dogs' 8 for the ringing (kRing), and for a gear met at a stand
++        constexpr float kRoadSteady = 60.0f;   // rad/s a second: the gear's own speed changes no faster where the lever goes in
++        constexpr float kAge = 0.025f;         // s: what is seen is so old, and what is sent comes so late: a block of the sound, 3 to 43 ms
++        constexpr float kRacing = 60.0f;       // rad/s a second: an engine whose speed is not known by the time the clutch is down
++        constexpr float kLead = 0.15f;         // s: the engine still gains for so long after the throttle is shut
++
++        // With the torque off the propeller shaft rings, and the box's output with it, in the play of the driveline: 0.03 rad at the
++        // wheels (vehicle.fm: lash, a truck's, both ways). Each knock takes most of the speed out of it, so after t seconds
++        // the output is up to some 0.06 / t rad/s from the wheels', times the gear's turns at the crank (MEASURED on three trucks: in
++        // line with that). The lever waits until this is kMeet.
++        constexpr float kRing = 0.06f;
++
++        // The box's input shaft with the clutch down (roadranger.fm; it is not in the telemetry): it coasts down by so much (rad/s a
++        // second), and under the clutch brake (the pedal on the floor, the output still, which it is
++        // not while it rings) by so much, a little under the box's 300;
++        // and it is braked on for 0.06 s, for a clutch that went down a block late
++        constexpr float kCoast = 30.0f, kBrake = 250.0f, kLate = 15.0f;
++        constexpr float kCaught = 0.09f;       // s: two blocks of the sound at the menu's largest
++        constexpr float kStill = 0.05f;        // rad/s at the wheels: the clutch brake works, and a gear of 50 turns meets a shaft at rest
++        constexpr float kStillFor = 0.10f;     // s
++
++        // The hill: rolling back so fast (m/s) for so long (s), against a forward gear, the brake goes on
++        // so far; faster than a walk, all of it.
++        constexpr float kBack = 0.05f, kBackFor = 0.10f, kHold = 0.6f;
++
++        float smooth(float x)
++        {
++            x = std::clamp(x, 0.0f, 1.0f);
++            return x * x * (3.0f - 2.0f * x);
++        }
++
++        // The crank's speed a gear wants with the wheels at `wheel` rad/s: forward ones only.
++        float wants(const TruckHands::Seen& s, int g, float wheel)
++        {
++            return g >= 1 && g <= TruckHands::kGears && s.overall != nullptr ? (*s.overall)[static_cast<std::size_t>(g - 1)] * wheel : 0.0f;
++        }
++        // ... at the road's speed: what a gear is chosen by (the wheels slip under the brake).
++        float atRoad(const TruckHands::Seen& s, int g)
++        {
++            return s.radius > 0.0f ? wants(s, g, s.road / s.radius) : 0.0f;
++        }
++        float lowest(const TruckHands::Seen& s) { return s.idle + 3.0f; }
++    }
++
++    int TruckHands::gearOf(int lever, bool range, bool split) noexcept
++    {
++        if (lever == kLeverL)
++            return range ? 0 : 1 + (split ? 1 : 0);
++        if (lever < 1 || lever > 4)
++            return 0;
++        return (range ? 9 : 1) + 2 * lever + (split ? 1 : 0);
++    }
++
++    TruckHands::Out TruckHands::placeOf(int gear) noexcept
++    {
++        Out o;
++        if (gear < 0)
++            o.lever = -1;
++        else if (gear == 1 || gear == 2)
++        {
++            o.lever = kLeverL;
++            o.split = gear == 2;
++        }
++        else if (gear >= 3)
++        {
++            o.range = gear > 10;
++            const int k = gear - (o.range ? 11 : 3);
++            o.lever = k / 2 + 1;
++            o.split = k % 2 != 0;
++        }
++        return o;
++    }
++
++    // The clutch bites from a third of the way up and is in at three quarters (vehicle.fm). It comes up with the revs over
++    // the idle, stays up once the speeds have met, and goes down again before the road would drag the engine under its idle.
++    float TruckHands::footFor(const Seen& s) const noexcept
++    {
++        if (locked_)
++            return 0.0f;
++        if (dragged(s))
++            return 1.0f;
++        if (braked(s))
++            return 0.70f;
++        const float foot = 0.70f - 0.45f * smooth((s.crank - s.idle - 4.0f) / 45.0f);
++        // (reverse stays in only with the pedal past half way, vehicle.fm's eighteen(): it is driven on the slipping clutch)
++        return s.gear < 0 ? std::max(foot, 0.53f) : foot;
++    }
++
++    // The engine pulled under its idle, or about to be: braked hard, the wheels slow long before the road says so.
++    bool TruckHands::dragged(const Seen& s) const noexcept
++    {
++        return std::min(s.crank, s.crank + rate_ * (0.04f + 1.3f * s.dt)) < 0.85f * s.idle;
++    }
++
++    // The driver's own brake down, and the road near the idle's speed or under it: to a stand, and the clutch not against it.
++    bool TruckHands::braked(const Seen& s) noexcept
++    {
++        return s.brake > 0.1f && s.gear > 0 && atRoad(s, s.gear) < 1.3f * s.idle;
++    }
++
++    int TruckHands::had(const Seen& s, int asked, int now) noexcept
++    {
++        asked = std::min(asked, kGears);
++        if (asked == 0)
++            return 0;
++        if (std::fabs(s.road) < kStand)
++            return std::min(asked, kStartTop);
++        if (asked < 0)
++            return s.road < 0.0f ? asked : std::max(now, 0);   // reverse not while it rolls forward
++        if (s.road < 0.0f)
++            return now > 0 ? now : 1;                          // rolling back: first, at the stand (holdHill())
++        if (atRoad(s, asked) > 0.97f * s.redline)
++        {
++            if (asked < now)
++                return now;
++            if (s.gear > 0 && asked > s.gear)
++                return asked;                                  // (a shift up only helps: the road surges as a gear takes)
++            // Out of neutral, a gear that would over-rev is none to take: the lowest that holds the engine under four fifths of
++            // its redline (the first press of a shift up asks for first at any speed).
++            while (asked < kGears && atRoad(s, asked) > 0.8f * s.redline)
++                ++asked;
++            return asked;
++        }
++        const int least = now > 0 && asked > now ? now : 1;
++        // (a gear on its way in that the road has slowed under is let go for one that will still pull once it is in)
++        const float low = asked == now && atRoad(s, asked) < lowest(s) ? 1.35f * s.idle : lowest(s);
++        while (asked > least && atRoad(s, asked) < low)
++            --asked;
++        return asked;
++    }
++
++    int TruckHands::climbs(const Seen& s, int asked, int now) const noexcept
++    {
++        if (now < 1 || asked <= now || s.grade < 0.005f || s.radius <= 0.0f)
++            return asked;
++        for (; asked > now; --asked)
++        {
++            if (placeOf(asked).lever == placeOf(now).lever && placeOf(asked).range == placeOf(now).range)
++                return asked;                                  // (the splitter: no neutral)
++            const float want = atRoad(s, asked), slows = (*s.overall)[static_cast<std::size_t>(asked - 1)] * 9.81f * s.grade / s.radius;
++            const float time = std::max(0.0f, s.crank - want) / std::max(fall_ - slows, 1.0f) + 0.3f;
++            if (time < 3.0f && want - slows * time >= lowest(s))
++                return asked;
++        }
++        return now;
++    }
++
++    // Rolling back with a forward gear asked for or in: the service brake to a stand, and off again as the clutch takes.
++    void TruckHands::holdHill(const Seen& s, float foot) noexcept
++    {
++        const bool forward = asked_ > 0 && s.gear >= 0;
++        backFor_ = forward && s.road < -kBack ? backFor_ + s.dt : 0.0f;
++        if (asked_ <= 0)
++            hold_ = 0.0f;
++        else if (backFor_ >= kBackFor || (asked_ > 0 && s.gear < 0 && s.road < -kStand))
++            hold_ = s.road < -1.0f ? 1.0f : kHold;
++        else if (hold_ > 0.0f && phase_ == Phase::drive && s.gear > 0 && s.throttle > 0.1f && foot < 0.5f)
++            hold_ = std::max(0.0f, hold_ - s.dt / 0.5f * kHold);
++    }
++
++    TruckHands::Out TruckHands::advance(const Seen& s)
++    {
++        const float dt = std::max(s.dt, 1.0e-3f);
++        const float share = 1.0f - std::exp(-dt / 0.040f);      // (by the clock: the same at 10 frames a second as at 60)
++        const auto follow = [dt, share](float& rate, float& was, float now, float most) {
++            rate += (std::clamp((now - was) / dt, -most, most) - rate) * share;
++            was = now;
++        };
++        follow(rate_, crankWas_, s.crank, 600.0f);
++        follow(wheelRate_, wheelWas_, s.wheel, 60.0f);
++        const bool standing = std::fabs(s.road) < kStand;
++        const float low = lowest(s);
++        t_ += s.dt;
++        brakeFor_ = std::fabs(s.brake - brakeWas_) > dt ? 0.0f : brakeFor_ + s.dt;
++        brakeWas_ = s.brake;
++        stood_ = standing ? stood_ + s.dt : 0.0f;
++        still_ = standing && std::fabs(s.wheel) < kStill ? still_ + s.dt : 0.0f;
++        free_ = s.gear == 0 ? free_ + s.dt : 0.0f;
++        // (a clutch in for less than two blocks may not have been seen: the shaft is then anywhere between)
++        clutchIn_ = foot_ < 0.5f ? clutchIn_ + s.dt : 0.0f;
++        if (clutchIn_ >= kCaught)
++            shaft_ = s.crank + rate_ * kAge;
++        else if (clutchIn_ > 0.0f)
++            shaft_ = std::max(shaft_, s.crank);
++        else
++            shaft_ = std::max(-kLate, shaft_ - (foot_ > 0.95f && still_ > 0.0f && free_ >= kStillFor + 0.05f ? kBrake : kCoast) * s.dt);
++        if (clutchIn_ >= kCaught)
++            caught_ = true;
++        else if (clutchIn_ > 0.0f || foot_ > 0.95f)
++            caught_ = false;
++        const auto enter = [this](Phase p) {
++            phase_ = p;
++            t_ = 0.0f;
++            opened_ = false;
++        };
++        // Not to be had after all: out of gear, and the throttle the driver's again.
++        const auto letGo = [&] {
++            held_.lever = 0;
++            asked_ = 0;
++            enter(Phase::drive);
++        };
++        const auto go = [&](int gear) {
++            to_ = gear;
++            misses_ = 0;
++            hum_ = 0.0f;
++            enter(Phase::out);
++        };
++        // Rolling back, no forward gear's speed can be met: neutral, the brake (holdHill()), and the gear from the stand.
++        const bool back = s.road <= -kStand && asked_ > 0 && s.gear <= 0;
++        if (s.gear != 0 && phase_ == Phase::drive && std::fabs(s.road) > 0.5f)
++            rolled_ = true;
++        if (phase_ != Phase::drive && (asked_ == 0 || back))
++        {
++            const int asked = asked_;
++            letGo();
++            asked_ = asked;
++        }
++        // Asked again before the lever is in, or the road has changed under it: that one instead.
++        if (phase_ == Phase::out || phase_ == Phase::match)
++        {
++            if (standing && rolled_ && to_ > 1 && asked_ == to_)
++                asked_ = 1;             // (stopped in mid-shift: as below)
++            else
++                asked_ = had(s, asked_, to_);
++            if (asked_ == 0)
++                letGo();
++            else if (asked_ != to_)
++                go(asked_);
++        }
++        // Out of gear by no hand of ours (another truck opened under the first): neutral, and nothing asked.
++        if (phase_ == Phase::drive && in_ > 0 && s.gear == 0 && asked_ == in_)
++            letGo();
++        in_ = s.gear;
++        // Come to a stand in a gear above first: first, to pull away in.
++        if (phase_ == Phase::drive && stood_ >= kStood && rolled_ && s.gear > 1 && asked_ == s.gear)
++            asked_ = 1;
++        // What is asked now, where it can be had.
++        if (phase_ == Phase::drive && asked_ != s.gear)
++        {
++            if (asked_ == 0 || back)
++            {
++                held_.lever = 0;
++                locked_ = false;
++            }
++            else if (asked_ = climbs(s, had(s, asked_, s.gear), s.gear); asked_ != s.gear)
++            {
++                locked_ = false;
++                rolled_ = rolled_ && !standing;     // (a gear chosen at a stand is kept)
++                go(asked_);
++            }
++        }
++
++        float gas = back ? 0.0f : 1.0f, foot = 0.0f, set = -1.0f;    // set: the throttle, the hands' own; -1: the driver's
++        const Out place = placeOf(to_);
++        const bool leverMoves = place.lever != held_.lever;
++        const float want = wants(s, to_, s.wheel), wantRate = wants(s, to_, wheelRate_);
++        const float turns = s.overall != nullptr && to_ > 0 ? (*s.overall)[static_cast<std::size_t>(to_ - 1)] : 0.0f;
++        // The engine to so much over the speed: far from it by the pedal, shut in time; near it at a rate that dies out with the
++        // distance, by the throttle that holds that rate, which is found (`hum_`): engines ask from nothing to a third of the pedal.
++        const auto bringTo = [&](float over) {
++            const float gap = want + over - s.crank, gaining = rate_ - wantRate;
++            const float off = std::clamp(3.0f * gap, -200.0f, 150.0f) - gaining;
++            hum_ = std::clamp(hum_ + 0.006f * off * s.dt, 0.0f, 0.6f);
++            return std::clamp(0.04f * std::max(0.0f, gap - std::max(0.0f, gaining) * kLead - 6.0f) + 0.0015f * off + hum_, 0.0f, 1.0f);
++        };
++        // (While the brake pedal moves the wheels are about to slow, or, let go of at a stand, to rock.)
++        const bool stamped = brakeFor_ < 0.05f;
++        switch (phase_)
++        {
++            case Phase::drive:
++            {
++                if (s.gear == 0)
++                    break;
++                const float road = atRoad(s, s.gear);
++                if (locked_ && (dragged(s) || braked(s) || (s.gear > 0 && road < s.idle * 0.97f)))
++                    locked_ = false;
++                else if (!locked_ && !braked(s) && s.gear > 0 && road >= low && std::fabs(s.crank - road) < 4.0f)
++                    locked_ = true;
++                foot = footFor(s);
++                break;
++            }
++            case Phase::out:      // the torque off, and the lever out of its gear
++                gas = 0.0f;
++                foot = still_ > 0.0f || to_ < 0 ? 1.0f : 0.80f;
++                if (t_ >= 0.08f)
++                {
++                    if (leverMoves)
++                        held_ = Out{ 0.0f, 0.0f, 0.0f, 0, place.range, place.split };
++                    // (the splitter up needs no meeting: the clutch, coming up, takes the engine down to it)
++                    enter(!leverMoves && !standing && want >= low && want < s.crank ? Phase::push : Phase::match);
++                }
++                break;
++            case Phase::match:
++            {
++                gas = 0.0f;
++                if (!leverMoves && s.gear > 0)      // the splitter: no dogs to meet, but the engine to bring near
++                {
++                    foot = 0.80f;
++                    if (want >= low)
++                        set = std::clamp((want + 2.0f - s.crank - rate_ * kLead) * 0.03f, 0.0f, 1.0f);
++                    if (want < low || std::fabs(s.crank - want) < 4.0f || t_ > 2.0f)
++                        enter(Phase::push);
++                    break;
++                }
++                if (to_ < 0)                        // reverse: none either
++                {
++                    foot = 1.0f;
++                    if (t_ >= 0.35f)
++                        enter(Phase::push);
++                    break;
++                }
++                if (std::fabs(wantRate) > kRoadSteady)
++                    t_ = std::min(t_, 3.0f);        // (braked hard, no gear's speed stands still to be met: the shift waits on)
++                if (standing && std::fabs(want) < kMeet)
++                {
++                    foot = 1.0f;
++                    if (still_ >= kStillFor && brakeFor_ >= 0.25f && t_ >= 0.25f && shaft_ <= -kLate)
++                        enter(Phase::push);
++                }
++                else
++                {
++                    // Double-clutched: the engine a little over the speed with the clutch in, then the clutch down, and the shaft, which
++                    // coasts evenly where no engine turns evenly enough, falls to the speed; then the lever. (Under the engine's
++                    // idle the same, from the idle.) Opened only so far over that the ringing is done when it gets there.
++                    const float ringing = std::max(0.0f, kRing * turns / kMeet - free_);
++                    const float over = shaft_ - kCoast * kAge - want;      // as the lever gets there
++                    const bool may = caught_ && over > 3.0f && (want < low || (over < 20.0f && std::fabs(rate_) < kRacing)) && over > kCoast * ringing;
++                    opened_ = may || (opened_ && caught_ && over > -1.5f);
++                    foot = opened_ ? 0.80f : 0.0f;
++                    if (want >= low)
++                        set = bringTo(foot > 0.0f ? 0.0f : 9.0f);
++                    if (foot == 0.0f && set == 0.0f && t_ > 0.2f && rate_ < -10.0f)
++                        fall_ += (-rate_ - fall_) * std::min(1.0f, s.dt / 0.3f);
++                    if (opened_ && foot_ >= 0.5f && !stamped && over < 1.5f && std::fabs(wantRate) < kRoadSteady && ringing <= 0.0f)
++                        enter(Phase::push);
++                }
++                if (phase_ == Phase::match && t_ > (want < low ? 8.0f : 5.0f))      // (a walk, and the shaft coasts from the revs)
++                    letGo();                       // (it will not be met)
++                break;
++            }
++            case Phase::push:
++            {
++                gas = 0.0f;
++                held_ = place;
++                foot = to_ < 0 || (standing && std::fabs(want) < kMeet) ? 1.0f : 0.80f;
++                if (s.gear == to_)
++                    enter(Phase::settle);
++                else if (asked_ != to_)
++                    enter(Phase::drive);
++                else if (t_ > 0.25f)
++                {
++                    held_.lever = 0;               // not met after all: out again, not left grinding
++                    if (++misses_ < 2)
++                        enter(Phase::out);
++                    else
++                        letGo();
++                }
++                break;
++            }
++            case Phase::settle:    // the throttle given back
++            {
++                gas = t_ / 0.25f;
++                locked_ = !standing && to_ > 0 && want >= low && !braked(s);
++                foot = locked_ ? std::max(0.0f, foot_ - s.dt / 0.25f) : footFor(s);
++                if (t_ >= 0.25f)
++                    enter(Phase::drive);
++                break;
++            }
++        }
++        // (opened on an engine that races, the shaft's speed is not known: the clutch in again before it is gone by)
++        if (foot >= 0.5f && foot_ < 0.5f && std::fabs(rate_) >= kRacing)
++            caught_ = false;
++        foot_ = foot;
++        holdHill(s, foot);
++        Out o = held_;
++        o.clutch = foot;
++        o.brake = hold_;
++        o.throttle = set >= 0.0f ? set : std::clamp(gas, 0.0f, 1.0f) * s.throttle;
++        if (s.gear < 0)                    // (the box lets reverse go at 5 km/h: the pedal eases off before it)
++            o.throttle *= std::clamp((1.30f + s.road) / 0.35f, 0.0f, 1.0f);
++        return o;
++    }
++}
+diff --git a/shell/input/TruckHands.h b/shell/input/TruckHands.h
+new file mode 100644
+index 00000000..3431dcfe
+--- /dev/null
++++ b/shell/input/TruckHands.h
+@@ -0,0 +1,108 @@
++// shell/input/TruckHands.h: the hands and the feet of a driver of the eighteen-speed, for one who drives it by the keys or the
++// paddles with the automatic clutch on (the owner, 31 Dec). The box (sim/vehicle/roadranger.fm) has no synchromesh: its dogs
++// go in only where the input shaft turns near what the gear wants, and grind for as long as the lever is pushed otherwise.
++// Here the driver is the application, so THE HANDS NEVER MAKE A GRIND (the lead's rule): the lever waits in neutral until the
++// speeds have met:
++//   from a stand     the clutch to the floor, which brakes the shaft, until it is still; then the lever; the clutch comes up
++//                    with the revs
++//   moving           double-clutched: out to neutral, the engine brought a little over the gear's speed with the clutch up, the
++//                    propeller shaft's ringing let die; then the clutch down, and the lever as the shaft coasts down to the speed.
++//                    (An engine alone is no guide to go by: one of the five falls at 150 rad/s a second, through all that the
++//                    dogs take within a block of the sound, and two surge on a part of the throttle. The shaft coasts at 30.)
++//   the splitter     the lever stays: the clutch down for a moment
++// AND THEY NEVER LEAVE THE DRIVER WITHOUT A THROTTLE OR A GEAR THAT COULD BE HAD (had()): one that would hold the engine under
++// its idle is cut to the highest that does not, one past the redline is not taken, reverse not while it rolls forward, nor one that a
++// climb takes away before the engine has fallen to it. Come to
++// a stand in a gear above first, the truck is put in first. Rolling back with a forward gear asked for or in, it is held by the
++// service brake to a stand, put in first, and let go as the clutch takes.
++// What the gears want is not written here: `overall` is the car's the simulator plays (Controls::setGears).
++#pragma once
++
++#include <array>
++
++namespace tee::input
++{
++    class TruckHands
++    {
++    public:
++        static constexpr int kGears = 18;
++        struct Seen
++        {
++            float dt = 0.0f, crank = 0.0f, idle = 0.0f, redline = 0.0f;   // rad/s
++            float road = 0.0f;                                             // m/s, backwards below 0
++            float wheel = 0.0f;                                            // the driven wheels', rad/s, backwards below 0
++            float radius = 0.0f;                                           // theirs, m
++            float grade = 0.0f;                                            // the road's, up above 0 (0.05: 5 %)
++            int gear = 0;                                                  // the gear that is in
++            float throttle = 0.0f, brake = 0.0f;                           // the driver's
++            const std::array<float, kGears>* overall = nullptr;            // turns of the crank to one of the wheels', each gear
++        };
++        struct Out
++        {
++            float throttle = 0.0f, clutch = 0.0f, brake = 0.0f;
++            int lever = 0;
++            bool range = false, split = false;
++        };
++
++        // The lever's position and the knob's two switches as a gear (0: none), and the other way round.
++        static int gearOf(int lever, bool range, bool split) noexcept;
++        static Out placeOf(int gear) noexcept;
++
++        // The gear asked for: -1, 0, 1 to 18.
++        void ask(int gear) noexcept { asked_ = gear; }
++        int asked() const noexcept { return asked_; }
++        bool shifting() const noexcept { return phase_ != Phase::drive; }
++        bool holding() const noexcept { return hold_ > 0.0f; }     // the brake on a hill
++        // The lever and the switches as they stand, taken over where another hand left them.
++        void take(int lever, bool range, bool split) noexcept
++        {
++            held_.lever = lever;
++            held_.range = range;
++            held_.split = split;
++            rolled_ = true;         // (standing in a gear another hand chose: first, as after a drive)
++        }
++        // Everything let go: the lever in neutral, no shift under way.
++        void reset() noexcept
++        {
++            const float fall = fall_;
++            *this = TruckHands{};
++            fall_ = fall;
++        }
++        Out advance(const Seen&);
++
++    private:
++        enum class Phase { drive, out, match, push, settle };
++        float footFor(const Seen&) const noexcept;    // the clutch pedal in a gear
++        bool dragged(const Seen&) const noexcept;
++        static bool braked(const Seen&) noexcept;
++        void holdHill(const Seen&, float foot) noexcept;
++        // What is taken of the gear asked for with `now` in, or on its way in: `now` where nothing of it can be had.
++        static int had(const Seen&, int asked, int now) noexcept;
++
++        // Up a hill, the highest gear up to `asked` that the engine can fall to before the truck has slowed out of it.
++        int climbs(const Seen&, int asked, int now) const noexcept;
++
++        int asked_ = 0, to_ = 0;
++        Phase phase_ = Phase::drive;
++        float t_ = 0.0f;            // in the phase
++        float crankWas_ = 0.0f, rate_ = 0.0f;                // the crank's speed, and how fast it changes
++        float wheelWas_ = 0.0f, wheelRate_ = 0.0f;           // the wheels'
++        float fall_ = 45.0f;        // rad/s a second: how fast this engine falls in neutral, as last seen (33 to 60 at the five)
++        float shaft_ = 0.0f;        // the box's input shaft, as it must be turning: the crank's with the clutch in, else slowing
++        float clutchIn_ = 0.0f;     // ... which the simulator has seen once the clutch has been in for so long,
++        bool caught_ = true;        // and not braked since: so the shaft's speed is known
++        float free_ = 0.0f;         // out of gear for so long
++        float hum_ = 0.0f;          // the throttle this engine needs to hold the speed it is brought to, as found
++        float brakeWas_ = 0.0f, brakeFor_ = 1.0f;            // the driver's brake pedal, and how long it has not moved
++        float still_ = 0.0f;        // the wheels have stood so long
++        float stood_ = 0.0f;        // the truck has
++        float backFor_ = 0.0f, hold_ = 0.0f;                 // it rolls back against the gear for so long; the brake that holds it
++        bool locked_ = false;       // the clutch has closed in this gear
++        bool rolled_ = false;       // the truck has rolled in the gear that is in
++        int in_ = 0;                // the gear that was in, a frame ago
++        bool opened_ = false;       // the clutch down for the shaft to fall to the gear's speed
++        int misses_ = 0;            // times the lever was pushed for this gear and it did not go in
++        Out held_;                  // the lever and the switches as sent
++        float foot_ = 0.0f;         // the clutch as sent
++    };
++}
+diff --git a/tests/shell/CMakeLists.txt b/tests/shell/CMakeLists.txt
+index 0ed88e71..9ccdbd5b 100644
+--- a/tests/shell/CMakeLists.txt
++++ b/tests/shell/CMakeLists.txt
+@@ -166,7 +166,8 @@ if(TARGET tee_ui_build AND NOT TEE_PLACEHOLDER_PANEL AND COMMAND tee_app_gui)
+     "${CMAKE_CURRENT_SOURCE_DIR}/app/BakeUndoTest.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/app/WindowStateTest.cpp"
+     "${CMAKE_CURRENT_SOURCE_DIR}/app/DetachedKeysTest.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/app/DynoFailTest.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/app/GarageCurveTest.cpp"
+     "${CMAKE_CURRENT_SOURCE_DIR}/app/FaultStopTest.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/app/QualityBakeTest.cpp"
+-    "${CMAKE_CURRENT_SOURCE_DIR}/app/BakeLoweredTest.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/app/FullRateCurveTest.cpp")
++    "${CMAKE_CURRENT_SOURCE_DIR}/app/BakeLoweredTest.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/app/FullRateCurveTest.cpp"
++    "${CMAKE_CURRENT_SOURCE_DIR}/app/TruckHandsTest.cpp")
+   # SDL3 in every tree (the wake's case needs its events and timers only), not just through FunkGui::desktop below
+   target_link_libraries(tee-shell-app-tests PRIVATE FunkGui::core SDL3::SDL3 tee_shell_sdl Catch2::Catch2WithMain)
+   tee_app_gui(tee-shell-app-tests)
+diff --git a/tests/shell/ControlsTest.cpp b/tests/shell/ControlsTest.cpp
+index c1f70f32..430771e1 100644
+--- a/tests/shell/ControlsTest.cpp
++++ b/tests/shell/ControlsTest.cpp
+@@ -6,9 +6,13 @@
+ 
+ #include <catch2/catch_approx.hpp>
+ #include <catch2/catch_test_macros.hpp>
++#include <catch2/generators/catch_generators.hpp>
+ 
+ #include <algorithm>
++#include <array>
++#include <cmath>
+ #include <cstdint>
++#include <cstring>
+ #include <initializer_list>
+ #include <limits>
+ #include <string>
+@@ -1067,3 +1071,490 @@ TEST_CASE("shell: the Controls read the crank's speed and the idle's for DYNO",
+     rig.frames(2);
+     CHECK(rig.controls.frame().dynoSpeed == Approx(250.0));
+ }
++
++// The hands that work an eighteen-speed for the driver (TruckHands.h; driven through the simulator in shell.app's TruckHandsTest):
++// when they are on, and that they leave nothing half done. Fails under: each rule below taken out.
++TEST_CASE("shell: the eighteen-speed's clutch is worked for the keys and the paddles alone, and let go whole", "[shell][input][truck]")
++{
++    std::array<float, TruckHands::kGears> wants{};
++    EngineSeen seen;
++    seen.running = seen.gearKnown = true;
++    seen.speed = seen.idle = 63.0f;
++    seen.redline = 220.0f;
++    std::array<float, TruckHands::kGears> overall{};
++    for (std::size_t g = 0; g < overall.size(); ++g)
++        overall[g] = 50.0f * std::pow(0.84f, static_cast<float>(g));
++    seen.overall = &overall;
++    seen.radius = 0.5f;
++    // at 10 m/s, by a set of ratios made up here
++    const auto rolling = [&](float mps) {
++        seen.kmh = std::fabs(mps) * 3.6f;
++        seen.road = mps;
++        seen.wheel = mps / seen.radius;
++        for (std::size_t g = 0; g < wants.size(); ++g)
++            wants[g] = seen.wheel * overall[g];
++    };
++    const auto frames = [&](Driver& d, int n) {
++        for (int i = 0; i < n; ++i)
++        {
++            d.advance(1.0f / 60.0f, seen);
++            if (d.frame().lever == 0)
++                seen.gear = 0;                                      // (as the box: out, whatever else it does)
++        }
++        return d.frame();
++    };
++    Driver d;
++    d.setGearbox(Gearbox::eighteen);
++    const auto up = [&] { d.press(Action::shiftUp); };
++    // An engine that answers the throttle, and falls without it, no further than its idle.
++    const auto turn = [&] {
++        seen.speed = std::clamp(seen.speed + (400.0f * d.frame().throttle - 40.0f) / 60.0f, 63.0f, 215.0f);
++        return frames(d, 1).lever;
++    };
++    // On until the lever is pushed, at most four seconds: where to.
++    const auto pushed = [&] {
++        for (int i = 0; i < 240 && turn() == 0; ++i)
++            ;
++        return d.frame().lever;
++    };
++
++    SECTION("from a stand: the clutch to the floor, past the clutch brake, before the lever")
++    {
++        up();
++        CHECK(frames(d, 5).clutch > 0.95f);
++        CHECK(d.frame().lever == 0);
++        CHECK(pushed() == 5);
++        CHECK(d.frame().clutch > 0.95f);
++        seen.gear = 1;                                              // in: the clutch comes up no further than the bite at idle
++        CHECK(frames(d, 60).clutch > 0.6f);
++    }
++    SECTION("asked before the start: the lever waits, so the starter turns")
++    {
++        seen.running = false;
++        up();
++        CHECK(frames(d, 30).lever == 0);
++        seen.running = true;
++        CHECK(pushed() == 5);
++    }
++    SECTION("a stall in mid-shift: out of gear, the clutch up, and nothing asked for once it runs again")
++    {
++        rolling(4.0f);
++        seen.gear = 6;
++        seen.speed = 200.0f;
++        up();
++        CHECK(frames(d, 12).lever == 0);
++        seen.running = false;
++        CHECK(frames(d, 2).lever == 0);
++        CHECK(d.frame().clutch == 0.0f);
++        seen.running = true;
++        seen.gear = 0;
++        rolling(0.0f);
++        for (int i = 0; i < 90; ++i)
++            REQUIRE(frames(d, 1).lever == 0);
++    }
++    // The hands off: the frame byte for byte what it is where nobody says what the gears want (the hands cannot be on there).
++    const auto untouched = [&](const DriverSettings& set) {
++        Driver one(set), other(set);
++        EngineSeen blind = seen;
++        blind.overall = nullptr;
++        for (Driver* const at : { &one, &other })
++            at->setGearbox(Gearbox::eighteen);
++        for (int i = 0; i < 400; ++i)
++        {
++            for (Driver* const at : { &one, &other })
++            {
++                if (i % 40 == 5)
++                    at->press(i % 80 == 5 ? Action::shiftUp : Action::shiftDown);
++                if (i % 70 == 9)
++                    at->press(Action::splitter);
++                if (i % 90 == 60)
++                    at->press(i % 180 == 60 ? Action::reverse : Action::gear2);
++                at->set(Source::keyboard, Action::clutch, i % 50 > 25);
++                at->set(Source::keyboard, Action::throttle, i % 30 > 12);
++            }
++            blind.gear = seen.gear = i / 50;
++            const ControlsFrame a = one.advance(1.0f / 60.0f, seen), b = other.advance(1.0f / 60.0f, blind);
++            static_assert(sizeof(ControlsFrame) == 12 * 4);         // (no gaps in it: bytes say all)
++            REQUIRE(std::memcmp(&a, &b, sizeof a) == 0);
++        }
++    };
++    SECTION("in BENCH and on either dyno: the frame byte for byte as it was")
++    {
++        rolling(4.0f);
++        for (const int mode : { 0, kModeDyno, 3 })
++            for (const ClutchMode clutch : { ClutchMode::shifter, ClutchMode::automatic, ClutchMode::yours })
++            {
++                DriverSettings set;
++                set.mode = mode;
++                setClutchMode(set, clutch);
++                INFO("mode " << mode << ", clutch " << static_cast<int>(clutch));
++                untouched(set);
++            }
++    }
++    SECTION("the automatic clutch off: as it was, byte for byte; and turned off in mid-shift")
++    {
++        DriverSettings off;
++        setClutchMode(off, ClutchMode::yours);
++        untouched(off);
++        rolling(4.0f);
++        seen.gear = 6;
++        up();
++        frames(d, 3);
++        d.setSettings(off);
++        d.set(Source::keyboard, Action::throttle, true);
++        CHECK(frames(d, 60).throttle == 1.0f);
++        CHECK(d.frame().clutch == 0.0f);
++    }
++    SECTION("a shifter's gate with a clutch pedal is the lever, its clutch the driver's; a paddle after it is worked again")
++    {
++        d.setWheel(0.0f, 0.0f, 0.3f);
++        d.shifterGate(3, true);
++        CHECK(frames(d, 1).lever == 3);
++        CHECK(d.frame().clutch == 0.3f);
++        d.shifterGate(0, true);
++        CHECK(frames(d, 1).lever == 0);
++        up();
++        CHECK(frames(d, 5).clutch > 0.95f);
++    }
++    // (a gear by the driver's own hand, and the automatic clutch turned on in it)
++    const auto sitIn = [&](Action lever, int gear, float mps) {
++        const DriverSettings on = d.settings();
++        DriverSettings off = on;
++        setClutchMode(off, ClutchMode::yours);
++        d.setSettings(off);
++        d.press(lever);
++        rolling(mps);
++        seen.gear = gear;
++        seen.speed = gear > 0 ? wants[static_cast<std::size_t>(gear - 1)] : 63.0f;
++        frames(d, 2);
++        d.setSettings(on);
++        frames(d, 2);
++    };
++    SECTION("a second press while the splitter is worked: out through neutral, never from one lever's gear to the next")
++    {
++        sitIn(Action::gear3, 7, 4.0f);
++        REQUIRE(d.frame().lever == 3);
++        for (const int first : { 1, 3 })                            // frames between the two presses
++        {
++            up();
++            frames(d, first);
++            up();                                                   // the ninth: the lever's fourth
++            int last = d.frame().lever;
++            bool neutral = false;
++            for (int i = 0; i < 40; ++i)
++            {
++                const int now = frames(d, 1).lever;
++                CHECK_FALSE((last == 3 && now == 4));
++                neutral = neutral || now == 0;
++                last = now;
++            }
++            CHECK(neutral);
++            d.press(Action::neutral);
++            seen.gear = 0;
++            frames(d, 10);
++            sitIn(Action::gear3, 7, 4.0f);
++        }
++    }
++    SECTION("a second press down while the splitter waits for the engine: out through neutral too")
++    {
++        d.press(Action::splitter);
++        sitIn(Action::gear3, 8, 4.0f);
++        REQUIRE((d.frame().lever == 3 && (d.frame().buttons & kButtonSplitter) != 0));
++        d.press(Action::shiftDown);                                 // the seventh wants more than the engine turns: it waits
++        CHECK(frames(d, 12).lever == 3);
++        d.press(Action::shiftDown);                                 // the sixth: the lever's second
++        seen.speed = wants[5];
++        int last = 3;
++        bool neutral = false, in = false;
++        for (int i = 0; i < 240 && !in; ++i)
++        {
++            const int now = turn();
++            CHECK_FALSE((last == 3 && now == 2));
++            neutral = neutral || now == 0;
++            in = in || (neutral && now == 2);
++            last = now;
++        }
++        CHECK(neutral);
++        CHECK(in);
++    }
++    SECTION("an engine that races through the gear's speed does not take the lever with it")
++    {
++        sitIn(Action::gear3, 7, 4.0f);
++        d.press(Action::shiftDown);                                 // the sixth, at wants[5]
++        frames(d, 40);
++        for (seen.speed = 100.0f; seen.speed < 240.0f; seen.speed += 7.0f)      // some 420 rad/s a second
++            CHECK(frames(d, 1).lever == 0);
++        seen.speed = wants[5];
++        CHECK(pushed() == 2);                                       // settled there: in it goes
++    }
++    SECTION("braked so hard that the wheels drag the engine under its idle: the clutch to the floor, whatever the road says")
++    {
++        sitIn(Action::gear3, 7, 4.0f);
++        CHECK(frames(d, 60).clutch == 0.0f);
++        for (seen.speed = 120.0f; seen.speed > 50.0f; seen.speed -= 10.0f)
++            frames(d, 1);
++        CHECK(d.frame().clutch == 1.0f);
++        CHECK(d.frame().lever == 3);
++    }
++    SECTION("the box comes out of gear by itself, as when another truck is opened: neutral, and nothing asked of the new one")
++    {
++        sitIn(Action::gear3, 7, 4.0f);
++        frames(d, 10);
++        seen.gear = 0;
++        rolling(0.0f);
++        for (int i = 0; i < 120; ++i)
++            CHECK(frames(d, 1).lever == 0);
++        up();
++        CHECK(pushed() == 5);
++        CHECK((d.frame().buttons & (kButtonSplitter | kButtonRange)) == 0);
++    }
++    SECTION("a shift up as the road surges past what the next gear should turn: the next gear, not the one after")
++    {
++        sitIn(Action::gear3, 7, 4.0f);
++        frames(d, 60);
++        rolling(8.0f);                                              // (the eighth would turn 236)
++        seen.speed = wants[7];
++        up();
++        for (int i = 0; i < 60 && (d.frame().buttons & kButtonSplitter) == 0; ++i)
++            CHECK(frames(d, 1).lever == 3);
++        CHECK((d.frame().buttons & kButtonSplitter) != 0);
++    }
++    SECTION("the splitter with the range set for later: the other half of the gear that is in, the lever where it is")
++    {
++        sitIn(Action::gear3, 7, 4.0f);
++        d.press(Action::range);
++        d.press(Action::splitter);
++        for (int i = 0; i < 60 && (d.frame().buttons & kButtonSplitter) == 0; ++i)
++            REQUIRE(frames(d, 1).lever == 3);
++        CHECK((d.frame().buttons & kButtonSplitter) != 0);
++        CHECK((d.frame().buttons & kButtonRange) == 0);
++        CHECK((d.latchedButtons() & kButtonRange) != 0);
++    }
++    SECTION("the brake pedal on its way: the lever waits for it, for the wheels are about to slow")
++    {
++        sitIn(Action::gear3, 7, 4.0f);
++        d.press(Action::shiftDown);                                 // the sixth
++        seen.speed = wants[5];
++        for (int i = 0; i < 90; ++i)
++        {
++            d.set(Source::keyboard, Action::brake, i % 12 < 7);
++            const int lever = turn();
++            REQUIRE((i < 6 || lever == 0));
++        }
++        CHECK(pushed() == 2);
++    }
++    SECTION("from a stand: the brake let go of in the middle of it is waited out, and the clutch does not pull against one held")
++    {
++        d.set(Source::keyboard, Action::brake, true);
++        frames(d, 30);
++        up();
++        frames(d, 14);
++        d.set(Source::keyboard, Action::brake, false);
++        for (int i = 0; i < 20; ++i)                                // (it is up after eight)
++            REQUIRE(frames(d, 1).lever == 0);
++        CHECK(pushed() == 5);
++        seen.gear = 1;
++        d.set(Source::keyboard, Action::brake, true);
++        frames(d, 60);
++        seen.speed = 130.0f;
++        CHECK(frames(d, 10).clutch >= 0.7f);
++        d.set(Source::keyboard, Action::brake, false);
++        CHECK(frames(d, 20).clutch < 0.3f);
++    }
++    SECTION("up a hill that slows the truck faster than the engine falls, the lever's next gear is not taken; the splitter is")
++    {
++        const bool steep = GENERATE(false, true);
++        seen.grade = steep ? 0.10f : 0.0f;
++        sitIn(Action::gear1, 3, 1.6f);
++        up();                                                       // the fourth, by the splitter
++        for (int i = 0; i < 60 && (d.frame().buttons & kButtonSplitter) == 0; ++i)
++            REQUIRE(frames(d, 1).lever == 1);
++        REQUIRE((d.frame().buttons & kButtonSplitter) != 0);
++        seen.gear = 4;
++        rolling(3.0f);
++        seen.speed = wants[3];
++        for (int i = 0; i < 90; ++i)
++            REQUIRE(frames(d, 1).lever == 1);
++        up();                                                       // the fifth, by the lever
++        CHECK((frames(d, 12).lever == 0) == !steep);
++        CHECK(d.frame().clutch == 0.0f);
++    }
++    SECTION("in reverse the pedal stays past half way, where the box holds the gear, however the engine turns")
++    {
++        d.press(Action::reverse);
++        CHECK(pushed() == -1);
++        seen.gear = -1;
++        seen.speed = 180.0f;
++        frames(d, 60);
++        CHECK(d.frame().clutch > 0.5f);
++        CHECK(d.frame().clutch < 0.6f);
++        d.set(Source::keyboard, Action::throttle, true);
++        CHECK(frames(d, 60).throttle == 1.0f);
++        rolling(-1.38f);                                            // 5 km/h, where the box lets it go: the throttle has eased off
++        CHECK(frames(d, 2).throttle < 0.05f);
++    }
++    SECTION("over the redline: the gear that is in stays, and the lever says so")
++    {
++        sitIn(Action::gear3, 7, 6.0f);                              // (the lever is taken as it stands)
++        for (int i = 0; i < 60; ++i)
++            REQUIRE(frames(d, 1).lever == 3);
++        d.press(Action::gear5);                                     // the L slot
++        CHECK(frames(d, 60).lever == 3);
++        up();
++        CHECK((d.latchedButtons() & kButtonSplitter) != 0);         // the next of the seventh, not of the first
++    }
++    SECTION("come to a stand in a gear above first: first, by itself; not while it rolls, not in a gear chosen at the stand")
++    {
++        sitIn(Action::gear3, 7, 4.0f);
++        frames(d, 60);
++        for (const float mps : { 2.0f, 0.5f, 0.2f })
++        {
++            rolling(mps);
++            for (int i = 0; i < 60; ++i)
++                REQUIRE(frames(d, 1).lever == 3);
++        }
++        rolling(0.0f);
++        int waited = 0;
++        while (frames(d, 1).lever != 5 && ++waited < 120)
++            if (d.frame().lever == 0)
++                seen.gear = 0;
++        CHECK(waited > 10);                                         // (out, the clutch brake, in: not at once)
++        CHECK(waited < 75);
++        CHECK((d.latchedButtons() & (kButtonSplitter | kButtonRange)) == 0);
++        seen.gear = 1;
++        frames(d, 60);
++        up();                                                       // second, chosen at the stand: kept
++        for (int i = 0; i < 60 && (d.frame().buttons & kButtonSplitter) == 0; ++i)
++            frames(d, 1);
++        seen.gear = 2;
++        frames(d, 120);
++        CHECK(d.frame().lever == 5);
++        CHECK((d.frame().buttons & kButtonSplitter) != 0);
++    }
++    SECTION("come to a stand in a high gear with the clutch the driver's, by the setting or in a shifter's gate: it stays in it")
++    {
++        DriverSettings off;
++        setClutchMode(off, ClutchMode::yours);
++        const bool gate = GENERATE(false, true);
++        if (gate)
++        {
++            d.setWheel(0.0f, 0.0f, 0.0f);
++            d.shifterGate(3, true);
++        }
++        else
++        {
++            d.setSettings(off);
++            d.press(Action::gear3);
++        }
++        seen.gear = 7;
++        rolling(4.0f);
++        frames(d, 60);
++        rolling(0.0f);
++        for (int i = 0; i < 180; ++i)
++            REQUIRE(frames(d, 1).lever == 3);
++        CHECK(d.frame().clutch == 0.0f);
++    }
++    SECTION("reverse, asked while it rolls forward: not taken, not waited for, and the pedal the driver's the whole time")
++    {
++        sitIn(Action::gear3, 7, 4.0f);
++        d.set(Source::keyboard, Action::throttle, true);
++        frames(d, 60);
++        REQUIRE(d.frame().throttle == 1.0f);
++        d.press(Action::reverse);
++        for (int i = 0; i < 120; ++i)
++        {
++            frames(d, 1);
++            REQUIRE((d.frame().throttle == 1.0f && d.frame().clutch < 0.1f && d.frame().lever == 3));
++        }
++        up();                                                       // and E is the next of the gear that is in
++        CHECK((d.latchedButtons() & kButtonSplitter) != 0);
++        d.press(Action::neutral);                                   // out of neutral too
++        frames(d, 5);
++        seen.gear = 0;
++        d.press(Action::reverse);
++        for (int i = 0; i < 60; ++i)
++        {
++            frames(d, 1);
++            REQUIRE((d.frame().throttle == 1.0f && d.frame().lever == 0));
++        }
++    }
++    SECTION("a gear the box never gives: two tries, then neutral and the pedal the driver's")
++    {
++        d.set(Source::keyboard, Action::throttle, true);
++        for (const Action asked : { Action::reverse, Action::shiftUp })
++        {
++            d.press(asked);
++            int pushes = 0, last = 0;
++            for (int i = 0; i < 240; ++i)
++            {
++                const int now = frames(d, 1).lever;
++                pushes += now != 0 && last == 0 ? 1 : 0;
++                last = now;
++            }
++            CHECK(pushes == 2);
++            CHECK(last == 0);
++            CHECK(d.frame().throttle == 1.0f);
++            CHECK(d.frame().clutch == 0.0f);
++        }
++    }
++    SECTION("a forward gear asked for while it rolls back: neutral and the brake, the gear at the stand, and the brake off with the pedal")
++    {
++        d.press(Action::reverse);
++        REQUIRE(pushed() == -1);
++        seen.gear = -1;
++        frames(d, 20);
++        rolling(-1.0f);
++        d.set(Source::keyboard, Action::throttle, true);
++        frames(d, 60);
++        up();
++        CHECK(frames(d, 1).lever == 0);
++        seen.gear = 0;
++        for (int i = 0; i < 120; ++i)
++        {
++            frames(d, 1);
++            REQUIRE((d.frame().lever == 0 && d.frame().throttle == 0.0f && d.frame().brake > 0.5f));
++        }
++        rolling(0.0f);
++        CHECK(pushed() == 5);
++        CHECK(d.frame().brake > 0.5f);
++        seen.gear = 1;
++        d.set(Source::keyboard, Action::throttle, false);
++        CHECK(frames(d, 120).brake > 0.5f);                         // held for as long as nobody pulls away
++        d.set(Source::keyboard, Action::throttle, true);
++        seen.speed = 130.0f;
++        CHECK(frames(d, 60).brake == 0.0f);
++        rolling(-0.2f);                                             // and again, rolling back in first
++        CHECK(frames(d, 12).brake > 0.5f);
++        CHECK(d.frame().lever == 5);
++        d.press(Action::neutral);                                   // N: let go at once
++        CHECK(frames(d, 1).brake == 0.0f);
++    }
++    SECTION("presses past the gear that holds the engine over its idle are dropped, not kept")
++    {
++        sitIn(Action::gear3, 7, 4.0f);                              // (wants 140 there; the tenth 83, the eleventh 70, the twelfth 59)
++        for (int i = 0; i < 9; ++i)
++        {
++            up();
++            frames(d, 2);
++        }
++        // The gear that goes in, the engine at the speed `g` wants (another gear's lever would not be pushed there).
++        const auto goesIn = [&](int g) {
++            seen.gear = 0;
++            seen.speed = wants[static_cast<std::size_t>(g - 1)];
++            frames(d, 6);
++            pushed();
++            const ControlsFrame f = d.frame();
++            seen.gear = TruckHands::gearOf(f.lever, (f.buttons & kButtonRange) != 0, (f.buttons & kButtonSplitter) != 0);
++            frames(d, 60);
++            return seen.gear;
++        };
++        REQUIRE(goesIn(11) == 11);
++        d.press(Action::shiftDown);                                 // one press down is one gear down
++        REQUIRE(goesIn(10) == 10);
++        // slowed under what it holds: a press down is the highest that holds it, not a wait for the next
++        rolling(1.6f);
++        frames(d, 60);
++        d.press(Action::shiftDown);
++        CHECK(goesIn(6) == 6);
++    }
++}
+diff --git a/tests/shell/GearboxDrivingTest.cpp b/tests/shell/GearboxDrivingTest.cpp
+index 07f9a7cb..b719169e 100644
+--- a/tests/shell/GearboxDrivingTest.cpp
++++ b/tests/shell/GearboxDrivingTest.cpp
+@@ -112,6 +112,7 @@ TEST_CASE("gearbox: each shipped kind takes a forward gear from a standstill by
+         Car car(k.build);
+         CHECK(car.geared() == 0);                                     // at rest in neutral
+         // the status line says what the box asks of the driver: on an eighteen-speed, the clutch is theirs
++        // (here nobody says what its gears want, so it is not worked for the driver: TruckHandsTest has that)
+         CHECK((car.controls->services().status().find("the clutch is yours") != std::string::npos) == k.clutch);
+         CHECK((car.controls->services().status().find("start in L (key 5)") != std::string::npos) == k.clutch);
+         if (k.clutch)
+@@ -199,7 +200,7 @@ TEST_CASE("gearbox: the automatic clutch's line per kind, and a manual with it o
+         { "cars/awd-turbo-six.json", "Dual clutch: it works its own clutch" },
+         { "diesel-pickup-tuned.json", "Automatic: its selector" },
+         { "archetypes/economy-four-15.json", "CVT: its selector" },
+-        { "truck-15l-six.json", "Eighteen-speed: the lever is the shifter" },
++        { "truck-15l-six.json", "Eighteen-speed: the keys shift, clutch and all" },
+     };
+     for (const auto& l : lines)
+     {
+diff --git a/tests/shell/app/DriveRig.h b/tests/shell/app/DriveRig.h
+new file mode 100644
+index 00000000..df587d37
+--- /dev/null
++++ b/tests/shell/app/DriveRig.h
+@@ -0,0 +1,113 @@
++// tests/shell/app/DriveRig.h: the application's own panel, driver and simulator over a shipped build, driven by
++// the keys (TruckHandsTest).
++#pragma once
++
++#include "Engine.h"
++#include "Offline.h"
++#include "Options.h"
++
++#include "files/BuildFiles.h"
++#include "input/Controls.h"
++#include "input/Keys.h"
++#include "player/SimAdapter.h"
++#include "tee/Build.h"
++#include "tee/SimHost.h"
++
++#include "app/AppFrame.h"
++
++#include <funkgui/panel/HeadlessHost.h>
++
++#include <catch2/catch_test_macros.hpp>
++
++#include <algorithm>
++#include <cmath>
++#include <cstdlib>
++#include <filesystem>
++#include <memory>
++#include <string>
++#include <vector>
++
++namespace tee::test
++{
++    struct DriveRig
++    {
++        app::Options options;
++        app::Engine engine;
++        std::unique_ptr<input::Controls> controls;
++        app::Shown shown;
++        std::unique_ptr<funkgui::HeadlessHost> host;
++        std::vector<float> l = std::vector<float>(800), r = std::vector<float>(800);
++
++        explicit DriveRig(const char* file, bool cold = false)
++        {
++            options.cold = cold;
++            options.engine = "sim";
++            options.sim = TEE_SOURCE_SIM_DIR;
++            engine = app::loadEngine(options, 48000.0);
++            INFO(engine.error);
++            REQUIRE(engine.sim != nullptr);
++            REQUIRE(engine.sim->waitReady(120.0));
++            engine.sim->prepare(48000.0, 800);
++            controls = std::make_unique<input::Controls>(*engine.player, *engine.player);
++            shown = app::makePanel(options, engine, *controls, false);
++            REQUIRE(shown.problem.empty());
++            host = std::make_unique<funkgui::HeadlessHost>(*shown.panel, 0, 2.0f);
++            host->resize(ui::AppFrame::kMinW, ui::AppFrame::kMinH);
++            open(file);
++        }
++        // The build, its engine stopped, in the car at rest.
++        void open(const char* file)
++        {
++            std::vector<std::string> warnings;
++            std::string error;
++            const bool opened = shown.document->open(std::filesystem::path(TEE_SOURCE_DIR) / "content" / "builds" / file, BuildPart::Whole, warnings, error);
++            INFO(file << ": " << error);
++            REQUIRE(opened);
++            run(0.3);
++            REQUIRE(value("engine.state") == 0.0);
++            REQUIRE(value("car.gear") == 0.0);
++        }
++        // The gears refused so far, each grind once: looked for every 80 samples, for one may be over within a frame.
++        int grinds = 0;
++        bool grinding = false;
++        // Samples to a block of the sound (800: a frame of the window's). A longer one's answer comes late, and all at once.
++        int block = 800;
++        int owed = 0;
++        int fps = 60;               // the window's frames a second
++        void run(double seconds)
++        {
++            for (int i = 0; i < static_cast<int>(std::lround(seconds * fps)); ++i)
++            {
++                engine.frame();
++                shown.frame();
++                controls->tick(1.0f / static_cast<float>(fps));
++                for (owed += 48000 / fps; owed >= block; owed -= block)
++                {
++                    for (int left = block; left > 0; left -= 80)
++                    {
++                        engine.sim->process(l.data(), r.data(), std::min(left, 80));
++                        const bool now = value("car.shift") == 3.0;
++                        grinds += now && !grinding ? 1 : 0;
++                        grinding = now;
++                    }
++                    engine.sim->host().service();
++                }
++                host->tick(std::max(1, 60 / fps));
++            }
++        }
++        void start(double held, double then)
++        {
++            controls->key(input::key::kReturn, true);
++            run(held);
++            controls->key(input::key::kReturn, false);
++            run(then);
++        }
++        void press(int key)
++        {
++            controls->key(key, true);
++            run(0.1);
++            controls->key(key, false);
++        }
++        double value(const char* name) const { return engine.player->value(engine.player->findValue(name)); }
++    };
++}
+diff --git a/tests/shell/app/TruckHandsTest.cpp b/tests/shell/app/TruckHandsTest.cpp
+new file mode 100644
+index 00000000..b20f9f00
+--- /dev/null
++++ b/tests/shell/app/TruckHandsTest.cpp
+@@ -0,0 +1,417 @@
++// tests/shell/app/TruckHandsTest.cpp: the eighteen-speed driven by the keys with the automatic clutch on, as the application ships
++// (the owner, 31 Dec: "Go with your recommendations", to the clutch pressed for them; shell/input/TruckHands.h). Through the
++// application's own panel, driver and simulator, every grind of the box counted.
++#include "DriveRig.h"
++
++#include <cstdint>
++#include <memory>
++#include <vector>
++
++using namespace tee;
++using Rig = test::DriveRig;
++
++namespace
++{
++const std::vector<const char*> kTrucks = { "truck-15l-six.json", "truck-15l-six-bobtail.json", "diesel-v8-truck.json", "diesel-mechanical-classic.json", "archetypes/tractor-15-inline-six.json" };
++
++void byE(const std::vector<const char*>& files)
++{
++    std::unique_ptr<Rig> rig;
++    for (const char* const file : files)
++    {
++        INFO(file);
++        if (rig == nullptr)
++            rig = std::make_unique<Rig>(file);
++        else
++        {
++            rig->start(1.5, 0.0);                   // the key held on a running engine: off
++            for (int i = 0; i < 200 && rig->value("engine.state") != 0.0; ++i)
++                rig->run(0.05);
++            rig->open(file);
++        }
++        rig->start(1.0, 2.0);
++        REQUIRE(rig->value("engine.state") == 2.0);
++        rig->grinds = 0;
++        rig->press(input::key::kE);
++        rig->run(1.0);
++        CHECK(rig->value("car.gear") == 1.0);
++        rig->controls->key(input::key::kW, true);
++        rig->run(2.0);
++        CHECK(rig->value("car.speed") * 3.6 > 4.0);
++        for (int g = 2; g <= 4; ++g)
++        {
++            rig->press(input::key::kE);
++            rig->run(2.5);
++            CHECK(rig->value("car.gear") == g);
++        }
++        rig->controls->key(input::key::kW, false);
++        rig->controls->key(input::key::kSpace, true);
++        rig->run(6.0);                              // to a stand, in gear: it does not stall, and it is in first again
++        CHECK(rig->value("car.gear") == 1.0);
++        rig->controls->key(input::key::kSpace, false);
++        CHECK(rig->value("engine.state") == 2.0);
++        CHECK(rig->grinds == 0);
++        rig->press(input::key::kN);
++        rig->run(0.5);
++        CHECK(rig->value("car.gear") == 0.0);
++        // the engine revved in neutral, and E under the foot: the box's shaft is waited for (VER-F)
++        rig->controls->key(input::key::kW, true);
++        rig->run(1.5);
++        CHECK(rig->value("engine.speed") * 9.5492966 > 1800.0);
++        rig->press(input::key::kE);
++        for (int i = 0; i < 40 && rig->value("car.gear") != 1.0; ++i)
++            rig->run(0.05);
++        CHECK(rig->value("car.gear") == 1.0);
++        rig->run(1.5);
++        CHECK(rig->value("car.speed") * 3.6 > 3.0);
++        CHECK(rig->grinds == 0);
++        rig->controls->key(input::key::kW, false);
++        rig->press(input::key::kN);
++        rig->controls->key(input::key::kSpace, true);
++        rig->run(3.0);
++        rig->controls->key(input::key::kSpace, false);
++    }
++}
++}
++
++// Fails under: the lever pushed at once (as it was); the clutch not to the floor from a stand; the clutch let up at once; left in fourth
++// at the stand; the shaft of a revved engine waited for by the clock.
++TEST_CASE("E alone gives an eighteen-speed first from a stand, and it pulls away and shifts up with no grind", "[app][truck]")
++{
++    byE({ "truck-15l-six.json", "diesel-mechanical-classic.json" });
++}
++TEST_CASE("E alone gives every shipped eighteen-speed first from a stand, and it pulls away and shifts up with no grind", "[app][nightly][truck]")
++{
++    byE(kTrucks);
++}
++
++namespace
++{
++// Up to `top` and down, and the rest of what a hand does.
++void allGears(const char* file, int top, double settle, int block = 800)
++{
++    INFO(file);
++    Rig rig(file);
++    rig.block = block;
++    const auto gear = [&] { return static_cast<int>(rig.value("car.gear")); };
++    const auto rpm = [&] { return rig.value("engine.speed") * 9.5492966; };
++    // asked before the start: the engine starts out of gear, and first goes in then
++    rig.press(input::key::kE);
++    rig.start(0.1, 4.0);
++    REQUIRE(rig.value("engine.state") == 2.0);
++    CHECK(gear() == 1);
++    rig.controls->key(input::key::kW, true);
++    for (int g = 2; g <= top; ++g)
++    {
++        for (int i = 0; i < 300 && rpm() < 1500.0; ++i)
++            rig.run(0.05);
++        rig.press(input::key::kE);
++        for (int i = 0; i < 30 && gear() != g; ++i)
++            rig.run(0.1);
++        rig.run(settle);
++        INFO("up to " << g << ", " << rig.value("car.speed") * 3.6 << " km/h");
++        CHECK(gear() == g);
++    }
++    // down again as it slows, a press each time the gear under is one it can have
++    rig.controls->key(input::key::kW, false);
++    // (to third: under it a heavy truck has slowed out of second before it is in, and is given first)
++    for (int g = top - 1; g >= 3; --g)
++    {
++        rig.controls->key(input::key::kS, true);
++        for (int i = 0; i < 400 && rpm() > 1000.0; ++i)
++            rig.run(0.05);
++        rig.controls->key(input::key::kS, false);
++        rig.press(input::key::kQ);
++        for (int i = 0; i < 20 && gear() != g; ++i)
++            rig.run(0.1);
++        rig.run(settle);
++        INFO("down to " << g << ", " << rig.value("car.speed") * 3.6 << " km/h, " << rpm() << " rpm");
++        CHECK(gear() == g);
++    }
++    CHECK(rig.grinds == 0);
++    // two presses within a third of a second: the second gear on, once
++    rig.controls->key(input::key::kW, true);
++    rig.run(3.0);
++    const int from = gear();
++    rig.press(input::key::kE);
++    rig.run(0.1);
++    rig.press(input::key::kE);
++    rig.run(4.0);
++    CHECK(gear() == from + 2);
++    for (int i = 0; i < 3; ++i)
++    {
++        rig.press(input::key::kE);
++        rig.run(2.0);
++    }
++    // neutral at speed, and a shift up out of it: a gear the engine can hold, not first
++    rig.controls->key(input::key::kW, false);
++    rig.press(input::key::kN);
++    rig.run(1.0);
++    CHECK(gear() == 0);
++    rig.press(input::key::kE);
++    rig.run(3.0);
++    CHECK(gear() >= 3);
++    CHECK(rpm() < 2000.0);
++    CHECK(rig.grinds == 0);
++    // to a stand, out of gear, and back in reverse
++    rig.controls->key(input::key::kS, true);
++    for (int i = 0; i < 120 && std::fabs(rig.value("car.speed")) > 0.05; ++i)
++        rig.run(0.1);
++    rig.run(0.5);
++    rig.controls->key(input::key::kS, false);
++    CHECK(rig.value("engine.state") == 2.0);
++    rig.controls->driver().press(input::Action::reverse);     // (no key has it by default)
++    rig.run(1.0);
++    CHECK(gear() == -1);
++    rig.controls->key(input::key::kW, true);
++    rig.run(4.0);
++    CHECK(gear() == -1);
++    CHECK(std::fabs(rig.value("car.speed")) * 3.6 > 2.0);
++    CHECK(rig.value("engine.state") == 2.0);
++    CHECK(rig.grinds == 0);
++}
++}
++
++// Fails under: the lever pushed before the speeds meet, or while the propeller shaft still rings; a second press that takes no neutral; first taken at speed.
++TEST_CASE("the eighteen-speed by the keys, to eighth and down, quick presses, neutral at speed and reverse, not one grind", "[app][truck]")
++{
++    allGears("truck-15l-six-bobtail.json", 8, 0.4);
++}
++TEST_CASE("the eighteen-speed by the keys, every gear up and down with a pull in each, not one grind", "[app][nightly][truck]")
++{
++    allGears("truck-15l-six-bobtail.json", 18, 2.0);
++}
++TEST_CASE("every shipped eighteen-speed by the keys at the menu's largest sound buffer, every gear up and down, not one grind", "[app][nightly][truck]")
++{
++    for (const char* const file : kTrucks)
++        allGears(file, 18, 0.5, 2048);
++}
++
++namespace
++{
++// In first, up to `gear` or `kmh`, W still down.
++void rollTo(Rig& rig, double kmh)
++{
++    rig.start(1.0, 2.0);
++    REQUIRE(rig.value("engine.state") == 2.0);
++    rig.press(input::key::kE);
++    rig.run(1.0);
++    REQUIRE(rig.value("car.gear") == 1.0);
++    rig.controls->key(input::key::kW, true);
++    for (int i = 0; i < 60 && rig.value("car.speed") * 3.6 < kmh; ++i)
++    {
++        rig.run(0.5);
++        if (rig.value("engine.speed") * 9.5492966 > 1500.0)
++        {
++            rig.press(input::key::kE);
++            rig.run(2.0);
++        }
++    }
++    REQUIRE(rig.value("car.speed") * 3.6 >= kmh);
++}
++}
++
++// VER-F's drives (31 Dec), each as it found it in the first form. Fails under: a reverse that waits with the clutch down; the hands on
++// in BENCH; a forward gear taken while it rolls back; the presses past what the engine holds kept.
++TEST_CASE("the eighteen-speed's hands never leave the driver without a throttle, nor in a gear the engine cannot hold", "[app][truck]")
++{
++    Rig rig("truck-15l-six.json");
++    const auto gear = [&] { return static_cast<int>(rig.value("car.gear")); };
++    rollTo(rig, 14.0);
++    const int in = gear();
++    // reverse, rolling forward: not taken, and W pulls on in the gear that is in
++    rig.controls->driver().press(input::Action::reverse);
++    rig.run(1.0);
++    CHECK(gear() == in);
++    CHECK(rig.controls->frame().throttle == 1.0f);
++    CHECK(rig.controls->frame().clutch < 0.3f);
++    CHECK(rig.controls->frame().lever > 0);
++    // twelve quick presses: only as high as the engine turns over its idle in
++    rig.controls->key(input::key::kW, false);
++    for (int i = 0; i < 12; ++i)
++    {
++        rig.press(input::key::kE);
++        rig.run(0.05);
++    }
++    for (int i = 0; i < 80 && gear() == 0; ++i)
++        rig.run(0.1);                                               // (the engine falls to it on its own)
++    rig.run(1.0);
++    CHECK(gear() > in);
++    CHECK(gear() < 15);
++    const auto& frame = rig.controls->frame();
++    CHECK(frame.clutch == 0.0f);                                    // (closed: the road turns the engine, over its idle)
++    CHECK(rig.value("engine.state") == 2.0);
++    // to a stand: first by itself; reverse, and rolling back in it E is neutral and the brake, and first at the stand
++    rig.controls->key(input::key::kS, true);
++    for (int i = 0; i < 200 && (gear() != 1 || std::fabs(rig.value("car.speed")) > 0.05); ++i)
++        rig.run(0.1);
++    rig.run(0.5);
++    CHECK(gear() == 1);
++    rig.controls->driver().press(input::Action::reverse);
++    rig.run(1.0);
++    rig.controls->key(input::key::kS, false);
++    REQUIRE(gear() == -1);
++    rig.controls->key(input::key::kW, true);
++    rig.run(4.0);
++    REQUIRE(rig.value("car.speed") * 3.6 > 2.0);
++    rig.press(input::key::kE);
++    rig.run(0.2);
++    CHECK(gear() == 0);
++    CHECK(rig.controls->frame().brake > 0.5f);
++    double back = rig.value("car.speed");
++    for (int i = 0; i < 30 && gear() != 1; ++i)
++    {
++        CHECK(gear() == 0);
++        rig.run(0.2);
++        if (i <= 1)
++            CHECK(rig.value("car.speed") < back + 0.1);             // (W never drives it further back; it rocks as it stops)
++        back = rig.value("car.speed");
++    }
++    CHECK(gear() == 1);
++    rig.run(4.0);
++    CHECK(rig.value("car.speed") * 3.6 > 3.0);
++    CHECK(rig.grinds == 0);
++}
++
++TEST_CASE("the eighteen-speed's hands are off in BENCH: E leaves the accelerator alone", "[app][truck]")
++{
++    // (the dynos too: ControlsTest has all three, byte for byte)
++    Rig rig("truck-15l-six.json");
++    for (const int mode : { 0 })
++    {
++        INFO("mode " << mode);
++        rig.controls->driver().setMode(mode);
++        rig.start(1.0, 2.0);
++        REQUIRE(rig.value("engine.state") == 2.0);
++        rig.press(input::key::kE);
++        rig.controls->key(input::key::kW, true);
++        rig.run(1.0);
++        CHECK(rig.controls->frame().throttle == 1.0f);
++        CHECK(rig.controls->frame().clutch == 0.0f);
++        if (mode == 0)
++            CHECK(rig.value("engine.speed") * 9.5492966 > 1800.0);
++        rig.controls->key(input::key::kW, false);
++        rig.press(input::key::kN);                                  // (the lever is where E put it: the starter's switch asks for N)
++        rig.start(1.5, 0.1);
++        for (int i = 0; i < 200 && rig.value("engine.state") != 0.0; ++i)
++            rig.run(0.1);
++        REQUIRE(rig.value("engine.state") == 0.0);
++    }
++}
++
++namespace
++{
++// On `grade`, rolling back at `from` km/h with nobody's foot down: E and W, and it is in first within `first` s and moves
++// forward within `away`; and goes on. Back at a stand with the foot off, it is held.
++void upHill(Rig& rig, double grade, double from, double first, double away)
++{
++    INFO(100.0 * grade << " % up, from " << from << " km/h back");
++    const int at = rig.engine.sim->findParam("env.grade");
++    REQUIRE(at >= 0);
++    rig.engine.sim->set(at, grade);
++    const auto forward = [&] { return rig.value("car.wheelSpeed[2]"); };
++    for (int i = 0; i < 600 && -forward() * 0.5 * 3.6 < from; ++i)
++        rig.run(0.05);
++    rig.grinds = 0;
++    rig.controls->key(input::key::kW, true);
++    rig.press(input::key::kE);
++    double t = 0.1, in = 0.0, moves = 0.0;
++    for (; t < 10.0 && moves == 0.0; t += 0.05)
++    {
++        rig.run(0.05);
++        in = in == 0.0 && rig.value("car.gear") == 1.0 ? t : in;
++        moves = in > 0.0 && forward() > 1.0 ? t : 0.0;
++    }
++    CHECK(in > 0.0);
++    CHECK(in < first);
++    CHECK(moves > 0.0);
++    CHECK(moves < away);
++    rig.run(3.0);
++    CHECK(forward() > 3.0);
++    CHECK(rig.controls->frame().brake == 0.0f);
++    // the foot off, in first: it slows, rolls back a little, and is held
++    rig.controls->key(input::key::kW, false);
++    rig.run(8.0);
++    CHECK(std::fabs(forward()) < 0.05);
++    CHECK(rig.controls->frame().brake > 0.5f);
++    CHECK(rig.value("engine.state") == 2.0);
++    CHECK(rig.grinds == 0);
++    rig.press(input::key::kN);
++    rig.run(0.1);
++    CHECK(rig.controls->frame().brake == 0.0f);                     // neutral: let go at once
++    rig.engine.sim->set(at, 0.0);
++    rig.controls->key(input::key::kS, true);
++    rig.run(4.0);
++    rig.controls->key(input::key::kS, false);
++    rig.run(1.0);
++}
++}
++
++// (VER-G's: it rolled back for good, for car.speed has no sign.) Fails under: no brake; the brake never let go; the wheels' sign not read.
++TEST_CASE("an eighteen-speed on a climb is held by the brake while first goes in, and pulls away", "[app][truck]")
++{
++    Rig rig("truck-15l-six.json");
++    rig.start(1.0, 2.0);
++    upHill(rig, 0.05, 10.0, 3.5, 4.5);
++}
++TEST_CASE("every shipped eighteen-speed on five and ten per cent, from a stand and rolling back at 10 and 30 km/h, is in first and away", "[app][nightly][truck]")
++{
++    for (const char* const file : kTrucks)
++    {
++        INFO(file);
++        Rig rig(file);
++        rig.start(1.0, 2.0);
++        for (const double grade : { 0.05, 0.10 })
++        {
++            upHill(rig, grade, 0.0, 1.0, 2.0);
++            upHill(rig, grade, 10.0, 3.5, 4.5);
++            upHill(rig, grade, 30.0, 5.5, 6.5);
++        }
++    }
++}
++
++// Any key at any moment, by a made-up hand (the draw is fixed). Fails under: most of the rules of TruckHands.cpp, each by a few grinds.
++TEST_CASE("the eighteen-speed under any keys at all, at every block of the sound and rate of the window, not one grind, no stall", "[app][nightly][truck]")
++{
++    struct Way
++    {
++        int fps, block;
++    };
++    for (const Way way : { Way{ 60, 800 }, Way{ 60, 2048 }, Way{ 144, 128 }, Way{ 20, 800 }, Way{ 10, 2048 } })
++    {
++        INFO(way.fps << " frames a second, blocks of " << way.block);
++        Rig rig("truck-15l-six.json");
++        rig.fps = way.fps;
++        rig.block = way.block;
++        rig.start(1.0, 2.0);
++        std::uint32_t draw = 7;
++        const auto any = [&draw](std::uint32_t n) {
++            draw = draw * 1664525u + 1013904223u;
++            return (draw >> 16) % n;
++        };
++        bool w = false;
++        for (int i = 0; i < 250; ++i)
++        {
++            const std::uint32_t k = any(20);
++            if (k < 6)
++                rig.press(input::key::kE);
++            else if (k < 9)
++                rig.press(input::key::kQ);
++            else if (k == 9)
++                rig.press(input::key::kN);
++            else if (k == 10)
++                rig.controls->driver().press(input::Action::reverse);
++            else if (k == 11)
++                rig.press(input::key::k1 + static_cast<int>(any(6)));
++            else if (k == 12)
++                rig.press(any(2) == 0 ? input::key::kZ : input::key::kX);
++            else if (k < 17)
++                rig.controls->key(input::key::kW, w = !w);
++            else
++                rig.controls->key(input::key::kS, k == 17);
++            rig.run(0.05 * (1 + any(any(4) == 0 ? 40 : 8)));
++        }
++        CHECK(rig.grinds == 0);
++        CHECK(rig.value("engine.state") == 2.0);
++    }
++}
+-- 
+2.43.0
+
