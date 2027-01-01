@@ -1,0 +1,713 @@
+From b460fd161f37d8712840b6d24224888e39e05262 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Fri, 1 Jan 2027 07:14:35 +0000
+Subject: [PATCH] host: a build reaches the engine whole, and a model switch is
+ never lost
+
+A build goes to the audio thread field by field, and a block that begins among them plays an engine that is half of each. What
+one call writes is published in one step now: the queue's producer holds its head back (Build::Whole round a load, a new
+document, undo, redo, an attach and a retry; and by their own line a part picked in GARAGE, files::applyFields, and the
+assistant's set_fields). The audio thread waits for nothing.
+
+A switch flipped on a running engine waits some 6 ms for the fade, the old model in its field meanwhile, and a write of any other
+field of the section then read as the switch asked back: lost for good, the document saying the new one. The host keeps the Spec
+as asked beside the instance's and lays a written section in whole; the engine knows a switch that waits already.
+
+A case beside it: a build opened over an engine its faults have stopped is taken, and heard at the next start (VER-S).
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgSLu6F6S88BzyErb2B
+---
+ assistant/src/Tools.cpp        |   2 +
+ host/include/tee/Build.h       |  15 +++
+ host/include/tee/Commands.h    |  13 ++-
+ host/include/tee/SimHost.h     |   6 ++
+ host/src/Build.cpp             |  19 ++++
+ host/src/Commands.cpp          |   6 +-
+ host/src/SimHost.cpp           |  25 +++++
+ shell/files/BuildFiles.cpp     |   1 +
+ sim/engine.fm                  |   6 ++
+ tests/assistant/ToolsTest.cpp  |  49 +++++++++
+ tests/host/OpenDuckTest.cpp    |  33 ++++++
+ tests/host/WholeBuildTest.cpp  | 189 +++++++++++++++++++++++++++++++++
+ tests/shell/BuildFilesTest.cpp |  59 ++++++++++
+ 13 files changed, 420 insertions(+), 3 deletions(-)
+ create mode 100644 tests/host/WholeBuildTest.cpp
+
+diff --git a/assistant/src/Tools.cpp b/assistant/src/Tools.cpp
+index ef13b8056..c9271d630 100644
+--- a/assistant/src/Tools.cpp
++++ b/assistant/src/Tools.cpp
+@@ -858,6 +858,8 @@ namespace tee::assistant
+                     return Reply::failed("a control is being moved in the app; nothing was changed: try again");
+                 }
+                 json done = json::array();
++                // (the engine takes the batch in one block. Before the guard below, so that what a fault takes back is held with it)
++                const auto whole = build.whole();
+                 build.beginGesture();
+                 // the gesture ends however this job ends: a throw part-way (the inbox answers it) must not leave it
+                 // open (every later batch would wait on "a control is being moved", the owner's edits joining it), and
+diff --git a/host/include/tee/Build.h b/host/include/tee/Build.h
+index b02c93dcb..5e1757d09 100644
+--- a/host/include/tee/Build.h
++++ b/host/include/tee/Build.h
+@@ -191,6 +191,21 @@ namespace tee
+         int gestureDepth() const noexcept { return gestureDepth_; }
+         // beginGesture's twin: the gesture begun now, ended by the scope (GestureScope, above).
+         [[nodiscard]] GestureScope gesture();
++        // For a caller that writes many fields of its own in one call (GARAGE's part of a file): while it is held the engine takes
++        // none of them, and all in one block when it goes (SimHost::wholeBegins; a load, reset, undo and redo hold it themselves). Never
++        // over a hand's drag, whose every move is to be heard. The Build and its host must outlive it
++        class Whole
++        {
++        public:
++            explicit Whole(SimHost* host);
++            ~Whole();
++            Whole(const Whole&) = delete;
++            Whole& operator=(const Whole&) = delete;
++
++        private:
++            SimHost* host_;
++        };
++        [[nodiscard]] Whole whole() { return Whole(host_); }
+         // Ends every open level, as that many endGesture calls (one step, if the gesture changed something), and says
+         // how many it closed: 0 at rest. For the frame's known safe moments (a document switched, a file loaded, the
+         // window losing the focus with no button down): anything but 0 there is a begin whose end never came, a bug to
+diff --git a/host/include/tee/Commands.h b/host/include/tee/Commands.h
+index 07f15f25c..0ca3b0a97 100644
+--- a/host/include/tee/Commands.h
++++ b/host/include/tee/Commands.h
+@@ -42,6 +42,15 @@ namespace tee
+         bool push(std::uint32_t offset, const void* data, std::uint32_t size, std::int16_t section,
+                   std::uint32_t generation) noexcept;
+ 
++        // The producer: what is pushed between the two is seen by the consumer all at once, at the last release (they nest),
++        // or, where the ring filled up between them, what it took. The consumer is never held: it finds nothing new meanwhile.
++        void hold() noexcept { ++held_; }
++        void release() noexcept
++        {
++            if (held_ > 0 && --held_ == 0)
++                head_.store(written_, std::memory_order_release);
++        }
++
+         // The consumer: calls apply(command, bytes) for each command waiting, in order, and frees each after it.
+         // apply returns false to leave that command (and every one after it) waiting for the next drain. Returns how
+         // many it took. At most `limit` (so one drain never runs away).
+@@ -80,7 +89,9 @@ namespace tee
+         std::size_t poolBytes_;
+         std::unique_ptr<Command[]> ring_;
+         std::unique_ptr<unsigned char[]> pool_;
+-        std::atomic<std::uint64_t> head_{0};       // the producer's
++        std::atomic<std::uint64_t> head_{0};       // the producer's: what the consumer may take
++        std::uint64_t written_ = 0;                // the producer's own: what is in the ring (past head_ while held)
++        int held_ = 0;                             // the producer's own
+         std::atomic<std::uint64_t> tail_{0};       // the consumer's
+         std::uint64_t poolHead_ = 0;               // the producer's own
+         std::atomic<std::uint64_t> poolTail_{0};   // the consumer's: freed up to here
+diff --git a/host/include/tee/SimHost.h b/host/include/tee/SimHost.h
+index 7187d17c6..1cea6641a 100644
+--- a/host/include/tee/SimHost.h
++++ b/host/include/tee/SimHost.h
+@@ -190,6 +190,12 @@ namespace tee
+         // The bytes of a field as the ref names it (a whole array, a curve, a map), written as they are: n must be
+         // the ref's size. Not clamped.
+         bool setBytes(FieldRef specField, const void* data, std::size_t n);
++        // What is set between the two is taken by the audio thread in one block, all of it (they nest): a build written field by
++        // field fell into two now and then, and was another engine for a block (docs/handoffs/heat-build-whole.md). For what one
++        // call writes at once, never a hand's drag: nothing set meanwhile, by anyone, is heard before the last end
++        // (Build::Whole, the pair held by a scope)
++        void wholeBegins();
++        void wholeEnds();
+ 
+         // Another engine is about to be written over this one: called before its first field, from any one thread (Build calls
+         // it, for a file opened, a new document, an engine part and an undo across any; a caller that makes another engine by
+diff --git a/host/src/Build.cpp b/host/src/Build.cpp
+index e3c78edf6..513e26f55 100644
+--- a/host/src/Build.cpp
++++ b/host/src/Build.cpp
+@@ -514,6 +514,7 @@ namespace tee
+ 
+     void Build::reset(BuildPart part)
+     {
++        const Whole held(host_);
+         beginGesture();
+         if (bringsAnother(part))
+         {
+@@ -748,6 +749,18 @@ namespace tee
+             gesture_.clear();
+     }
+ 
++    Build::Whole::Whole(SimHost* host) : host_(host)
++    {
++        if (host_ != nullptr)
++            host_->wholeBegins();
++    }
++
++    Build::Whole::~Whole()
++    {
++        if (host_ != nullptr)
++            host_->wholeEnds();
++    }
++
+     GestureScope Build::gesture()
+     {
+         const std::uint64_t number = nextLevel_++;
+@@ -841,6 +854,7 @@ namespace tee
+ 
+     void Build::revert(std::vector<Change>& step)
+     {
++        const Whole held(host_);
+         for (auto it = step.rbegin(); it != step.rend(); ++it)
+         {
+             if (it->field >= 0)
+@@ -899,6 +913,7 @@ namespace tee
+ 
+     bool Build::undo()
+     {
++        const Whole held(host_);
+         if (gestureDepth_ > 0 || undo_.empty())
+             return false;
+         forgetEnded();
+@@ -914,6 +929,7 @@ namespace tee
+ 
+     bool Build::redo()
+     {
++        const Whole held(host_);
+         if (gestureDepth_ > 0 || redo_.empty())
+             return false;
+         forgetEnded();
+@@ -1309,6 +1325,7 @@ namespace tee
+ 
+     void Build::sendAll()
+     {
++        const Whole held(host_);
+         if (host_ == nullptr)
+             return;
+         for (std::size_t i = 0; i < values_.size(); ++i)
+@@ -1318,6 +1335,7 @@ namespace tee
+ 
+     bool Build::flush()
+     {
++        const Whole held(host_);
+         if (host_ == nullptr)
+             return true;
+         const std::set<int> again = waiting_;
+@@ -1598,6 +1616,7 @@ namespace tee
+                         fileSources[path] = entry.dump();
+         }
+ 
++        const Whole held(host_);      // (its fields reach the engine in one block, or none of them)
+         beginGesture();
+         if (bringsAnother(part))
+         {
+diff --git a/host/src/Commands.cpp b/host/src/Commands.cpp
+index af9cdbaa7..9f9e0b3fa 100644
+--- a/host/src/Commands.cpp
++++ b/host/src/Commands.cpp
+@@ -12,7 +12,7 @@ namespace tee
+     bool CommandQueue::push(std::uint32_t offset, const void* data, std::uint32_t size, std::int16_t section,
+                             std::uint32_t generation) noexcept
+     {
+-        const std::uint64_t head = head_.load(std::memory_order_relaxed);
++        const std::uint64_t head = written_;
+         if (head - tail_.load(std::memory_order_acquire) >= slots_)
+             return false;
+         Command& c = ring_[head % slots_];
+@@ -44,7 +44,9 @@ namespace tee
+             c.poolEnd = end;
+             poolHead_ = end;
+         }
+-        head_.store(head + 1, std::memory_order_release);
++        written_ = head + 1;
++        if (held_ == 0)
++            head_.store(written_, std::memory_order_release);
+         return true;
+     }
+ } // namespace tee
+diff --git a/host/src/SimHost.cpp b/host/src/SimHost.cpp
+index 426624ac2..66bced30a 100644
+--- a/host/src/SimHost.cpp
++++ b/host/src/SimHost.cpp
+@@ -141,6 +141,9 @@ namespace tee
+         bool afterFirstDone = false;
+         std::size_t telOffset = 0, telSize = 0, scopeOffset = 0, scopeSize = 0;
+         std::size_t moduleSize = 0;
++        // The Spec as the host has written it, which the program's own copy is not while it holds a model switch back for the
++        // fade (Engine::holdModel): a write of another field of that section then read as the switch asked back, and it was lost
++        std::vector<unsigned char> asked;
+         std::int64_t budgetPerSample = 0;
+         bool begun = false;
+         bool dead = false;             // tripped or stopped: never called again
+@@ -396,6 +399,7 @@ namespace tee
+                 && handle.scalar() != Scalar::Pointer)
+                 live->instance->write(handle, h.value);
+         }
++        live->asked.assign(data + fields.spec().offset, data + fields.spec().offset + fields.spec().size);
+         if (sim->options().checks)
+         {
+             if (const auto failed = fm.boundsViolation())
+@@ -510,6 +514,20 @@ namespace tee
+         return true;
+     }
+ 
++    void SimHost::wholeBegins()
++    {
++        const std::lock_guard<std::mutex> lock(producers_);
++        if (commands_)
++            commands_->hold();
++    }
++
++    void SimHost::wholeEnds()
++    {
++        const std::lock_guard<std::mutex> lock(producers_);
++        if (commands_)
++            commands_->release();
++    }
++
+     bool SimHost::readSpec(FieldRef ref, std::vector<unsigned char>& bytes) const
+     {
+         const std::lock_guard<std::mutex> lock(producers_);
+@@ -923,6 +941,7 @@ namespace tee
+             std::memcpy(data + s.revOffset, &rev, 4);
+             std::memcpy(shadow.data() + s.revOffset, &rev, 4);
+         }
++        live->asked.assign(data + nf.spec().offset, data + nf.spec().offset + nf.spec().size);
+ 
+         {
+             const std::lock_guard<std::mutex> lock(producers_);
+@@ -1034,12 +1053,15 @@ namespace tee
+         sectionsTouched_ = 0;
+         takenNow_.fetch_add(1, std::memory_order_acq_rel);      // (before the queue is read: what is written from here on is the next block's)
+         unsigned char* data = static_cast<unsigned char*>(live.instance->data());
++        const std::size_t specAt = live.sim->fields().spec().offset;
+         const std::size_t taken = commands_->drain([&](const CommandQueue::Command& c, const unsigned char* bytes) {
+             if (c.generation > live.generation)
+                 return false;   // a newer program's: it waits for the reload the audio thread has not taken yet
+             if (c.generation == live.generation && c.offset + c.size <= live.moduleSize)
+             {
+                 std::memcpy(data + c.offset, bytes, c.size);
++                if (c.offset >= specAt && c.offset + c.size <= specAt + live.asked.size())
++                    std::memcpy(live.asked.data() + (c.offset - specAt), bytes, c.size);
+                 lastWritten_ = c.offset;
+                 if (c.section >= 0 && c.section < 32)
+                     sectionsTouched_ |= 1u << c.section;
+@@ -1058,6 +1080,9 @@ namespace tee
+             std::int32_t rev = 0;
+             std::memcpy(&rev, data + sections[s].revOffset, 4);
+             ++rev;
++            // (the whole section as asked, not the written field alone: Live::asked)
++            if (sections[s].offset >= specAt && sections[s].offset + sections[s].size <= specAt + live.asked.size())
++                std::memcpy(data + sections[s].offset, live.asked.data() + (sections[s].offset - specAt), sections[s].size);
+             std::memcpy(data + sections[s].revOffset, &rev, 4);
+         }
+     }
+diff --git a/shell/files/BuildFiles.cpp b/shell/files/BuildFiles.cpp
+index 78012829c..9d50221e7 100644
+--- a/shell/files/BuildFiles.cpp
++++ b/shell/files/BuildFiles.cpp
+@@ -932,6 +932,7 @@ namespace tee::files
+             return false;
+         const Fields& fields = build.fields();
+         std::vector<int> set;
++        const auto whole = build.whole();       // (the engine takes the part's fields in one block: Build::load is not this road)
+         build.beginGesture();
+         for (const int i : contents.fields)
+         {
+diff --git a/sim/engine.fm b/sim/engine.fm
+index 6f85d7857..148ff24ff 100644
+--- a/sim/engine.fm
++++ b/sim/engine.fm
+@@ -2927,6 +2927,12 @@ module Engine
+         if (*rev == modelRev[k])
+             return;
+         modelRev[k] = *rev;
++        // (waiting for the fade already, and the section written again with the switch as it was asked: it waits on)
++        if ((flipped & 1 << k) != 0 && *field == modelWant[k] && *field != modelUse[k] && ecu.state != 0)
++        {
++            *field = modelUse[k];
++            return;
++        }
+         modelWant[k] = *field;
+         if (*field == modelUse[k])
+         {
+diff --git a/tests/assistant/ToolsTest.cpp b/tests/assistant/ToolsTest.cpp
+index 9e4c5c564..a5167cf10 100644
+--- a/tests/assistant/ToolsTest.cpp
++++ b/tests/assistant/ToolsTest.cpp
+@@ -2293,6 +2293,55 @@ TEST_CASE("assistant: a fault part-way through a batch leaves no gesture open: t
+     CHECK_FALSE(next.isError);   // not "a control is being moved"
+ }
+ 
++// The engine met a batch field by field, its answer written between them (docs/handoffs/heat-build-whole.md). Here a block is
++// played before each change, where the audio's own would fall. Fails under: set_fields without Build::whole. (That it is held before
++// the guard, so that a block cannot fall between a fault's writes and their taking back, no case sees: nothing runs there to play one)
++TEST_CASE("assistant: a batch of fields reaches the engine in one block, and a fault's taking back with it", "[assistant][sharedsim]")
++{
++    Rig rig("whole-batch");
++    SimHost& host = rig.sim->host();
++    const auto fields = rig.settable(3);
++    REQUIRE(fields.size() == 3);
++    std::vector<float> left(64), right(64);
++    const auto played = [&] {
++        host.process(left.data(), right.data(), 64);
++        TelemetryFrame t;
++        REQUIRE(host.telemetry(t));
++        return t.host.commandsApplied;
++    };
++    const auto inEngine = [&](int i) {
++        double v = 0.0;
++        REQUIRE(host.readState(fields[std::size_t(i)].first->path, v));
++        return v;
++    };
++    json changes = json::array();
++    for (const auto& [field, to] : fields)
++        changes.push_back({{"path", shortPath(*field)}, {"value", to}});
++    for (const bool faulted : {true, false})
++    {
++        INFO((faulted ? "a fault before the third" : "no fault"));
++        const double was = inEngine(0);
++        const std::uint32_t before = played();
++        std::vector<std::uint32_t> between;
++        rig.fault = [&](const char* where) {
++            if (std::string(where) != "set_fields: before a change")
++                return;
++            between.push_back(played());
++            if (faulted && between.size() == 3)
++                throw std::runtime_error("injected part-way");
++        };
++        const Result r = rig.call("set_fields", {{"changes", changes}});
++        rig.fault = nullptr;
++        INFO(r.text());
++        CHECK(r.isError == faulted);
++        CHECK(between == std::vector<std::uint32_t>(3, before));
++        CHECK(played() > before);
++        const std::uint32_t after = played();
++        CHECK(after == before + (faulted ? 4 : 3));     // (two written and two taken back, or the three)
++        CHECK((inEngine(0) == was) == faulted);
++    }
++}
++
+ TEST_CASE("assistant: a fault in a save gives the open build its own notes back (the lead, 21 Dec)", "[assistant][sharedsim]")
+ {
+     Rig rig("fault-save");
+diff --git a/tests/host/OpenDuckTest.cpp b/tests/host/OpenDuckTest.cpp
+index fc26aacef..0e1bfeaff 100644
+--- a/tests/host/OpenDuckTest.cpp
++++ b/tests/host/OpenDuckTest.cpp
+@@ -1042,6 +1042,39 @@ TEST_CASE("an engine its faults stop in the duck's fall takes what is set, and i
+     CHECK(m.runs());
+ }
+ 
++// The same by the commoner door (VER-S): a build opened between the faults, the engine stopped while its silence is on, and another
++// opened while it stands stopped. Fails under: the duck kept over a stop
++TEST_CASE("a build opened over an engine its faults have stopped is taken, and is heard at the next start", "[simhost][open][guard]")
++{
++    Program::Files files = standinFiles();
++    files["engine.fm"] = replaced(files["engine.fm"], "tel.engine.flags = cut;", "tel.engine.flags = ctl.throttle > 0.95f ? 4 : cut;");
++    std::string error;
++    auto sim = Sim::compileFiles(std::move(files), {}, error);
++    INFO(error);
++    REQUIRE(sim != nullptr);
++    Meeting m(std::move(sim));
++    m.c.throttle = 1.0f;
++    m.play(1);
++    m.host.openingBuild();
++    REQUIRE(m.until([&] { return m.host.faultStopped(); }, 4) >= 0);
++    m.c.throttle = 0.4f;
++    m.play(4);
++    for (int i = 0; i < 2; ++i)
++    {
++        m.host.openingBuild();
++        const std::uint32_t before = m.frame().host.commandsApplied;
++        REQUIRE(m.host.set(ref(m.host, "spec.engine.idle"), 110.0 + i));
++        CHECK(m.play(4) == 0.0);
++        CHECK(m.frame().host.commandsApplied == before + 1);
++    }
++    m.c.ignition = 2;
++    const int pressed = m.until([&] { return m.play(1) > 0.0; }, 40);
++    CHECK(pressed >= 0);
++    CHECK(pressed < 10);
++    m.play(200);
++    CHECK(m.runs());
++}
++
+ // The audio device opened again is another instance, at rest, and nothing of the old one's silence is on it. Where none can be made
+ // (here: a program that fails its check below 20 kHz) the host goes on trying, duck or none.
+ // Fails under: prepare() leaving the duck as it was; prepare() asking for no restart when it has made none
+diff --git a/tests/host/WholeBuildTest.cpp b/tests/host/WholeBuildTest.cpp
+new file mode 100644
+index 000000000..9621982ea
+--- /dev/null
++++ b/tests/host/WholeBuildTest.cpp
+@@ -0,0 +1,189 @@
++// tests/host/WholeBuildTest.cpp: a build is taken whole or not at all, and a model switch is never lost (docs/handoffs/
++// heat-build-whole.md). A build goes to the audio thread field by field, and a block that began among them played an engine that
++// was half of each; and a switch waiting for the fade was taken back by a write of any other field of its section, for good.
++#include "Support.h"
++
++#include "tee/Build.h"
++#include "tee/Commands.h"
++#include "tee/SimHost.h"
++
++#include <catch2/catch_test_macros.hpp>
++
++#include <algorithm>
++#include <atomic>
++#include <chrono>
++#include <cmath>
++#include <cstring>
++#include <filesystem>
++#include <functional>
++#include <string>
++#include <thread>
++#include <vector>
++
++using namespace tee;
++using namespace tee::test;
++
++TEST_CASE("what is pushed while the queue is held is seen all at once, at the last release", "[simhost][commands][whole]")
++{
++    CommandQueue q(4, 256);
++    const auto push = [&](int v) { return q.push(0, &v, sizeof v, 0, 1); };
++    const auto seen = [&] {
++        std::vector<int> out;
++        q.drain([&](const CommandQueue::Command&, const unsigned char* bytes) {
++            int v = 0;
++            std::memcpy(&v, bytes, sizeof v);
++            out.push_back(v);
++            return true;
++        });
++        return out;
++    };
++    CHECK(push(1));
++    q.hold();
++    CHECK(push(2));
++    q.hold();
++    CHECK(push(3));
++    q.release();
++    CHECK(push(4));
++    CHECK_FALSE(push(5));                           // (full counts what is held)
++    CHECK(seen() == std::vector<int>{1});
++    CHECK(push(5));
++    q.release();
++    CHECK(seen() == std::vector<int>{2, 3, 4, 5});
++    q.release();                                    // (one too many: nothing)
++    CHECK(push(6));
++    CHECK(seen() == std::vector<int>{6});
++}
++
++// A thread in the audio's place, in blocks as short as they come, and the writes of each road counted as they arrive. Fails
++// under: the pair left out of a road (more arrivals than one in most of its rounds)
++TEST_CASE("every road a whole build comes by reaches the engine in one block", "[engine][sim][simhost][whole]")
++{
++    std::string error;
++    const auto sim = compiled(std::filesystem::path(TEE_SOURCE_DIR) / "sim", {}, error);
++    INFO(error);
++    REQUIRE(sim != nullptr);
++    SimHost host;
++    REQUIRE(host.attach(sim, offline(48000.0, 64), error));
++    std::atomic<bool> stop{false};
++    std::atomic<int> arrivals{0};
++    std::thread audio([&] {
++        std::vector<float> left(16), right(16);
++        std::uint32_t had = 0;
++        TelemetryFrame t;
++        while (!stop.load())
++        {
++            host.process(left.data(), right.data(), 16);
++            if (host.telemetry(t) && t.host.commandsApplied != had)
++            {
++                had = t.host.commandsApplied;
++                ++arrivals;
++            }
++        }
++    });
++    Build build(sim->fields());
++    const auto settle = [&] {
++        for (int was = -1; was != arrivals.load();)
++        {
++            was = arrivals.load();
++            std::this_thread::sleep_for(std::chrono::milliseconds(4));
++        }
++    };
++    const auto open = [&](const char* name, BuildPart part) {
++        std::vector<std::string> warnings;
++        return build.loadFile(std::filesystem::path(TEE_SOURCE_DIR) / "content/builds" / (std::string(name) + ".json"), part, warnings, error);
++    };
++    const auto road = [&](const char* what, const std::function<void(int)>& go) {
++        int most = 0, none = 0;
++        for (int i = 0; i < 12; ++i)
++        {
++            settle();
++            const int before = arrivals.load();
++            go(i);
++            settle();
++            most = std::max(most, arrivals.load() - before);
++            none += arrivals.load() == before ? 1 : 0;
++        }
++        INFO(what);
++        CHECK(most == 1);
++        CHECK(none == 0);
++    };
++    const auto name = [](int i) { return i % 2 == 0 ? "engines/vr6" : "archetypes/twin-turbo-hot-vee-v8-40"; };
++    road("a build attached", [&](int) { build.attach(&host); });
++    road("a file opened", [&](int i) { CHECK(open(name(i), BuildPart::Whole)); });
++    road("undone and redone", [&](int i) { CHECK((i % 2 == 0 ? build.undo() : build.redo())); });
++    road("a tune", [&](int i) { CHECK(open(name(i), BuildPart::Tune)); });
++    road("a new document", [&](int i) {
++        if (i % 2 == 0)
++            build.reset(BuildPart::Whole);
++        else
++            CHECK(open(name(1), BuildPart::Whole));
++    });
++    stop = true;
++    audio.join();
++}
++
++// A switch flipped on a running engine waits for the fade, some 6 ms, and the engine keeps the old model in the field meanwhile: a
++// write of any other field of the section then read as the switch asked back, and the document and the engine disagreed until
++// the section was written with the switch again. Ten switches, the other write 2.7 ms after. Fails under: the written field laid in alone;
++// (the last check) a switch that waits taken for another's making when its section is written again
++TEST_CASE("a switch flipped is never lost to another field of its section", "[engine][sim][simhost][whole]")
++{
++    std::string error;
++    const auto sim = compiled(std::filesystem::path(TEE_SOURCE_DIR) / "sim", {}, error);
++    INFO(error);
++    REQUIRE(sim != nullptr);
++    const struct { const char *model, *field; double to; } rows[] = {
++        {"valve.model", "valve.portIn", 1.4},      {"intake.model", "intake.boxVolume", 0.004}, {"boost.model", "boost.blowOff", 0.6},
++        {"exhaust.model", "exhaust.muffler", 0.55}, {"fuel.model", "fuel.knockDelay", 3.2},      {"ecu.model", "ecu.timing", 0.6},
++        {"car.model", "car.mass", 1500.0},          {"voices.model", "voices.level", -3.0},      {"engine.wallHeat", "engine.idleTrim", 20.0},
++        {"sound.model", "sound.distance", 0.4}};
++    SimHost host;
++    LoadOptions options = offline(48000.0, 64);
++    REQUIRE(host.attach(sim, options, error));
++    Build build(host.fields());
++    build.attach(&host);
++    std::vector<std::string> warnings;
++    REQUIRE(build.loadFile(std::filesystem::path(TEE_SOURCE_DIR) / "content/builds/engines/vr6.json", BuildPart::Whole, warnings, error));
++    std::vector<float> left(64), right(64);
++    SimControls c;
++    c.mode = 0;
++    const auto play = [&](double seconds) {
++        for (int i = 0; i < int(seconds * 750.0 + 0.5); ++i)
++        {
++            host.setControls(c);
++            host.process(left.data(), right.data(), 64);
++            host.service();
++        }
++    };
++    const auto read = [&](const std::string& path) {
++        double v = -1.0;
++        CHECK(host.readState(path, v));
++        return v;
++    };
++    c.ignition = 2;
++    play(1.3);
++    c.ignition = 1;
++    play(1.5);
++    REQUIRE(read("ecu.state") == 2.0);
++    for (const auto& r : rows)
++    {
++        INFO(r.model);
++        const std::string spec = "spec.";
++        const double to = 1.0 - build.get(r.model), was = build.get(r.field), made = read("nMade");
++        REQUIRE(build.set(r.model, to));
++        play(2.0 / 750.0);
++        REQUIRE(build.set(r.field, r.to));
++        play(0.5);
++        CHECK(read(spec + r.model) == to);
++        CHECK(std::fabs(read(spec + r.field) - r.to) < 1.0e-4 * std::fabs(r.to));
++        CHECK(read("nMade") == made);               // (a flip, and not another engine)
++        // and asked back while it waits, it goes back
++        REQUIRE(build.set(r.model, 1.0 - to));
++        play(2.0 / 750.0);
++        REQUIRE(build.set(r.model, to));
++        play(2.0 / 750.0);
++        REQUIRE(build.set(r.field, was));
++        play(0.5);
++        CHECK(read(spec + r.model) == to);
++    }
++}
+diff --git a/tests/shell/BuildFilesTest.cpp b/tests/shell/BuildFilesTest.cpp
+index dc5000f2e..dc8e0b90e 100644
+--- a/tests/shell/BuildFilesTest.cpp
++++ b/tests/shell/BuildFilesTest.cpp
+@@ -7,11 +7,16 @@
+ 
+ #include <catch2/catch_test_macros.hpp>
+ 
++#include "tee/SimHost.h"
++
+ #include <algorithm>
++#include <atomic>
++#include <chrono>
+ #include <filesystem>
+ #include <fstream>
+ #include <memory>
+ #include <string>
++#include <thread>
+ #include <vector>
+ 
+ using namespace tee;
+@@ -724,3 +729,57 @@ TEST_CASE("shell: names that are not text: no path, no build, nothing thrown", "
+     }
+     CHECK(all == 1);   // "kept" alone of the user's
+ }
++
++// GARAGE cuts a part out of a whole build's file by applyFields, which is not Build::load's road: the audio thread met it field by
++// field, and the engine was half of each for a block (docs/handoffs/heat-build-whole.md). A thread in the audio's place, in blocks as
++// short as they come, counts the arrivals. Fails under: applyFields without Build::whole
++TEST_CASE("shell: a part of a file picked reaches the engine in one block", "[shell][files][sharedsim]")
++{
++    const auto sim = simulator();
++    tee::Build& build = sim->build();
++    tee::SimHost& host = sim->host();
++    std::atomic<bool> stop{false};
++    std::atomic<int> arrivals{0};
++    std::thread audio([&] {
++        std::vector<float> left(16), right(16);
++        std::uint32_t had = 0;
++        TelemetryFrame t;
++        while (!stop.load())
++        {
++            host.process(left.data(), right.data(), 16);
++            if (host.telemetry(t) && t.host.commandsApplied != had)
++            {
++                had = t.host.commandsApplied;
++                ++arrivals;
++            }
++        }
++    });
++    const auto settle = [&] {
++        for (int was = -1; was != arrivals.load();)
++        {
++            was = arrivals.load();
++            std::this_thread::sleep_for(std::chrono::milliseconds(4));
++        }
++    };
++    int most = 0, none = 0;
++    bool read = true;
++    for (int i = 0; i < 12; ++i)
++    {
++        const fs::path file = fs::path(TEE_SOURCE_DIR) / "content/builds" / (i % 2 == 0 ? "engines/vr6.json" : "archetypes/twin-turbo-hot-vee-v8-40.json");
++        files::FileContents contents;
++        std::vector<std::string> warnings;
++        std::string error;
++        read = read && files::readContents(file, build.fields(), contents, error);
++        settle();
++        const int before = arrivals.load();
++        read = read && files::applyFields(build, file, contents, BuildPart::Engine, warnings, error);
++        settle();
++        most = std::max(most, arrivals.load() - before);
++        none += arrivals.load() == before ? 1 : 0;
++    }
++    stop = true;
++    audio.join();
++    CHECK(read);
++    CHECK(none == 0);
++    CHECK(most == 1);
++}
+-- 
+2.43.0
+
