@@ -95,6 +95,7 @@
 | `s1-one-player-v2.patch` | `7baec63e…` (first `4567d697…`) | **GO** (section 63); the push after the window |
 | `n1-one-bench.patch` | `9aa5e7fb…` | **GO** (section 64); the push after the window |
 | `n1-bench-guard.patch` | `251072d5…` | **GO** (section 64); behind it |
+| `ie3-combo-filter.patch` | `ce4ab246…` | **GO** (section 65) |
 | `ie1-text-over.patch` | first `048d4926…` (section 9); refiled `353cfcd4…` | READ, right; not run by me; it waits for the open rows |
 
 ## 1. Today's cam stage: IE-C's three (verdict 12:24 UTC)
@@ -2182,3 +2183,12 @@ Laid over 185d5759 in P's order: `d-clutch-state-tel-v4`, `d-starter-own-clutch`
 - **Eight breaks:** five red (no guard; refused only after the player is reset; the count raised first; never lowered; a fresh bench refused), one does not compile (the copy allowed).
 - **LOW, two that fail no test:** a fresh bench counted; the count raised before the build is loaded, so that a build that does not load would leave it up. Either makes later cases red for nothing; neither hides a clash. Cure for the first, one line: a fresh bench alive while a kept one is made.
 - NOT RUN: a whole tier on the three, Windows, macOS.
+
+## 65. `ie3-combo-filter`, `main`'s red on Windows (written 09:08 UTC, 1 Jan)
+
+**`ce4ab2467fb39f8285ffe74e18f76cc54020e6f402f90dd260db00c985a7ac2a`, over a2c92d63, tests only, three files under `tests/ui/build/`, tree 8f3a7846: GO.**
+
+- **The same set, MEASURED:** of 307 builds the old filter and the new take the same 267. With the paths written in backslashes the new one takes the same 267.
+- **On Windows the relative path is neither empty nor `..`** (READ; tried with Python's Windows paths, not with MSVC): the walk's entries are the folder's own spelling with names appended, and both slashes part a path there. The case's own check goes red on an empty one.
+- **Breaks:** the backslashes not read, `/combo` a prefix again, only `findings` left out, the combo builds let in: four red, the last on the files and checks of the Windows log. **LOW:** the whole path searched in place of the part under the builds fails no test; it matters only in a checkout under a folder named `combo`, where the old filter left every build out.
+- **Ran:** `ui.build.engine` green; `ui.build.*` day and night, 28 of 29 entries ended when this was written, all passed; lint clean. NOT RUN: Windows, the rest of the tier. `asan` was still building.
