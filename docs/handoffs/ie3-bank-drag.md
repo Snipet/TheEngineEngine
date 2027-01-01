@@ -37,7 +37,11 @@ The crossplane V8 of `ref-12` idles in the host. The host is played on the test'
 | A bank dragged through the page, 12 degrees over the turn, back to where it began and out again, in one hand | **0** | none |
 | The angle alone over the turn, as a page without the rule writes it | **1** | one |
 
-**MEASURED** on the duck stack (`37c299c1`) with `wip-heat-glide-NOT-FILED.patch` and both bank files: green; lint 0; the other six bank cases green there. Broken: the revolution not carried, red; the glide taken out of `sim` and host, red. No tier and no night on that stack: the glide is not filed. The case wants one look more when it is.
+**MEASURED** on the duck stack (`37c299c1`) with `wip-heat-glide-NOT-FILED.patch` and both bank files: green; lint 0; the other six bank cases green there. Broken: the revolution not carried, red; the glide taken out of `sim` and host, red. No tier and no night on that stack.
+
+**Over the glide as FILED** (`heat-angle-glide` `e0ea07d6`; 1 Jan, 05:16 UTC; on the window's 32 with `h2-opened-parts-v2`, `heat-switch-keeps-v2` and `heat-open-duck-v2`, `sim` `b4435b58`): green, and the same two breaks red.
+
+**Found there, HEAT's to mend:** the layout **V6 15 degrees picked is never silenced**, over any of four engines (3 of 3 moments each; the switch up to 5.1 times an idle, 1.25 allowed); the other 29 choices are. MEASURED: without `host_->openingNot()` in `Build::openingBy` it is silent, 0.73. READ: that line takes back the silence the layout or the count had asked for in the same pick.
 
 ### Lines outside my paths, each granted
 

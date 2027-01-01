@@ -1491,3 +1491,53 @@ bakes each (1.50, 1.49, 1.51). Each entry is the POINT's own mean retard, in deg
 - **For the turbo window (the lead, 05:14):** the values bake waits for **"the table holds under a meaningless nudge on
   blown AND unblown builds"**, not for a date.
 Data: `docs/handoffs/probes/p-unblown-nudge/`.
+
+**S1's reading (05:24, `s1-knock-read.md`), and P's second hand on it from the bakes' own print, with no hook (05:25).**
+S1 finds that at VER-F's two points the engine does NOT knock in the dwell: 0 knocks are counted. The read is the
+retard left by the point run before on the same instance (1000 rpm), falling at 2 deg/s. Set to 0 as the point
+begins, both read 0.000.
+
+**P's check:** the bake prints each point's "tooth" (`retardTooth` = the most retard less the mean). For a retard that
+only FALLS at 2 deg/s over the two 1 s windows, the tooth is exactly 2.0. Real knocking gives a sawtooth with a small
+tooth.
+
+| bake (P's six runs of the night) | points with retard 0.5 or more | of them, tooth 1.8 or more (a pure fall, no knock) |
+|---|---|---|
+| `v6-35-na`, 1.50 / 1.49 / 1.51 | 17 / 18 / 17 | **7 / 7 / 7** |
+| `v12-65`, 1.50 / 1.49 / 1.51 | 20 / 20 / 20 | **8 / 10 / 8** |
+| `turbo-four-20-gdi`, three, and three at 4x dwell | 37 to 40 | **0** |
+| `small-block-57-carb`, three | 3 | **0** |
+
+VER-F's two points are among them: the V6 at 3314 and a quarter pedal (tooth 2.0), and the V12 at 4257, full, 0.50 and
+0.15 (tooth 1.9).
+
+**So S1 is right, and P CORRECTS his 05:21 line.** What P called "the read's own scatter, a third cause" on the V12 is
+**retard carried over from the point before**. The nudge moves how long that point held, and so how much retard is
+left. It is not knock, and not the draw of a knocking read.
+- On the turbo four and the small-block, every read is real knock (teeth of 0.4 to 0.8). There the two cliffs and the
+  draw stand as found.
+- **The third cause is a carried state of the predictor's instance. Its cure is the point's retard at 0 as it begins
+  (S1's 0.000), C's to put in the bake or the predictor.** C's file then cures the cliffs, and this beside them.
+- **A finder for anyone, without a hook:** in any bake's print, a cell whose tooth is 2.0 (1.8 or more) with its mean
+  over 0.5 is carried retard, not knock.
+- VER-F's (c) (the same point reading 0.1 or 7.1 by which speeds ran before it) is, by this, the same cause.
+Data: `docs/handoffs/probes/p-unblown-nudge/tooth.txt`.
+
+**The window after the keys window: H2's two FILED (H2, 05:27), and the whole list laid by P over 9870ef29 (05:27):**
+
+| # | file | sum | lies | `sim` after |
+|---|---|---|---|---|
+| 1 | `h2-opened-parts-v2` | 2f828e73 | plain | 15af241d |
+| 2 | `heat-switch-keeps-v2` (only with 6) | 94c04a54 | plain | 283084f0 |
+| 3 | `h2-air-conditioner-v3` (replaces df753b30; only with 4) | 486bb492 | plain | 67510b5a |
+| 4 | `h2-rotary-idle` | 13979ab4 | plain | **60f4ffdd**, H2's figure |
+| 5 | `heat-open-duck-v2` | 60d38334 | plain, no `sim` | 60f4ffdd |
+| 6 | `heat-angle-glide` | e0ea07d6 | plain | 4d6d8533 |
+| 7 | `ie3-bank-glide` | 1ef8f363 | plain, tests only | **4d6d8533** |
+
+- Every file goes on plain. The tree is 7fa9bcd8, with `tests` c881be01 and `ui` 61ee4920.
+- `heat-duck-click` follows behind 6 when filed.
+- H2's 3 and 4 move the `sim` key (`host.sim.bakes` is red until a bake). They wait for N1's shared port and the
+  lead's word. So this window owes its own keys chain on its final `sim` (4d6d8533 as it stands), and stage 1 must
+  show keys only or name the cells. The rotary idle law is the first place to look at the rotaries' cells (N1, 22:56).
+- Night: the full forms' entry takes 1005 s of its 1800 TIMEOUT with HEAT's file in (H2 told the lead and HEAT).
