@@ -1,0 +1,71 @@
+#include "Bench.h"
+#include "tee/EnginePlayer.h"
+#include "tee/Fields.h"
+#include "tee/Build.h"
+#include <catch2/catch_test_macros.hpp>
+#include <cstdio>
+#include <cstdlib>
+#include <sstream>
+// The 2.0 diesel before and after its 110 kW (docs/handoffs/ver-g.md, section 64). VG_JOBS lines: name build(path) camera level act a b
+//   hold rpm s      the engine dyno, floored, 12 s there, then s written
+//   pull rpm/s to   the engine dyno, floored at 1200 for 6 s, then drawn up at that rate to `to`, written from the start of the draw, 1 s after
+//   drive rpm s     first gear from rest, floored, a shift up each time the engine passes rpm (to sixth), s written
+// A line each 10 ms: rpm, shaft rad/s, boost Pa, vanes, gate, torque N m, gear. VG_SIM: a tree with sim/ (a twin with the whistle at nothing is another).
+TEST_CASE("vg n", "[.vgn]")
+{
+    std::string e, w; tee::Sim::Options o; auto s = tee::Sim::compile(std::filesystem::path(std::getenv("VG_SIM")) / "sim", o, e); INFO(e); REQUIRE(s != nullptr); auto p = tee::EnginePlayer::create(s, 48000.0, e); REQUIRE(p != nullptr);
+    std::FILE* jf = std::fopen(std::getenv("VG_JOBS"), "r"); REQUIRE(jf); char line[600];
+    while (std::fgets(line, sizeof line, jf))
+    {
+        std::istringstream in(line); std::string name, file, act; int cam = 0; double level = 0, a = 0, b = 0, from = 1200, bore = 0; if (!(in >> name >> file >> cam >> level >> act >> a >> b)) continue; double ped = 1; in >> from >> bore >> ped;
+        tee::EngineBuild eb; INFO(e); REQUIRE(tee::loadBuild(*p, file, eb, e, w, false)); eb.values["sound.camera"] = { double(cam) }; if (level != 0) eb.values["sound.level"] = { level }; if (bore != 0) { double was = 0; for (const char* q : { "engine.bore" }) if (eb.values.count(q) && std::string(q) == "engine.bore") { was = eb.values[q][0]; eb.values[q] = { was * (1 + bore * 1e-5) }; } if (was == 0) std::printf("NO BORE\n"); }
+        p->reset(48000.0); tee::applyBuild(*p, eb); for (const tee::HeldValue& h : tee::warmEngine()) p->instance().write(p->schema(), h.path, h.value, w);
+        std::FILE* f = std::fopen((std::string(std::getenv("VG_OUT")) + name + ".raw").c_str(), "wb"); std::FILE* g = std::fopen((std::string(std::getenv("VG_OUT")) + name + ".log").c_str(), "w"); REQUIRE((f && g));
+        auto& c = p->controls(); c = {}; float l[480], r[480]; const double R = 0.10471976; int gear = 1, since = 0; const auto rd = [&](const char* q) { double x = -1; p->instance().read(p->schema(), q, x, w); return x; };
+        const bool drive = act == "drive"; if (!drive) { c.mode = 2; c.dynoSpeed = float((act == "hold" ? a : from) * R); }
+        const int lead = act == "hold" ? 1100 : act == "pull" ? 1500 : 900, len = act == "hold" ? int(b * 100) : act == "pull" ? int((b - from) / a * 100) + 100 : int(b * 100);
+        if (drive) c.mode = 1;
+        for (int k = 0; k < lead + len; ++k)
+        {
+            if (k == 25) c.ignition = 2; if (k == 200) c.ignition = 1; if (!drive && k == 300) c.throttle = float(ped);
+            if (drive && k == 500) c.brake = 1; if (drive && k == 550) c.shiftUp++; if (drive && k == 850) c.throttle = 0.3f; if (drive && k == lead) { c.throttle = 1; c.brake = 0; since = 0; }
+            if (act == "pull") { if (k == lead) c.dynoRate = float(a * R); if (k == lead + len - 100) c.dynoRate = 0; }
+            p->process(l, r, 480); const double rpm = rd("crank.omega") / R;
+            if (drive && k > lead && ++since > 80 && rpm > a && gear < 6) { c.shiftUp++; ++gear; since = 0; }
+            double kmax = 0; int npre = 0; if (k >= lead) for (int q = 0; q < 12; ++q) { const std::string i = std::to_string(q); kmax = std::max(kmax, rd(("cyl[" + i + "].knock").c_str())); npre += rd(("comb.gas[" + i + "].pre").c_str()) > 0.5; } if (k >= lead) { std::fwrite(l, 4, 480, f); std::fwrite(r, 4, 480, f); std::fprintf(g, "%.1f %.1f %.0f %.3f %.3f %.1f %d %.1f %.4f %.2f %.0f %.3f %d %.4f\n", rpm, rd("tel.boost.shaftSpeed[0]"), rd("tel.boost.pressure"), rd("tel.boost.vanes[0]"), rd("tel.boost.gate[0]"), rd("tel.engine.torque"), gear, rd("tel.boost.shaftSpeed[1]"), rd("tel.boost.flow[0]"), rd("tel.ecu.knockRetard"), rd("tel.ecu.knock"), kmax, npre, rd("intk.pPlenum") / 1e5); }
+        }
+        std::fclose(f); std::fclose(g); std::printf("J %s %s\n", name.c_str(), w.c_str()); std::fflush(stdout); w.clear();
+    }
+}
+
+// import sys; import numpy as np
+// S='/tmp/claude-0/s/473427993414/scratchpad';sys.path.insert(0,S); from li import kw
+// K=S+'/kn/'
+// def ld(t,n): return np.fromfile(f'{K}o{t}/{n}.raw','f4').reshape(-1,2,480).transpose(1,0,2).reshape(2,-1).astype(float),np.loadtxt(f'{K}o{t}/{n}.log')
+// L=lambda y:-.691+10*np.log10((y**2).mean(-1).sum()+1e-20)+24
+// def bp(x,a,b):
+//     N=x.shape[1];F=np.fft.rfft(x,axis=1);f=np.fft.rfftfreq(N,1/48000);F[:,(f<a)|(f>=b)]=0;return np.fft.irfft(F,N,axis=1)
+// C=[1000*2**(k/3) for k in range(-10,14)]
+// def rough(y,rpm):  # depth of loudness moving at 2..30 Hz, and half-order share
+//     q=(y**2).sum(0).reshape(-1,480).mean(1); q=10*np.log10(q+1e-20); q-=np.convolve(np.pad(q,25,mode='edge'),np.ones(51)/51,'valid'); return q.std()
+// def orders(y,rpm):
+//     N=y.shape[1];w=np.hanning(N);F=(np.abs(np.fft.rfft(y*w,axis=1))**2).sum(0);f=np.fft.rfftfreq(N,1/48000);o={}
+//     return F,f
+// def sharp(y): # tick relative
+//     return np.abs(np.diff(y,2,axis=1)).max()
+// if __name__=='__main__':
+//   T=sys.argv[1:] or ['a']
+//   for b in ('v12','six','four'):
+//     for c in (4,0):
+//       for m in ('h','p'):
+//         for q in (15,25,35):
+//           for t in T:
+//             n=f'{b}-{c}-{m}{q}'; x,g=ld(t,n); z,_=ld(t+'n',n); same=np.abs(g[:,:10]-_[:,:10]).max(); r=x-z
+//             if m=='p': e=np.argmax(g[:,0]>2150) or len(g); x,z,r,g=x[:,:e*480],z[:,:e*480],r[:,:e*480],g[:e]
+//             kx,kr,kz=kw(x),kw(r),kw(z); n_=g[-1,10]-g[0,10]; 
+//             # each band: the ring in its loudest 5 ms against the rest in that 5 ms
+//             B=[]
+//             for f0 in (4000,5040,6350,8000,10080,12700):
+//                 rr=(bp(r,f0/2**(1/6),f0*2**(1/6))**2).sum(0).reshape(-1,240).mean(1); zz=(bp(z,f0/2**(1/6),f0*2**(1/6))**2).sum(0).reshape(-1,240).mean(1); zz=np.maximum(np.maximum(zz,np.r_[zz[1:],0]),np.r_[0,zz[:-1]]) ; B.append(10*np.log10(rr/(zz+1e-20)+1e-20))
+//             B=np.array(B); j=B.max(0)
+//             print(f'{n} {t}{"" if same<1e-6 else " ENGINE APART %.3g"%same}: LU {L(kx):.1f} rest {L(kz):.1f} ring {L(kr):.1f} | N m {g[:,5].mean():.0f} map {g[:,13].mean():.2f} retard {g[:,9].mean():.1f} knocks/s {n_/(len(g)/100):.1f} most k {g[:,11].max()/1.5:.2f} mean {g[:,11].mean()/1.5:.2f} pre {g[:,12].mean():.1f} | rough {rough(kx,0):.2f} without {rough(kz,0):.2f} | ring over the rest in its band: most {j.max():+.0f}, over 0 dB {100*(j>0).mean():.1f} %% of 5 ms'.replace('%%','%'))

@@ -107,6 +107,9 @@ not list. MEASURED: run here. READ: in the code. JUDGEMENT: mine. Linux containe
 | `n4-rotary-join.patch` `27165a82` | By its sound: **GO**; a jolt at the other end is older (section 76) |
 | `n4-diesel-110-kw-v3.patch` `48ff01bb` | By its sound: **GO**; its "new" brief surge is there today too, lower down (section 77) |
 | `g-pipe-mean-v2-DRAFT.patch` `fb28c71d` | **An early reading, no verdict:** v2 is coming (section 78) |
+| `h2-size-alone.patch` `09c7f21a` | By its sound and by the page: **GO**; section 79's four-rotor is cured (section 81) |
+| `l-firing-trim-v2.patch` `21214092` | The difference alone: **GO** (section 81, its end) |
+| The V12's knock at a light pedal, today and with S1's trial bound (no patch) | What is heard (section 80): **light knocks make no sound at all**, by a fault of ours |
 | `heat-angle-glide-v2.patch` `35c418d3` | By hand, by its sound and broken: **GO**, behind `l-firing-trim` (section 79); a find beside it for H2: a four-rotor picked over a running engine stops |
 | `heat-angle-glide.patch` `e0ea07d6` | By hand and by its sound: **GO WITH**, two before it lands: a quick hand on a fast mouse makes another engine with no silence over it; the exhaust's level steps in one sample as a bank turns (section 73) |
 | `heat-open-duck-v2.patch` `60d38334` | By its sound: **GO**, as v1 (section 72) |
@@ -2493,7 +2496,64 @@ Owed on v2: the same again, its bay, and N4's whole exhaust for the four over it
 
 Not run: the nights, P's tree, a live device, the gas during a step, the glide under `ie3-bank-glide`.
 
-## 80. Not shown
+## 80. What a light pedal's knock sounds like
+
+**(1) The V12 held at 1000 rpm and pedal 0.15 is no louder and no quieter than at 0.35: it is LUMPY, and a person would take it for an engine that is not well. (2) S1's trial bound makes it even again. (3) Light knocks are not heard at all.** Asked by the lead, 09:14 UTC. MEASURED, 1 Jan, Linux, no ear: the product as it is (`ce7e9cf2`, `sim` d872f13f, its own baked tables), the next window's `sim` (faccf7a1), and that with S1's scratch line; the engine dyno, warm start, heat FREE, level -24. One run each. Held 8 s at 1000 after 8 s there, and drawn from 1000 to 2200 at 60 rpm a second. The ring of the knock is taken apart by a twin that runs the same engine with the ring at nothing.
+
+| held at 1000 rpm | torque, N m | the whole, LU, seat; tailpipe | its loudness wanders, 4 to 20 Hz, seat; tailpipe | orders under the firing one, seat |
+|---|---|---|---|---|
+| **V12, 0.15, today** | 122, the revs 962 to 1044 | -3.6; -5.0 | **18 %; 39 %** | **-8 dB** |
+| V12, 0.15, the next window | 174 | -2.5; -4.4 | 7; 13 | -20 |
+| V12, 0.15, with S1's bound | 181 | -3.2; -4.8 | 6; 13 | -22 |
+| V12, 0.25: today; the bound | 310; 342 | -2.9; -2.9 | 6; 7 | -19; -19 |
+| V12, 0.35: all three | 453 | -3.3 | 8 | -17 |
+| turbo six, 0.15: today; the bound | 79; **134** | -26.1; -25.7 | 9; 5 | -32; -35 |
+| turbo four, 0.15: today; the bound | 79; **111** | -32.9; -34.3 | 5; 3 | -47; -50 |
+
+- **A FAULT, on the V12 today (judgement):** the lump comes some 15 times a second at the tailpipe and the crank hunts by 80 rpm with it. Held at 0.25 or 0.35 there is nothing of it. In the slow pull at 0.15 it is gone by some 1200 rpm.
+- **The six and the four at 0.15: no fault a person would name.** A slow wander of 8 % and 4 % in a second on the two, gone with the bound.
+- **The next window alone steadies the V12's sound, without S1's bound, and not its knock:** there every charge lights before the spark, evenly, 100 a second (55 today). What is even is not heard as lumpy. So the ear is no judge of that fault; the torque is.
+- **The bound, for the ear:** at 0.15 the six and the four pull 40 to 70 % harder and are heard **within 1.5 LU** of before, the four the softer. *So nobody will hear the change; a driver will feel it,* and it is the right way: a light pedal that pulls. At 0.25 within 0.5 LU; at 0.35 the same.
+
+**The knock's own sound, the ring at 6 and 10 kHz:**
+
+| | the ring, LU; its loudest 5 ms | under the whole |
+|---|---|---|
+| the V12 at 0.15 today, full strength, before the spark: seat | -54; -47 | 51 |
+| the same, tailpipe | -52; -44 | 47; in its own band 16 under the exhaust's hiss: masked |
+| **light ones, 0.02 to 0.06 (the V12 at 0.25, 16 a second): today** | **none: exactly nothing** | |
+| the same with the ring let through (my trial, below), seat | -89; -72 | **86** |
+| the six at 0.15, to 0.22, let through | -86; -61 | 60 |
+
+- **(3), for the lead's rule on C's tables: LIGHT KNOCKS ARE NOT HEARD,** today by a fault, and with the fault mended either: with the car as loud as a loud television (some 80 dB(A)) the V12's would stand near -6, under what an ear can hear at 6 kHz. VER-F's 21 to 28 in a slow pull pass.
+- **Full-strength ones** at the seat: a faint tinkling in a band the cabin leaves empty on a bench (39 dB over all else there); on the road I would expect the tyres and the wind to cover it (not run).
+
+**MEDIUM, older, found here: A KNOCK IS SILENT UNLESS THE CHARGE LIT BEFORE ITS SPARK.** `cylinder.fm:655` lets the ring out at the sample where the burn passes 0.6. With the fuel's model 1 the end gas lights later than that, and `cy->knock` is set when it does (`combustion.fm:591`), after the gate has gone by; the next charge clears it. All the knocks of the six and the four, and the V12's at 0.25: 0.000 of ring, to the bit. So an owner who hunts for knock by ear on a tuned build hears nothing. My trial, one line after 591: `cy->knockNow = cy->xPrev >= 0.6f;`: the engine the same to every figure logged, and the ring comes. How loud a hard one then is at full pedal I have not read. The combustion's owner's.
+
+Probe: `verg-knock-heard.cpp.txt`. Not run: the road, a second seed, the knock tables baked again over the bound, the other builds.
+
+## 81. `h2-size-alone` `09c7f21a`: the rotaries opened
+
+**GO by its sound and by the page. The four-rotor of section 79 lives, and its price is an engine catching, not a fault.** MEASURED, 1 Jan, Linux, laid after `h2-rotary-idle`, under the glide's v2 and L's trim; warm, heat FREE.
+
+- **My own pick:** four rotors on ENGINE's page over a running V6: 887, 884, 800 ... 743 rpm where it was 852, 691, 315, 6, 0; the key after it runs. Every layout picked from four engines, undone and again, 464 steps: **none stops (2 before), none made while heard, none over its bound.**
+- **The price, by the lead's bound (no louder than the engine's own start by the key):** eight pairs at three moments, a rotary loaded over a running engine:
+
+| | over its idle, before | after | its own start by the key | the loudest 50 ms, after; by the key |
+|---|---|---|---|---|
+| two rotors over three, over `first` | 151 to 513 rpm | 300 to 921 | 862 | -14.4 to -19.6 dB; -17.5 |
+| three rotors over two, over `first` | 322 to 522 | 571 to 815 | 543 | -4.9 to -5.2; -5.1 |
+| four rotors over `first` | 499 to 798 | 824 to 973 | 969 | -5.3; -5.5 |
+| `rotary-twin-13` over the V6 | 60 to 75 | 217 to 221 | 51 | -40.1 to -40.5; -39.7 |
+| the two shipped twins over each other | 96 to 148 | the same | 35 to 51 | the same |
+
+- **It rises as far as it does on its own key (to 270 rpm further on three rotors) and is no louder by more than 0.2 dB.** The one pair louder than its key, two rotors over three by 3 dB, is as loud without the file. *Judgement:* a person hears an engine catch and settle, as at every start. Not a fault.
+
+Not run: switched off within 5 s of the pick (H2: 24 of 64 do not start; its next file), the gas, the nights.
+
+**`l-firing-trim-v2` `21214092`, the difference alone: GO.** READ: the test file's scratch name from `std::random_device`, once a process, and the whole path in place of a relative one; the simulator's lines are ea37104c's. MEASURED: its two day cases green here (927 checks). Windows not run.
+
+## 82. Not shown
 
 macOS and Windows; a hand's own pointer (`shell.window.edit` sends SDL's events to a real window); a person's eye or ear; the bore, the stroke or the rod dragged with the engine running; each patch without the others.
 
