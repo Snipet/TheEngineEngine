@@ -2877,3 +2877,18 @@ flat-plane / hot vee; lowest kPa / mean kPa -> the ratio):
   (the law's rarefaction side, which (iii) showed breaks the brake as built: its speed stalls the trough), or (ii) z at
   the mean with the line's waves clamped at the face to no lower than a set share of the pipe's mean (a guard with a
   measured figure under it, 0.55). Neither is built. (ii) is a guard, not physics, and is the lead's to rule.
+
+Prediction (00:21Z, 1 Jan), road (ii) as ruled (00:20): a TRIAL, not filed. THE GUARD: each cylinder's arriving exhaust
+wave bE (after the shared port's half-shift, before stepAreas, so the valve's solve and the cylinder's ppE both see
+it) held so that the face's linear pressure outside + 2 bE is no lower than 0.55 of its port's mean (exh.portMean:
+0 under model 0 and unblown, where the guard cannot act). engine.fm beside my lent line: a second lent line if it
+lands. Counted: open-valve samples and those clamped, per build. On my off form (tree-clamp), against pristine and the
+off form:
+  (1) X-051 GREEN; the face's lowest over its mean while open 0.55 or more on all five (by construction of the
+      guard's floor against the port's mean, which stands above the face's mean: so over 0.55 of the face's);
+  (2) the guard acts on 1 to 6 % of open samples floored at 0.85 of the redline on the four and the hot vee (their
+      under-30-kPa shares were 5.1 and 2.9 %, and the guard's line is higher), under 1 % on the six and the flat-plane,
+      and 0 at a cruise (0.3 pedal, 2500 rpm); I expect the four to be over 5 % and (ii) refused by the 5 % bar;
+  (3) at the cruise (where it does not act) mass, pTurb and shaft the same as the off form to 0.1 %; at full load
+      within 1 % except the four;
+  (4), (5): read only if (1) to (3) hold.
