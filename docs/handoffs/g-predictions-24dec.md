@@ -3745,3 +3745,14 @@ A cause the figures point at: the pipes' mean (pTurb, pConv, pMuf) follows the g
 longer than a shift's cut, in which the housing empties (N4: to 1 kPa). The first pulse after it is then born on a z
 and a face law set for the pressure before the cut. Scratch: the same with the meters at 30 ms. Prediction: the late
 cut's and the shifts' excess on v2 fall to within 20 % of (B)'s, the 18 dB transient with them.
+
+Read (10:57:37Z), v2 with the meters at 30 ms (scratch), sixteen copies, against (B) and v2:
+valve+intake+boost: shift 1-2 1.75 / 3.10 / 3.04; shift 2-3 2.42 / 3.06 / 2.76; late cut 1.68 / 3.25 / 1.88.
+valve+boost+ecu: shift 1-2 2.40 / 1.60 / 1.58; shift 2-3 1.66 / 1.94 / 1.96; late cut 1.71 / 3.60 / 1.73.
+Against "the late cut and the shifts within 20 % of (B)'s": the late cut AS PREDICTED (both rows, +12 % and +1 %); the
+2-3 shift within (+14 %, +18 %); valve+intake+boost's 1-2 shift MISSED (3.04 for 1.75). So the late cut's click is the
+mean's lag, a fault of v2's form; the 1-2 shift's is not that alone.
+
+## 10:58:20Z: the meters at 10 ms (scratch), valve+intake+boost, sixteen copies, before it runs
+If the 1-2 shift's click is the mean's lag too, it moves toward (B)'s 1.75 at 10 ms; if not, it stays near 3.0.
+Prediction: it stays near 3.0 (within 15 % of 3.04): the 1-2 shift is another thing. The late cut stays near (B)'s.
