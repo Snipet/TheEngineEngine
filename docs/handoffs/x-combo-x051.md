@@ -112,7 +112,11 @@ truck's pull-away and the targets' cases.
   - Rows with boost.model on and exhaust.model off move: 17 of N1's 53 rows, and 62 of the 170 records in Known.h
     (X-048 40 of them, X-069 13, X-074 3, X-071 2, one each of X-041, X-042, X-044, X-045). By build: 39 on
     turbo-six-mild, 12 on turbo-six, 6 v8, 2 turbo-v8-dual, 1 each large-diesel, default, small-four.
-  - Whether a non-turbo fixture with boost.model 1 carries a turbine, and so the key, is G's to say.
+  - **Narrowed by G's answer (05:29:47, read from the fixtures' files; G will confirm by each build's pipe means):**
+    v8, small-four and default have no turbine (boost kind Natural), so the key is off and they do not move;
+    large-diesel has twin turbos and moves. So what moves is **54 of the 170 records** (X-048 38, X-069 8, X-074 3,
+    X-071 2, and one each of X-041, X-042, X-044) and **16 of N1's 53 rows** (9 turbo-six-mild, 4 turbo-six,
+    3 large-diesel). The counts above, 62 and 17, were the upper bound before the fixtures were read.
   - The first night after (a) reads those records anew: a Stale line is expected on some and is said, not red.
     Any of them turning red is a finding.
 - **What X-051 should read on them after (a):** the same as on every build under the key. Chatter 0, unfinished 0
