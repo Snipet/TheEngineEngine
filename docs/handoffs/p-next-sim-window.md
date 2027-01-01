@@ -1392,3 +1392,22 @@ stand as filed.)
   - P's line "N1's two lines are laid AFTER `n4-inlet-pulse`" in the turbo-window section above gives this order only.
     It puts nothing in that window. P never asked N1 to file the flip for the turbo window; N1 has filed nothing, and is
     told the same.
+
+**Row 33, C's small tests file (`c-drop-backstop`, m2): REQUIRED, and the window waits for it (the lead, 04:42).**
+- **Why:** C's night durations found a red of its own, by ORDER, in `host.sim.nightly`: once in four runs four abreast,
+  `EngineTest.cpp:3974`, a count of compiles 0 for 1.
+  - Catch2 orders the cases at random, and three cases let an Economy compile go on running.
+  - A case that counts compiles straight after one of them finds that compile in the register and starts none.
+  - The same hazard stands at `:3406` (the day's `host.sim.bakes`), `:3509`, `:3750` and `:3773`. It is tests only, and it
+    is on `main` today.
+- **The mend:** `FullRateProgram::finishAll()` before each count and at the saturation report's start. It rides the small
+  file, with the backstop at 1.0 s and the printed compile's end.
+  - C shows the red by a chosen order and a planted break, then 50 runs and its tier. VER3 reads.
+  - IE-C lays it last, as the 33rd file, and runs `tee-host-tests`' entries and the night entry five times with five
+    written seeds.
+- It has no `sim` and no `content`, so the keys stand.
+
+### KNOWN ON `main` (named 1 Jan 04:42)
+
+- **A red at `EngineTest.cpp:3406`, `:3509`, `:3750`, `:3773` or `:3974` with a count of compiles off by one is this
+  hazard.** It was named 1 Jan 04:42 and has not been run again. The window mends it, with C's row 33.
