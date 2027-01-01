@@ -2952,3 +2952,10 @@ holds 1300 rpm on the dyno pedal up 2 s, frees it, 3 s; the idle read 1 s after:
   (b) then a lift census over every shipped build (floored at half the redline, pedal up, free 3 s): the loudest 20 ms
       over the idle's; kind (2) pops the loud ones on a lift from speed; builds at 10 times or more: the bikes and the
       reference's V8s, a dozen or more.
+
+Read (00:56Z, 1 Jan), card (c) as I could set it (scratch probe [.gpop], TEE_CORE_SIM on pristine 1d41b0ad with pop
+counters; three runs, the same to the digit): bike-superbike as shipped IDLES AT 1352 rpm, not 860: held at 1303 and
+freed, it does not fall: the loudest 20 ms 1.57 times the idle's (3.9 dB), no pop of either kind (0 and 0).
+  (a) 8 to 16 times, a poor-burn pop: NOT READ: HEAT's fixture is not the build as shipped on 1d41b0ad ("made an inline
+      four", "its idle of 860"): the build, its set values and its tree are owed from HEAT before the figure can be
+      read again. (b) the lift census: not run before (a) stands.
