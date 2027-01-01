@@ -3093,6 +3093,43 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**1 Jan 2027, 03:46 UTC (the lead, by `date -u`). `main`'s OWN RUN ON 0e841ee6 IS GREEN IN ALL FIVE (53078644581). THE
+WINDOW OVER `main`'s HEAD IS TREE 184364ca; ITS NIGHT: IE-C's PART A 170 OF 171.**
+
+- **`main`'s RUN (read by the lead at 03:45):** platforms; linux-x64 (1127 and the window's 21), ended 03:35:06;
+  macos-arm64 (1125; `host.sim.bakes` 111.15 s), 03:28:07; windows-x64 (1115), 03:44:35; linux-x64-asan (503),
+  03:00:09. Its artefacts: `TheEngineEngine-macos-arm64`, `-windows-x64`, `-linux-x64`. Nothing was run again.
+- **TWO GUESSES OF THE LEAD's TAKEN BACK BY THAT RUN (K's read of its Windows log):** `host.sim.bakes` on Windows read
+  265.67 s and 265.70 s on two runs and the lead called it a wait on a clock: the third reads 196.81 s: a coincidence;
+  `-d yes` on it goes with the lists all the same. `BakeLoweredTest.cpp:94` on Windows: 58.3, 59.0 (0429792f) | 77.1
+  (ce7e9cf2) | 79.9 and 48.8 ON THE SAME TREE (0e841ee6, two runs): the runner, mostly; B measured the case on Linux
+  on three trees (0429792f, the head, the head with bacbc1005 reverted): 20.6 to 20.9 s on all, no full-rate compile
+  started: bacbc1005 is cleared. `b-bake-lowered-early` (the fact read when the opening bake's thread runs: 21.1 to
+  11.2 s) is being filed for VER-S, with its own fresh cache folder (VER-S: today's form hangs 300 s over a folder
+  where the bake has once finished).
+- **THE WINDOW:** over 0e841ee6 the same 30 by plain `git am`: tree 184364cafeff390b43d1ed590409dada3d843969 (IE-C; K
+  the same); `sim` faccf7a1, `content/builds` 8b7ab8f3. `c-lobe-mean-v2` touches `tests/host/EngineTest.cpp` at lines
+  638 to 740, C's mend at 3379 to 3405: both lie whole. ITS NIGHT: IE-C's part A: 171 entries: 99 of 100 on 5f447ae6
+  (the one red the NAMED row, `first` / `exhaust.bypass` 0 to 1, 0.693 for 0.70) and 71 of 71 on 184364ca
+  (`host.sim.nightly` 1070 s and `host.sim.economy.measure` 118 s with the window's `sim` and the mend); X's `combo`
+  on 90d2c8d6: 60 of 150 at 03:43, none red; lane 4: N1's 53 rows all ok under the judge on `main`; 36 of 53 read by
+  both judges, none differing. IE-C's day tier, window tests, both looks and asan on 184364ca: running.
+- **READ AND READY FOR THE WINDOW's PUSH:** `k-host-night-split-v2` 2364ca0b (VER3: GO WITH 1 LOW; IT LANDS WITH THE
+  LISTS DEALT OVER THE 322, NEVER BEFORE THEM). STILL OWED: G's `g-rebuild-row-hold` (the row's three lines; 44 rows
+  at six seeds; its breaks in: b2, b4, b5, b8, b10 red, a part not switched red 90 of 90; TWO LIMITS NAMED IN ITS
+  COMMENT: a remake to the same gas is silent, and a wall designed for the wrong gas up to 30 % in sound speed is NOT
+  seen by the row or by any case in the tree: card `g-wall-design-check`); VER-S judges it against draws on seeds G
+  has not seen (VER-S's first 24 were G's own seeds: one set made twice, not two); C's small tests file behind its
+  nightly durations; K's two lists: (A) two parts whole (231 min on tonight's class, 269 on the slowest seen, of 350)
+  unless the owner says three: (B) three parts whole.
+- **FOR THE WINDOW AFTER, each with a GO tonight:** `h2-opened-parts-v2` 2f828e73 (VER3: GO WITH 3 LOW; VER-G: GO by
+  hand and sound); `heat-switch-keeps-v2` 94c04a54 (VER-S, VER-G: GO; VER3 reading); `ie3-stage-sides-2` 97dab062
+  (VER-G: GO). THE ORDER (HEAT, H2 agreed): 1 opened-parts v2, 2 switch-keeps v2, 3 H2's air conditioner (with a
+  two-line cure: the idle valve was counted twice at a flip of `ecu.model`), 4 the rotaries, 5 `heat-open-duck-v2`, 6
+  `heat-angle-glide`, 7 `ie3-bank-glide`; then `ie3-listen-bound`, `s1-one-player` (VER-E reading). IE-3 counts the
+  picks on that one stack when 3 to 6 are filed. CARDED FROM THE READS: a build is pushed whole or not at all
+  (`SimHost` pushes field by field: HEAT); the size alone is not an opening (H2).
+
 **1 Jan 2027, 02:55 UTC (the lead, by `date -u`). `main` IS AT 0e841ee6 (from 0429792f, 02:53:32 UTC, a fast-forward).
 THE NEXT PUSH IS THE `sim` WINDOW: 30 FILES ON TREE 5f447ae6, TO BE LAID OVER `main`'s HEAD.**
 
