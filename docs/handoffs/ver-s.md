@@ -1549,3 +1549,18 @@ Laid over main 0429792f with `heat-predict-start`; Linux. The differences from t
 - **MEASURED, the new fault case: 24 of 24 green** in processes of their own, some 20 s each; the three one-road cases green.
 - **The case holds the retry:** with it taken out, 14 of 16 runs are red, at START put right (:261). Two of 16 pass, so the fault is a race and one green run of a broken host is no proof.
 - Not tried: a program that can never start, beyond the words' own case.
+
+**CORRECTED (1 January, 03:18 UTC): my 24 draws of the 45 rows are not a second set.** Both G and I followed the case's recipe for its seeds, so they are the same draws as G's 24, to 5e-6 (G compared 17,280 values). They confirm G's figures across two machines and say nothing more of the spread. What stands as my own: the timing of the steps and the walls, the run to 12 s, and the rows with and without the carry. Seeds 1000 and up, which neither of us had used, are being played now.
+
+## HEAT's `heat-switch-keeps-v2` (94c04a54): GO (1 January, 03:18 UTC)
+
+Laid on the window's `sim` faccf7a1 and `h2-opened-parts-v2` (without IE-3's two and P's keys, which touch no `sim`); `sim` 283084f0 as HEAT says. Linux. The difference from v1 READ whole; my three points are in. It does more than v1: the manifold steered for half a second after a cam model's flip, the idle handed over between the ECUs, 10 ms more silence where pipes are cleared, and only a step that is a flip alone keeps the engine.
+
+MEASURED, all against the tree beneath it:
+
+- **Nothing flipped:** 305 of 305 files the same to the bit.
+- **480 flips each side,** at idle on eight builds (six of them not in HEAT's night case: tractor, blown V8, V10, three-cylinder, kei, two motorcycles among them), and at full load on the dyno and on a little pedal on four: **none stops; none falls more than 2 % of the idle below today's remake, none flares more than 2 % over it.** At full load the crank is steadier than today (the V12's cams: 4.97 for 5.18 of its idle). The steered manifold never went over what today's remake reaches.
+- **Flurries:** 84 runs of 40 random flips on seven builds: none lost, stuck, silent, faulted or dead.
+- **HEAT's seven day cases green; each of the four new parts is held:** the manifold out 4 red, the hand-over 1, the step's question 6, the 10 ms 2.
+
+Not done here: its night cases, driving in gear, HEAT's 305 openings, any listening.
