@@ -370,3 +370,80 @@ On the off tree: 27 passed, 4 failed, 3 skipped of 34. The same four, and the br
   - (a) which part of the mend gave the builder's six its +3 to 5 dB, each part alone on pristine, with its bars;
   - (b) road (i), the rarefaction bounded where the gas reverses, as a card;
   - (c) the superbike's pop.
+
+## 11. RESTATED, 1 Jan: the pipes' mean with N4's face law, the valves converged under the same key (a DRAFT; not filed)
+
+Section 10's figures fell on one reading, **and that reading was not the port's pressure.** My probe, X-051's floored count and the refused guard all took `faceP(outside + 2b)`: the pipe with nothing flowing, which is where the valve's solve *starts*. What the solve returns, and what a transducer in the port reads, is `faceP(pl + z g q)`, with the flow's own wave in it. N4 found this (its page, section 60). I confirmed it in the code and measured it by my own hand (`probes/g-port-pressure.txt`). All figures here were predicted first, in `g-predictions-24dec.md`, 1 Jan 04:38Z to 06:06Z, and the misses are said there.
+
+### 11a. The port's pressure, with the flow
+
+The worst cylinder's lowest face pressure over that cylinder's own mean, floored at 0.85 of the redline, converged. It is read at every solve, and on one tree it is the same, within 0.01, as read at the output rate.
+
+| build | my form, at rest (section 10's reading) | my form, with the flow | with N4's law | the window as it is |
+|---|---|---|---|---|
+| turbo four | 0.004 to 0.016 | 0.452 | 0.515 / 0.533 (the final form) | 0.73 |
+| twin-turbo six | 0.15 to 0.17 | 0.653 | 0.678 / 0.697 | 0.90 |
+| rally five | 0.04 to 0.07 | 0.661 | 0.653 / 0.640 | 0.83 |
+| flat-plane V8 | 0.14 to 0.19 | 0.596 | 0.628 / 0.605 | 0.81 |
+| hot vee | 0.004 to 0.01 | 0.424 | 0.480 / 0.470 | 0.81 |
+
+### 11b. The form (the window's sim `faccf7a1`; 94 changed lines)
+
+- **The mean** (section 2's mend, unchanged):
+  - a pipe before a turbine takes `z` and `rho` at the collectors' mean, and after it at its side's;
+  - `Valve::gkOf` at the same mean;
+  - each cylinder's valve is handed its port's mean by my lent line at `engine.fm:2187`.
+- **N4's face law, `Valve::faceP`:** below a pipe's own mean P, the gas's simple wave, p = P(1 + 0.1296 (p_l − P)/P)^7.714. It meets the linear pressure and its slope at P, with no fitted figure and no guard. I take it on its physics: it is the isentropic simple wave's exact relation, where the old tail was a stopgap. Without it the form is red on X-051 on 6 of 27 drives; with it none.
+- **`XBuild::vLaw` handed each port's mean** in the back-pressure book (N4's note). It moves the sound 0.2 dB at most.
+- **The valves converge under the same key, by a second lent line (the lead's ruling (a), its grant):** `engine.fm:2639`, where `convE` is also 1 wherever the builder's pipes carry a turbine (`XBuild::turbined`, set at every build).
+  - On the passes the form made the valves chatter: 1 to 184 times on 14 of the 27 drives.
+  - The line's owner: it came in 8ff5a275 (my X-060 form K, under a lend), in D's file. D reads it.
+- **The steepening is kept as today.** Section 9's "off under the key" is dropped.
+  - With the law and the converged solve, the brakes hold with it on: their three cases are green.
+  - The switch alone made four reds, all green without it: `ExhaustTest.cpp:355`, `host.sim.cases`, and `listen.sim`'s two.
+  - The cost of keeping it (N4): under 1 dB at 60 to 250 Hz on four builds; 3 dB on the flat-plane near 7000 rpm, the dip N4 could not place.
+- **X's count (X, 1 Jan):**
+  - The converged floor is counted at the root's guard. It is a fault at any count.
+  - Roots under the knee get a count of their own (`nKnee`), said and never a fault.
+  - The passes' count is unchanged.
+
+### 11c. What it does (converged, floored at 0.85 of the redline; against the window as it is)
+
+- **60 to 250 Hz:** four +10.5, six +6.3, five +5.7, flat-plane +4.7, vee +8.4 dB.
+- **1 to 8 kHz:** −1.1 to +1.1 dB.
+- **Torque:** within 1.5 %.
+- **The turbine's loss at the firing tone on the turbo four:** 12.90 dB at 3000 rpm and 7.56 at 6000. The sources give 6 to 13 (N3).
+
+### 11d. The cases (in the file)
+
+- `PipeMeanTest.cpp`: section 4's three, plus two nightly cases:
+  - **the key's census:** every shipped build. The key is on for 50, off for 255, and none is as it should not be. Off means no pipe's mean, no valve's mean, and `conv` as `exhaust.model` and `valveSolve` say and nothing else. Eleven builds boosted by the machine have no turbine: the superchargers, their key off.
+  - **the port row, said:** X's lines (his page, section 3a). Three cylinders into one turbine entry are red under 0.55, the only measured line, and the six is inside it. Every other layout is said against N3's model and red on no build.
+- `ValveTest.cpp`, X-051: its shipped arm is now judged. Both arms read chatter 0, unfinished 0 and floored 0 on all 27 drives. So the one block a build runs on the passes before its key is read (`readSpec` comes before the build's configure) makes no chatter.
+
+### 11e. The key off, to the bit (measured)
+
+305 shipped builds were played for 2 s at the bench from the key and their left channel hashed, on the window's sim and on the form. **All 255 with the key off hash the same; all 50 with it on differ** (`probes/g-pipe-mean-trough-census.txt`).
+
+### 11f. An engine that differs only by a turbo (the lead's ask)
+
+With this file such an engine's exhaust valves are also solved another way. On three unblown builds, with the same engine converged less the passes:
+- **torque:** under 1 % floored (−0.5 to −0.7 %) and at a cruise (±0.2 %);
+- **every band:** under 0.6 dB (the largest +0.53, the flat-plane V8 4.5 at a cruise).
+
+So nobody should take a torque or tone difference of that size between a turbo and an unblown build for the turbo's doing.
+
+### 11g. Open, and owed
+
+- **The four's port row (0.53) against N3's even-pulse band (0.79 to 0.92 by N3's model, "doubtful under 0.6").**
+  - N4 reads 0.78 on its tree. On mine both ways of reading agree, so the trees differ, and N4 runs my probe on its tree.
+  - The four's bore does not lift the row: 0.524 at 57 mm and 0.525 at 62, against 0.529 derived. So the pipes are not N3's cause on this form.
+- **N3's outlet tripwire:** every trough sits over its own turbine outlet, with the law by 0.13 to 0.31 of the mean and without it by 0.04 to 0.30. So the line bites on nothing I can show, without the law either. It is X's and N3's to judge.
+- **`GateTest.cpp:81` (N4's case):** the four's exhaust port over its intake port must stay under 1.7. It reads 1.17 / 1.43 / 1.76 at 3500 / 5000 / 6500, where the window reads 1.14 / 1.39 / 1.65. The source speaks of the turbine inlet, whose ratio here is 1.03 to 1.08.
+  - Not loosened. The lead rules the four's stated bore into this file as a second commit, with N4's lend.
+  - Measured at 57 and 62 mm: torque +2.5 / +4.6 % at 1700 and +1.0 / +1.4 % at 0.85 of the redline; 60 to 250 Hz +2.9 / +4.5 dB; 1 to 8 kHz −2.4 / −3.9 dB.
+  - The gate's three rows with the bore are still to run.
+- **N4's room on the final form.** On the clean form with the steepening off: the flat-plane 3.50 / 3.99 ms a block today against 4.10 / 4.88 with it, of 10.67 ms.
+- **What moves in combo when it lands (X's count):** 54 of Known.h's 170 records and 16 of N1's 53 rows. X's night runs on the draft before it is filed.
+- **The whole default tier on the final form:** running.
+- **Readers:** D (the lent line), VER-F (the code and the claims), VER-G (by ear: the owner's complaint), X (its night), N4 (the 13 builds' held points; `GateTest`).
