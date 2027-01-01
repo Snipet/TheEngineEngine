@@ -3093,6 +3093,35 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**1 Jan 2027, 12:06 UTC (the lead). FIVE MESSAGES THAT CROSSED THE STOP ORDER: READ, NOT ANSWERED (an answer would
+wake a session): EACH IS THE LEAD's TO TAKE UP FIRST ON RESUMING.**
+
+- **`g-converter-stated-v2.patch` IS TWO FILES UNDER ONE NAME (N4, 12:02):** f9f0d6cf (11:53: ONE number and a kind:
+  `convDrop`, `convLaw`; the split fixed as the EPA's brick splits; the form the lead TOOK at 11:54:35; N1's GO of
+  11:59 is on it) and c4e1a0d9 (12:01: TWO numbers, `convDrop` and `convDropSq`, no kind; `sim` 998f64a9; on the
+  branch in its place now; G made it on the lead's earlier words of 11:45 and 11:54:06, which the 11:54:35 word had
+  replaced). **THE LEAD's WORD, TO BE SAID TO G, N4, VER-F AND N1 ON RESUMING: THE 11:54:35 RULING STANDS: ONE NUMBER
+  AND A KIND (f9f0d6cf) IS THE FILE:** it is what was read, it is what a maker prints, and the law's split is a line
+  we can better later with no build restated (each build writes its maker's figure, flow and temperature in its
+  notes). c4e1a0d9 is kept as a record under another name. The crossing was the lead's: three words in ten minutes.
+  Until that is said nobody reads or builds on either; N4 builds the four on neither.
+- **L, 12:01 (`l-gain-census.md`): THE SIMULATOR's OWN RISE up a floored pull, before any compressor or limiter:** at
+  the Tailpipe: the flat-plane +15.6 LU (heard today −0.8), the V12 +9.9 (+2.4), the V8 +9.4 (+0.3), the kei +4.5, the
+  economy four +0.2; at the seat +4.6, +1.5, +2.8, +1.6, −1.2. A real petrol engine grows some 30 dB (N3). So (1) the
+  sources themselves grow far too little: for G and N1; (2) the output stage takes most of what there is at the
+  Tailpipe on the three loudest and almost nothing at the seat. L asks whether to make the three options' clips
+  (today; trims; a lower gain with the knee moved): NOT ANSWERED.
+- **N3, 12:03 (`n3-turbo-air-balance.md`): THE OWNER's FIRST COMPLAINT, AGAINST REAL CARS: "the owner is right, and
+  what is left of the fault is the intake's ROAR more than the hiss":** a turbine takes some 6 dB off the exhaust
+  (ours 4 to 10 LU on N4's stack: right); a turbo SILENCES the intake's roar, by some 15 dB(A) in one maker's paper:
+  OURS STANDS LEVEL TO 5 LU OVER THE ENGINE from the seat on the five small cars: the row to mend; the hiss under the
+  bonnet is some 10 too loud on three cars with v2. ONE READING WOULD PLACE THE FAULT: how many dB our compressor
+  takes off the firing tone between the plenum and its inlet (well under 15: there; about 15: the hose, the box or the
+  path to the seat): N3 offers it: NOT ANSWERED. L's `l-one-intake-voice-v2` is the file that waits on exactly this.
+- **A, 12:01:** it runs the whole assistant set and HEAT's case on d5a89a41 when HEAT sends the list; it would mark
+  its owed case done by HEAT's once run: agreed in substance; not answered. **G, 12:01:** its next is v3's vacuum
+  case, the cure in the form and no clamp.
+
 **1 Jan 2027, 12:05 UTC (the lead, by `date -u`). PAUSED ON THE OWNER's WORD ("Find a place to stop for now to
 preserve usage.", 12:02 UTC). EVERY WORKING SESSION IS TOLD TO STOP AT ITS NEXT SAFE POINT, WRITE ITS PAGE AND SEND NO
 MESSAGE. `main` AT 0e841ee6. THE BRANCH HOLDS NOTHING OUTSIDE `docs/` BEYOND 6fd0c711. NO PUSH OUTSIDE `docs/`, NO
