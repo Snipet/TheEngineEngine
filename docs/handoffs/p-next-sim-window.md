@@ -1313,3 +1313,9 @@ chain.
 - **P's lay gives IE-C's hashes exactly: 184364ca and c18bad7a.**
 - IE-C's day tier on 184364ca: 1171 of 1171; the keys' red is gone, with no warning.
 - **The tree to be matched at the push is c18bad7a** (with 13a and C's tests file still to come).
+
+**13a FILED (G, via IE-C 04:05): `g-rebuild-row-hold` 7e563dd4**, behind `g-stated-lengths-v4` and before `c-lobe-mean-v2`.
+P laid it at 04:06 over 0e841ee6. Everything behind it goes on plain: **the 31 without B's last file give 90a4662e; the 32
+give `9870ef29a877f240cc3f380d86ef2d31069f663a`**, IE-C's to the hash. `sim` is faccf7a1 and `content/builds` 8b7ab8f3,
+so the keys stand. VER-S's word on it is still to come, so c18bad7a stays the read tree until then. C's small tests file
+is still to come.
