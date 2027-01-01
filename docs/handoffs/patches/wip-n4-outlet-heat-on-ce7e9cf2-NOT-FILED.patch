@@ -1,0 +1,68 @@
+From b4eb80b889f97034b43219361fc254b04e5f65fa Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Fri, 1 Jan 2027 01:46:04 +0000
+Subject: [PATCH] DRAFT: n4-outlet-heat's hunk of sim/boost/machine.fm laid on
+ ce7e9cf2 (not filed, no tier run)
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgP54mXF3QfFQFKQhdz
+---
+ sim/boost/machine.fm | 23 ++++++++++++-----------
+ 1 file changed, 12 insertions(+), 11 deletions(-)
+
+diff --git a/sim/boost/machine.fm b/sim/boost/machine.fm
+index bf9a8c31..8f34256e 100644
+--- a/sim/boost/machine.fm
++++ b/sim/boost/machine.fm
+@@ -735,7 +735,8 @@ module BoostMachine
+ 
+     // One sample, for downpipe s (one a bank): the wave arriving at its near end (Pa) and its impedance. Solves every
+     // nozzle and internal gate that empties into it against that end at once; returns the end's pressure above the
+-    // outside (the pipe sends back p - a). dpMass[s] and dpTemp[s] are then what went in.
++    // outside (the pipe sends back p - a). dpMass[s] is then what went in, net, and dpTemp[s] the temperature of what last
++    // blew out: a flow back draws that in again.
+     //
+     // Each turbo is one source against the pipe (BoostEnd: exact for one); several turbos on one pipe by two
+     // Gauss-Seidel sweeps, each against the pipe with the others' flows of the sweep before. A twin scroll's two
+@@ -786,8 +787,12 @@ module BoostMachine
+                 qSrc[h] = q;
+             }
+         const float pp = pq + z * qSum;
++        // (what went in, and its heat, are summed over what blows out alone: with one scroll, or one turbo of two, blowing out while
++        // the other draws in, both ways' heat over their net mass is a quotient by nearly nothing. The flat-plane's twin scrolls
++        // stood at its 2500 K stop for 38 % of an idle, and the gas drawn back at that is a thump: S1's find, 1 Jan 2027)
+         float mSum = 0.0f;
+-        float hSum = 0.0f;
++        float mOut = 0.0f;
++        float hOut = 0.0f;
+         for (int t = 0; t < turbos; ++t)
+         {
+             if (turbOut[t] >= 0 || sideOf(t) != s)
+@@ -820,19 +825,15 @@ module BoostMachine
+                     const float w = turb[t].work(mn, house[h].t, pp / house[h].p, shaft[t].omega);
+                     turb[t].mNoz += mn;
+                     turb[t].mGate += m - mn;
+-                    mSum += m;
+-                    hSum += m * kBoostCpE * house[h].t - w;
+-                }
+-                else
+-                {
+-                    mSum += m;
+-                    hSum += m * kBoostCpE * dpTemp[s];
++                    mOut += m;
++                    hOut += m * kBoostCpE * house[h].t - w;
+                 }
++                mSum += m;
+             }
+         }
+         dpMass[s] = mSum;
+-        if (mSum > 1.0e-6f)
+-            dpTemp[s] = fminf(fmaxf(hSum / (mSum * kBoostCpE), 250.0f), 2500.0f);
++        if (mOut > 1.0e-6f)
++            dpTemp[s] = fminf(fmaxf(hOut / (mOut * kBoostCpE), 250.0f), 2500.0f);
+         sumMDown += (double)(mSum * dt);
+         return pp - pOut;
+     }
+-- 
+2.43.0
+
