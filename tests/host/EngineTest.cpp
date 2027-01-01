@@ -3422,6 +3422,7 @@ TEST_CASE("the bake's keys do not hold the engine's rate: a quality change bakes
         CalibrationBakeOptions quick;
         quick.lowered = false;   // what a bake computes, not the application's road: at our priority (Bake.h)
         quick.debounceSeconds = 0.0;
+        FullRateProgram::finishAll();   // a compile another case let go of, still running, would be found: none started (1 Jan)
         const int compilesBefore = FullRateProgram::compilesStarted();
         const auto dropWhilePreparing = [&] {
             auto bakes = std::make_unique<CalibrationBakeService>(economy, quick);
@@ -3439,7 +3440,7 @@ TEST_CASE("the bake's keys do not hold the engine's rate: a quality change bakes
         const bool compileRanOn = !FullRateProgram::of(economy)->ready() && FullRateProgram::compilesStarted() == n;
         CAPTURE(seconds);
         CHECK(compileRanOn);     // it returned before the compile ended: it did not wait for it
-        CHECK(seconds < 5.0);    // (a backstop: the compile alone is 7 to 9 s)
+        CHECK(seconds < 1.0);    // (a backstop: a stall of seconds that does not wait for the compile, VER3's, 1 Jan)
         CHECK(FullRateProgram::compilesStarted() - compilesBefore == 1);
     }
 }
@@ -3528,6 +3529,7 @@ TEST_CASE("a bake asked at Economy measures at the full rate: the full-rate serv
         CalibrationBakeOptions quick;
         quick.lowered = false;   // what a bake computes, not the application's road: at our priority (Bake.h)
         quick.debounceSeconds = 0.0;
+        FullRateProgram::finishAll();   // a compile another case let go of, still running, would be found: none started (1 Jan)
         const int compilesBefore = FullRateProgram::compilesStarted();
         for (int toggle = 0; toggle < 10; ++toggle)
         {
@@ -3757,6 +3759,7 @@ namespace
             stretch = s;
             std::this_thread::sleep_for(std::chrono::seconds(20));
         };
+        FullRateProgram::finishAll();   // a compile another case let go of, still running, would be found: none started (1 Jan)
         const int compilesBefore = FullRateProgram::compilesStarted();
         std::unique_ptr<CalibrationBakeService> bakes;   // the second service: both edits' bakes
         alone(0);
@@ -3772,14 +3775,19 @@ namespace
                 REQUIRE(untilByProgress(*dropped, [&] { return dropped->status().preparing; }));
                 out.compileFrom = sinceStart();
             }   // let go mid-compile
+            // the compile's own end, not the second service's first word (IE-C's, 1 Jan: it may not yet have said
+            // "preparing"): the object in flight, found again (no compile begun), held until it is ready
+            std::shared_ptr<FullRateProgram> compiling = FullRateProgram::of(economy);
             bakes = std::make_unique<CalibrationBakeService>(economy, options);
             REQUIRE(bakes->consider(edited) != KnockBakeState::Current);
             bool applied = false;
             CHECK(untilByProgress(*bakes, [&] {
                 REQUIRE(bakes->state() != KnockBakeState::Failed);
-                const bool preparing = bakes->status().preparing;
-                if (!preparing && out.compileTo < 0.0)
+                if (compiling != nullptr && compiling->ready())
+                {
                     out.compileTo = sinceStart();
+                    compiling.reset();
+                }
                 applied = bakes->takeAndApply(edited, error);
                 return applied;
             }));
@@ -3900,6 +3908,9 @@ TEST_CASE("an Economy player beside a compile let go and a bake taking it, measu
     REQUIRE(f.applied);
     CHECK(f.compilesFirst == 1);   // the second service took the compile the first let go mid-way (not one each)
     CHECK(f.compiles == 1);        // and its second bake, 20 s later, inside the program's keep, compiled nothing
+    // the compile's window as the compile had it (its object ready), not a first poll before the second service waited
+    // (IE-C's, 1 Jan: it read 0.018 s in two runs of three): a full-rate compile is seconds, never under one
+    CHECK(f.compileTo - f.compileFrom > 1.0);
     REQUIRE(f.alone.size() >= 5);
     REQUIRE(f.beside.size() >= 2);
 }
@@ -3990,6 +4001,7 @@ TEST_CASE("an Economy service keeps its full-rate program a while after a bake, 
     Build base(economy->fields());
     REQUIRE(base.loadFile(std::filesystem::path(TEE_SOURCE_DIR) / "content/builds/archetypes/economy-four-15.json",
                           BuildPart::Whole, warnings, error));
+    FullRateProgram::finishAll();   // a compile another case let go of, still running, would be found: none started (1 Jan)
     CalibrationBakeService bakes(economy, options);
     const auto bake = [&](double more) {
         Build edited(economy->fields());
@@ -4115,6 +4127,7 @@ TEST_CASE("the bake's threads read back below ours; a saturated machine's player
     if (economy == nullptr)
         SKIP("the program does not take TEE_ENGINE_RATE_48000: " << error);
     const unsigned cores = std::max(1u, std::thread::hardware_concurrency());
+    FullRateProgram::finishAll();   // the player alone is alone: no compile another case let go of still running (1 Jan)
 
     // the paced player, its blocks' work in ms by phase
     SimHost host;
