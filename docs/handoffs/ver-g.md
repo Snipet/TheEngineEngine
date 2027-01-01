@@ -2620,7 +2620,7 @@ The turbo four's 1-2 snaps without its silencer on (B) already and no more on v2
 | rally five | -13.4, -34.0: -21; -13.1 | -6.0, -33.6: -28; -5.9 | -19.7, -25.8: -6 | -12.3, -25.8: -14 | -4.2 | 3.3 |
 
 - **As the draft to within 0.6 LU everywhere.** Section 78's words stand: the engine 3 to 8 LU up from the seat, the roar still level or ahead on the five small ones, the hiss 11 LU under or more.
-- **New, the engine bay:** the engine comes up 4 to 7 LU. The hiss there stood over the engine on six of the ten in some eighth of the pull, by up to 8; with v2 on three, by 2 at the most.
+- **New, the engine bay:** the engine comes up 3 to 8 LU. The hiss there stood over the engine on six of the ten in some eighth of the pull, by up to 8; with v2 on three, by 2 at the most.
 - **The flat-plane and the rally five come out 8 LU louder at the tailpipe,** and they were the loudest: for the owner's question of the loudest builds.
 
 Probes: `verg-shift-snap.cpp.txt`; section 65's for (d).
