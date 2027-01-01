@@ -923,3 +923,31 @@ goes on plain, `sim` faccf7a1. **P's keys commit 5501c828 then lies the same ove
 
 The day tier on the exact tree 90d2c8d6 (the lead, 01:18) started at 01:19 from a clean build. The free bytes at the
 start were 25,275,305,984.
+
+## A card for the values bake's push: round the knock table's load axis at the bake (S1's thought; C to rule; P, 01:21)
+
+**What S1 measured (through the lead, 01:02).** The setup was one binary, `tee-dyno --bake-spark`, and P's figures to
+the last digit. Then S1 made a change that means nothing: the gas's drift at which a wall is designed again, 1.49 or
+1.51 m/s for 1.5 (`duct.fm:379`), without the wall.
+- The knock axis' y[1] moves as much as the wall moved it, or more:
+  - on the small-block, -1.9e-5 and -2.3e-5 (the wall: -4.9e-7);
+  - on the V6, -1.7e-6 and -1.4e-6 (the wall: +4.0e-6).
+- Cells move for every such change: 1 of 64 on the small-block, up to 0.16 deg; 14 of 64 on the V6, up to 2.4.
+**So any file that changes one sample the rigs play moves these tables that far.** The doors before the wall were "to
+the bit" because they touch no sample the rigs play, not because the bake is steady.
+
+**The proposal.** Round the load axis (and the rpm axis, if it is measured) to a fixed grid at the bake: four or five
+significant digits, or a step of 0.001 atm. An axis that moves by 1e-5 by chance then lies on the same grid. A keys window
+can then tell a file that moves the engine from one that shifts a sample.
+- **What the tie rule then sees:** the cells of a table whose axis is unchanged by rounding are compared cell by cell
+  against their own scatter, as ruled. Today an axis move of 1e-5 makes every cell "changed" in a byte diff, though the
+  rule would call most of them ties. With rounding, the byte diff and the rule agree wherever the axis holds.
+- **What it cannot do:** take away the cells' own scatter (the V6's 14 of 64 stay coins). And if the boosted builds'
+  axis moves by tenths of a per cent for nothing (P's nudge on the kei and the turbo four, after the tier), rounding to
+  four digits will not hold them. Their axis would want a coarser grid, or to be set from the build's stated boost
+  rather than measured.
+- **What it costs:** one bake version (`kKnockBakeVersion` +1, and `kCamBakeVersion` +1 if the cam's axes are rounded
+  too). Every shipped table is re-keyed once, and its cells are baked once on the rounded axes. That is a values bake
+  by itself: every knock table's axis moves by up to its rounding, and its cells by the bake's scatter. So it belongs
+  in the values bake's push, with the tie rule, where the owner's table comes before anything lands. It is not for a keys
+  window. The code is C's (`host/src/Bake.cpp`, where the axis is made). P does not write it.
