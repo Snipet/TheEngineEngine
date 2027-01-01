@@ -1,0 +1,20 @@
+diff --git a/tests/host/EngineTest.cpp b/tests/host/EngineTest.cpp
+index cec742c14..ef9537cf9 100644
+--- a/tests/host/EngineTest.cpp
++++ b/tests/host/EngineTest.cpp
+@@ -3543,7 +3543,14 @@ TEST_CASE("a bake asked at Economy measures at the full rate: the full-rate serv
+             REQUIRE(bakes->status().preparing);
+             const auto from = std::chrono::steady_clock::now();
+             bakes.reset();
+-            CHECK(std::chrono::duration<double>(std::chrono::steady_clock::now() - from).count() < 0.1);
++            // at once by the fact, as the case above judges its drop (C's, 0e841ee6): the compile still runs when the
++            // drop has returned; the wall line a backstop in seconds, not a tenth (K's row 1, 1 Jan)
++            const double seconds = std::chrono::duration<double>(std::chrono::steady_clock::now() - from).count();
++            const int n = FullRateProgram::compilesStarted();   // (of() below finds the one in flight, or starts one)
++            const bool compileRanOn = !FullRateProgram::of(economy)->ready() && FullRateProgram::compilesStarted() == n;
++            CAPTURE(seconds);
++            CHECK(compileRanOn);     // it returned before the compile ended: it did not wait for it
++            CHECK(seconds < 1.0);    // (a backstop: a stall of seconds that does not wait for the compile)
+         }
+         CHECK(FullRateProgram::compilesStarted() - compilesBefore == 1);
+     }
