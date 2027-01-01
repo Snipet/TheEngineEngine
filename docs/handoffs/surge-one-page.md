@@ -71,6 +71,7 @@ Held: swept down from a quiet 3000 rpm and up again. The pull: floored in sixth 
 1. The vee's two scrolls, as a correction of the layout at the owner's own size. Content alone.
 2. The inertia and the line's shape as ONE card. It is code, and it moves EVERY turbo build's spool and tables: the other ten are NOT RUN with it.
    **To be measured apart as well:** the shape has the better source and does harm alone; the inertia does the work and has the weaker source. If the inertia falls, the shape should not go in by itself.
+   **MEASURED since (`n4.md` section 74, 10:36): N4 no longer proposes 2 as it stands.** On all thirteen: a tenth or more off the first second of most small turbo builds, the diesels' surge deeper, the flat-plane held in its turns to 3700 rpm at 1.25 times. The surge's pace and its not letting go come first.
 3. The pickup needs only 2.
 4. No boost target by speed for the surge's sake: 1 and 2 do more.
 5. OPEN: the surge at a held low speed, and the pace. No sourced cure for either.

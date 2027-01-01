@@ -114,4 +114,25 @@ namespace
         }
         return 0;
     }
+
+    // H2's line (h2-rotary-key): rotors picked over an idling engine, switched off within seconds, started again by the key
+    BUILD_TEST(zzAgain, "zz.again")
+    {
+        const std::vector<std::string> files{ "default.json", "cars/rwd-v8-coupe.json", "cars/awd-turbo-six.json", "large-diesel.json", "first.json", "archetypes/v6-35-na.json", "bike-superbike.json", "v10.json", "archetypes/rotary-twin-13.json", "archetypes/rotary-twin-na-side-port.json" };
+        const std::string file = files[static_cast<std::size_t>(std::atoi(std::getenv("PART")))];
+        int tried = 0, dead = 0, never = 0;
+        for (const en::Choice& c : en::choices()) if (c.shape == en::Shape::rotary) for (const double on : { 1.0, 2.0, 4.0, 8.0 }) for (int m = 0; m < 4; ++m)
+        {
+            Host h(rig.sim); h.open(file); if (en::chosenOf(*h.doc).choice == &c) break;
+            h.key(4.0); h.play(0.17 * m); CHECK(en::choose(*h.doc, c)); h.play(on);
+            if (h.rpm() < 300) { ++never; continue; }
+            h.c.ignition = 0; h.play(2.5); const double still = h.rpm();
+            // the starter held as a person does: until it runs, three seconds at the most
+            h.c.ignition = 2; double top = 0; for (int i = 0; i < 30; ++i) { h.play(0.1); top = h.rpm(); if (top > 450) break; }
+            h.c.ignition = 1; h.play(15.0); ++tried;
+            if (h.rpm() < 300) { ++dead; std::printf("  NOT AGAIN %s, %s, off after %.0f s, moment %d: %.0f rpm off, %.0f at the key's end, %.0f after 15 s\n", file.c_str(), idOf(c).c_str(), on, m, still, top, h.rpm()); }
+        }
+        std::printf("AGAIN %s: %d picked and keyed again, %d do not run 15 s on; %d were stopped before the key\n", file.c_str(), tried, dead, never);
+        return 0;
+    }
 }

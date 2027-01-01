@@ -3706,3 +3706,29 @@ boost.scrolls 1, boost.target 60000, full pedal, dyno 2000 rpm, 6 s settled, 30 
 mean pressure, not 17.2; the first primary's port end ran 0.97 to 1.49 bar absolute (mean near 1.2), where N3 read a mean
 of 1.57 and peaks of 2.2 to 2.3 on my form. At my point v2 and (B) differ little (peaks 1.49 and 1.45). The predictions
 (sd about 0.3, peaks 2.1 to 2.4) cannot be judged at the wrong point: said as not met, the setting to be matched to N3's.
+
+## 10:30:56Z, 1 Jan: the lead's test of minutes (10:07): the gain before the heard output's ceiling lowered, before it runs
+The output stage (sim/listen/listen.fm, finish0, :918): a gentle compressor, a limiter holding the peak to 0.85 (:949),
+a soft ceiling, tanh above 0.7 (:958). The gain before it: spec.sound.level (dB). X's row (valve+intake+boost, the mild
+six's pull), sixteen copies, on v2 and on (B), at sound.level 0, -6 and -12; X's excess by event, and the heard peak in
+each event's window. My line of 10:07 ("the output's saturation turns its top into one step") is already contradicted
+by N4's trace (10:07Z: the largest step, 0.343, lies under the ceiling; the ceiling cuts steps). Predictions: the heard
+peak at the late cut under 0.7 at -12 on v2; X's excess on v2 at -6 and -12 within 15 % of its own at 0 (the click is the
+pipe's, not the ceiling's); (B)'s the same.
+
+Read (10:41:48Z), the level test at 0, -6 and -12 dB (eight copies, the mild six's valve+intake+boost pull):
+- X's excess barely moves on either sim: v2's shift 2-3 3.41 / 3.44 / 3.48, its late cut 3.06 / 3.06 / 3.06; (B)'s shift
+  2-3 2.41 at all three. Within 15 % on every event but v2's shift 1-2 (3.02 / 3.08 / 3.51, +16 % at -12): one miss.
+- The heard peak: on (B) it falls under the ceiling at -12 on most events (0.61 to 0.80), the excess the same; on v2 it
+  stays at 0.84 to 0.86 even at -12 (the compressor makes up most of the fall, the limiter stays on): MISSED (under 0.7
+  predicted). So -12 dB does not take v2 under its ceiling, and the test is not yet whole for v2.
+## 10:41:48Z: the rest of the test, before it runs
+The same at -24 dB (the field's floor) on both sims; and the loudest shipped turbo builds (the twin-turbo six, the hot
+vee, the flat-plane, the rally five, the turbo four) through the same pull as shipped, four copies, at 0 dB: each
+event's excess and heard peak. Predictions: at -24 v2's peak under 0.7 on every event and its excess within 15 % of its
+own at 0; the shipped builds' peaks at the ceiling (0.84 or more) on (B) and on v2 alike at their shifts, with excesses
+under 2.5 on both.
+
+Read (10:42:09Z), g-converter-stated's tier over (B): 1156 of 1158, 0 skipped: host.sim.bakes (known) and docs.parameters (the
+new field's line in the two generated lists, outside my paths). Predicted "the same reds as the window's": MISSED by
+docs.parameters, which I did not foresee.

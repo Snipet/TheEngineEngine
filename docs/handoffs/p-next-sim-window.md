@@ -1923,3 +1923,48 @@ agree to the hash. X's `combo` night, IE-C's night part A and IE-3's last count 
 - **(B)'s list then:** the fifteen, with FP's `fp-gears-redrawn-sure` at the head (asked 10:03, for the Windows red),
   K's four shards and `iec-look-slash-v2`. P gives the final tree and `sim` when H2 and FP have filed. K's lists go by
   name on the final tree, where the case's name may be new or renamed (H2 says).
+
+**H2's census for `h2-rotary-key` (the lead, 10:29; `h2.md` item 29), ahead of its filing about 11:10:**
+- (B) with `h2-rotary-key` behind all fourteen, plain: **tree fc2edd1a, `sim` e2052fca**, tests 5a6230a1. H2 matched
+  e215639d itself first.
+- **What the line moves:** what it writes is read in one place only, while the engine cranks. So it reaches only an
+  engine of two rotors or more, on the Maps ECU, opened or picked live, AND started again by the key within seconds.
+- **Measured, every sample of both channels:**
+  - 301 builds of 301 the same to the bit (start, idle, a pedal, stop, start again);
+  - opened live, 32 pairs with all the rotaries: 32 of 32 the same until the key is turned again. After it, 4 differ:
+    the two shipped rotary twins, by some 20 rpm.
+- **So the three nights on e215639d STAND.** Run again on the final tree only:
+  - IE-C: the night entry "core: the idle's rotaries, one process", alone (its case is made anew; 5 to 7 minutes), and
+    `host.sim.nightly`'s one case that could reach the line;
+  - IE-3: the rotaries' picks with the key turned again within seconds, on both ECUs.
+- For K: no new night entry and no renamed case. By day, two new cases in "core: engines opened live, one process".
+- The files still to come (FP's gears case at the head, K's shards, `iec-look-slash-v2`) move no `sim`. **So `sim`
+  e2052fca is (B)'s line from H2's filing on.**
+- P lays it when H2 files, and says whether it matches fc2edd1a and e2052fca.
+- **P's note for (B)'s KEYS:** any `sim` line moves every table's key, so (B)'s keys chain and commit run on e2052fca,
+  not 4d6d8533. Stage 1's trial on 4d6d8533 was keys only. The line acts only while an engine cranks, and the bake's rigs
+  start fresh engines, so P expects keys only again. The chain on the final tree shows it.
+
+**(B)'s keys chain, ruled (the lead, 10:30):** P runs it as soon as H2 has filed `h2-rotary-key` and P has laid it and
+matched `sim` e2052fca (tree fc2edd1a over 6fd0c711). It does not wait for the files still to come, which move no `sim`.
+- **P's expectation, written first: keys only again.** The line acts only while an engine cranks, and the rigs start
+  fresh engines.
+- If any table's VALUE moves, P says so at once: it is then not a keys commit, and it goes to the lead.
+- If a reader (VER3, VER-G) sends H2's file back for a change to its `sim` line, the chain is run again on the new `sim`.
+
+**(B)'s order of laying** (so that K's dry run and the pins' script meet no surprise):
+1. the head's tests-only files: `n1-one-bench`, `n1-bench-guard`, `s1-one-player-v2`, then FP's `fp-gears-redrawn-sure`
+   when filed and read;
+2. the fourteen as they lie;
+3. `h2-rotary-key`;
+4. `ie3-bank-glide`;
+5. K's shards;
+6. `iec-look-slash-v2`;
+7. the keys commit, last.
+
+IE-3's last count on e215639d is in: 1800 picks on ten engines, with the air conditioner off and on: 0 stop, 0 not
+silenced.
+- **FP's `fp-gears-redrawn-sure` FILED (FP, 10:38): 0a568b8c, commit c93e3ba8, base 6fd0c711.** Tests only
+  (`tests/ui/build/GearsTests.cpp`); no `sim`, no content, no entry added or renamed. VER-E reads it. P laid it at the
+  head (4th, after the three) at 10:45, with all behind it plain: `sim` 4719dd24 unmoved, tree 5a71c848 (without the key
+  line).
