@@ -8,7 +8,7 @@ READ = I opened the page; EXTRACT = a search's quotation, the page not opened or
 - **(2) What measurements say depends on WHERE the pulse enters.** At the OUTLET, as the cylinders draw: the surge line moves slightly LEFT (three laboratories). **At the SHAFT, from uneven exhaust: nobody has measured it that I found; one published model of our very case, two turbos on a cross-plane V8, moves it RIGHT by 250 rpm.** N4's chain is that one.
 - **(3) Simulators solve it as ours does** (the gas's inertia in the duct against a map drawn on past the line, Greitzer's way). GT-Power's users add a lag of two shaft turns. **I put that lag into ours: it mends nothing.**
 - **The surge's edge will not be mended at its root.** I also put a MEASURED speed line, left of its peak, in place of ours: the vee's edge on G's form comes down by some 100 rpm, and below the edge the surge is deeper and the torque lower.
-- **My advice: ask the owner about sizes. The edge on G's form is believable for this engine as built:** single-scroll turbos, each fed by a cross-plane bank.
+- **My advice was to ask the owner about sizes. Section 7 changes it:** a real car with our wheel and one scroll holds more, lower down. Look first at where our surge line stands.
 - **One thing of ours IS wrong, and it is another card's:** the shape left of the peak (section 4).
 
 ## 1. How long must it stand there?
@@ -71,12 +71,70 @@ The hot vee 0.80, full pedal, each speed held from a start, 24 s and then 3 s re
 
 ## 5. For the ruling
 - **Not at the root, and not for this window.** The three candidates are tried: the lag does nothing; the measured shape moves the vee's edge by some 100 rpm of the 250 to 300 that G's form costs; and it touches every turbo build low down.
-- **The owner's question is an honest one:** these compressors are large for a cross-plane bank on one scroll. Linköping says such a V8 needs more margin. Real makers even out the pulses as well (a manifold across the banks, or a divided housing: my knowledge, not looked up); in ours that would be two scrolls a turbo. N4's to say what it costs.
+- **The owner's question is an honest one (but see section 7, which takes the next words back):** these compressors are large for a cross-plane bank on one scroll. Linköping says such a V8 needs more margin. Real makers even out the pulses as well (a manifold across the banks, or a divided housing: my knowledge, not looked up); in ours that would be two scrolls a turbo. N4's to say what it costs.
 - **A card, later:** the map left of the peak, by Ohio State's measured lines, judged on OUR V6 PICKUP against their stable 1000 to 2000 rpm.
 
 ## 6. Not found, not done
 - A measurement of the shaft's ripple against the surge line, on any engine.
-- The flat-plane: not run. Its pulses are a tenth of the vee's (N4) and its mean itself stands at the knee, so none of the above need hold for it.
+- The flat-plane: not run here (its ripple is in section 7). Its pulses are a tenth of the vee's (N4) and its mean itself stands at the knee, so none of the above need hold for it.
 - My trials are one run a cell, 75 to 150 rpm apart. The measured shape is one compressor's, read from a figure.
 
-Sources: [Paul 2023](https://www.euroturbo.eu/paper/ETC2023-221.pdf), [Thomasson and Eriksson 2015, page 15 on](https://ep.liu.se/ecp/119/ecp15119.pdf), [Ohio State, the engine and the map](https://mae.osu.edu/sites/default/files/2021-11/J98.pdf), [mild surge](https://mae.osu.edu/sites/default/files/2021-11/J82.pdf), [deep surge](https://mae.osu.edu/sites/default/files/2021-11/J96.pdf), [in three dimensions](https://mae.osu.edu/sites/default/files/2021-12/J105.pdf), [Galindo 2009](https://www.osti.gov/etdeweb/biblio/21227406), [pulsed back pressure](https://www.sciencedirect.com/science/article/abs/pii/S1270963819317808).
+## 7. The shaft's inertia, its ripple, and what the real cars chose (the lead's order of 08:14, written after 08:31 UTC)
+**In short**
+- **Our inertia is inside the real range, which is wide: 0.7 to 1.4 of ours.** Over it the vee's edge moves from about 2900 to 2600 on G's form, 2650 to 2450 on N4's. So no honest inertia takes the surge out of the window; the best-documented rotor argues for the heavy end.
+- **The ripple measured on a real engine: one figure, 0.4 % either way, on a four, at second hand.** None found for a twin scroll or for a V8's bank. So nobody has shown, or refuted, the large uneven ripple of a cross-plane bank.
+- **Most real hot-vee V8s went to two scrolls a turbo; one shipped with a single scroll and, by the sellers' sizes, OUR wheel: the C 63.** Its maker claims 650 N m from 1750 rpm. Ours surges at full pedal below 2500 to 2750. **This takes back my words in section 5 that our compressors are "large for a cross-plane bank on one scroll".**
+
+### The inertia
+Ours (READ in `shaft.fm:34`, MEASURED in the running sim): vee 1.84e-5 kg m2 (compressor 56.3 mm, turbine 50.7); flat-plane 4.75e-5 (68.1 mm); four 1.63e-5 (54 and 50).
+
+| rotor | compressor, turbine, mm | measured, kg m2 | ours for the same wheels |
+|---|---|---|---|
+| a car diesel's (Aachen 2017, EXTRACT) | 52, turbine not given | **1.70e-5** (turbine and shaft 1.06, compressor 0.64) | 1.23e-5, its turbine taken as 46.8; the compressor alone 0.44 for 0.64 |
+| Holset 4LE, a truck's (Imperial thesis, READ) | 93.8, 91.4 | **2.26e-4** | 3.10e-4 |
+| Garrett GT1548 (EXTRACT, the table garbled) | 48, 41 | 0.55e-5; its compressor's 0.08 cannot be right | 0.71e-5 |
+| a virtual test rig's (Bath, READ) | not given | 1.6e-5 | |
+
+- Carried to the vee's wheels by the fifth power (WORKED OUT): 2.5e-5 from Aachen's, 1.3e-5 from the Holset. **Range 1.3 to 2.5e-5.** The flat-plane likewise 3.4 to 6.6e-5; its real cousins have light titanium-aluminide turbines, about 30 % off the whole rotor (EXTRACT).
+- BorgWarner's EFR training book (READ) gives no number, only "roughly 50%" off the turbine. Garrett, IHI, MHI: none found. A Korean paper measured a petrol 2.0's rotor; its site did not answer.
+
+**What the inertia does to the edge (MEASURED; the build's own field `boost.inertia`, no change to the simulator; 75 rpm steps, one run a cell, method as section 4):**
+
+| inertia, of ours | W (N4's stack) | G's form | ripple at 2925, W and G, either way |
+|---|---|---|---|
+| 0.7 (1.29e-5) | 2625 to 2700 | 2850 to 2925 | 1.2 %, 2.0 % |
+| **1 (1.84e-5)** | **2475 to 2550** | **2700 to 2775** | 0.9 %, 1.5 % |
+| 1.5 (2.76e-5) | 2400 to 2475 | 2550 to 2625 | 0.6 %, 1.0 % |
+| 2 (3.68e-5) | 2250 to 2325 | 2475 to 2550 | 0.6 %, 0.8 % |
+
+### The ripple
+- **Measured, real:** 0.4 % either way, a car-sized turbo on a four (Westin 2005, as Linköping cites it; the thesis's site refused me, so its engine speed is unknown to me). Several laboratories have put speed sensors on shafts (Valencia, Bologna); the amplitudes are in papers I could not open.
+- **Simulated, real:** 1.7 % for a cross-plane bank at 1400 rpm, about a third of it with even firing (Linköping).
+- **Ours (MEASURED, full pedal, half the peak to peak, W):** the four 1.0 % at 1500, 0.8 at 2000, 0.7 at 2500; the vee 1.1 at 2550, 0.9 at 2925; the flat-plane 0.7 at 1500, 0.5 at 2000 and at 3000; the V6 1.4 at 1500, 1.1 at 2000, 0.8 at 2500. (Left out: the four at 1800 and the flat-plane at 2500, whose boost was still moving.)
+- Linköping's 1.7 at 1400, carried to 2550 by a pulse's length alone, is 0.9: **ours agrees with them (WORKED OUT, rough).** Our four swings about twice the one measured four, if the speeds are alike, which I cannot say.
+- **The V6 on G's form SURGES at 2000 rpm** (air running back 26 % of the time); on W it does not. Ohio State's real one was stable from 1000 to 2000. One run each. For G and N4.
+
+### What the real cars chose
+
+| engine | crank | scrolls a turbo | how the cylinders join |
+|---|---|---|---|
+| BMW N63, 2008 | cross | **one** (EXTRACT, a tuner's site) | a bank each; "relatively small" turbos (BMW's training book, READ) |
+| BMW N63TU2, 2016 | cross | two | a bank each, 1-3 and 2-4, 5-6 and 7-8: "the furthest apart igniting exhaust flows were combined" (BMW's training book, READ) |
+| BMW S63, 2009 | cross | two | **a manifold ACROSS the banks**: each turbo a pulse every 180 degrees (BMW's press text, EXTRACT) |
+| Audi 4.0 TFSI, 2012 | cross | two | a bank each, the same pairs; single-branch housings let one branch "interfere with the adjacent branch" (Audi's self-study 920223, READ) |
+| Porsche's 4.0, 2016; Cadillac's 4.2 | cross | two | EXTRACT |
+| **Mercedes-AMG M177: C 63, GLC 63** | cross | **one** | a bank each (READ, Wikipedia; an older report says two) |
+| the same engine: E 63, S 63 | cross | two | another manifold (READ, Wikipedia) |
+| Ferrari's F154, McLaren's M840T | flat | two | not hot vees; EXTRACT |
+
+- **Two scrolls do not even out the firing.** They part the two cylinders that fire 90 degrees apart, so that one's pulse does not blow into the other's pipe; the wheel still gets the bank's uneven order. Only BMW's manifold across the banks evens that (WORKED OUT from the firing order 1-5-4-8-6-3-7-2). So two scrolls may move our edge less than hoped, by Linköping's reading: measure before the owner is told.
+- **Sizes (sellers' listings):** C 63, compressor 41.7 / 56.1 mm, turbine 50; S63, 45.7 / 59.4. Ours 56.3 and 50.7. Our vee IS a C 63, scroll for scroll.
+
+**The C 63 as a test of our map (WORKED OUT, a pointer and not a finding).** 650 N m at 1750 rpm takes some 0.053 to 0.060 kg/s a turbo. Our knee stands at 0.066 at 213 kPa absolute and 0.072 at 224 (MEASURED). So the real one runs at 0.8 to 0.9 of our knee, steadily, on an uneven bank. Ours at 1750 does not surge, but reaches only 137 kPa and 456 N m. What could excuse it: a maker's torque plateau is a round claim; valve overlap blows extra air through the engine low down; the wheel's size is a seller's. What would settle it: a real map of a 42 / 56 mm wheel against ours.
+
+### For the ruling
+1. **The inertia is no cure.** At 1.4 of ours the vee's edge falls by some 100 to 150 rpm and every build's spool slows. I would not touch it for this.
+2. **Before the owner is asked, look at where our surge line stands for this wheel.** A real car with our wheel and one scroll is sold on the torque we cannot hold. Together with the V6 (above) that is two real engines on the quiet side of our line. This is the map's PLACE, not its shape, which section 4 tried.
+3. **If the owner is asked: two scrolls is what most of these cars did,** with the C 63 as the honest exception. The manifold across the banks is BMW M's.
+
+Sources: [Paul 2023](https://www.euroturbo.eu/paper/ETC2023-221.pdf), [Thomasson and Eriksson 2015, page 15 on](https://ep.liu.se/ecp/119/ecp15119.pdf), [Ohio State, the engine and the map](https://mae.osu.edu/sites/default/files/2021-11/J98.pdf), [mild surge](https://mae.osu.edu/sites/default/files/2021-11/J82.pdf), [deep surge](https://mae.osu.edu/sites/default/files/2021-11/J96.pdf), [in three dimensions](https://mae.osu.edu/sites/default/files/2021-12/J105.pdf), [Galindo 2009](https://www.osti.gov/etdeweb/biblio/21227406), [pulsed back pressure](https://www.sciencedirect.com/science/article/abs/pii/S1270963819317808)., [Aachen's rotor](https://www.mdpi.com/2075-4442/5/3/29), [the Holset](https://spiral.imperial.ac.uk/server/api/core/bitstreams/4ca7df3a-f9ac-4bb3-be9d-7a025c3db23c/content), [Bath](https://purehost.bath.ac.uk/ws/files/111523156/GTP_15_1055_Final.pdf), [GT1548](https://doi.org/10.3390/app10217452), [EFR](https://www.borgwarner.com/docs/default-source/iam/boosting-technologies/efr_technical_training_book.pdf), [Audi 920223](https://content.datarunners.net/content/SSP/920223.pdf), [BMW N63TU2](https://ia600902.us.archive.org/26/items/BMWTechnicalTrainingDocuments/ST1511%20N63TU2%20Engine/N63TU2%20Engine.pdf), [BMW N63](https://en.wikipedia.org/wiki/BMW_N63), [BMW M6](https://press.bmwgroup.com/usa/article/detail/T0135219EN_US/introducing-the-all-new-bmw-m6-gran-coupe?language=en_US), [M177](https://en.wikipedia.org/wiki/Mercedes-Benz_M176/M177/M178_engine), [the C 63's wheel](https://www.turborebuild.co.uk/performance-billet-turbocharger-compressor-wheel-fits-borgwarner-kkk-b03g-417-561mm-ext5994-77-blade).
