@@ -32,11 +32,26 @@ Each voice is made in `sim/boost/sound.fm` from what `sounds()` gives it (`sim/b
 Then the listener puts the turbo's voices together in the engine bay: `kTb` 1.0 (`listen.fm`), × 1.259 for Places (`:919`). That +2 dB was fitted, so that Places hears the reference's balance: a fit to the reference, not to the world.
 
 **Three things that follow from the laws (READ):**
-- **The whistle and the rush know no size.** At the same share of its shaft's limit a 0.66 litre kei's whistle is as loud as a 6.7 litre diesel's. The inlet's pulsing and the exhaust do grow with the engine. So small turbo engines stand worst, and N1's table says so: the three's airs are 11 over its exhaust in the seat, the flat-plane V8's 12 under.
+- **The whistle and the rush know no size.** At the same share of its shaft's limit a 0.66 litre kei's whistle is as loud as a 6.7 litre diesel's. The inlet's pulsing and the exhaust do grow with the engine. So small turbo engines should stand worst. N1's table agrees (the three's airs are 11 over its exhaust in the seat, the flat-plane V8's 12 under), and so mostly do the builds below.
 - **Two turbos are no louder than one:** both are divided by the root of their number.
 - **The shaft's limit is a volume knob by accident.** It is 560 m/s over the wheel's radius unless the build states `boost.maxSpeed`. No shipped build does. State a higher one and the whistle and the rush fall by its square, and the machine's own guard against over-speed moves with it.
 
 **What is a build's own:** the blow-off's kind. Of the 15 shipped boosted builds heard by Places, eleven recirculate, the three diesels have none, and the supercharged V8 states none. So 0.35, the loudest gain in the table, is not in what the owner hears on any of the turbo ones.
+
+## The three worst shipped builds, to match a car against
+
+From the driver's seat, floored, `1d41b0ad`, MEASURED by VER-G (`ver-g.md`, section 56): the exhaust against everything else heard, LU, by eighths of a pull to 0.97 of the redline. Minus: the exhaust is under.
+
+| | Build | Its exhaust against the rest | By N1, over the whole pull, its airs alone (`main`) |
+|---|---|---|---|
+| 1 | **Rotary twin,** twin turbos (`rotary-twin-13`) | **-12 to -7: under at every speed** | not split |
+| 2 | **1.0 L three-cylinder turbo** (`three-cylinder-10-turbo`) | **-14 to +1** | airs 11 dB(A) over |
+| 3 | **2.0 L turbo four** ("Try first") | **-11 to +6** | airs 9 dB(A) over |
+
+- Then the boxer four with unequal headers, -10 to +5, and the kei 660 triple turbo, -9 to +1.
+- **The kei is not the worst, as I would have said from the laws.** "Small stands worst" is a tendency, not a rule: the exhaust counts as much as the air.
+- **The order is mine,** by how far under and for how much of the pull. "Everything else" holds the cabin's boom and the mechanics too, not the airs alone.
+- VER-G ran these five only. The big ones lead their airs in N1's split: the straight six by 4, the hot vee by 2, the flat-plane V8 by 12. The rally five, the two pickups, the 2.0 diesel and the tractor have no split by anyone I found.
 
 ## What the owner's choice of 30 Dec froze
 
