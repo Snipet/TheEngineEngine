@@ -1564,3 +1564,7 @@ MEASURED, all against the tree beneath it:
 - **HEAT's seven day cases green; each of the four new parts is held:** the manifold out 4 red, the hand-over 1, the step's question 6, the 10 ms 2.
 
 Not done here: its night cases, driving in gear, HEAT's 305 openings, any listening.
+
+## B's `b-bake-lowered-early` (18fccce5): GO (1 January, 04:00 UTC)
+
+One test case, READ whole; laid over main 0429792f with HEAT's form A v3, predict-start and one-road v3, Linux. The bake's own thread lowers itself in its first line, and only that thread says "Baking" or "Checking" (READ, `Bake.cpp`), so the count is final when the case reads it. MEASURED: green three times, 9 to 10 s beside other work; **green over a cache folder that holds the six's finished bake, where today's form waited 300 s and went red**; with the lowering taken out of `coordinator()`, red at the device half (0 for 1). Given up, and said in the file: a lowered bake is no longer timed to its end here.
