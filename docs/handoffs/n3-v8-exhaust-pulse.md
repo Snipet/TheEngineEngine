@@ -96,4 +96,34 @@ Burned gas MEASURED on the same V8 at 1500 rpm, 11 bar, cams 70 degrees overlapp
 - **Better than a hole's size: what comes across.** Ford's figure 103, by eye: the other scroll's pulse stands 0.3 to 0.5 as high over the trough as the cylinder's own (0.7 to 1.2 bar against 2.3 to 2.6), at 1500 rpm. **I would set the hole so that ours gives that at that point, and call it one engine's, for that is what it is.**
 - Scaled by size rather than kept at 15 mm: the gap under the divider runs round the rim, so its area goes with the wheel's diameter (JUDGEMENT).
 
+## 8. The exact run behind "ours", for G (1 Jan, after 10:21)
+**G has not yet reproduced section 1's row for G's form: at G's own point it read 13.7 bar of mean pressure, not 17.2. Until both read one point it is one session's reading.** I ran mine again six ways; it stands each time.
+- **Build:** the shipped `twin-turbo-hot-vee-v8-40.json`. Changed: `boost.target` 120000 to 60000, `boost.gateSpring` 60000 to 54000 (it must lie under the target; it turns out not to matter). NOT changed: `boost.scrolls` (one already), size 0.80, all else. The file's own maps and tables, knock control on.
+- **Simulator:** `sim` tree 74d13bf6 (N4's stack with G's clean form), and 5cba88a8 (N4's stack without). Not v2.
+- **Run:** host's start, warm (coolant 368 K, oil 378, walls 455); control mode 2, dyno speed 209.44 rad/s, pedal 1; 96 000 samples a second.
+- **CORRECTION, and it holds for every run of mine in `n3-surge-pulses.md` too: what I called "24 s" of settling was 12.** My tool counts the seconds at 48 kHz. Nothing was read before it stood still; the shortest below is 3 s.
+- **What was read:** the pressure at the head of each of the bank's four primaries, 101325 + 2 x `exh.prim[i].near` + `exh.prim[i].z` x `cyl[i].qEa`, ports 0, 2, 4, 6; folded over 720 degrees, 32 cycles, mean of the four. In the housing: `boost.mach.house[0].p`.
+
+| G's form | mean pressure | boost, absolute | mean, sd, peak at the ports |
+|---|---|---|---|
+| warm, 3 s | 16.5 bar | 158 kPa | 1.54, 0.30, 2.16 |
+| **warm, 6 s; 12 s** | **17.2; 17.2** | **162** | 1.57, 0.31, 2.22; 2.23 |
+| cold start, 6 s | 18.3 | 162 | 1.60, 0.33, 2.30 |
+| gate spring left at 60, warm; cold | 17.2; 18.3 | 162 | 1.57, 0.31, 2.22; 1.60, 0.33, 2.30 |
+
+- **So look first at the boost: mine stands at 162 kPa absolute.** At 13.7 bar G's most likely had not.
+- **The rise is the plainest gap:** over its steepest 15 degrees Ford's goes up 0.76 bar, ours 0.33 on G's form and 0.27 without. So 2.3 times too slow, where the height is 1.8 times too small.
+
+G's form, every 15 degrees, turned to lie best on Ford's (section 1):
+
+| -180 | -165 | -150 | -135 | -120 | -105 | -90 | -75 | -60 | -45 | -30 | -15 |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| 1.20 | 1.16 | 1.12 | 1.12 | 1.25 | 1.53 | 1.85 | 1.97 | 1.76 | 1.51 | 1.39 | 1.30 |
+| 0 | 15 | 30 | 45 | 60 | 75 | 90 | 105 | 120 | 135 | 150 | 165 |
+| 1.26 | 1.23 | 1.21 | 1.22 | 1.38 | 1.71 | 2.03 | 2.15 | 1.91 | 1.64 | 1.61 | 1.76 |
+| 180 | 195 | 210 | 225 | 240 | 255 | 270 | 285 | 300 | 315 | 330 | 345 |
+| 2.02 | 2.13 | 1.95 | 1.77 | 1.65 | 1.56 | 1.49 | 1.44 | 1.39 | 1.37 | 1.49 | 1.80 |
+| 360 | 375 | 390 | 405 | 420 | 435 | 450 | 465 | 480 | 495 | 510 | 525 |
+| 2.12 | 2.21 | 1.98 | 1.70 | 1.55 | 1.46 | 1.40 | 1.36 | 1.33 | 1.29 | 1.26 | 1.23 |
+
 Source: [Ford's report](https://digital.library.unt.edu/ark:/67531/metadc837810/m2/1/high_res_d/1047700.pdf), its pages 73 to 83 and 97 to 100. Sections 6 and 7: [Brunel's review](https://bura.brunel.ac.uk/bitstream/2438/15889/3/Fulltext.pdf), [Energy 2017](https://www.sciencedirect.com/science/article/abs/pii/S0360544217307302), [Valencia 2014](https://riunet.upv.es/entities/publication/d746fcf4-e26c-47a9-baf6-dd6219698ce4), [Valencia 2013](https://scispace.com/pdf/characterization-of-a-radial-turbocharger-turbine-in-2os41dvhaw.pdf), [Yang and others](https://journal.gpps.global/,75953,0,2.html), [KTH](https://www.mech.kth.se/thesis/2010/phd/phd_2010_fredrik_hellstrom.pdf), [GPPS 2024](https://gpps.global/wp-content/uploads/2024/09/GPPS-TC-2024_paper_171.pdf), [Mitsubishi](https://www.mhi.com/technology/review/sites/g/files/jwhtju2326/files/tr/pdf/e501/e501023.pdf), [BorgWarner](https://www.borgwarner.com/newsroom/press-releases/2018/09/06/borgwarner-introduces-dual-volute-turbocharger-for-gasoline-engines).
