@@ -1,0 +1,29 @@
+# g-pipe-mean: X's lug (1500 rpm floored) on both forms; the four at N4's values (62/62, gate 24.5 mm) against as it is, the final form
+## lug-wfinalX
+TORQUE archetypes/turbo-four-20-gdi 234.0 N m
+TROUGH archetypes/turbo-four-20-gdi at 1578 rpm, boost 18.1 kPa: (i) every solve: cyl 3 0.831 (its mean 130 kPa) | (ii) output rate: cyl 3 0.831 over its own mean, 0.834 over all cylinders' mean (130 kPa) | the downpipe heads at (ii)'s trough 0.778 / 0.000, their lowest 0.771 / 0.000, their means 0.812 / 0.000 (over cyl 3's mean; side 1 0 if one turbine)
+TORQUE archetypes/straight-six-twin-turbo-30 396.1 N m
+TROUGH archetypes/straight-six-twin-turbo-30 at 1493 rpm, boost 22.2 kPa: (i) every solve: cyl 5 0.833 (its mean 135 kPa) | (ii) output rate: cyl 5 0.833 over its own mean, 0.839 over all cylinders' mean (134 kPa) | the downpipe heads at (ii)'s trough 0.772 / 0.760, their lowest 0.743 / 0.743, their means 0.773 / 0.774 (over cyl 5's mean; side 1 0 if one turbine)
+TORQUE archetypes/inline-five-turbo-rally 211.3 N m
+TROUGH archetypes/inline-five-turbo-rally at 1437 rpm, boost 7.7 kPa: (i) every solve: cyl 1 0.869 (its mean 114 kPa) | (ii) output rate: cyl 1 0.871 over its own mean, 0.871 over all cylinders' mean (114 kPa) | the downpipe heads at (ii)'s trough 0.873 / 0.000, their lowest 0.870 / 0.000, their means 0.898 / 0.000 (over cyl 1's mean; side 1 0 if one turbine)
+TORQUE archetypes/flat-plane-v8-39-twin-turbo 314.6 N m
+TROUGH archetypes/flat-plane-v8-39-twin-turbo at 1479 rpm, boost 6.4 kPa: (i) every solve: cyl 7 0.886 (its mean 113 kPa) | (ii) output rate: cyl 7 0.886 over its own mean, 0.887 over all cylinders' mean (113 kPa) | the downpipe heads at (ii)'s trough 0.881 / 0.899, their lowest 0.877 / 0.877, their means 0.897 / 0.897 (over cyl 7's mean; side 1 0 if one turbine)
+TORQUE archetypes/twin-turbo-hot-vee-v8-40 400.2 N m
+TROUGH archetypes/twin-turbo-hot-vee-v8-40 at 1470 rpm, boost 10.8 kPa: (i) every solve: cyl 7 0.840 (its mean 125 kPa) | (ii) output rate: cyl 7 0.842 over its own mean, 0.860 over all cylinders' mean (122 kPa) | the downpipe heads at (ii)'s trough 0.854 / 0.799, their lowest 0.799 / 0.799, their means 0.831 / 0.832 (over cyl 7's mean; side 1 0 if one turbine)
+## lug-wnolawX
+TORQUE archetypes/turbo-four-20-gdi 234.9 N m
+TROUGH archetypes/turbo-four-20-gdi at 1580 rpm, boost 18.0 kPa: (i) every solve: cyl 3 0.824 (its mean 130 kPa) | (ii) output rate: cyl 3 0.823 over its own mean, 0.826 over all cylinders' mean (130 kPa) | the downpipe heads at (ii)'s trough 0.778 / 0.000, their lowest 0.770 / 0.000, their means 0.811 / 0.000 (over cyl 3's mean; side 1 0 if one turbine)
+TORQUE archetypes/straight-six-twin-turbo-30 398.1 N m
+TROUGH archetypes/straight-six-twin-turbo-30 at 1491 rpm, boost 22.5 kPa: (i) every solve: cyl 5 0.826 (its mean 135 kPa) | (ii) output rate: cyl 5 0.825 over its own mean, 0.832 over all cylinders' mean (134 kPa) | the downpipe heads at (ii)'s trough 0.771 / 0.758, their lowest 0.741 / 0.741, their means 0.771 / 0.771 (over cyl 5's mean; side 1 0 if one turbine)
+TORQUE archetypes/inline-five-turbo-rally 211.8 N m
+TROUGH archetypes/inline-five-turbo-rally at 1436 rpm, boost 7.7 kPa: (i) every solve: cyl 1 0.864 (its mean 114 kPa) | (ii) output rate: cyl 1 0.867 over its own mean, 0.868 over all cylinders' mean (114 kPa) | the downpipe heads at (ii)'s trough 0.874 / 0.000, their lowest 0.870 / 0.000, their means 0.897 / 0.000 (over cyl 1's mean; side 1 0 if one turbine)
+TORQUE archetypes/flat-plane-v8-39-twin-turbo 313.3 N m
+TROUGH archetypes/flat-plane-v8-39-twin-turbo at 1483 rpm, boost 6.2 kPa: (i) every solve: cyl 7 0.888 (its mean 113 kPa) | (ii) output rate: cyl 7 0.888 over its own mean, 0.888 over all cylinders' mean (113 kPa) | the downpipe heads at (ii)'s trough 0.882 / 0.900, their lowest 0.879 / 0.878, their means 0.898 / 0.898 (over cyl 7's mean; side 1 0 if one turbine)
+TORQUE archetypes/twin-turbo-hot-vee-v8-40 400.5 N m
+TROUGH archetypes/twin-turbo-hot-vee-v8-40 at 1467 rpm, boost 11.9 kPa: (i) every solve: cyl 7 0.838 (its mean 125 kPa) | (ii) output rate: cyl 7 0.838 over its own mean, 0.856 over all cylinders' mean (122 kPa) | the downpipe heads at (ii)'s trough 0.853 / 0.799, their lowest 0.800 / 0.799, their means 0.832 / 0.832 (over cyl 7's mean; side 1 0 if one turbine)
+## n4val/base
+TORQUE archetypes/turbo-four-20-gdi 302.4 N m
+TROUGH archetypes/turbo-four-20-gdi at 5730 rpm, boost 70.7 kPa: (i) every solve: cyl 2 0.529 (its mean 337 kPa) | (ii) output rate: cyl 0 0.537 over its own mean, 0.536 over all cylinders' mean (340 kPa) | the downpipe heads at (ii)'s trough 0.379 / 0.000, their lowest 0.360 / 0.000, their means 0.411 / 0.000 (over cyl 0's mean; side 1 0 if one turbine)
+## n4val/n4
+TORQUE archetypes/turbo-four-20-gdi 307.9 N m
+TROUGH archetypes/turbo-four-20-gdi at 5763 rpm, boost 82.3 kPa: (i) every solve: cyl 2 0.671 (its mean 314 kPa) | (ii) output rate: cyl 2 0.682 over its own mean, 0.679 over all cylinders' mean (316 kPa) | the downpipe heads at (ii)'s trough 0.398 / 0.000, their lowest 0.373 / 0.000, their means 0.399 / 0.000 (over cyl 2's mean; side 1 0 if one turbine)

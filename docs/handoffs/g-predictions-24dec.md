@@ -3467,3 +3467,21 @@ the law at least one under its outlet (the vee, the four); with it none.
 (2) THE FOUR AT N4's VALUES (62 / 62, gate 24.5 mm) against the four as it is, on the final form, 0.85 of the
 redline: the port row and the two bands. Prediction: the port row within 0.01 of 0.53 (the bore did not lift it);
 60 to 250 Hz +3 to +5 dB, 1 to 8 kHz -3 to -4 dB (the 62 mm reading, the gate's part small).
+
+Read (06:09:47Z), probes/g-pipe-mean-lug-n4values.txt:
+  (1) X's LUG, the five at 1500 rpm floored (the dyno held 1437 to 1580), with the law / without it: the trough over
+  its own mean: four 0.831 / 0.823, six 0.833 / 0.825, five 0.869 / 0.864, flat-plane 0.886 / 0.888, vee 0.840 / 0.838.
+  The outlet at the trough over the same mean: 0.778 / 0.778; 0.772 and 0.760 / 0.771 and 0.758; 0.873 / 0.874;
+  0.881 and 0.899 / 0.882 and 0.900; 0.854 and 0.799 / 0.853 and 0.799. At the lug the boost is 6 to 22 kPa: the
+  pipes' mean is near the outside's, the law hardly acts (the troughs with and without it within 0.008), and the trough
+  sits ON the outlet's pressure: over it by 0.05 to 0.06 on the four and the six, level with it within 0.01 on the
+  five and the flat-plane (the five 0.869 against 0.873 at the trough: under by 0.004), and the vee between its two
+  sides' outlets (0.840 against 0.854 and 0.799). So at the lug too the line does not tell the form with the law from
+  the form without it. My prediction (deeper troughs; without the law one under its outlet): MISSED: shallower (0.83 to
+  0.89), and the two forms the same there.
+  (2) THE FOUR AT N4's VALUES on the final form, 0.85 of the redline: the port row 0.671 (every solve; 0.682 at the
+  output rate) against 0.529 as it is; torque 307.9 against 302.4 N m; boost 82.3 against 70.7 kPa; 60 to 250 Hz
+  +4.75 dB, 1 to 8 kHz -4.50 dB, the whole +0.74 dB. My prediction: the bands HELD (+3 to +5, -3 to -4: -4.5 a shade
+  past it); the port row MISSED: it rises by 0.14 (the bore alone did not lift it, 0.525: the gate at 24.5 mm does, the
+  boost with it). So the four's low row was its gate and pipe together, and at N4's values it reads 0.67: inside N3's
+  "doubtful under 0.6".
