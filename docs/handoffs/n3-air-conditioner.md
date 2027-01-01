@@ -281,3 +281,25 @@ The law's own spread: with the compact car at 1.0 or 1.6 litres for 1.3, the 373
 The four are of the old load, with the valve 0.2 s early. The 0.2 s itself stands.
 
 **Not read here:** a cold engine, a gear, a diesel beyond the archetypes', a listening (section 8 has the first two for the one size).
+
+## 10. The third form, the difference alone: `h2-air-conditioner-v3.patch` (486bb492)
+1 Jan 2027, 05:28 to 05:43 UTC. **Agree.**
+Laid by my own hands from ce7e9cf2: the window's 25 files (`sim` faccf7a1, P's), `h2-opened-parts-v2` (15af241d), `heat-switch-keeps-v2` (283084f0), then this: `sim` 67510b5a, `tests` 9d2a7033, `ui` 34850da7, as H2 states.
+
+**What differs from v2, READ line by line:** the added lines are v2's but for `Ecu::handOver()`, three lines, and one day case. The law, the 0.2 s and who has none are untouched. **The new line is right:** the valve and the compressor's share of it are written in one step of the ECU, by both models, and it takes off the share that step put on.
+
+**MEASURED:** twelve builds, `ecu.model` flipped both ways at a warm idle on the bench, against a copy with the new line alone undone; one run a cell, 6 s after the flip. The most over the speed before, rpm:
+
+| the flip comes | this form | the line undone | the same flip, no air conditioner |
+|---|---|---|---|
+| 6 s after it came on (24 flips) | **-24 to +103** | -24 to +184 | -29 to +116 |
+| 6.4 s after (24) | -28 to +101 | -28 to +175 | |
+| 0.1 s after, its clutch still open (24) | -34 to +112 | -34 to +185 | |
+| in the call that turns it off (24) | the same as undone, to the digit | | |
+
+- **No engine stopped in 144 runs of this form, nor in the 96 of the copy.** With it a flip under the air conditioner does what a flip does without: within 21 rpm on eleven builds, some 40 more on `bike-single`, which swings so under the load.
+- **The +100 on the turbo four and the 1.0 triple is no flare:** the two ECUs hold another idle on them, and the flip goes to it, air conditioner or none.
+- **Lowest:** `bike-i4-600` flipped 0.1 s after it came on falls 211 rpm, to 0.84 of its idle, and lives.
+- **The new case can see the fault:** its bound is 50 rpm up; with the line undone its two builds rise 75 to 88 here.
+
+**Not run:** the tier, the nights, the new case itself (H2's figures); a flip while driving; thin air; a cold engine.
