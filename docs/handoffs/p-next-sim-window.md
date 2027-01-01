@@ -1541,3 +1541,47 @@ Data: `docs/handoffs/probes/p-unblown-nudge/tooth.txt`.
   lead's word. So this window owes its own keys chain on its final `sim` (4d6d8533 as it stands), and stage 1 must
   show keys only or name the cells. The rotary idle law is the first place to look at the rotaries' cells (N1, 22:56).
 - Night: the full forms' entry takes 1005 s of its 1800 TIMEOUT with HEAT's file in (H2 told the lead and HEAT).
+
+## THE WINDOWS' ORDER, stated (the lead, 05:28; P, 05:30)
+
+- **(A) The keys window:** the 32 and C's required small file, on tree 9870ef29 plus it. It is pushed when C's file is
+  read and run.
+- **(B) H2's and HEAT's window:** the seven laid above, then `heat-angle-glide` v2 (coming: IE-3 found a pick of "V6 15
+  degrees" never silenced), `heat-duck-click`, and at its end a tests-only file of HEAT's that makes `flip` a night
+  entry of its own (H2 found the core's full-forms entry went from 259 s to 1005 s).
+- **(C) The turbo window:** N4's files, the wall, form A, C's bake versions and P's ONE values bake. It waits on C's knock
+  rule, which has grown tonight with the carried retard. So it is not today.
+- **THEREFORE (B) LANDS BEFORE (C).** IE-C's trial of (C) is laid again over (B)'s tree.
+- Had P had the order otherwise? P's list at 02:46 named only (A) then (C), because it was written before (B) had its
+  files, and P's page called (B) "the window after the keys window" without placing it against (C). (B) before (C) is
+  what P's lays have assumed since 05:11: every lay of (B) is over 9870ef29, (A)'s tree. Nothing of P's stands on another
+  order.
+
+**(2) Three tests-only files at (B)'s head, laid by trial over 9870ef29 (05:30):**
+
+| # | file | sum | readers | lies | `sim` |
+|---|---|---|---|---|---|
+| B0a | `n1-one-bench` | 9aa5e7fb | VER-E: GO | plain | faccf7a1 |
+| B0b | `n1-bench-guard` | **251072d5, filed** | P finds NO reader's word on any page | plain | faccf7a1 |
+| B0c | `s1-one-player-v2` | 7baec63e | VER-E: GO | plain | faccf7a1 |
+
+All seven go on plain behind them, with `sim` **4d6d8533** at the end, unmoved. The tree with the three is
+**`ade9bfdf9fe6970618e770b500745a82672b5a1e`**. `n1-bench-guard` needs a reader.
+
+**(3) "It waits for N1's shared port": what that is today.** The file is **`n1-shared-port-4`** (2f02c89f, filed 31 Dec
+21:05). `-3` (172216f1) is superseded and its file removed. Its count case is `n1-shared-port-idle-count` (2f96c9e1,
+tests only).
+- **Read:** G GO (21:07) and VER-S GO (21:32) on 2f02c89f.
+- **Its place, ruled (the lead, 22:11):** AFTER H2's rotary file (with the air conditioner's), then the count case,
+  "with P's bake; the owner's table before anything lands". So it does not come before the rotaries' idle; it comes
+  after it. It rides in (B) behind row 4, since its count case is red without H2's law.
+- **Still owed** (`n1-runner-tally.md` 13.2, "Left"): the whole tier with both files, H2's new night entry, and the two
+  rotary cars on `-4` under the new law. N1 runs them once H2's file is filed, which it now is (13979ab4). So N1 has
+  work to do, and it needs no setting.
+- **Laid by P over (B) through row 4:** both go on plain (`sim` 1323653f). The duck, the glide and the bank-glide go on
+  plain behind them: `sim` **05fee6d0**, tree 10c630b5 (without the three head files).
+- By N1's measure at held points (13.3), `-4` owes the bake its keys alone.
+
+**(4) Stage 1 on (B) as a trial:** the chain on tree 7fa9bcd8 (`sim` 4d6d8533, without `-4`) started at 05:29. Keys only
+are expected, and the rotaries' cells under H2's idle law are where to look. The real chain runs on (B)'s final tree,
+which will have `-4` and the glide's v2.
