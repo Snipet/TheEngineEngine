@@ -1702,3 +1702,16 @@ bake: form A moves baked cells, so it lies under the ONE bake.
     at 06:56: **tree 3e3fbd0c, `sim` a72c92b5.** C does not wait for (B)'s final form.
   - **to be filed:** C's patch is shown by git to lie plain over (B)'s final tree plus those three (P or IE-C lays it),
     and its night case is run once there before the bake. So C lays once.
+
+**CORRECTION (P, 06:59; C found it): C's write base is tree `d69d7285`, NOT 3e3fbd0c.** P's 3e3fbd0c had
+`heat-one-road-v3` on top: it was left from P's first trial lay, which had four files. P read the worktree's head without
+reading its log. P's trees after each file over the 33 (6819a64b), the same as C's to the hash:
+
+| after | tree | `sim` |
+|---|---|---|
+| `n4-predict-settled` 40c09cd3 | 929877c8 | faccf7a1 |
+| `heat-same-engine-v4` a503baca | f6d8da09 | a72c92b5 |
+| `heat-predict-start` 9ca729a7 | **d69d7285** | a72c92b5 |
+| (and `heat-one-road-v3` 7912f03d, not in C's base) | 3e3fbd0c | a72c92b5 |
+
+The `sim` is a72c92b5 on both, so C's measure stands.
