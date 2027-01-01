@@ -223,3 +223,65 @@ same bound as the switch's duck."
 - **My first form was wrong:** it read before the key, where the listener has not run (n_eff 0) and the level is 0 dB on
   both sims. It was red both ways. My prediction of green was **wrong**. The first level is taken at the first block the
   listener runs, at the key, so a fresh build does not glide from the V8's level.
+
+## v2 (1 Jan; the lead, 09:18): it would not compile on Windows
+
+**Found by IE-C's Windows look over (B)'s trial.** `FiringTrimTest.cpp` included `<unistd.h>` and called `::getpid()`;
+Microsoft's compiler has neither.
+
+- **`docs/handoffs/patches/l-firing-trim-v2.patch`**, sha256
+  `212140922066103b6b848fc129700eadefc029141f4c936129fcb5dd40e984b5`, patch-id (stable) `ee27e959`. It replaces
+  ea37104c.
+  - It sits in the same place: commit ce9e491f over 60f4ffdd, sim **a094be2c, unchanged**; 3bf29774 over the glide and
+    the bank glide, unchanged.
+  - `l-firing-trim-first-level` (bb858421) applies plain behind it, and its sim is unchanged.
+- **What changed, v1 against v2, and nothing else:**
+  1. The scratch file's name for "the same build opened" is made once a process from `std::random_device`, as
+     `tests/sim/combo/ReferenceCacheTest.cpp` names its folders. It no longer uses the pid, and `<unistd.h>` is gone
+     (`<random>` in).
+  2. **A second Windows fault in the same lines, found while mending the first:** the case handed Bench a path made
+     `fs::relative` from the temporary folder to `content/builds`. On Windows runners the tree is on `D:` and the
+     temporary folder on `C:`, so that path would be empty and the case could not open its build: red at run time, not
+     at compile time. Bench joins the name onto `content/builds` with `/`, where a whole path stands for itself on both
+     systems, so the case now hands it the whole path.
+- **Measured on Linux:** the quick case and the first-level case are green on the file. The quick case is red on (B)
+  without the trim, as before. I have no Windows here; IE-C's look is the test of it.
+- **`tests/sim/listen/` grepped** for `unistd.h`, `sys/`, `getpid`, `mkstemp` and `popen`: this file was the only one.
+  With v2, none is left.
+
+```diff
+diff --git a/tests/sim/listen/FiringTrimTest.cpp b/tests/sim/listen/FiringTrimTest.cpp
+index 1660aad55..7afb5957c 100644
+--- a/tests/sim/listen/FiringTrimTest.cpp
++++ b/tests/sim/listen/FiringTrimTest.cpp
+@@ -14,11 +14,10 @@
+ #include <cstdlib>
+ #include <filesystem>
+ #include <fstream>
++#include <random>
+ #include <string>
+ #include <vector>
+ 
+-#include <unistd.h>
+-
+ using tee::test::core::Bench;
+ 
+ namespace
+@@ -45,11 +44,12 @@ namespace
+         j["spec"]["sound"]["model"] = 1;
+         const fs::path dir = fs::temp_directory_path() / "tee-firing-trim";
+         fs::create_directories(dir);
+-        const fs::path out = dir / ("opened-" + std::to_string(::getpid()) + ".json");   // (one a process)
++        static const std::string tag = std::to_string(std::random_device{}());   // (one name a process, as ReferenceCacheTest names its)
++        const fs::path out = dir / ("opened-" + tag + ".json");
+         std::ofstream(out) << j.dump(2);
+-        // (Bench reads content/builds/<name>.json: the way there and back)
+-        const std::string rel = fs::relative(out, fs::path(TEE_SOURCE_DIR) / "content" / "builds").replace_extension("").string();
+-        Bench b(rel);
++        // (Bench reads content/builds / (<name>.json): a name that is a whole path stands for itself there; a path made
++        // relative would be empty on Windows, where the temporary folder and the tree are on two drives)
++        Bench b(fs::path(out).replace_extension("").string());
+         b.warm();
+         b.start(1.5);
+         b.play(0.5);
+```
