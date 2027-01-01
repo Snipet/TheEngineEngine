@@ -131,6 +131,18 @@ Each build's worst cylinder, lowest over mean with the flow. Under 0.58 would be
       kind of point. Its allowance is then set from those figures and written here.
     - If nothing falls under at the lug either, the line stays said, and the row's red rests on the six's measured
       0.55 alone.
+  - **N3's answer on the point (06:09):**
+    - The lug is the point: full pedal at the lowest speed where the turbine is already on boost. What counts is the
+      gap's time against the time the pipes take to empty through the turbine.
+    - Order of interest: the hot vee first (270 degrees between pulses into an entry), then three into one (240).
+      A four into one entry (180) hardly reaches the floor at any speed.
+    - Compare each trough with its own outlet at that same point, never with a line from 0.85 of the redline.
+    - **Allowance: about 0.05 of the mean.** In N3's runs the trough went under its outlet by a few hundredths at
+      most. So red is a trough more than 0.05 under its own outlet at the trough.
+    - Caution: N3's engines ran 2500 to 7000 rpm, so at 1500 to 2000 this floor is the gas reckoned beyond where N3
+      ran it, not a result.
+    - The line bites only if the form without the law crosses it at the lug and the law's form does not. If nothing
+      crosses there, N3 agrees: said, not red.
   - **The four's split:** G has taken it with N4. G's two ways agree on G's tree, the trees differ, and it is with
     N4 now.
 - **The row prints, for every build:** the build, its kind, its reading, and N3's band for that kind. A build outside
