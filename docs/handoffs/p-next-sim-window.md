@@ -1686,3 +1686,19 @@ Both end hashes move again when the glide v2 and L's trim are filed.
 - **P's recommendation to the lead:** C lays its file over `n4-predict-settled` AND HEAT's form A group, since form A
   moves baked cells and must sit under the one values bake anyway, so that C lays it once. C's base is then (B)'s tree
   plus these. The lead rules.
+
+**RULED (the lead, 06:55): FORM A SITS UNDER C's v9.** This CORRECTS the 02:45 list, which put form A after the values
+bake: form A moves baked cells, so it lies under the ONE bake.
+- **The order in (C) for everything that touches `Predict`, `Bake`, `Dyno` or the rig:**
+  1. `n4-predict-settled` 40c09cd3;
+  2. `heat-same-engine-v4` a503baca (filed 06:53; VER-S reads the re-lay);
+  3. `heat-predict-start` 9ca729a7;
+  4. C's knock version 9;
+  5. then the cam band (cam 10), in the same bake.
+- `heat-one-road` (a v4 to come; it meets the duck in `SimHost.cpp`) touches none of C's files, and takes its place by
+  what lies plain.
+- **C's base, two things kept apart:**
+  - **to write and measure on:** the 33 + `n4-predict-settled` + form A v4 + `heat-predict-start`, which P laid all plain
+    at 06:56: **tree 3e3fbd0c, `sim` a72c92b5.** C does not wait for (B)'s final form.
+  - **to be filed:** C's patch is shown by git to lie plain over (B)'s final tree plus those three (P or IE-C lays it),
+    and its night case is run once there before the bake. So C lays once.
