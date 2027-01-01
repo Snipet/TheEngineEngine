@@ -107,6 +107,8 @@ not list. MEASURED: run here. READ: in the code. JUDGEMENT: mine. Linux containe
 | `n4-rotary-join.patch` `27165a82` | By its sound: **GO**; a jolt at the other end is older (section 76) |
 | `n4-diesel-110-kw-v3.patch` `48ff01bb` | By its sound: **GO**; its "new" brief surge is there today too, lower down (section 77) |
 | `g-pipe-mean-v2-DRAFT.patch` `fb28c71d` | **An early reading, no verdict:** v2 is coming (section 78) |
+| `heat-duck-stopped.patch` `e8a40b6a` | The start heard, on a real engine: **GO** (section 83) |
+| `s1-cam-light-pedal.patch` `e59c91df` | By its sound and its feel: **GO** (section 84) |
 | `g-pipe-mean-v2` `515d674e`, cut and not filed | **Measures, no verdict** (section 82): the click is heard and is not the output's ceiling; one shipped build snaps that did not, the 2.0 diesel, by a SURGE, and the flat-plane a little; ten cars' levels |
 | `h2-size-alone.patch` `09c7f21a` | By its sound and by the page: **GO**; section 79's four-rotor is cured (section 81) |
 | `l-firing-trim-v2.patch` `21214092` | The difference alone: **GO** (section 81, its end) |
@@ -2593,6 +2595,8 @@ Not run: switched off within 5 s of the pick (H2: 24 of 64 do not start; its nex
 - **The flat-plane V8: a little, and that one is the exhaust's.** Its 2-3 goes from 3 to 8 at both places, by the tailpipe's own front (16 dB over what was before it); the whole pull with no shift in it is rougher too (4 to 5 at the seat, 4 to 6 at the tailpipe). It is loud enough to sit on the limiter in v2 at the seat, where it did not. *Judgement:* a dual-clutch flat-plane that cracks on an upshift is no fault in itself; it is a change a person hears.
 - **Two get better:** the rotary's 2-3 at the tailpipe, the rally five's 1-2.
 
+- **Is the flat-plane's crack a new KIND of sound? (the lead, 10:39.) No: a rougher engine all through, and the shift the most of it.** Six copies, the middle, (B) then v2: seat, level 0: the plain pull in second 5.0, 6.4; third 4.8, 5.9; **the 2-3 2.9, 7.5**; the lift 3.4, 3.3; the overrun 3.1, 3.2. Tailpipe, level -24: **the idle just after the start 2.5, 7.6**; second 5.0, 6.7 (one copy 12); third 4.1, 5.9; 2-3 2.9, 8.4; the lift 3.6, 3.9. At the tailpipe at level 0 the limiter takes most of it away (2-3: 3.1, 4.8). So nothing it did before, at a lift or a cut, stood out as its 2-3 does now; its own pull on v2 comes close. Four clips of it (5.5 to 11.9 s of the pull, seat and tailpipe, before and after, level 0) are with the owner in my session, 10:50 UTC; none committed.
+
 **(c) The silencer taken off by the dial** (`exhaust.muffler` 0; the catalyst stays; four copies), (B) then v2:
 
 | | seat 1-2; 2-3 | tailpipe 1-2; 2-3 |
@@ -2625,7 +2629,47 @@ The turbo four's 1-2 snaps without its silencer on (B) already and no more on v2
 
 Probes: `verg-shift-snap.cpp.txt`; section 65's for (d).
 
-## 83. Not shown
+## 83. `heat-duck-stopped` `e8a40b6a`: the start, heard
+
+**GO. On a real engine the key is heard at once after a stop anywhere in the silence, and what was opened is what starts.** MEASURED, 1 Jan, Linux: a V6 idling in a real host (the whole program, warm), a V10 opened over it or a pin picked, and the crank made a NaN by a scratch line of the simulator 0 to 410 ms into the silence, one fault to stop; the key 0.9 s later; blocks of 1 ms.
+
+| the key is heard after | without the file | with it |
+|---|---|---|
+| a V10 opened, the stop 0 or 5 ms in | 10 ms | 9 |
+| the stop 10 to 50 ms in | **380 to 426 ms** | **9** |
+| 150; 300; 380; 410 ms in | 276; 143; 58; 23 | 9 |
+| a pin picked and the V10 opened after the stop, the stop 10 to 410 ms in | **420 ms** whenever | **9** |
+
+- Ten cylinders run after it in all 40, with the file and without: here the opened build did get in, late. HEAT's edit that is never taken I did not reproduce: my key is part of why, I think.
+- **VER3's nudge, by the page's own road:** a V12, a V-twin and an inline six opened over a running V6 and a pin moved by 3 degrees 0.02 to 0.8 s later: without the file an engine made while heard at 0.30 and 0.35 s on all three; with it none in 21, the switch at 0.21 of an idle at the most.
+- My LOW of section 79 is cased (READ).
+
+## 84. `s1-cam-light-pedal` `e59c91df`: the light pedal, felt and heard
+
+**GO by its sound and its feel.** MEASURED, 1 Jan, Linux, no ear, over the next window's `sim` (faccf7a1) with its own tables, knock table not baked again; one run each; warm start, heat FREE; level -24. Without, then with:
+
+| | without | with |
+|---|---|---|
+| **twin-turbo six, away in first on a tenth of the pedal:** to 5, 10, 20 km/h | 1.8, 6.2 s, never in 9 | **1.0, 1.7, 3.9 s** |
+| its loudness wandering 4 to 20 Hz, seat; knocks | **31 %**; 261 | 14 %; **0** |
+| held at 1000 rpm and a tenth | **20 N m, wandering 36 %** | 94 N m, 3 % |
+| **V12 at 1000 and 0.15** | 174 N m, 100 knocks a second | 178, none; 0.5 LU softer |
+| at 0.2; the slow pull at 0.15 | 189; 163 N m | **258**; 183; within 0.6 LU |
+| **turbo four, 0.1 to 0.5 over 2 s at 1000:** the steepest 0.1 s | 8 N m of 162 | 11 |
+| its steepest sound in 0.1 s, seat; torque given back | 3.1 LU; 4 N m | **2.3; 3** |
+| over 0.15 s | 30 N m; 4.1 LU | 28; 3.5 |
+| **high-rev six, 1000 and a tenth** | 135 N m | 126 (-7 %); 0.3 LU |
+| away on a tenth: to 10; 20 km/h | 1.02; 2.32 s | 1.08; 2.45 |
+| three 1.0, at 0.2; away at 0.15 to 20 km/h | 80 N m; 3.27 s | 74; 3.14 |
+
+- **The six is the one a driver meets, and it was a fault:** a car that will not pull away on a light foot, burbling. With the line it goes.
+- **Does a driver feel the high-rev six's 7 %? (S1's question.) My judgement: no.** 0.13 s later at 20 km/h, at a pedal nobody holds to the hundredth; the pedal a hair deeper gives it back. Said, it is the line's loss and the bake cures it.
+- **The four's tip-in:** steeper by 3 N m in a tenth of a second where its quick tip-in has 28: not a jerk. By its sound it is the smoother.
+- **The V12 away in first is the same either way** (it is past 1000 rpm at once): its gain is for a car that rolls at 1000.
+
+Probe: `verg-light-pedal.cpp.txt`. Not run: the knock bake over it, other builds, a cold engine, a hill.
+
+## 85. Not shown
 
 macOS and Windows; a hand's own pointer (`shell.window.edit` sends SDL's events to a real window); a person's eye or ear; the bore, the stroke or the rod dragged with the engine running; each patch without the others.
 
