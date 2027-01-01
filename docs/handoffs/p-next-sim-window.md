@@ -1382,3 +1382,13 @@ stand as filed.)
   - There is no clash with `n4-inlet-pulse`, which touches `machine.fm` only.
   - If the owner says yes, N1 files both lines as one patch over `n4-inlet-pulse`. It makes the baked tables stale by
     their stamp, so it goes before a bake.
+
+### WAITS FOR THE OWNER (not in the turbo window, nor in any window)
+
+- **N1's inlet sign flip** (`sim/boost/sound.fm:182` with `airbox.fm:128`, always together; no file yet).
+  - It leaves the reference's sound, and the owner has not answered (nothing from them since 31 Dec 17:58 UTC).
+  - **Its order, for the day it comes (the lead, 04:41):** after `n4-inlet-pulse`, BEFORE L's `l-one-intake-voice`.
+  - L's intake voice is itself HELD until the turbo window's physics has landed.
+  - P's line "N1's two lines are laid AFTER `n4-inlet-pulse`" in the turbo-window section above gives this order only.
+    It puts nothing in that window. P never asked N1 to file the flip for the turbo window; N1 has filed nothing, and is
+    told the same.
