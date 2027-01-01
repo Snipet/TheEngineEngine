@@ -1655,6 +1655,6 @@ Laid on window (B) as I could: the 32, then opened-parts v2, switch-keeps v2, co
 |---|---|---|
 | An edit set while it stands is taken, nothing is heard in the stop, the next start is heard within 50 ms and runs | **245 of 245** | 138 of 245 |
 
-Without it an edit was held only when the stop fell in the first 5 ms or so; the start came 185 to 205 ms late all through the silence, which HEAT's page names for the fall alone. HEAT's case is red without the mend, and the duck's other day cases are green with it (11 cases).
+Without it 37 of the 245 held the edit back: 2 with the stop in the first 5 ms after an opening, and 35 where a build was opened again once the engine stood stopped, or between the faults, a wider door than the one on HEAT's page. And the start was late, some 200 ms, for a stop anywhere in the silence, not in the fall alone. HEAT's case is red without the mend, and the duck's other day cases are green with it (11 cases).
 
 The other three parts are others' to read: the glide after an opening (VER3), the pick's memory (VER-G), the calls of 64 and 4096 (D).
