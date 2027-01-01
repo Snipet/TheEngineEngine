@@ -1537,3 +1537,15 @@ MEASURED by me, Linux: 24 seeds of all 45 rows on `sim` d872f13f (ce7e9cf2) and 
 **My judgement:** for this row read the sharpest step at 5 to 6 s on, centred on 1, with no allowance. The quiet stretch is some 1.5 s wide and is the tick's, not a law: the case should say so, so that whoever finds it red after a file that moves the walls' clock looks there first. Once `s1-wall-carry` lands any hour does.
 
 **5. Half a second on** some rows are off 1 that the case does not name, all inside its bounds: rms into `mufKind` 2 from 1 0.963 and from 3 0.984; sharpest into `crossKind` 2 0.90 to 0.94, `mufKind` 0 to 3 0.92.
+
+## HEAT's refiled `heat-same-engine-v3` (dcad2310) and `heat-one-road-v3` (7912f03d): GO, both (1 January, 02:58 UTC)
+
+Laid over main 0429792f with `heat-predict-start`; Linux. The differences from the forms I read before READ whole.
+
+**Form A, v3.** My three are in: the seed rule reads every file git knows, `host/test`'s `Scenario::seed` writes `line`, and a case pins cylinders 1 to 4 of `default`, `first` and `default` in thin air. `[same]` green, 8 cases. It lays plain on the window's tree too, and its rule is green there. **For the order:** it changes `RebuildKindTest.cpp`, which G is rewriting; there a seed must write `line` beside `noise.rs`, whichever lands second.
+
+**One road, v3: it does more than v2, in the host.** A fresh engine that fails as it starts was given up for good ("restart the application"). Now it is tried again each quarter second until it starts, its first words kept, and after eight failures it says so. READ: sound; words and counts are cleared by the start that works.
+
+- **MEASURED, the new fault case: 24 of 24 green** in processes of their own, some 20 s each; the three one-road cases green.
+- **The case holds the retry:** with it taken out, 14 of 16 runs are red, at START put right (:261). Two of 16 pass, so the fault is a race and one green run of a broken host is no proof.
+- Not tried: a program that can never start, beyond the words' own case.
