@@ -2776,7 +2776,7 @@ Held to, on a cured bake made on the tree it lands with: at 1000, at most **8** 
 
 ## 106. N4's three: `n4-rotary-join` (`27165a82…`), `n4-low-cases` (`34e6b0f1…`), `n4-diesel-110-kw-v3` (`48ff01bb…`): GO each
 
-*1 January 2027, 07:17 to 07:41 UTC. Plain, in that order, over the 17, the stroke, the four's spring, `n4-outlet-heat` and `n4-parts-agree`. Every line read. Built with no warning, lint 0, both generators write the files as they stand; the boost calibration's 24 default cases, the boost's 43 and the host's `[content]` green. N4's tiers: 1102 and 1101 of 1105, the known ones; mine is running as this is written. NOT done: the values bake, the nightlies, the ear.*
+*1 January 2027, 07:17 to 07:41 UTC. Plain, in that order, over the 17, the stroke, the four's spring, `n4-outlet-heat` and `n4-parts-agree`. Every line read. Built with no warning, lint 0, both generators write the files as they stand; the boost calibration's 24 default cases, the boost's 43 and the host's `[content]` green. The whole default tier on the three together (07:41 to 08:04): 1102 of 1105: G's lengths and the two that ask for tables baked on the tree (`host.sim.bakes`, `ui.build`), as N4's. NOT done: the values bake, the nightlies, the ear.*
 
 ### `n4-rotary-join`: the second turbo joins 0.2 s past 4500 rpm, not 1 s
 
