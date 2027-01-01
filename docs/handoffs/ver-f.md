@@ -96,6 +96,8 @@ Linux container, 4 cores, dev build. No window, no macOS, no Windows.*
 | `iex-near-on-map-v3.patch` (`42b1a3fa…`), in its place | **GO**, nothing open (section 100) |
 | `n4-outlet-heat.patch` (`bccda863…`) and `n4-parts-agree.patch` (`c202155e…`), over the 17, the stroke and the four's spring | **GO** each (section 99) |
 | `n4-diesel-110-kw-v2.patch` (`3fec63d8…`), for the window after the turbo's | **GO WITH** its words on the pull narrowed to what holds, and the coin near 1250 rpm a Known (section 101) |
+| `n4-diesel-110-kw-v3.patch` (`48ff01bb…`), in its place | **GO**: section 101's one thing is mended (section 106) |
+| `n4-rotary-join.patch` (`27165a82…`), turbo window; `n4-low-cases.patch` (`34e6b0f1…`), tests only | **GO** each; the rotary's knock marks are met with C's rule on top, not before (section 106) |
 | `b-garage-unsettled-v2.patch` (`f3c6da96…`), over `n4-predict-settled` | **GO**; its cases hold less than they say (section 97) |
 | `b-garage-unsettled-v3.patch` (`3e8c76d9…`), in its place | **GO**: section 97's MEDIUM is closed (section 102) |
 | `b-garage-unsettled-v4.patch` (`d2faf7c6…`), v3 laid over the next window | **GO**: the two files the same to the blob, one line of `CMakeLists.txt` read |
@@ -2771,3 +2773,38 @@ Held to, on a cured bake made on the tree it lands with: at 1000, at most **8** 
 - **The key and the bit, by my own census:** 305 files' sound hashed on both sims: **50 differ, 255 the same to the bit,** and the 50 are the builds with a turbine; the supercharged are among the 255.
 - **N4's law:** its figures right for a gamma of 1.35 (0.1296; 7.714), and it meets the line and its slope at the mean.
 - **`ui.build`'s ten minutes: load, not the form.** Alone on four turbo builds a refined curve takes 12 to 22 % longer on three and 12 % less on the pickup; the four 10 % more time a second of engine. That is no fourfold.
+
+## 106. N4's three: `n4-rotary-join` (`27165a82…`), `n4-low-cases` (`34e6b0f1…`), `n4-diesel-110-kw-v3` (`48ff01bb…`): GO each
+
+*1 January 2027, 07:17 to 07:41 UTC. Plain, in that order, over the 17, the stroke, the four's spring, `n4-outlet-heat` and `n4-parts-agree`. Every line read. Built with no warning, lint 0, both generators write the files as they stand; the boost calibration's 24 default cases, the boost's 43 and the host's `[content]` green. N4's tiers: 1102 and 1101 of 1105, the known ones; mine is running as this is written. NOT done: the values bake, the nightlies, the ear.*
+
+### `n4-rotary-join`: the second turbo joins 0.2 s past 4500 rpm, not 1 s
+
+**The rotary's pull, held to section 104's marks.** The knock table baked by me on this tree with the false retard cured; five runs each, the sim and my four nudges:
+
+| Table | 1000 rpm/s: knocks, most retard (marks 8; 3.0) | 300 rpm/s (marks 20; 3.5) |
+|---|---|---|
+| Cured, the old join | 21 to 27; 5.6 to 6.9 | 26 to 31; 3.1 to 3.7 |
+| Cured, this join, today's cell rule | 13 to 16; 3.6 to 4.0 | 29 to 31; 3.2 to 4.1 |
+| **Cured, this join, C's rule worked by me** | **3 to 6; 1.4 to 2.8** | 13 to 18; 2.9 to 3.3, **once 4.8** |
+| C's rule, the old join (one run) | 27; 5.6 | 26; 3.2 |
+
+- **It takes both files.** What the join leaves is the bake's: at 4829 rpm the top step truly reads 1.3, but by its last sample its load sorts under the next step's, and the row is written 0. C's steady load keeps it at 3.1.
+- At 1000 the marks are met. At 300 the knocks are; the most retard goes over 3.5 in one run of five. To be read again on C's own bake.
+- **A gear change through the join, which N4 had not run:** the rotary's car on its drag run, and the same with each shift 1.3 s early, and with two shifts down and up across 4500 to 6000 rpm. Nothing worse: 120 km/h within 0.02 s, the boost over 5300 rpm 1 kPa less in the mean, the second shaft comes and goes once less.
+
+| Break | What fails |
+|---|---|
+| The wait 0.4 s; 0.6; never by the wait | `GateTest:295`, 2, 5 and 5 times |
+| It leaves at half the join speed | `:315` |
+| The wait 0.05 s | nothing, and nothing is wrong that I can show |
+| It leaves at 1.02 of the join speed | **NO TEST FAILS:** LOW, N4 says so itself |
+
+### `n4-low-cases`
+
+Each of my four LOWs is red now: the wheel's work left in the gas `TurboTest:538`; the net mass over the outflow alone `:539`; the tune part's power, and its torque, `PartsTest:55`.
+
+### `n4-diesel-110-kw-v3`
+
+Against v2 no figure moves. Read: the words in `generate.py`, the case's name and its comments claim one way floored at 1175 and below "at nearly every rate", and the coin from 1200 to 1260 as KNOWN. That is what N4's map and my runs show. The case stands at 1150 and is green; 320 N m is held at 2500 rpm.
+- **LOW, words:** the brief surge on the quickest pulls (600 rpm a second) from 1000 to 1125, which today's engine has not, is on N4's page and not beside the figure.
