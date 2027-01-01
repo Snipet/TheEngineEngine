@@ -3072,3 +3072,37 @@ and to 7c205305's, HEAD's put back and checked; probes/g-bypass-48.txt):
   So s1-cam-rest changes the built run's samples (a new draw: the hashes) and not its sharpest step's size. The
   row's 0.693 on the window is the case's four seeds' coin on a row whose own spread (0.22 a seed) the case holds at
   0.10: at four seeds its floor is too near. The door moved the coin; it did nothing wrong by this row.
+
+## 01:41Z, 1 Jan: g-rebuild-row-hold (the lead's 01:37Z), written BEFORE any of its figures
+
+Read (01:39Z), the door's 48 TYPED runs a side, beside the 48 built (paired by seed; door-48-summary):
+  built 1.120e-4 (sd 3.0e-5) -> 1.142e-4 (3.7e-5): +2.0 %, paired t 0.45, up 23/48, sign-flip p 0.67.
+  typed 9.24e-5 (8.5e-6) -> 9.09e-5 (6.9e-6): -1.6 %, t -1.32, up 19/48, p 0.20.
+  typed / built 0.878 (0.219) -> 0.862 (0.220): -1.8 %, t -0.54, up 25/48, p 0.59.
+  s1-cam-rest moves neither run nor their ratio. NOTE: the ratio's true mean is 0.87, NOT 1.0 (3.8 of its standard
+  errors under 1 at 48 seeds): the typed engine's sharpest step 2.5 s on is steadier and lower than the built one's
+  (sd 8.5e-6 against 3.0e-5). That is a real difference between the two, not the coin; whether it is "something
+  wrong" (a history the rebuild keeps) or the built engine's own rarer events (the outlet's clip at 2500 K) is open.
+
+THE LAW (before the figures). The row must catch a part that a rebuild did NOT switch: the typed engine is then the
+engine built with the OLD value, and its ratio to the new one is built(from) / built(to), per seed; that figure per row
+is measured here beside the null and named the row's break. It must not catch two draws of the same engine: a typed
+engine that is the built one. The flags (every used pipe's packing, scattering, wall: exact) are kept as they are;
+they catch a flag not switched with no noise at all. The sound's hold is for what the flags cannot see.
+The draw: the seeds are fixed, so a night's reading is fixed for a sim; a change to the sim redraws every sample (the
+door did). So "red less than once in some hundreds" is over sims: the chance that N fixed seeds' mean falls outside
+the bound, modelled by the seeds' own spread.
+
+Prediction (before the measure; 24 seeds a row, all 45 rows, both sims, four figures: rms and sharpest, 0.5 s and 2.5 s
+on; the built runs shared between rows of one key and base):
+  1. rms: sd a seed 0.04 or under on every row, both windows, both sims; every row's mean within 0.05 of 1 except the
+     three named transients (0.90 or so, as written).
+  2. sharpest: sd a seed 0.08 to 0.25; first's bypass 0 -> 1 settled the largest (0.22) with its mean 0.87; most rows'
+     mean within 0.10 of 1.
+  3. within two of their own spreads (of the mean of four) of a bound today: first's bypass 0 -> 1 settled sharpest;
+     and 2 to 6 others, all sharpest steps.
+  4. the break (part not switched): rms alone catches it on the rows whose kinds differ in level by over 10 %: most of
+     mufKind and resonator, not the converter's 1 <-> 2 nor primStepAt (their sound alike); there the flags catch it or
+     nothing does. I predict 10 to 20 of the 45 rows have a break the sound cannot see at 24 seeds.
+  5. seeds needed for a false red under 1 in 300 nights across the case's 180 figures: 12 to 24 at the 10 % and 30 %
+     bounds; the case's time scales with them: 1341 s at four seeds now, some 60 to 120 minutes at 12 to 24.
