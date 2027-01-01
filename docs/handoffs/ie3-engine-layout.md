@@ -297,6 +297,8 @@ The V6 15 is silenced again, on each. The superbike's is louder than it was on H
 | This tree, without `h2-rotary-key` | **8 of 448**, all `v6-35-na` made a four-rotor and switched off within 4 s (8 of its 12 there) |
 | With it | to come, on the final tree |
 
+**`ui`'s tests on `e6bd69ec`:** day tier 508 of 508, lint 0 (10:43 to 10:47 UTC); **the night 30 of 30,** alone (10:47 to 11:32 UTC; 25,140 MB free before and after; the tree the same before and after).
+
 ### The probe
 
 Apply `ie3-layout.patch`, then `ie3-duck-probe.patch`; build `tee-ui-build-tests`; its first lines say how to run it. It writes 123 recordings (some 240 MB); in four parts on four cores it took under two minutes, its build among them, and `ie3-duck-probe.py` prints the table above from them. The change is at sample 48,128 of each. It drives the engine player: the host's own road is not in it.

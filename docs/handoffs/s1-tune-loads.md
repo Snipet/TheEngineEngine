@@ -3,7 +3,7 @@
 `patches/s1-tune-loads.patch`. Window (C), under the one bake, right behind `s1-cam-light-pedal` (the lead, 1 Jan, 10:41, 10:43).
 FP lent `TuneWorkspace.cpp`, `TuneDemo.cpp`, `tune.md`; `fp-tune-dots` lies behind this. Readers: VER-F the fields, VER-E the page.
 
-**The fault.** TUNE lit the cam maps' cell at the manifold's load. On a light pedal the ECU reads them at 0.65 and the pedal: the
+**The fault.** TUNE lit the cam maps' cell at the manifold's load. On a light pedal the ECU reads them at 0.65 and the plate asked for (the pedal, on every shipped build): the
 V12 at 1000 rpm and 0.15 showed 0.94 and was read at 0.80. Who edited the cell under the dot heard nothing change.
 
 | `tel.ecu.` | What | Against `ecu.load` |
@@ -37,3 +37,6 @@ Day tier, over `s1-cam-light-pedal` on the window's tree: 1171 passed, 1 failed 
 Refiled 11:19 as 67b6ea99 (for c19e9923): `scripts/lint.sh` was red, which I had not run (FP's finding): the knock table's quotient moved
 to a line of its own, and `scripts/lint-air.allow` named the old one. That one line of the list changed, no code; lint green on
 both of my files.
+
+Renewed as b005c34f (for 67b6ea99): laid over `s1-cam-light-pedal` 7a7b59e4, whose bound goes by the plate asked for; the same
+fields, the same page, three lines of words. The tier over both is running.
