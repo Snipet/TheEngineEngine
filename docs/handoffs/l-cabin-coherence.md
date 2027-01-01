@@ -4,7 +4,7 @@
 has landed: it must not be fitted to a fault that is about to move. It starts from VER-G's boxer: v2's boxed pulsing
 and the exhaust cancel in the seat (−13.6 dB in the 125 Hz octave at 3500 rpm); bare, they add.
 
-Measured 02:50 to 03:17 UTC by `date -u`, one reading each, no ear.
+Measured 02:39 to 03:17 UTC by `date -u`, one reading each, no ear.
 
 ## (1) How far it reaches on today's `main` (no v2, no turbo window)
 
@@ -34,7 +34,7 @@ Measured 02:50 to 03:17 UTC by `date -u`, one reading each, no ear.
 - **So on today's `main`, at the Driver camera, a build's seat level and tone hang on phases as well as levels,** on
   a third of them by more than 2 dB, and on the turbo four among them. That is part of what the owner may be hearing,
   on which build and camera not known.
-- **Predictions (02:50), said plainly: all four wrong.**
+- **Predictions (02:39:10 by the file), said plainly: all four wrong.**
   - "Above 500 Hz all within 3": wrong.
   - "10 to 20 builds departing, more over than under": wrong (24, nearly all under).
   - "2 to 6 cancelling past −6": wrong (12).
@@ -52,7 +52,7 @@ Measured 02:50 to 03:17 UTC by `date -u`, one reading each, no ear.
 - **So the sign is a question for the intake's owners (N1, N4), not a cure:** which convention is the physics, and
   what it does to every build's tone. It moves every build, the reference too, and the reference is held to the bit by
   rule.
-- Prediction (03:15): "the fours' mouth band mended, the V10's 50 Hz unmoved": half right; the V10's 50 Hz moved too.
+- Prediction (03:16:40 by the file): "the fours' mouth band mended, the V10's 50 Hz unmoved": half right; the V10's 50 Hz moved too.
 
 ## (2) What a real cabin does at 60 to 250 Hz, and what the Driver camera has today
 
