@@ -1440,3 +1440,148 @@ ddd36321, building again):**
 The tree is ae4afb1f. It is laid without H2's air conditioner and rotaries (rows 3 and 4; new sums not yet in).
 `heat-duck-click` (tests and words) follows behind 6. `ie3-bank-glide` 1ef8f363 (row 7) is not yet laid. That window
 moves `sim`, so it owes its own keys chain on its final `sim`.
+
+## VER-F's second hand on the cliffs, and the unblown read (the lead, 05:14). PREDICTION, pushed before any run (05:15:20 UTC)
+
+VER-F nudged the gas-speed factor of the wall heat (`sim/core/wallheat.fm` :100 and :136, by 1 and 2 parts in 100,000)
+on five builds, five bakes each, spark stage alone, cam held. VER-F confirms the cliffs (with C's ramp the moves fall
+under 0.7), but finds that they are not the whole:
+- **(a) The read itself moves on unblown engines, with no cliff near.** The 3.5 V6 at 3314 rpm and a quarter pedal reads
+  5.1, 3.1, 1.8, 1.8 and 2.2 deg. The V12 at 4257, full, reads 2.5, 1.5, 0.8, 3.1 and 2.4.
+- **(b) A tie in the loads:** two of the rotary's steps at 4829 rpm at 1.45 atm.
+- **(c) The same point reads 0.1 or 7.1 by which speeds ran before it:** 2 such in 705 points.
+
+**P's check, asked:** the same two points under P's nudge (`duct.fm:379`, 1.49, 1.50 and 1.51, one binary, spark stage
+alone on the shipped builds): each point's own mean retard, three bakes, and the retard's trace over one dwell.
+
+**P's PREDICTION:**
+- My nudge moves both points' mean retard by **more than 1 deg** across the three: a different draw of the same
+  chaotic run, just as VER-F's does. So the read's own scatter is a **third cause**, general to unblown builds at some
+  points, and C's file must cure it too.
+- My turbo four's 0.2 typical was the typical point. VER-F's two are the bad tail.
+- The trace will show the mean taken over two 1 s windows holding only a few of the control's sawtooth periods. At
+  3314 rpm and a quarter pedal the knocks are few, so the windows' counts are small and the mean jumps by a whole step.
+
+**RESULTS (05:20): VER-F's two unblown points under P's nudge.** The shipped builds, spark stage alone, one binary; three
+bakes each (1.50, 1.49, 1.51). Each entry is the POINT's own mean retard, in deg.
+
+| point | 1.50 | 1.49 | 1.51 | spread | VER-F's five (wall-heat nudge) |
+|---|---|---|---|---|---|
+| `v6-35-na` 3314 rpm, pedal 0.25 | 5.1 | 4.9 | 5.1 | **0.2** | 5.1, 3.1, 1.8, 1.8, 2.2 |
+| `v6-35-na` 3314, pedal 1.00 | 3.2 | 3.0 | 3.8 | 0.8 | |
+| `v12-65` 4257 rpm, pedal 1.00 | 2.5 | 2.9 | 1.5 | **1.4** | 2.5, 1.5, 0.8, 3.1, 2.4 |
+| `v12-65` 4257, pedal 0.50 | 5.2 | 4.6 | 3.2 | 2.0 | |
+| `v12-65` 4257, pedal 0.15 | 1.6 | 1.8 | 3.7 | 2.1 | |
+
+- **The prediction was HALF RIGHT.**
+  - **The V12: RIGHT.** My nudge moves its point reads by 1.4 to 2.1 deg with no cliff near, so the read's own scatter
+    is a THIRD CAUSE beside the two cliffs, and C's file must cure it too.
+  - **The V6 at a quarter pedal: WRONG.** My nudge moves it by only 0.2 deg, where VER-F's moves it by 3.3. The bases
+    agree (5.1 on both sides).
+- So **VER-F's nudge reaches something mine does not: the cylinder's heat.** On that point the wall-heat factor moves
+  the knock itself, not only the draw. It reads as a trend over VER-F's five (5.1, then 3.1, then 1.8), not a coin. That is
+  a sensitivity of the read to the wall heat, worth VER-F's and HEAT's look: is a part in 100,000 of the wall's gas-speed
+  factor meant to move a quarter-pedal knock by 3 deg?
+- **The trace over the dwell was NOT obtained.** `tee-dyno --predict --history` prints only the cycles' torque, and with
+  the build's table off it did not reach the bake's knock-limited state at that point. The retard's sawtooth over the two
+  windows needs a hook in the predictor, which P has not written. Whether the mean is taken over whole periods of the
+  control's sawtooth, and how many, is NOT answered here.
+- In passing: at 4257 rpm full pedal, with the table off, 1.51 gave the same cycles to the digit as 1.50. A nudge does not
+  always reach a given run.
+- **For the turbo window (the lead, 05:14):** the values bake waits for **"the table holds under a meaningless nudge on
+  blown AND unblown builds"**, not for a date.
+Data: `docs/handoffs/probes/p-unblown-nudge/`.
+
+**S1's reading (05:24, `s1-knock-read.md`), and P's second hand on it from the bakes' own print, with no hook (05:25).**
+S1 finds that at VER-F's two points the engine does NOT knock in the dwell: 0 knocks are counted. The read is the
+retard left by the point run before on the same instance (1000 rpm), falling at 2 deg/s. Set to 0 as the point
+begins, both read 0.000.
+
+**P's check:** the bake prints each point's "tooth" (`retardTooth` = the most retard less the mean). For a retard that
+only FALLS at 2 deg/s over the two 1 s windows, the tooth is exactly 2.0. Real knocking gives a sawtooth with a small
+tooth.
+
+| bake (P's six runs of the night) | points with retard 0.5 or more | of them, tooth 1.8 or more (a pure fall, no knock) |
+|---|---|---|
+| `v6-35-na`, 1.50 / 1.49 / 1.51 | 17 / 18 / 17 | **7 / 7 / 7** |
+| `v12-65`, 1.50 / 1.49 / 1.51 | 20 / 20 / 20 | **8 / 10 / 8** |
+| `turbo-four-20-gdi`, three, and three at 4x dwell | 37 to 40 | **0** |
+| `small-block-57-carb`, three | 3 | **0** |
+
+VER-F's two points are among them: the V6 at 3314 and a quarter pedal (tooth 2.0), and the V12 at 4257, full, 0.50 and
+0.15 (tooth 1.9).
+
+**So S1 is right, and P CORRECTS his 05:21 line.** What P called "the read's own scatter, a third cause" on the V12 is
+**retard carried over from the point before**. The nudge moves how long that point held, and so how much retard is
+left. It is not knock, and not the draw of a knocking read.
+- On the turbo four and the small-block, every read is real knock (teeth of 0.4 to 0.8). There the two cliffs and the
+  draw stand as found.
+- **The third cause is a carried state of the predictor's instance. Its cure is the point's retard at 0 as it begins
+  (S1's 0.000), C's to put in the bake or the predictor.** C's file then cures the cliffs, and this beside them.
+- **A finder for anyone, without a hook:** in any bake's print, a cell whose tooth is 2.0 (1.8 or more) with its mean
+  over 0.5 is carried retard, not knock.
+- VER-F's (c) (the same point reading 0.1 or 7.1 by which speeds ran before it) is, by this, the same cause.
+Data: `docs/handoffs/probes/p-unblown-nudge/tooth.txt`.
+
+**The window after the keys window: H2's two FILED (H2, 05:27), and the whole list laid by P over 9870ef29 (05:27):**
+
+| # | file | sum | lies | `sim` after |
+|---|---|---|---|---|
+| 1 | `h2-opened-parts-v2` | 2f828e73 | plain | 15af241d |
+| 2 | `heat-switch-keeps-v2` (only with 6) | 94c04a54 | plain | 283084f0 |
+| 3 | `h2-air-conditioner-v3` (replaces df753b30; only with 4) | 486bb492 | plain | 67510b5a |
+| 4 | `h2-rotary-idle` | 13979ab4 | plain | **60f4ffdd**, H2's figure |
+| 5 | `heat-open-duck-v2` | 60d38334 | plain, no `sim` | 60f4ffdd |
+| 6 | `heat-angle-glide` | e0ea07d6 | plain | 4d6d8533 |
+| 7 | `ie3-bank-glide` | 1ef8f363 | plain, tests only | **4d6d8533** |
+
+- Every file goes on plain. The tree is 7fa9bcd8, with `tests` c881be01 and `ui` 61ee4920.
+- `heat-duck-click` follows behind 6 when filed.
+- H2's 3 and 4 move the `sim` key (`host.sim.bakes` is red until a bake). They wait for N1's shared port and the
+  lead's word. So this window owes its own keys chain on its final `sim` (4d6d8533 as it stands), and stage 1 must
+  show keys only or name the cells. The rotary idle law is the first place to look at the rotaries' cells (N1, 22:56).
+- Night: the full forms' entry takes 1005 s of its 1800 TIMEOUT with HEAT's file in (H2 told the lead and HEAT).
+
+## THE WINDOWS' ORDER, stated (the lead, 05:28; P, 05:30)
+
+- **(A) The keys window:** the 32 and C's required small file, on tree 9870ef29 plus it. It is pushed when C's file is
+  read and run.
+- **(B) H2's and HEAT's window:** the seven laid above, then `heat-angle-glide` v2 (coming: IE-3 found a pick of "V6 15
+  degrees" never silenced), `heat-duck-click`, and at its end a tests-only file of HEAT's that makes `flip` a night
+  entry of its own (H2 found the core's full-forms entry went from 259 s to 1005 s).
+- **(C) The turbo window:** N4's files, the wall, form A, C's bake versions and P's ONE values bake. It waits on C's knock
+  rule, which has grown tonight with the carried retard. So it is not today.
+- **THEREFORE (B) LANDS BEFORE (C).** IE-C's trial of (C) is laid again over (B)'s tree.
+- Had P had the order otherwise? P's list at 02:46 named only (A) then (C), because it was written before (B) had its
+  files, and P's page called (B) "the window after the keys window" without placing it against (C). (B) before (C) is
+  what P's lays have assumed since 05:11: every lay of (B) is over 9870ef29, (A)'s tree. Nothing of P's stands on another
+  order.
+
+**(2) Three tests-only files at (B)'s head, laid by trial over 9870ef29 (05:30):**
+
+| # | file | sum | readers | lies | `sim` |
+|---|---|---|---|---|---|
+| B0a | `n1-one-bench` | 9aa5e7fb | VER-E: GO | plain | faccf7a1 |
+| B0b | `n1-bench-guard` | **251072d5, filed** | P finds NO reader's word on any page | plain | faccf7a1 |
+| B0c | `s1-one-player-v2` | 7baec63e | VER-E: GO | plain | faccf7a1 |
+
+All seven go on plain behind them, with `sim` **4d6d8533** at the end, unmoved. The tree with the three is
+**`ade9bfdf9fe6970618e770b500745a82672b5a1e`**. `n1-bench-guard` needs a reader.
+
+**(3) "It waits for N1's shared port": what that is today.** The file is **`n1-shared-port-4`** (2f02c89f, filed 31 Dec
+21:05). `-3` (172216f1) is superseded and its file removed. Its count case is `n1-shared-port-idle-count` (2f96c9e1,
+tests only).
+- **Read:** G GO (21:07) and VER-S GO (21:32) on 2f02c89f.
+- **Its place, ruled (the lead, 22:11):** AFTER H2's rotary file (with the air conditioner's), then the count case,
+  "with P's bake; the owner's table before anything lands". So it does not come before the rotaries' idle; it comes
+  after it. It rides in (B) behind row 4, since its count case is red without H2's law.
+- **Still owed** (`n1-runner-tally.md` 13.2, "Left"): the whole tier with both files, H2's new night entry, and the two
+  rotary cars on `-4` under the new law. N1 runs them once H2's file is filed, which it now is (13979ab4). So N1 has
+  work to do, and it needs no setting.
+- **Laid by P over (B) through row 4:** both go on plain (`sim` 1323653f). The duck, the glide and the bank-glide go on
+  plain behind them: `sim` **05fee6d0**, tree 10c630b5 (without the three head files).
+- By N1's measure at held points (13.3), `-4` owes the bake its keys alone.
+
+**(4) Stage 1 on (B) as a trial:** the chain on tree 7fa9bcd8 (`sim` 4d6d8533, without `-4`) started at 05:29. Keys only
+are expected, and the rotaries' cells under H2's idle law are where to look. The real chain runs on (B)'s final tree,
+which will have `-4` and the glide's v2.

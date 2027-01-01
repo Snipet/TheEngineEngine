@@ -19,6 +19,7 @@
 | 11 | `k-host-night-split-v2` | `2364ca0b` | GO WITH 1 LOW | 1 Jan 03:39 |
 | 12 | `heat-switch-keeps-v2` (the first form: section 5) | `94c04a54` | GO WITH 2 LOW | 1 Jan 04:15 |
 | 13 | `s1-wall-carry-v3`, its new cases (v4 to come) | `983d48b3` | GO WITH 1 LOW, only behind `n4-outlet-heat` | 1 Jan 04:38 |
+| 14 | `s1-wall-carry-v4` | `1c3fb4d9` | GO, only behind `n4-outlet-heat` | 1 Jan 05:22 |
 
 Waiting: `h2-opened-parts` with `heat-switch-keeps` v2, together, on a base that holds `s1-volume-clock`; `h2-starter-back` v3, the difference between its two forms only.
 
@@ -159,3 +160,14 @@ One file of tests, for the macOS red of run 53049823445.
 - **Breaks, 5, with the day's wall cases:** all red: no carry, its sign turned, 30 and 300 times too strong, the states thrown away. The typed length's own case is red for the last three.
 - **Run:** the day case green, 42 s; `ui.build.exhaustnightly` by ctest, 1024 s.
 - **Not run:** the night's case every 240 samples; the exhaust's other nights (S1's 74 of 75); the tier; the bypass row, which is v4's.
+
+## 14. `s1-wall-carry-v4` `1c3fb4d9` (S1): GO
+
+Read for what is new since v3 (section 13). Section 13's condition stands: behind `n4-outlet-heat`.
+
+- **Base:** section 10's (`sim` faccf7a1) + `g-rebuild-row-hold` 7e563dd4 + `s1-one-player-v2` 7baec63e, all plain. With it `sim` a4aa026b, as v3; `tests` 049e622f. No warning.
+- **The typed length** is held by the thump of carried less standing, at 0.01: at most 0.0063 by night. Section 13's LOW is closed.
+- **The idle's night case** counts the blocks sharper than 12.5e-5 that lie by a wall designed again, at most one. As filed 0 of 378. Breaks, mine, all red by the count and by the old hold on all four seeds: no carry 18, a carry three times too strong 18, its sign turned 20, the states thrown away 94. So three times too strong, which the typed length lets by, is red on an engine too.
+- **The bypass row** is held as G's others: 0.979 early and 1.016 settled, within 30 %. The case's own words say that this row will not see the tick come back; the idle's case does.
+- **Run:** the three night cases by ctest, two at once: 3 of 3: the idle's 76 s, the typed length's 261 s, G's whole rebuild case 1488 s (four processes on the machine for part of it).
+- **Not run:** the tier (S1's was running); `ui.build.exhaustnightly` on N4's cure; the exhaust's other nights.
