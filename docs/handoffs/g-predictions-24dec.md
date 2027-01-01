@@ -3507,3 +3507,11 @@ CORRECTION (06:14:31Z, X's catch at 06:14Z): in the boosted lug's read I gave th
 outlet sides. Against the HIGHER side (the one that binds), the margin on boost (100 to 122 kPa) is 0.23 to 0.26, not
 up to 0.30; and the vee at 1981 rpm (31 kPa) is only 0.047 to 0.048 over its outlet (0.790 against 0.742 with the
 law; 0.781 against 0.734 without), not 0.05 to 0.09. The nearest point to the line. The ruling (said) does not move.
+
+Read (06:21:42Z), THE FOUR'S SPLIT WITH N4, placed: N4's 0.78 is its own four's FILE (52 / 50, A/R 0.47, one scroll, gate 22.3
+mm, spring 45: its gate steady at 0.66), not its tree; N4 reads the branch's SHIPPED four (the file both my trees carry:
+twin scroll, no A/R, the gate matched, 31 mm, spring 60) 0.633 to 0.644 on 5cba88a8, its gate hunting 0.05 to 0.50.
+Mine, the shipped four on the final form, the gate's lift over the second read: 0.070 to 0.950 (HUNTING, across
+nearly all its travel): the port row 0.529 is a hunting gate's reading. At 62 / 62 with the gate 24.5 mm (smaller
+than the matched 31: the boost up, as it should be) the lift 0.763 to 0.968 and the row 0.671. So the four's low row
+was its gate's hunt, not the gas and not the form. The four to be read for the page is N4's whole exhaust when it exists.
