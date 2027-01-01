@@ -1,4 +1,4 @@
-From 7b5c770d79f14246f228019cd301d5a45cd33cf0 Mon Sep 17 00:00:00 2001
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Fri, 1 Jan 2027 00:55:27 +0000
 Subject: [PATCH] tests: one compiled player a process where a case made its
@@ -10,10 +10,13 @@ own sake, and the road's coasting pair. The exhaust's part-2 entry compiled sim/
 Every line these entries print is the same but for times. Left alone: EngineTest's own proof, and the cases
 that need two players alive.
 
+v2 (VER-E's LOW): that proof leaves the other engine's controls set and holds that the next one's are a fresh player's.
+
 Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01LFAGgRFLCqUWR2wQGFuR6o
 ---
  tests/sim/Twin.h                       | 13 +++++++++++++
+ tests/sim/core/EngineTest.cpp          | 15 ++++++++++++++-
  tests/sim/core/GearsTest.cpp           |  2 +-
  tests/sim/core/GeometryInPlaceTest.cpp |  8 ++++----
  tests/sim/core/IntakeZeroTest.cpp      |  4 ++--
@@ -24,7 +27,7 @@ Claude-Session: https://claude.ai/code/session_01LFAGgRFLCqUWR2wQGFuR6o
  tests/sim/exhaust/TailJunctionTest.cpp |  4 ++--
  tests/sim/exhaust/ValveTest.cpp        |  4 ++--
  tests/sim/vehicle/RoadSpeedTest.cpp    |  2 +-
- 11 files changed, 33 insertions(+), 20 deletions(-)
+ 12 files changed, 47 insertions(+), 21 deletions(-)
 
 diff --git a/tests/sim/Twin.h b/tests/sim/Twin.h
 index 746c29f2..26410baf 100644
@@ -50,6 +53,50 @@ index 746c29f2..26410baf 100644
      inline EngineBuild engineBuild(const EnginePlayer& player, const std::string& name)
      {
          EngineBuild build;
+diff --git a/tests/sim/core/EngineTest.cpp b/tests/sim/core/EngineTest.cpp
+index a042d3e2..ba4cf161 100644
+--- a/tests/sim/core/EngineTest.cpp
++++ b/tests/sim/core/EngineTest.cpp
+@@ -15,6 +15,7 @@
+ #include <utility>
+ #include <vector>
+ #include <cstdio>
++#include <cstring>
+ 
+ using tee::test::core::Bench;
+ 
+@@ -588,7 +589,8 @@ TEST_CASE("X-025: a two-stroke rotary is refused, says so, and runs as the rotar
+ TEST_CASE("a kept player reset is a fresh player, to the bit", "[core][engine][reset]")
+ {
+     // (the cases share one compiled player, reset between them (Engine.h): the default V8's first second from a fresh
+-    // player and from the kept one reset after another build has run on it are the same samples)
++    // player and from the kept one reset after another build has run on it are the same samples; and its controls are a
++    // fresh player's, whatever the other left set: some of them, a brake with the car parked, no sample of it would show)
+     auto second = [](Bench& b) {
+         std::vector<float> out;
+         b.start(0.0);
+@@ -600,10 +602,21 @@ TEST_CASE("a kept player reset is a fresh player, to the bit", "[core][engine][r
+         Bench other("archetypes/turbo-four-20-gdi");
+         other.start();
+         other.play(1.0);
++        tee::EnginePlayer::Controls& c = other.ctl();
++        c.ignition = tee::EnginePlayer::kIgnitionOff;
++        c.throttle = c.brake = c.clutch = c.handbrake = c.steer = 0.5f;
++        c.lever = c.shiftUp = c.shiftDown = c.buttons = c.strip = c.scopeOn = c.bakeMaps = 1;
++        c.mode = tee::EnginePlayer::kModeDrive;
++        c.dynoSpeed = c.dynoRate = c.holdSpeed = 300.0f;
+     }
+     Bench kept("default");
++    const tee::EnginePlayer::Controls left = kept.ctl();
+     const std::vector<float> a = second(kept);
+     Bench fresh("default", true);
++    const tee::EnginePlayer::Controls own = fresh.ctl();
++    // (their bytes: seventeen numbers of four with no gap between, so a field added asks to be looked at here)
++    static_assert(sizeof(tee::EnginePlayer::Controls) == 17 * 4);
++    CHECK(std::memcmp(&left, &own, sizeof left) == 0);
+     const std::vector<float> b = second(fresh);
+     REQUIRE(a.size() == b.size());
+     CHECK(a == b);
 diff --git a/tests/sim/core/GearsTest.cpp b/tests/sim/core/GearsTest.cpp
 index 652e727d..cc9ea217 100644
 --- a/tests/sim/core/GearsTest.cpp
@@ -199,7 +246,7 @@ index 09d66f21..716688d8 100644
      p->reset();
      applyBuild(*p, b);
 diff --git a/tests/sim/exhaust/RebuildKindTest.cpp b/tests/sim/exhaust/RebuildKindTest.cpp
-index e488be35..f11251f9 100644
+index 503faaaa..b4e7bebe 100644
 --- a/tests/sim/exhaust/RebuildKindTest.cpp
 +++ b/tests/sim/exhaust/RebuildKindTest.cpp
 @@ -28,7 +28,7 @@ using namespace tee;

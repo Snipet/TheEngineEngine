@@ -1,0 +1,22 @@
+from rn import *
+root=6**.5; R=np.random.default_rng(9)
+sp={'f':((.0301,.1154),(.0202,.1390)),'4':((.0057,.1158),(.0053,.1213)),'h':((.0353,.1283),(.0380,.1157))}
+fam={30:'f',38:'f',11:'f',9:'f',26:'f',25:'h',28:'h',41:'4'}; late=(.0081,.100)
+named={(30,0,1):(.873,.244),(30,1,1):(.862,.220),(41,0,0):(.909,.006)}
+def line(r,w,m):
+    sd=late[m] if w==2 else (.0093 if (w,m)==(1,0) and r==30 else (.0353 if (w,m)==(1,0) and r==9 else sp[fam[r]][w][m]))
+    b=max(.10 if m==0 else .30,4*sd/root)
+    if m==0 and w>=1: b=max(.02,5*sd/root)
+    lo,hi=1-b,1+b
+    if (r,w,m) in named: a,s=named[r,w,m]; lo=min(lo,a-4*s/root)
+    return lo,hi
+tot=out=0; res={'wm':0,'ww':0}; worst=[]
+for r in fam:
+    for w,t in ((0,.5),(1,2.5))+(((2,5.0),) if r==30 else ()):
+        for m in (0,1):
+            lo,hi=line(r,w,m)
+            for s in ('wm','ww'):
+                x=q(s,r,t,m); g=x[:len(x)//6*6].reshape(-1,6).mean(1); o=((g<=lo)|(g>=hi)).sum(); tot+=len(g); out+=o; z=R.choice(x,(300000,6)).mean(1); p=100*np.mean((z<=lo)|(z>=hi)); res[s]+=p; worst.append((p,name[r],t,'rms step'.split()[m],s,'%.3f..%.3f'%(lo,hi),'nights %.3f..%.3f'%(g.min(),g.max())))
+print(tot,'night readings,',out,'out; resampled, sum over my eight rows, % of nights',{k:round(float(v),4) for k,v in res.items()})
+for z in sorted(worst,reverse=True)[:6]: print(z)
+print('the line nearest to red by its margin in resampled sds:'); 

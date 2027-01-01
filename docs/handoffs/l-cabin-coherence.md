@@ -111,6 +111,39 @@ From VER-G's own stems:
   −7 to −8. That is WORKED OUT from one moment, not run over the pull.
 - Under (d) it is not known. The null would move with rpm, and the boxer's pull would cross it rather than sit in it.
 
+## (5) The census again, with the physics' sign on all 33 (1 Jan, 04:16 to 04:19 UTC)
+
+Same 693 renders' groups, same Driver camera, same three speeds; only the "whole" renders are re-made with a probe in a
+scratch copy of `main`'s sim that radiates d(flow OUT)/dt at the mouth (`LS_INTAKE`) **and** at the boost machine's
+inlet (the `turbo` term of `LS_BAYOPEN`). The powers (groups 1 to 6) do not hang on a sign, so they are the same.
+
+**A fault of mine, withdrawn:** my first run of this (04:10) flipped the mouth only, so on the 15 machine builds the
+mouth and the compressor's inlet stood at opposite signs. Its figures (22 under, 18 cancelling, the turbo four −9.0 LU,
+the rotary −10.1) are **withdrawn**; they are no sign that ships.
+
+| | as is (`main`) | physics' sign, mouth + inlet |
+|---|---|---|
+| over +3 dB somewhere under 250 Hz | 4 | 5 |
+| under −3 dB somewhere under 250 Hz | 24 | 20 |
+| a cancelling past −6 dB in some third-octave | 12 | 16 |
+| LU, whole less powers, within 2 at all three speeds | 21 | 21 |
+
+- **Predictions.** 04:10 UTC (written for the whole flip): past −6 from 12 to 10–16, under −3 at 18–26, LU within 2 on
+  18–24. All three **right** (16, 20, 21). 04:16 UTC (for the re-run): the turbo four's and rotary's −9/−10 shrink by
+  3 to 8 dB. **Wrong in size:** they went away entirely (four +1.2, rotary +3.3 at 0.55), a shrink of 10 and 13 dB.
+- **The sign moves the nulls, it does not remove them.** The deepest bands with the sign: kei −14.5 dB at 315 Hz
+  (0.8), three −13.8 at 200 (0.55), boxer −13.3 at 125 (0.3), roadster −11.0 at 63 (0.3), big block −9.9 at 315,
+  four-cam V8 −9.3 at 250, hot hatch −9.1 at 63, the V8 −8.9 at 63, pickup diesel −8.4 at 125, tractor −7.8 at 125;
+  six more at −6.0 to −6.3.
+- **LU, the largest moves** (0.3/0.55/0.8): economy four −0.5 −1.1 −5.3 → −2.1 −0.7 +0.9; small block +0.6 −4.5 +0.2
+  → −2.2 +1.1 −1.7; hot hatch −0.7 −4.9 −1.5 → −3.1 −0.2 −0.1; three +2.0 +0.6 +0.7 → −2.3 +3.7 +2.7; kei +1.7 −0.5
+  +1.9 → −0.4 +3.7 +1.7. The sign swaps which speed a build loses or gains at; it leaves the spread about where it was.
+- **For the cabin's card (d):** write it against this column. The Driver camera is still fully coherent under the
+  physics' sign, and the nulls it makes are as deep and as many (16 builds past −6, the boxer's 125 Hz null is still
+  there at −13.3). So (d) is needed for the same reason as before, and the sign is no mend for it.
+- Renders and the tables are in `out/xcoh/` (`census-flip.txt`; the withdrawn run kept as
+  `census-flip-mouthonly.txt`), not committed.
+
 ## Sources
 
 - COMSOL, car cabin acoustics model: https://doc.comsol.com/6.1/doc/com.comsol.help.models.aco.car_cabin_acoustics/models.aco.car_cabin_acoustics.pdf

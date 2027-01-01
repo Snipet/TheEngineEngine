@@ -1568,3 +1568,27 @@ Not done here: its night cases, driving in gear, HEAT's 305 openings, any listen
 ## B's `b-bake-lowered-early` (18fccce5): GO (1 January, 04:00 UTC)
 
 One test case, READ whole; laid over main 0429792f with HEAT's form A v3, predict-start and one-road v3, Linux. The bake's own thread lowers itself in its first line, and only that thread says "Baking" or "Checking" (READ, `Bake.cpp`), so the count is final when the case reads it. MEASURED: green three times, 9 to 10 s beside other work; **green over a cache folder that holds the six's finished bake, where today's form waited 300 s and went red**; with the lowering taken out of `coordinator()`, red at the device half (0 for 1). Given up, and said in the file: a lowered bake is no longer timed to its end here.
+
+## G's `g-rebuild-row-hold` (7e563dd4): GO (1 January, 04:20 UTC)
+
+Tests only, one case of `RebuildKindTest.cpp`; READ whole; laid on the window's 25 (`sim` faccf7a1), Linux. Data: `probes/ver-s-rebuild-row/`.
+
+**1. The lines, on draws that are nobody's but mine.** Seeds 1000 to 1023 (the bypass to 1047), which G had not seen and got only after filing; the bypass, the two rows I had named worst, and five by a die; both `sim`s; held against the lines as the filed code reckons them, six seeds a night. MEASURED: **0 of 320 night readings out.** Resampled, my eight rows together go red on 0.004 % (ce7e9cf2) and 0.023 % (the window) of nights. G's "under 1 in 2000" for all 45 agrees.
+
+**2. The row is restated, not loosened.** At 5 s on it reads 0.999 (0.067) and 1.008 (0.091) on my seeds: the mean stands at 1, and 0.70 is the others' bound. Today's hour reads 0.876 and 0.878: the same on both `sim`s, so the window moved nothing.
+
+**3. The case itself, MEASURED, each run whole:**
+
+| | |
+|---|---|
+| The window's `sim`; ce7e9cf2's | green; green |
+| Break: no switch made at all | **45 of 45 rows red,** 42 by flags, first's converter 1 to 2 and 2 to 1 and the four-cam's crossKind 0 to 2 by the sound alone, the last **only by the new tight line** (1.059 for 1.020) |
+| Break of my own: a pipe once packed keeps its packing's figures, every flag right | **6 rows red** by the sharpest step alone (0.44 to 2.51); no flag differs |
+
+The second break is the fault the sound is there for, and G had none of its kind: the 30 % line earns its place. G's b2 to b10 I did not repeat.
+
+**4. The two stated limits: acceptable, as stated and with the card.** bR (a remake to the same gas) is no fault. bW is a true gap against the row's name: a switched engine whose walls suit another gas is NOT the one built from the start, and the row is green. I accept it because what it hides is small by G's figures (at 30 % in sound speed the level moves under 1 %, the sharpest step 17 to 23 %), because the case says it in plain words, and because a check of the walls' own fields, as the flags are read, is the right instrument and not a tighter ear. Condition, which is G's own: `g-wall-design-check` stands before `s1-wall-carry` lands, for that file changes how walls are made. I did not repeat bW.
+
+**5. The night:** four runs side by side here took 677 to 697 s each. G's +91 to +112 s is not checked; with built runs shared it is 402 runs for 360, twelve of them longer, which fits.
+
+**LOW, comment only:** "VER-S's 1.000 (0.069) and 1.015 (0.096)" are seeds 0 to 23, G's own draws again. My own are 0.999 (0.067) and 1.008 (0.091), 48 seeds. To be put right when the file is next opened (HEAT's re-lay of form A, or the carry).

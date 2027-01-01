@@ -103,6 +103,7 @@ not list. MEASURED: run here. READ: in the code. JUDGEMENT: mine. Linux containe
 | `ie3-layout-5.patch` `2d357fcb` (`-4` `1700fc4d` over H2's six) | **GO** (section 54, its end) |
 | `heat-switch-keeps.patch` `a320bb6f` | By its sound: **(a), the engine's own answer; no step a person hears.** GO as a Known, with one MEDIUM to follow: a V12 all but stops (section 61) |
 | `heat-open-duck.patch` `07fb1036` | By its sound: **GO, openings and quality changes both** (section 62); no verdict on the code |
+| `heat-open-duck-v2.patch` `60d38334` | By its sound: **GO**, as v1 (section 72) |
 | `heat-switch-keeps-v2.patch` `94c04a54`, over `h2-opened-parts-v2` | By its sound: **GO**; the MEDIUM of section 61 is closed (section 70) |
 | `ie3-stage-sides-2.patch` `97dab062`, for `4ac1830d` | **GO**; the LOW is closed (section 68, its end) |
 | `h2-opened-parts-v2.patch` `2f828e73` | By hand and by its sound: **GO**, three LOWs (section 69); the code is VER3's |
@@ -2282,7 +2283,25 @@ Not run: a flip under way with the pedal down or in gear, the page's own switch 
 
 **What to judge G's and N4's mends by:** the exhaust ALONE, at the tailpipe by bands and at the seat in LU, with the turbo and without (the table's second column). Not the whole at the seat, until the sign and the cabin are settled.
 
-## 72. Not shown
+## 72. `heat-open-duck-v2` `60d38334`: the same silence, heard on the new base
+
+**GO by its sound: it is v1's.** READ: its lines against v1's: what is new counts and explains (`madeHeard`), and nothing of it touches the level. MEASURED, 1 Jan, Linux, through the host, over `heat-switch-keeps-v2` and `h2-opened-parts-v2` (`sim` eec59fbe), warm, idling; no ear.
+
+| | |
+|---|---|
+| Section 62's 36 openings and picks again | silent 20 to 420 ms each; the first 100 ms after the step at most **0.81** of the old idle's corner, the first 100 ms as it comes up at most **0.31** of the new one's. The bound is 1.25 |
+| The 2 s after | at most 2.3 dB(A) over the new idle's own, never over the engine's own start by the key |
+| Section 69's 13 builds and five sets of cams, three moments each | silent 20 to 420 ms (to 435 on the kei); going down 0.7 of the old idle's tick at most; coming up 1.08 of the new one's, and the loudest 20 ms at most +2.2 dB over its idle. **Without the duck: ticks to 260 times, and up to +11** |
+| A second opening at 10 to 650 ms | as v1: one silence, or a quiet swell between two |
+| A change of quality | 0.7 s silent; the V16 still catches loud after it (+26 dB(A) over its idle at the most), as v1 |
+| `madeHeard`, the new telltale | 0 in all 76 runs of the second row's list |
+
+- **The engines beneath keep H2's gain:** the flat-plane V8 comes in at 994 rpm, the boxer at 783, the kei at 816.
+- *For whoever weighs it:* another's cams make no tick without the duck (section 69), and get 0.4 s of silence with it. It is one law for all openings, and I would leave it. A bore typed a tenth larger is an opening to the engine and not to the duck: nothing is silent, and the kei's flare after it (+5.7 dB) is heard.
+
+Not run: a live device, the page's own picks (IE-3's control), the nights. Probes: `verg-open-duck.cpp.txt`, `verg-open-parts.cpp.txt`.
+
+## 73. Not shown
 
 macOS and Windows; a hand's own pointer (`shell.window.edit` sends SDL's events to a real window); a person's eye or ear; the bore, the stroke or the rod dragged with the engine running; each patch without the others.
 
