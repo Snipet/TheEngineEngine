@@ -127,7 +127,7 @@ Ours (READ in `shaft.fm:34`, MEASURED in the running sim): vee 1.84e-5 kg m2 (co
 | the same engine: E 63, S 63 | cross | two | another manifold (READ, Wikipedia) |
 | Ferrari's F154, McLaren's M840T | flat | two | not hot vees; EXTRACT |
 
-- **Two scrolls do not even out the firing.** They part the two cylinders that fire 90 degrees apart, so that one's pulse does not blow into the other's pipe; the wheel still gets the bank's uneven order. Only BMW's manifold across the banks evens that (WORKED OUT from the firing order 1-5-4-8-6-3-7-2). So two scrolls may move our edge less than hoped, by Linköping's reading: measure before the owner is told.
+- **Two scrolls do not even out the firing.** They part the two cylinders that fire 90 degrees apart, so that one's pulse does not blow into the other's pipe; the wheel still gets the bank's uneven order. Only BMW's manifold across the banks evens that (WORKED OUT from the firing order 1-5-4-8-6-3-7-2). N4 has since measured it in ours: the edge 2615 for 2840 on G's form (section 9).
 - **Sizes (sellers' listings):** C 63, compressor 41.7 / 56.1 mm, turbine 50; S63, 45.7 / 59.4. Ours 56.3 and 50.7. Our vee IS a C 63, scroll for scroll.
 
 **The C 63 as a test of our map (WORKED OUT; section 8 has since answered it: our line is NOT too far right).** 650 N m at 1750 rpm takes some 0.053 to 0.060 kg/s a turbo. Our knee stands at 0.066 at 213 kPa absolute and 0.072 at 224 (MEASURED). So the real one runs at 0.8 to 0.9 of our knee, steadily, on an uneven bank. Ours at 1750 does not surge, but reaches only 137 kPa and 456 N m. What could excuse it: a maker's torque plateau is a round claim; valve overlap blows extra air through the engine low down; the wheel's size is a seller's. What would settle it: a real map of a 42 / 56 mm wheel against ours.
@@ -191,7 +191,7 @@ Flows in kg/s, corrected. New here: the first two; I read both figures by eye, a
 ### The layouts of the cars, added to section 7
 - **Audi's EA825, 86 x 86 mm, 3996 cc, the engine our vee's figures describe** (self-study 920493, READ): cross-plane, firing 1-3-7-2-6-5-4-8; **two scrolls a turbo, A BANK EACH**; charge pressure to 2.2 bar absolute; 660 N m from 1850 to 4500. It does not name the pairs nor give pipe lengths. Porsche's sister has two scrolls too (press text, EXTRACT).
 - **Across the banks I found in BMW M's S63 alone** (its successor S68 too, EXTRACT). None of Audi, Porsche, BMW's N63, Mercedes.
-- So N4's third road, across the banks, is a real car's, BMW M's, but not this engine's. And N4 measures two scrolls within a bank as WORSE in ours, where three makers chose it: a card of its own.
+- So N4's third road, across the banks, is a real car's, BMW M's, but not this engine's. Two scrolls within a bank help ours too, once paired as the makers pair them (N4, `n4.md` section 70).
 
 ### The compressor's outlet path
 | engine | layout | loss |
@@ -216,15 +216,14 @@ Flows in kg/s, corrected. New here: the first two; I read both figures by eye, a
 ### What I would do
 1. **Leave the surge line where it is.** Six maps.
 2. **The pickup's wheel: a card,** with its top end to settle.
-3. **The vee: its real cousin has two scrolls a bank and the joining pipe.** Before the owner hears of a road that changes the voice, find why two scrolls within a bank makes ours worse.
+3. **The vee: its real cousin has two scrolls a bank and the joining pipe.** Two scrolls a bank keep each bank's uneven beat in its own pipe, so that road should change the voice least (JUDGEMENT; nobody has listened). It does not end the surge below 2315 rpm (N4).
 
 ## 9. One page for the lead (MY DRAFT; N4 has not yet agreed it)
 **A. Ours, and wrong against a source**
 1. The V6 pickup's wheel: 54.3 mm for the stock 46. It explains the flutter at 1950 to 2050. Its price at the top is open.
 2. The speed lines' shape left of their peak: real ones are plateaus down to the surge line, then drop (Ohio State, Garrett). Worth some 100 rpm on the vee.
-3. Two scrolls within a bank make our vee worse (N4, MEASURED), where Audi, Porsche and BMW chose just that for response low down. Cause not known.
-4. The vee's build has one scroll; the engine whose bore and stroke it has is sold with two, a bank each.
-5. How our two compressors are joined: into one volume at once. Right for the Ford. Audi's is another layout, a pipe between the outlets and then a cooler and a throttle to each bank; we cannot build it today (JUDGEMENT, to be checked by N4).
+3. The vee's build has one scroll; the engine whose bore and stroke it has is sold with two, a bank each. **Paired as the makers pair them, two scrolls a bank help ours** (N4, MEASURED, G's form: edge 2615 for 2840, 613 N m for 461 in the pull at 2000; still surging from 1790 to 2315). N4's first finding, that they hurt, came of a wrong firing list and is withdrawn (`n4.md` section 70).
+4. How our two compressors are joined: into one volume at once. Right for the Ford. Audi's is another layout, a pipe between the outlets and then a cooler and a throttle to each bank; we cannot build it today (JUDGEMENT, to be checked by N4).
 
 **Ours, and right:** the surge line's place (six maps), the outlet's loss for a Y and one cooler, the shaft's inertia (inside the real range, at the light side of its best-documented rotor), the shaft's ripple (near Linköping's, roughly).
 
