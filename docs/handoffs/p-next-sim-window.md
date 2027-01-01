@@ -1829,3 +1829,15 @@ and K's listen shards.
 6. the cam band.
 
 C's file is measured once, over S1's. Its time estimate moves for that.
+
+**(B): `h2-size-alone` FILED (H2, 09:17; REQUIRED in (B)): 09c7f21a, patch-id ce4aa60f.** P laid it BOTH WAYS by git over
+the 33 with the head three (09:17). **BOTH PLACES LIE PLAIN and give the same tree**, so the EARLY place holds: right
+after `h2-rotary-idle`, as H2 filed it.
+
+| (B) | `sim` after size-alone (early) | after L's trim | at the end | tree (early = late) |
+|---|---|---|---|---|
+| WITHOUT the shared port (default) | f788f36e (H2's) | 2ad72ee1 | **44b9681d** | **3c134893** |
+| WITH `-4` and the count v2 | f788f36e | d31002f3 | 1f2c9bed | bb9a6a80 |
+
+H2's 3cfc1d47 (with the duck and the glide v2, without L's trim) is not this table's line.
+(B) still to come: HEAT's small duck file and K's listen shards.
