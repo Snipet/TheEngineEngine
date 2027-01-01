@@ -302,3 +302,23 @@ With the intake's trial as well (both halves): +7.0 / +8.1 / +5.7 floored; one c
 - DOT-TSC-OST-73-38 (Donaldson): https://rosap.ntl.bts.gov/view/dot/11977
 - Veerababu et al.: https://doi.org/10.20855/ijav.2023.28.41959
 - Cha et al.: https://www.jstage.jst.go.jp/article/jsmec/47/3/47_3_873/_pdf
+
+## 11. How low the pressure falls before a real turbine (asked by the lead for G's `g-pipe-mean`, 1 Jan 2027)
+**Two measurements in absolute pressure found. The lowest over a cycle is 0.70 to 0.82 of the mean before a turbine, 0.58 to 0.78 in a port with no turbine. None is near vacuum, and none is a petrol engine at high speed.**
+READ off the figures by eye, good to some 0.03 bar.
+
+| source | engine, point | lowest, bar abs | mean | highest | lowest / mean |
+|---|---|---|---|---|---|
+| **Venkataraman, Stenlåås, Cronhjort**, SAE Int. J. Engines 16(7), 2023, 03-16-07-0055, fig. 4. Measured; least, mean and most, not a trace | Scania six, 12.7 L diesel, one variable turbine. In the manifold: 1500 rpm, 1000 N m | **1.66** | 2.36 | 3.0 | **0.70** |
+| | the same, 1500 rpm, 820 N m | 1.35 | 1.93 | 2.45 | 0.70 |
+| | the same, 1900 rpm, 500 N m | 1.24 | 1.74 | 2.19 | 0.71 |
+| | the same, 700 rpm, 740 N m | 1.04 | 1.31 | 1.67 | 0.79 |
+| | its cylinder 6, led out by a pipe of its own **with no turbine**, at the PORT: 1500 rpm, 1000 N m | 0.71 | 1.17 | 2.27 | 0.61 |
+| | the same port, 1900 rpm, 500 N m: **the lowest of all** | **0.65** | 1.12 | 1.82 | 0.58 |
+| **Raimbault**, thesis, fig. 66 (p. 77). Measured, a trace over 720 degrees, beside a model of its author's; sensors of 0 to 5 bar absolute | turbo petrol three, 1.2 L, at the exhaust valve, 1000 rpm, full load | 1.07 | some 1.3 | 2.6 | some 0.82 |
+| Costall, thesis, Imperial, fig. 6.5 (p. 271). **A MODEL:** non-linear one-dimensional gas, an imagined three | at the exhaust valve, 4000 rpm | 1.62 | some 2.5 | 3.35 | some 0.65 |
+| | 1600 rpm | 0.98 | some 1.6 | 2.65 | some 0.6 |
+
+- **For G:** its pristine turbo four, 150 on 273 kPa, is 0.55: a little deeper than anything here. Its form with the mean taken out, 1 kPa, has nothing like it here. That supports G's judgement and does not prove it: **no measurement found is of a petrol engine near its redline.**
+- The diesel's manifold reading is from the main manifold, not a port; a port before the same turbine was not read there. Full load of Raimbault's point is my reading of his text (the model is checked on the full-load curve); the figure's own caption gives the speed alone.
+- Not read: "Simulation of turbocharged SI-engines" (KTH, DiVA diva2:7928) has measured pressures at the turbine's inlet by a search's extract; that archive refuses automated downloads, so a person would have to open it.
