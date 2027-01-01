@@ -3106,3 +3106,19 @@ on; the built runs shared between rows of one key and base):
      nothing does. I predict 10 to 20 of the 45 rows have a break the sound cannot see at 24 seeds.
   5. seeds needed for a false red under 1 in 300 nights across the case's 180 figures: 12 to 24 at the 10 % and 30 %
      bounds; the case's time scales with them: 1341 s at four seeds now, some 60 to 120 minutes at 12 to 24.
+
+## 01:45Z, 1 Jan: WHY 0.87 (the lead's 01:39Z), before the measure
+
+Two candidates. (i) the outlet's Known: N4's n4-outlet-heat (the downpipe's heat summed over what blows out alone).
+It does not apply by git on ce7e9cf2's machine.fm (its hunk at 944 has another context: turb.work()'s arguments and the
+line numbers); laid BY HAND, the same three edits, on copies of ce7e9cf2's sim (d872f13f) and the window's (faccf7a1),
+whose machine.fm are the same file (law/cure-by-hand-*.diff). (ii) the built engine not settled 2.5 s on: the same
+ratio read 2.5, 5 and 10 s after the write (blocks 650-700, 900-950, 1400-1450), on the sims as they are.
+The read: first's bypass 0 -> 1, 48 seeds (0-47), built and typed, each sim, the sharpest step and rms in the three
+windows and the outlet's hottest and its blocks at the clip.
+Prediction:
+  (i) with the cure: no block at 2500 K on any run; the built run's sharpest falls to the typed one's; the ratio's mean
+      0.95 to 1.02, its spread a seed under 0.12 (from 0.22). So (i) is the Known.
+  (ii) without the cure: the ratio at 5 s and 10 s on stays 0.80 to 0.92 (no drift to 1): it is not the start's tail.
+  If (i) is held and (ii) too, the hold is centred on 1 with a stated allowance on first's bypass 0 -> 1 settled
+  (and any other twin-scroll row the 45-row measure shows off 1), named with N4's file.
