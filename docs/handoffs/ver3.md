@@ -17,6 +17,7 @@
 | 9 | `c-drop-bound` | `50fa4dd6` | GO WITH 1 LOW | 1 Jan 01:36 |
 | 10 | `h2-opened-parts-v2` (the first form `71ea706f`: NO GO, 1 HIGH) | `2f828e73` | GO WITH 3 LOW | 1 Jan 03:33 |
 | 11 | `k-host-night-split-v2` | `2364ca0b` | GO WITH 1 LOW | 1 Jan 03:39 |
+| 12 | `heat-switch-keeps-v2` (the first form: section 5) | `94c04a54` | GO WITH 2 LOW | 1 Jan 04:15 |
 
 Waiting: `h2-opened-parts` with `heat-switch-keeps` v2, together, on a base that holds `s1-volume-clock`; `h2-starter-back` v3, the difference between its two forms only.
 
@@ -135,3 +136,15 @@ One file of tests, for the macOS red of run 53049823445.
 - **LOW, words:** `host.sim.nightly` is the gauge by which docs/testing.md scales the soak's wall and an entry's room, against 620.57 s of an old run. Its contents have changed since, and this file takes out two cases more. Say there from which run on the gauge is the 25 cases, with a new figure for the reference; walls scaled across that line do not compare.
 - **Run:** `host.sim.nightly.workers` by ctest, alone: green, 316 s (169 and 147 s by the new lines).
 - **Not run:** `host.sim.nightly`'s 25 cases (K's 1197 s); a soak on GitHub's runner.
+
+## 12. `heat-switch-keeps-v2` `94c04a54` (HEAT), over `h2-opened-parts-v2`: GO WITH 2 LOW
+
+- **Base:** section 10's, with `h2-opened-parts-v2` on it, `sim` 15af241d. With this file `sim` 283084f0, HEAT's figure. Plain `git am`, no warning.
+- **Section 5's HIGH is mended:** only a step that `stepIs` calls a flip alone keeps the engine. The three pairs: 0 of 8 stop each.
+- **305 openings one after another**, the window's base against both files: stops on the bench 6 and 6, the same six; in neutral 4 and 5, the one more `engines/rotary-4`, which stops by itself. Over 1.5 of the idle 99 and 66, 84 and 52. Median time to the idle 0.84 and 0.71 s, 0.70 and 0.62 s.
+- **Ten switches on four builds by five roads of a hand** (the pedal put down 50 ms after, coasting, there and back in 0.1 s, a pedal let go, a bore dragged under it), 200 runs: none stops, none is worse than without the file by speed, manifold or peak; engines made again 40 for 240.
+- **LOW 1: `keepAir` remembers the last engine's air.** `airKept` and `airLeft` are cleared at the start and in `recover()`, not where the engine is made again; another engine opened within 0.5 s of a flip of `valve.model` is steered toward the old one's air. Tried on three pairs, four moments each: no harm found. Clear them in `configure()`.
+- **LOW 2: held by no case:** the wait for the listener (`gone()`) and the clearing of a flip taken back. Each taken out is green.
+- **Breaks, 8:** six red (the step's question, the remake at every flip, the ECU's handing over, the manifold's half second, the 10 ms of silence, the listener's tail); green: LOW 2's two.
+- **Seen, old, the same with and without:** a switch flipped, and its section written again in the next block, is lost. And `supercharged-v8-62`'s blower put on `parts/exhausts/stock-quiet` at the idle falls to 217 rpm, and in one order of openings stops: an edit by H2's rule, so it gets no help.
+- **Not run:** the tier and the nights on it (HEAT's tier 1152 of 1154, the stale keys); by ear (VER-G's); VER-S has read it by measure.
