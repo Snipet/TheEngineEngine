@@ -1891,3 +1891,8 @@ db6e8b5f, `sim` faccf7a1). On it, all plain, in order: `n1-one-bench`, `n1-bench
 `heat-open-duck-v2`, `l-firing-trim-v2`, `l-firing-trim-first-level`, `heat-angle-glide-v2`, `ie3-bank-glide`.
 **Tree `df9179242b9fc45e1fc71664dd95ff07426730d3`, `sim` 44b9681d**, without the shared port. HEAT's small duck file, K's
 listen shards and H2's optional `h2-rotary-key` are not in it yet.
+
+**(B): HEAT's `heat-duck-stopped` FILED (09:55): e8a40b6a**, right behind the glide v2. It changes `sim`. HEAT's figure,
+laid without L's trim, is `sim` 92ebd8ef, tree c5f4a329. HEAT's tier was 1181 of 1182 (the stale keys). P laid (B) over
+the branch's 6fd0c711 with it at 09:56: all plain, **`sim` 4719dd24, tree `e215639d3729b1973a455d4e458102cb62cffa3b`**,
+without the shared port. This supersedes df917924, the tree sent to X at 09:54, which is one file short.
