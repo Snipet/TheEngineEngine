@@ -8,7 +8,7 @@ READ = I opened the page; EXTRACT = a search's quotation, the page not opened or
 - **(2) What measurements say depends on WHERE the pulse enters.** At the OUTLET, as the cylinders draw: the surge line moves slightly LEFT (three laboratories). **At the SHAFT, from uneven exhaust: nobody has measured it that I found; one published model of our very case, two turbos on a cross-plane V8, moves it RIGHT by 250 rpm.** N4's chain is that one.
 - **(3) Simulators solve it as ours does** (the gas's inertia in the duct against a map drawn on past the line, Greitzer's way). GT-Power's users add a lag of two shaft turns. **I put that lag into ours: it mends nothing.**
 - **The surge's edge will not be mended at its root.** I also put a MEASURED speed line, left of its peak, in place of ours: the vee's edge on G's form comes down by some 100 rpm, and below the edge the surge is deeper and the torque lower.
-- **My advice was to ask the owner about sizes. Section 7 changes it:** a real car with our wheel and one scroll holds more, lower down. Look first at where our surge line stands.
+- **My advice was to ask the owner about sizes. Sections 7 and 8 change it:** our surge line is where real ones are; the real engine has two scrolls a bank and a pipe joining the two compressors.
 - **One thing of ours IS wrong, and it is another card's:** the shape left of the peak (section 4).
 
 ## 1. How long must it stand there?
@@ -130,11 +130,92 @@ Ours (READ in `shaft.fm:34`, MEASURED in the running sim): vee 1.84e-5 kg m2 (co
 - **Two scrolls do not even out the firing.** They part the two cylinders that fire 90 degrees apart, so that one's pulse does not blow into the other's pipe; the wheel still gets the bank's uneven order. Only BMW's manifold across the banks evens that (WORKED OUT from the firing order 1-5-4-8-6-3-7-2). So two scrolls may move our edge less than hoped, by Linköping's reading: measure before the owner is told.
 - **Sizes (sellers' listings):** C 63, compressor 41.7 / 56.1 mm, turbine 50; S63, 45.7 / 59.4. Ours 56.3 and 50.7. Our vee IS a C 63, scroll for scroll.
 
-**The C 63 as a test of our map (WORKED OUT, a pointer and not a finding).** 650 N m at 1750 rpm takes some 0.053 to 0.060 kg/s a turbo. Our knee stands at 0.066 at 213 kPa absolute and 0.072 at 224 (MEASURED). So the real one runs at 0.8 to 0.9 of our knee, steadily, on an uneven bank. Ours at 1750 does not surge, but reaches only 137 kPa and 456 N m. What could excuse it: a maker's torque plateau is a round claim; valve overlap blows extra air through the engine low down; the wheel's size is a seller's. What would settle it: a real map of a 42 / 56 mm wheel against ours.
+**The C 63 as a test of our map (WORKED OUT; section 8 has since answered it: our line is NOT too far right).** 650 N m at 1750 rpm takes some 0.053 to 0.060 kg/s a turbo. Our knee stands at 0.066 at 213 kPa absolute and 0.072 at 224 (MEASURED). So the real one runs at 0.8 to 0.9 of our knee, steadily, on an uneven bank. Ours at 1750 does not surge, but reaches only 137 kPa and 456 N m. What could excuse it: a maker's torque plateau is a round claim; valve overlap blows extra air through the engine low down; the wheel's size is a seller's. What would settle it: a real map of a 42 / 56 mm wheel against ours.
 
 ### For the ruling
 1. **The inertia is no cure.** At 1.4 of ours the vee's edge falls by some 100 to 150 rpm and every build's spool slows. I would not touch it for this.
-2. **Before the owner is asked, look at where our surge line stands for this wheel.** A real car with our wheel and one scroll is sold on the torque we cannot hold. Together with the V6 (above) that is two real engines on the quiet side of our line. This is the map's PLACE, not its shape, which section 4 tried.
+2. **(Done since, in section 8: the line stands right, and the V6's trouble is its size.)** Before the owner is asked, look at where our surge line stands for this wheel. A real car with our wheel and one scroll is sold on the torque we cannot hold. Together with the V6 (above) that is two real engines on the quiet side of our line. This is the map's PLACE, not its shape, which section 4 tried.
 3. **If the owner is asked: two scrolls is what most of these cars did,** with the C 63 as the honest exception. The manifold across the banks is BMW M's.
 
+## 8. Our surge line against real maps, the outlet's pipes, and the pair taking turns (the lead's orders of 08:28 and 08:33)
+**In short**
+- **Our surge line stands where real ones do: inside the spread of five published maps.** Against the one wheel nearly the vee's size (Garrett's GT2554R, 42 / 54 mm) ours is already 16 to 25 % further LEFT. **So the line is not our fault, and the C 63 in section 7 proves nothing against it.**
+- **Our V6 pickup's fault is its SIZE:** the real truck's wheel is 46 mm, ours 54.
+- **The pair taking turns is real, measured, and known to makers:** Audi's 4.0 of 86 x 86 mm has a pipe between the two compressor outlets that "helps prevent compressor surge".
+- **A compressor's own pipe loses little: 0.3 to 0.4 kPa at 0.1 kg/s, as ours does.** More than that needs a cooler for each turbo, which Audi and BMW have and the Ford has not.
+
+### The maps
+Flows in kg/s, corrected. New here: the first two; I read both figures by eye, about 1 to 2 %. The other three are the repository's own readings (`published-compressor-maps.md`).
+
+| pressure ratio | 1.4 | 1.6 | 1.8 | 2.0 | 2.2 | 2.4 |
+|---|---|---|---|---|---|---|
+| **Garrett GT2554R, 42 / 54 mm: surge** | 0.042 | 0.053 | 0.061 | 0.073 | 0.086 | 0.099 |
+| its best efficiency | 0.104 | 0.124 | 0.147 | 0.159 | 0.162 | 0.165 |
+| surge over best | 0.41 | 0.43 | 0.42 | 0.46 | 0.53 | 0.60 |
+| **Ford 3.5's, 35.5 / 46 mm: surge** | 0.018 | 0.025 | 0.032 | 0.040 | not measured | |
+
+- Garrett does not say how its line was found, nor with what volume behind. Ohio State's is deep surge with 2.7 L behind the wheel. Its speed lines' peaks stand at 0.025 (ratio 1.46), 0.034 (1.70), 0.046 (1.90), 0.058 (2.10); it prints no efficiency there.
+- **Left of the peak Garrett's lines are plateaus too:** at ratios of 1.97 and 2.47 the line falls only 0.01 to 0.02 between its peak (0.117 and 0.125) and the surge line (0.070 and 0.103).
+
+**All on one footing: surge flow over the inducer's diameter squared (kg/s per m2).** Ours is the knee; section 4 has it letting go there.
+
+| | 1.5 | 2.0 | 2.2 |
+|---|---|---|---|
+| Ford 3.5 | 17 | 32 | |
+| EFR 6258 (49.6 mm, the inducer from my memory) | 21 | 31 | |
+| GT2560R (46.5) | 24 | 37 | |
+| GT2860RS (47, from my memory) | 25 | 37 | |
+| GT2554R (42) | 27 | 41 | 49 |
+| **ours (MEASURED)** | **about 17** | **34** | **41** |
+
+- **So ours lies at the generous end low down and in the middle higher up.** N4 should not move it left for the vee's sake.
+- **The C 63 again:** its 650 N m at 1750 needs 0.053 to 0.060 kg/s a turbo; these lines, scaled to its wheel, pass 0.055 to 0.073 at ratio 2.05. By any published map it stands at its edge or over it. So it blows extra air through on valve overlap, or its wheel or its claim is not what I was told. I cannot say which.
+
+### The V6 pickup
+- Stock 2011 to 2012 F-150: 35.5 / 46 mm (two sellers, EXTRACT). Ours 40.3 / 54.3 (MEASURED).
+- With `boost.size` 0.72 (46 mm) for 1.0 (MEASURED, scratch, one run each, full pedal):
+
+| rpm | G's form, as it is | G's form, 0.85 (50 mm) | G's form, 0.72 (46 mm) |
+|---|---|---|---|
+| 1600 | quiet, 445 N m | surges | surges |
+| 1750 | quiet, 494 | surges | **quiet, 620** |
+| 1850 | quiet, 547 | quiet, 626 | quiet, 624 |
+| 1950 | **surges**, 594 | quiet, 629 | quiet, 627 |
+| 2050 | **surges**, 629 | quiet, 631 | quiet, 629 |
+| 2200 | quiet, 637 | quiet, 637 | quiet, 634 |
+
+- The Ford was stable from 1000 to 2000 rpm at a LOWER ratio, 1.3 at 1000 to 1.8 at 1750. Ours at 0.72 asks 2.0 at 1600: its target is above the real one's there.
+- **The price at 5000 rpm on N4's stack:** 558 N m as it is, 543 at 0.85, 527 at 0.72, where the boost also hunts by 38 kPa. A card for N4, not a proposal.
+
+### The layouts of the cars, added to section 7
+- **Audi's EA825, 86 x 86 mm, 3996 cc, the engine our vee's figures describe** (self-study 920493, READ): cross-plane, firing 1-3-7-2-6-5-4-8; **two scrolls a turbo, A BANK EACH**; charge pressure to 2.2 bar absolute; 660 N m from 1850 to 4500. It does not name the pairs nor give pipe lengths. Porsche's sister has two scrolls too (press text, EXTRACT).
+- **Across the banks I found in BMW M's S63 alone** (its successor S68 too, EXTRACT). None of Audi, Porsche, BMW's N63, Mercedes.
+- So N4's third road, across the banks, is a real car's, BMW M's, but not this engine's. And N4 measures two scrolls within a bank as WORSE in ours, where three makers chose it: a card of its own.
+
+### The compressor's outlet path
+| engine | layout | loss |
+|---|---|---|
+| Ford 3.5, 2011 | each compressor its own duct, a symmetric Y, ONE cooler (READ) | **ducts' loss coefficients MEASURED by Ohio State: 0.50 and 0.65; cooler 0.32.** At 0.1 kg/s, 220 kPa, 400 K: 0.3 to 0.4 kPa through a 50 mm duct, 0.8 to 1.1 through 40 (WORKED OUT; the bore is not given) |
+| BMW N63TU2 | a cooler to each bank (READ) | "approx. 11 mbar" a cooler, 1.1 kPa, at some 2.5 bar; flow not stated |
+| BMW S63 | a pair of coolers | just under 1 psi, 6.9 kPa, for an aftermarket pair at 4800 rpm (the seller, EXTRACT) |
+| **Audi EA825** | **a pulsation damper, a cooler and a throttle to each bank, and a pipe joining the two compressor outlets ahead of the coolers** (READ) | not given |
+| Ford 2.7, 2015 | as the 3.5 | its one cooler 0.75 psi, 5 kPa, at the end of a pull (a seller's test, READ) |
+
+- **N4's 2.5 kPa a compressor at 0.1 kg/s has no source here.** For a Y and one cooler, ours is right as it is. For a cooler each, 1.5 is a sum I can defend (BMW's 1.1 and a duct's 0.4).
+- On the Audi the join is BEFORE the coolers, so the coolers' loss does not stand between the two compressors at all.
+- Ferrari's 3.9, McLaren's, BMW's S55: nothing found.
+
+### The pair taking turns
+- **It has a name, co-surge, and has been MEASURED** (Thomasson and Eriksson, a poster, READ, its figures by eye): a bi-turbo V-engined car on a chassis dynamometer, a cooler each and one throttle. Full turns at about **2 Hz** for as long as they watched, 5 s; each flow swinging from about 3 to 90 g/s about a mean near 45; boost about 150 kPa absolute, shafts about 95 000 rpm.
+- **What set it off was a disturbance near the line, lifting the pedal; not steady full load.** "On an otherwise stable operating point, one compressor can be pushed into the surge region."
+- On Ohio State's Ford it came at 3.1 Hz, in turns, at 1750 rpm and 93 % load, when one wastegate was forced shut. With both working it was quiet, though its two compressors ran 20 % apart in flow (0.047 and 0.056).
+- **What makers and laboratories do:** Audi's joining pipe; Linköping's control watches the two flows, and when they part opens throttle and wastegate until they agree. Owners of Nissan's twin-turbo six call it shuffle and divide the joint pipe (forums, EXTRACT).
+- **Is an edge near 2500 rpm a real car's trait? The fault is; that place at full load is not sold.** Every maker above sells full torque from 1750 to 2000. They get there by margin and control: I found no car that is said to surge at steady full load.
+
+### What I would do
+1. **Leave the surge line where it is.** Five maps.
+2. **The pickup's wheel: a card,** with its top end to settle.
+3. **The vee: its real cousin has two scrolls a bank and the joining pipe.** Before the owner hears of a road that changes the voice, find why two scrolls within a bank makes ours worse.
+
 Sources: [Paul 2023](https://www.euroturbo.eu/paper/ETC2023-221.pdf), [Thomasson and Eriksson 2015, page 15 on](https://ep.liu.se/ecp/119/ecp15119.pdf), [Ohio State, the engine and the map](https://mae.osu.edu/sites/default/files/2021-11/J98.pdf), [mild surge](https://mae.osu.edu/sites/default/files/2021-11/J82.pdf), [deep surge](https://mae.osu.edu/sites/default/files/2021-11/J96.pdf), [in three dimensions](https://mae.osu.edu/sites/default/files/2021-12/J105.pdf), [Galindo 2009](https://www.osti.gov/etdeweb/biblio/21227406), [pulsed back pressure](https://www.sciencedirect.com/science/article/abs/pii/S1270963819317808)., [Aachen's rotor](https://www.mdpi.com/2075-4442/5/3/29), [the Holset](https://spiral.imperial.ac.uk/server/api/core/bitstreams/4ca7df3a-f9ac-4bb3-be9d-7a025c3db23c/content), [Bath](https://purehost.bath.ac.uk/ws/files/111523156/GTP_15_1055_Final.pdf), [GT1548](https://doi.org/10.3390/app10217452), [EFR](https://www.borgwarner.com/docs/default-source/iam/boosting-technologies/efr_technical_training_book.pdf), [Audi 920223](https://content.datarunners.net/content/SSP/920223.pdf), [BMW N63TU2](https://ia600902.us.archive.org/26/items/BMWTechnicalTrainingDocuments/ST1511%20N63TU2%20Engine/N63TU2%20Engine.pdf), [BMW N63](https://en.wikipedia.org/wiki/BMW_N63), [BMW M6](https://press.bmwgroup.com/usa/article/detail/T0135219EN_US/introducing-the-all-new-bmw-m6-gran-coupe?language=en_US), [M177](https://en.wikipedia.org/wiki/Mercedes-Benz_M176/M177/M178_engine), [the C 63's wheel](https://www.turborebuild.co.uk/performance-billet-turbocharger-compressor-wheel-fits-borgwarner-kkk-b03g-417-561mm-ext5994-77-blade).
+Section 8: [Ohio State, figures 17 and 18](https://mae.osu.edu/sites/default/files/2021-11/J98.pdf), [GT2554R](https://www.garrettmotion.com/racing-and-performance/performance-catalog/turbo/gt2554r/), [Audi 920493](https://www.vdveer-engineering.nl/documents/ssp-920493-the-audi-4-0l-v8-tfsi-engine-from-the-ea825-series/), [co-surge](https://www.linksic.isy.liu.se/files/ws131111_automotive2.pdf), [the 2.7's cooler](https://www.mishimoto.co.uk/mwdownloads/download/link/id/1865), [the S63's coolers](https://csfrace.com/products/8109-bmw-f1x-m5-m6-twin-charge-air-cooler-set-crinkle-black-finish), [shuffle](https://www.gtr.co.uk/threads/turbo-shuffle-again.102136/).
