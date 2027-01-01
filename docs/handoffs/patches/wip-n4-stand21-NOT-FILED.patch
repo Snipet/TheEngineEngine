@@ -1,0 +1,1099 @@
+From f287f46783b2f6a38ef5f48aa330b3368e9943c3 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Fri, 1 Jan 2027 09:15:10 +0000
+Subject: [PATCH] n4: the probes since stand 20 (a stand, not for landing)
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgP54mXF3QfFQFKQhdz
+---
+ docs/handoffs/n4-stand21/hs.py           |  13 +
+ docs/handoffs/n4-stand21/mk3.py          |  66 ++++
+ docs/handoffs/n4-stand21/mk4.py          |  18 +
+ docs/handoffs/n4-stand21/predictions.txt | 189 +++++++++++
+ docs/handoffs/n4-stand21/runs.txt        | 293 +++++++++++++++++
+ docs/handoffs/n4-stand21/v6S.json        |   1 +
+ docs/handoffs/n4-stand21/v6T.json        |   1 +
+ docs/handoffs/n4-stand21/v6s.json        |   1 +
+ docs/handoffs/n4-stand21/vee2r.json      | 398 +++++++++++++++++++++++
+ docs/handoffs/n4-stand21/veeT.json       |   1 +
+ docs/handoffs/n4-stand21/veeU.json       |   1 +
+ docs/handoffs/n4-stand21/veeV.json       |   1 +
+ 12 files changed, 983 insertions(+)
+ create mode 100644 docs/handoffs/n4-stand21/hs.py
+ create mode 100644 docs/handoffs/n4-stand21/mk3.py
+ create mode 100644 docs/handoffs/n4-stand21/mk4.py
+ create mode 100644 docs/handoffs/n4-stand21/predictions.txt
+ create mode 100644 docs/handoffs/n4-stand21/runs.txt
+ create mode 100644 docs/handoffs/n4-stand21/v6S.json
+ create mode 100644 docs/handoffs/n4-stand21/v6T.json
+ create mode 100644 docs/handoffs/n4-stand21/v6s.json
+ create mode 100644 docs/handoffs/n4-stand21/vee2r.json
+ create mode 100644 docs/handoffs/n4-stand21/veeT.json
+ create mode 100644 docs/handoffs/n4-stand21/veeU.json
+ create mode 100644 docs/handoffs/n4-stand21/veeV.json
+
+diff --git a/docs/handoffs/n4-stand21/hs.py b/docs/handoffs/n4-stand21/hs.py
+new file mode 100644
+index 00000000..7a234c49
+--- /dev/null
++++ b/docs/handoffs/n4-stand21/hs.py
+@@ -0,0 +1,13 @@
++import numpy as np,glob,sys
++def pk(y,dt,rpm):
++    n=len(y); P=abs(np.fft.rfft((y-y.mean())*np.hanning(n),8*n))**2; F=np.fft.rfftfreq(8*n,dt); h=rpm/120
++    m=(F>.7)&(F<min(h*.93,14.5)); return F[m][P[m].argmax()], P[m].sum()/P[F>.5].sum()
++for f in sorted(sys.argv[1:]):
++    print(chr(10)+'==',f); cur=None; D=[]
++    for l in open(f):
++        if l.startswith('SP'): cur=float(l.split()[1]); D.append((cur,[]))
++        elif l.startswith('TS'): D[-1][1].append([float(a) for a in l.split()[1:]])
++    for i,(s,x) in enumerate(D):
++        x=np.array(x); dt=64/48000; k=int(round(120/s/dt)); sm=lambda y:np.convolve(y,np.ones(k)/k,'valid')
++        a,b=sm(x[:,0]),sm(x[:,1]); fs,ps=pk(x[:,0]+x[:,1],dt,s); fd,pd=pk(x[:,0]-x[:,1],dt,s)
++        print(f"{'dn' if i<13 else 'up'}{s:.0f}:{(a.max()-a.min())*1e3:.0f}/{x[:,0].min()*1e3:.0f}/{x[:,4].mean():.2f}/{x[:,5].mean():.0f}",end="  ")
+diff --git a/docs/handoffs/n4-stand21/mk3.py b/docs/handoffs/n4-stand21/mk3.py
+new file mode 100644
+index 00000000..07d8fdd3
+--- /dev/null
++++ b/docs/handoffs/n4-stand21/mk3.py
+@@ -0,0 +1,66 @@
++# the Audi's layout as a trial: each compressor its own charge pipe and cooler into one volume before the throttle, and a pipe of bore d, length L between the two outlets (d 0: none)
++import shutil,sys,os,math
++S='/tmp/claude-0/s/034454112059/scratchpad/'
++def mk(name,d,L,base='GJ'):
++    if os.path.exists(name): shutil.rmtree(name)
++    shutil.copytree(S+'cv/'+base,name)
++    p=name+'/boost/machine.fm'; t=open(p).read()
++    def r(a,b,n=1):
++        nonlocal t
++        assert t.count(a)==n,(a,t.count(a)); t=t.replace(a,b)
++    A=math.pi/4*d*d; kj=A/L if d else 0.; K=1.5/(2*1.9*A*A) if d else 0.
++    two='(turbos == 2 && layout != BOOST_SEQUENTIAL && layout != BOOST_COMPOUND)'
++    r('    BoostVolume v1;  ','    BoostVolume v1b;\n    float mIcB;\n    float mJoin;\n    BoostVolume v1;  ')
++    r('        v1.setup(0.002f, pOut, tOut, kBoostCpA, kBoostCvA);','        v1.setup(0.002f, pOut, tOut, kBoostCpA, kBoostCvA);\n        v1b.setup(0.002f, pOut, tOut, kBoostCpA, kBoostCvA);\n        mIcB = 0.0f;\n        mJoin = 0.0f;')
++    r('        v1.reset(pOut, tOut);','        v1.reset(pOut, tOut);\n        v1b.reset(pOut, tOut);\n        mIcB = 0.0f;\n        mJoin = 0.0f;')
++    r('        v1.resize(0.4f * s->chargeVolume);',f'        v1.resize({two} ? 0.2f * s->chargeVolume : 0.4f * s->chargeVolume);\n        v1b.resize(0.2f * s->chargeVolume);')
++    r('                tOutl = v1.t;',f'                tOutl = {two} && t == 1 ? v1b.t : v1.t;')
++    r('            if (compOut[t] == 0)\n                v1.flow(m, comp[t].t2, 0.232f);',f'            if (compOut[t] == 0 && {two} && t == 1)\n                v1b.flow(m, comp[t].t2, 0.232f);\n            else if (compOut[t] == 0)\n                v1.flow(m, comp[t].t2, 0.232f);')
++    r('        // the blow-off valve, from before the throttle',f'''        if ({two})
++        {{
++            const float m = mIcB;
++            const float tin = m >= 0.0f ? v1b.t : v2.t;
++            const float q = icEff * fabsf(m) * kBoostCpA * (tin - (float)tCore);
++            const float to = tin - (fabsf(m) > 1.0e-7f ? q / (fabsf(m) * kBoostCpA) : 0.0f);
++            if (m >= 0.0f)
++            {{
++                v1b.flow(-m, 0.0f, 0.0f);
++                v2.flow(m, to, v1b.o2);
++            }}
++            else
++            {{
++                v2.flow(m, 0.0f, 0.0f);
++                v1b.flow(-m, to, v2.o2);
++            }}
++            qCore += q * dt;
++            if (mJoin >= 0.0f)
++            {{
++                v1.flow(-mJoin, 0.0f, 0.0f);
++                v1b.flow(mJoin, v1.t, v1.o2);
++            }}
++            else
++            {{
++                v1b.flow(mJoin, 0.0f, 0.0f);
++                v1.flow(-mJoin, v1b.t, v1b.o2);
++            }}
++        }}
++        // the blow-off valve, from before the throttle''')
++    r('        v1.step(dt);\n',f'        v1.step(dt);\n        if ({two})\n            v1b.step(dt);\n')
++    r('            float p2 = v1.p;',f'            float p2 = {two} && t == 1 ? v1b.p : v1.p;')
++    r('            const float d = v1.p - v2.p;\n            const float a = fabsf(mIc);',f'''            if ({two})
++            {{
++                const float kk = 4.0f * icK;
++                const float h = 0.5f * icDuct;
++                const float a1 = fabsf(mIc);
++                const float a2 = fabsf(mIcB);
++                mIc += h * (v1.p - v2.p - kk * mIc * a1 - 8000.0f * mIc) / (1.0f + h * (2.0f * kk * a1 + 8000.0f));
++                mIcB += h * (v1b.p - v2.p - kk * mIcB * a2 - 8000.0f * mIcB) / (1.0f + h * (2.0f * kk * a2 + 8000.0f));
++                const float j = dt * {kj:.6e}f;
++                const float aj = fabsf(mJoin);
++                mJoin += j * (v1.p - v1b.p - {K:.6e}f * mJoin * aj - 4000.0f * mJoin) / (1.0f + j * (2.0f * {K:.6e}f * aj + 4000.0f));
++            }}
++            const float d = v1.p - v2.p;
++            const float a = fabsf(mIc);''')
++    r('            mIc += icDuct * (d','            if (!'+two+')\n                mIc += icDuct * (d')
++    open(p,'w').write(t)
++for a in sys.argv[1:]: exec('mk('+a+')')
+diff --git a/docs/handoffs/n4-stand21/mk4.py b/docs/handoffs/n4-stand21/mk4.py
+new file mode 100644
+index 00000000..4a5e5e19
+--- /dev/null
++++ b/docs/handoffs/n4-stand21/mk4.py
+@@ -0,0 +1,18 @@
++# the line's measured shape left of its peak (Ohio State, by N3's reading: rise over the peak's at 0, 0.43, 0.53, 0.62, 0.70 of its flow: 0.77, 0.91, 0.95, 0.98, 0.99), and the rotor's inertia by a factor
++import shutil,sys,os
++S='/tmp/claude-0/s/034454112059/scratchpad/'
++X=[0,.43,.53,.62,.70,1.]; Y=[.77,.91,.95,.98,.99,1.]
++def mk(name,base,shape=0,jf=1.0):
++    if os.path.exists(name): shutil.rmtree(name)
++    shutil.copytree(S+'cv/'+base,name)
++    def r(f,a,b):
++        p=name+'/boost/'+f; t=open(p).read(); assert t.count(a)==1,(a,t.count(a)); open(p,'w').write(t.replace(a,b))
++    if shape:
++        r('compressor.fm','tau0 = 0.88f * tauK;','tau0 = 0.77f * tauK;')
++        s=''
++        for i in range(5):
++            sl=(Y[i+1]-Y[i])/(X[i+1]-X[i])
++            s+=f"            {'if (x < %.2ff)'%X[i+1] if i==0 else ('else if (x < %.2ff)'%X[i+1] if i<4 else 'else')}\n            {{\n                dtau = {sl:.6f}f * tauK / phiK;\n                return tauK * ({Y[i]:.2f}f + {sl:.6f}f * (x - {X[i]:.2f}f));\n            }}\n"
++        r('compressor.fm','            dtau = (tauK - tau0) * 6.0f * x * (1.0f - x) / phiK;\n            return tau0 + (tauK - tau0) * x * x * (3.0f - 2.0f * x);\n',s)
++    if jf!=1: r('shaft.fm','jGiven : 0.0043f *',f'jGiven : {0.0043*jf:.6f}f *')
++for a in sys.argv[1:]: exec('mk('+a+')')
+diff --git a/docs/handoffs/n4-stand21/predictions.txt b/docs/handoffs/n4-stand21/predictions.txt
+new file mode 100644
+index 00000000..06e12e73
+--- /dev/null
++++ b/docs/handoffs/n4-stand21/predictions.txt
+@@ -0,0 +1,189 @@
++Wed Dec 30 15:19:27 UTC 2026, before the long holds (240 s, heat pressed) and the hot vee's sizes at 2000 with the heat pressed.
++Boxer 3000, all: does NOT reach 100 kPa in 240 s; settles 325-335 N m both ways. zc alone the same within its seed (petrol: the other three patches do not touch it).
++Three 2500: ship climbs on, 175-185 on every seed; all stays 144-151.
++Four 1786: both trees reach 120 kPa on every seed; all later than ship by 20-40 s.
++Six 1800: ship and all each to one state both ways within 5 N m.
++Hot vee at 2000, pressed: 0.95 585, 0.9 625, 0.85 640, 0.8 656; all surging; the gain of 0.8 over 1.0 about 22 %, not a third.
++Wed Dec 30 15:20:13 UTC 2026, the three diesels WITHOUT the housing's give (R + 1750 + the vanes' loop): torque within 1 % of the four together at every point; the 2.0 at 1750 surges a little more or less, 305-315; pickup 1300 910-920.
++Wed Dec 30 15:20:57 UTC 2026, the rate test (whole engine at 96 and 192 kHz, seed 1, from below, 160 s, heat pressed). If the sag is what held the boost up:
++boxer 3000 ship 398 at 48k (gate) -> under 370 at 96 -> under 345 at 192; zc 325 at 48k, 96 and 192 within 10 N m. Three 2500 ship 163+ -> 154 -> 149; zc 145 +-4.
++If instead both trees move together with the rate, something else in the engine is rate-bound and this test settles nothing.
++Wed Dec 30 15:39:40 UTC 2026, the hot vee's sizes at 2500, 3000 and 6000 with the heat pressed: within 1 % of the 14:01 table; at 2500 0.8 reversed 0.00 on all, 0.85 above 0.02 on one or two seeds of three; at 3000 0.85 and 0.8 reversed 0.00; 6000 none reversed, 0.8 -6 to -7 %.
++Wed Dec 30 15:40:53 UTC 2026: THE RATE TEST ABOVE WAS WRONGLY SET and is struck before it ran: the engine runs at 96 kHz inside whatever the host's rate; every run of N4's was at 96. Now by the INNER rate: 48 (TEE_ENGINE_RATE_48000, the application's Economy), 96 (its Full), 192 (a scratch copy). 3 seeds, from below, 160 s.
++Boxer 3000: ship 48 on the gate, 398-405; ship 96 400 (known); ship 192 330-365; zc 48 and 192 within 10 of 326.
++Three 2500: ship 48 on the gate or near, 185-200; ship 96 173 (known); ship 192 153-163; zc 48 and 192 within 5 of 147.
++The survey, seed 1, 48 against 96, 39 points: ship differs by over 3 % at 5 to 9 points, all petrol and below the gate; zc at no more than 3.
++Wed Dec 30 15:48:04 UTC 2026, READ of 48/192: three as predicted for ship (180, 173, 151), zc 163/147/144 (48 MISSED: moves 11 %); boxer ship 398/400/347,400,402 (192 MISSED on two seeds of three), zc 344/326/321 (48 MISSED).
++Before 384 (3 seeds, 240 s): boxer ship 325-350 on ALL three, zc 316-323; three ship 145-150, zc 141-146. If any boxer seed still reaches the gate at 384 the sag is not the whole of what holds the shipped one up.
++Wed Dec 30 15:56:57 UTC 2026, WHO IS RIGHT ON THE BOXER at 3000 shipped, VER-F 300 (own heat, 300 s) or N4 400 (pressed at 3 and 5 s)? Seed 1, 900 s: own heat; pressed twice; pressed 12 times; the intake pressed too. Prediction: all four end within 5 N m of each other by 900 s, nearer 400; if own heat ends flat at 300 and pressed flat at 400, the engine has two states there and the press chooses.
++Wed Dec 30 16:21:32 UTC 2026. FOUND: a seed at load redraws each cylinder's fixed bias, so a seed is another engine; the application always plays the default draw. Before the table on that draw (seed 0): torque within 2 % of the seeds' mean at every point NOT on a spool knee; boxer 3000 332, three 2500 151, four 1786 below 330; hot vee sizes within 3 %.
++Overshoot, the three against shipped, kPa over target: 2.0 +8 to +20 at 2200 and 3000, settled sooner; pickup and tractor +2 to +8.
++Economy (48 inside) against Full, shipped draw: petrol short of target up to +20 % (boxer to its gate), on target and diesels within 1.5 %.
++Wed Dec 30 16:28:45 UTC 2026. FOUND: the probe HELD tCool, tOil, tSurf at the warm start's; the application does not. Free, the boxer at 3000 is 300 (VER-F's), held 332. Queue restarted free (out11). Before it: free against held: petrol on target -1 to -3 %, short of target -5 to -10 %; diesels -1 to -2 %; the three's gains stand (the 2.0 at 1750 +20 % or more, at 2000 no surge).
++Wed Dec 30 16:29:27 UTC 2026, the rate test FREE, before it: the default boxer shipped 48 >340, 96 300, 192 288-294; the give 48 290-300, 96 285, 192 280-284. The three shipped 160+ / 147 / 141, the give 142-150 / 137 / 134-137. Off the line, free: the boxer spreads 285 to 400, fewer than half on the gate.
++THE BAR (the lead's, 16:28, before the runs): peak no more than 16 % over the settled boost, floored at a held speed, within 5 % in 3 s, the default engine, each vaned build. N4 reads "in 3 s" as from the boost's first reaching 90 % of where it settles.
++Wed Dec 30 16:38:09 UTC 2026, the loop with a base position (open by the speed's share of the design speed), its integral from 0 as a correction (scratch F). 2.0 floored: 2200 peak +8 to +12 %, 3000 +10 to +16 %, 1800 as now; 90 % no later than 0.3 s after the three's.
++Wed Dec 30 16:46:26 UTC 2026, G (wastegate's rule): peaks +1 to +12 % but the 2.0 at 1800 stuck at 122. H: the gain on the measured boost (e - 1), the integral alone carrying the target. Prediction: 2.0 2200 +4 to +10, 3000 +8 to +15, 1800 reaches 140; 90 % up to 0.5 s later.
++Wed Dec 30 16:48:13 UTC 2026, H FAILED (2.0 +22/+23 %). K: G's drain only while the error has more than halved over the loop's integral time. Prediction: as G at 2200 and 3000 within 4 points, 1800 reaches 140 (90 % by 5.5 s), pickup and tractor as G.
++Wed Dec 30 16:51:53 UTC 2026, K FAILED (1800 surges, 3000 +21 %). L: G's drain only within a spool; a spool ends inside 10 % or when the boost has stopped coming for one integral time. Prediction: as G at all but 1800; 1800 reaches 140, 90 % by 6.5 s, peak under +8 %.
++Wed Dec 30 16:53:26 UTC 2026, L good on the 2.0, no trigger on the pickup and tractor (their error stands at 1, pedal shut). M: a spool starts too when the error FALLS by more than the band within the integral's time. Prediction: as G at pickup and tractor within 3 points; the 2.0 as L.
++Wed Dec 30 16:54:58 UTC 2026, M meets the peak everywhere; 1800 slow (90 % at 9.35 s). N: coming = the error fallen by the band within the integral's time, the one test for start and end. Prediction: 1800 90 % by 6.5 s, the rest as M.
++Wed Dec 30 17:06:33 UTC 2026, the case's bounds, before its run: 2.0 2200 and 3000 the lead's bar; pickup 2200 the peak 16 %, its dip no deeper than 9 % (shipped 7.2 to 7.4 at four moments, a 1.5-point margin).
++Wed Dec 30 17:13:05 UTC 2026, the truck's brake at 1500, engaged at 8 moments (4.0 to 6.1 s after the press, 0.3 apart), three loops: prediction: each loop's most shaft spreads 0.95 to 1.01 with the hunt's phase, the mended no higher than the shipped by more than 0.01 in the mean.
++Wed Dec 30 17:19:14 UTC 2026, P: the plenum (0.8 of the displacement, engine.fm's) counted in the loop's delay. Prediction: the truck's gain 0.98 -> 0.4 to 0.5, its brake at 1500 under 0.97 at all 8 moments, no hunt; the seven floored points inside the bar still, 2.0 at 3000 the nearest (+12 to +15 %); 90 % later by up to 0.5 s.
++Wed Dec 30 17:39:22 UTC 2026, X's mild six (boost.model 1, ecu.model 1, sound.model 1), held 4268 rpm full, free, 13 of X's engines and the default. Prediction: ONE spread of settled boost, no gap wider than a third of it: X's two clusters are the lift's sound crossing a line, not two states of the boost.
++Wed Dec 30 19:28 UTC 2026, before the three on N2's five (default, free, 80 s; tips 40 s). The loop's patch needs one hunk's context moved, no line changed. Prediction: with N2's stage law the gains stand: 2.0 at 1750 within 5 % of the three's 310, 1800 and 2000 at 320 with no surge; pickup 1300 still surging, within 3 % of 903; tractor within 1 %; floored peaks inside the bar at the six points that met it, the 2.0 at 3000 nearest it; the pickup's dip at 2200 under 9 %.
++Census, the three against shipped: only diesels with vanes (and any governed diesel the margin touches) move; every petrol the same hash.
++Wed Dec 30 19:33 UTC 2026, FOUND: free, the coolant runs to 420 K at full pedal on the petrols. Before the held runs: hot vee sizes held read 3 to 6 % over the free, the order of the sizes the same, surge no less: 0.8 quiet at 2500, none quiet at 2000. The three held: diesels within 2 % of free, no surge at 1800 and 2000. Economy with the three within 2 % of Full.
++Wed Dec 30 19:45 UTC 2026, the 23 (sim 42261eba; petrols with P's bake), before its runs: free and held within 1 % on every petrol row but the boxer at 3000 (within 4 %); coolant free under 374 K everywhere. The hot vee's sizes within 3 % of main's free plus 3 to 6 %: 0.8 quiet at 2500, no size quiet at 2000. The three on the 23: the diesels' rows within 1 % of main's; overshoot inside the bar as on main, the pickup at 2200 missing in time as on main.
++Wed Dec 30 20:30 UTC 2026, before the hot vee felt as a person feels it (each size on its own tables, the 23; the heat free from the warm start; the pipes settled at the cruise, not at full pedal). (a) held, cruise pedal 0.2 for 40 s, floored: 2000 rpm at 10 s: 1.0 420-450, 0.85 460-520, 0.8 480-540, none at 90 % of its settled boost inside 10 s; 2500: 0.85 and 0.8 at 90 % inside 10 s, 1.0 later. (b) the pull in sixth, the gearbox set to manual so that it holds the gear: at 2000 the three within 10 %; at 2500 0.8 over 1.0 by 10 to 25 %; at 3500 within 5 %.
++Own tables: 1.0's equal P's bake to the digit; 0.85 and 0.8 on their own within 3 % of on 1.0's.
++Wed Dec 30 21:26 UTC 2026, the four on N2's tree (the 23 with N2's five), each on its own tables. one = the shipped file fed as one; match = N2's 3l and 3p.
++Census of N2's five: every turbine build moves (the stage law), no natural or supercharged one; between 40 and 70 of 305.
++Settled: vee one 410-430 at 2000, 540-600 at 2500, 740-770 at 3000; vee match 455-475, 570-620, 730-760. Six one = six match within 1 % but for turbEta; at 1800 both 400-430 (S1's cam in, no misfire). Flat match 760-790 at 3000 for 688 shipped. Four match 240-255 at 1500, 365-380 at 2000.
++Felt: vee match in sixth at 2000 within 5 % of shipped's 410, at 2500 within 10 % of 523. Four match at 2000 from the cruise: 90 % in 5-10 s.
++Gauges: shipped's turbine inlet temperature some 670 K on the vee, some 1050 on N2's tree.
++Wed Dec 30 22:02 UTC 2026, the other nine and first.json, the 23 against the 23 with N2's five, heat held. By N2's 3k and 3p: the kei up at 3000 (75 to 90 on the old base), the same from 3500. Boxer and three DOWN or UP at the boost's coming-in by 5 to 15 % (no sign claimed), all others within 3 % in the middle. The diesels with the three on N2's: 2.0 at 1800 still 320 within 1 %, no air back; 1750 within 5 %; pickup and tractor within 2 %. first.json at 2000 as the four fed as one, down by 25 % or more; at 3500 within 5 %.
++Wed Dec 30 22:46 UTC 2026, smaller housings on N2's tree with their own tables: six 0.40 at 1800 440-460, 2500 575-583, 4500 505-515; vee 0.40 and 0.45 at 2000 445-470, 2500 645-690 (0.45 the more), 3000 700-720, 6000 640-665.
++The header's heat transfer at a third (HEAT's trial, no proposal), settled on the matched builds: vee 2000 510-540, 2500 700-740; six 1800 430-460; four 1500 270-290; flat 2310 650-700. In the pull less: vee 2500 +5 to +10 %.
++Wed Dec 30 23:23 UTC 2026, the page of pulls, today against N2's five and the matches, each on its own bake, at 2000 / 2500 / 3000: boxer +2 / +5 / +12 %; five +2 / +3 / +8; kei 0 / +2 / +4; three +4 / +8 / +12; rotary within 3; V6 +5 / +15 / 0; first.json as the four, +10 / -8 / -8; diesels with the three as in section 28, 0 from N2's.
++Wed Dec 30 23:35 UTC 2026, PROVISIONAL, HEAT's lengths (primLen 0.16 four and vee, 0.13 six; colLen 0.06) under N2's five, the SHIPPED housing (run as one scroll), own tables: held: six 1800 430-480; vee 2000 450-480, 2500 730-760; four 1500 215-235, 2000 300-390. So: not the source's yet on any of the three low down; a housing still to be asked of the four.
++Wed Dec 30 23:39 UTC 2026: the lengths moved before a row was read (HEAT, VER-E's geometry): primLen vee 0.20, six 0.17, four 0.14, colLen 0.06; the predictions above stand for these.
++Wed Dec 30 23:43 UTC 2026, the diesels on short pipes, PROVISIONAL lengths of my own by HEAT's rule (primLen 2.0 0.20, pickup 0.27, tractor 0.36; colLen 0.06), the 23 without and with the three: held with the three 2.0 1500 +3 to +8 %, 1750 317-320, 1800 and 2000 320 the same; shipped 1800 +2 to +8 %, still fluttering; pickup 1300 +2 to +4 %; tractor within 1 %. Floored: peaks up by 0 to 4 points, no hunt, 2.0 at 3000 inside 16 %; 90 % sooner by 0.3 to 1 s at 1800.
++Wed Dec 30 23:50 UTC 2026: the diesels' lengths are HEAT's (pickup 0.32, tractor 0.42 + 0.07), set before a row was read; the predictions stand.
++Wed Dec 30 23:52 UTC 2026, the match, once, on the short pipes (0.75, own bakes): four at 2000: 0.40 372, 0.45 385, 0.50 330; at 1500 240 / 225 / 215; six at 1800: 0.40 520, 0.45 450; vee divided at 2000 490, at 2500 660.
++Wed Dec 30 23:53 UTC 2026, THE CRITERION FOR THE MATCH ON THE SHORT PIPES (the lead's, before its runs): the four: the pull at 2000 and 2500 not under today's (271, 391), no flutter where today has none; of those that pass the one that gives up least at 4500 held; if none passes, say so. The six: no flutter where today has none (1800 held: today none from below). The vee: no flutter at 3000 held.
++Wed Dec 30 23:54 UTC 2026: the clutch held (5000 N m, scratch): the six's seconds to 4000 today 19.4 (slips little), on the lengths 18.0; the rotary reads for the first time. The vee on the lengths at size 0.9: 3000 quiet; 0.8: 2500 quiet too; 2000 flutters on all.
++Thu Dec 31 00:33 UTC 2026, the vee on its lengths, N2's five, shipped scroll as one, own tables: size 0.8: within 2 % of on 1.0's (601 / 710 / 733 / 650), 3000 quiet; 0.75: 2500 quiet, 2000 still flutters, 6000 -2 %; 0.7: 2500 and 3000 quiet, 6000 -4 %. CRITERION, written before: no flutter where today has none; the pull not under today's (410 / 520 / 712 / 706 / 695) by more than 1 % at any speed; of those the least flutter low down; then the least given up at 6000 held (today 657).
++Thu Dec 31 00:36 UTC 2026: the flutter in the pull at four more moments: six today flutters in 1 to 3 of 4 below 2500 (two states), six on the lengths and 0.45 the same; the kei's 2250 and 2500 on the lengths flutter in all 4, today's in none.
++Thu Dec 31 00:56 UTC 2026, the long end of VER-E's ranges (primLen V6 0.22, kei 0.16, three 0.14, six 0.21, colLen 0.06), own tables: the flutter does not go by it on any of the four (a step of 0.02 to 0.04 m is small), the gain stays within 3 %. And N2's five on today's pipes: the V6 from above at 2000 flutters there too (it is the boost that brings it, not the pipe); the kei's 2500 does not.
++Thu Dec 31 01:20 UTC 2026, the loop on short pipes, first a reading: where the vanes hold at the seven points on both pipes against their first place by the match. Prediction: 0.05 to 0.12 more open than the first place on the short pipes at 2200 and 3000, within 0.04 on the long, on the 2.0 alone.
++Thu Dec 31 01:24 UTC 2026: MISSED: the first place is off at 3000 by 0.17 on BOTH pipes (0.75 for 0.92), not by the gas's heat. Three scratch forms, no new law: A the same rule's gains at the engine's speed now (the volumes fill faster), D the rule's PID form (the volumes' lag as the derivative), AD both. Prediction at 2.0 3000 short: A 19 %, 4 s; D 12 %, 2 s; AD the same as D. On the long pipes no worse than 14 % and 2.6 s; the risk in D is the pulses: a ring at 1800, the tractor's brake.
++Thu Dec 31 01:27 UTC 2026: D and AD FAIL (ring on the pickup and the tractor, the 2.0 at 1800). C: AD with one engine cycle in the delay (the charge burns and leaves a cycle on); E: the filed gains at the speed now, with the volumes' lag as the derivative. Prediction: C holds the pickup, still rings the tractor at 1300; E holds all, the 2.0 at 3000 short 17 to 19 %: misses.
++Thu Dec 31 01:30 UTC 2026: C and E as predicted but C holds the tractor too; both 20.7 % at 3000 short. F, G: the same two with the rate taken over the whole delay (the volumes' lag and the dead time: the boost as it will be when the vanes' move arrives). Prediction: 3000 short 15 to 18 %; no ring in F; G safest.
++Thu Dec 31 01:35 UTC 2026: F and G no better at 3000 (20.5): the rate is not the cure. THE CAUSE is the first place. By the shaft's balance (compressor's work at the target over both efficiencies now, the gas's heat, the pressure behind the wheel, the nozzle's own flow law) the vanes' holding place comes out within 0.015 at six of six points, 1800 to 3000, three engines, no number fitted. H: that as the first place, the filed gains; HA with A's gains. Prediction: 3000 short 8 to 13 %, in 2.5 s; 1800 90 % sooner; the bar met at all but the pickup's 2200.
++Thu Dec 31 01:38 UTC 2026: H, HA FAIL (swings of 100 to 180 kPa): the flow now goes with the boost: a second gain. J, JA: the flow the engine would have at the target. Prediction: no ring; 3000 short 8 to 13 %.
++Thu Dec 31 01:42 UTC 2026: J rings too (the efficiencies move with the boost). M, MA: the same balance worked out once at apply, speed by speed, on the build's own maps at the match's own 900 K, only the pressure behind the wheel live. Prediction: the place within 0.05 on the 2.0, 0.10 too open on the pickup (its gas is 817 K); no ring; 3000 short 10 to 15 %.
++Thu Dec 31 01:44 UTC 2026: M is off by 0.05 to 0.32: no a-priori place. AND MY 01:35 'six of six within 0.015' IS WORTH NOTHING: at a steady state the balance restates the measured opening. C2: C with half a cycle, from the inlet's closing to the exhaust's opening, for a whole one. Prediction: 3000 short 16 to 18 %, no ring.
++Thu Dec 31 01:47 UTC 2026: C2 17.1 %, 3.01 s at 3000 short: a hair out; the pickup at 1700 short 3.7 s: out; the long pipes all inside, the pickup at 2200 (2.4 s) for the first time. C3: the derivative's filter a tenth of its time (the usual N = 10) for a fifth. Prediction: 15 to 16.5 %; more ripple in the vanes.
++Thu Dec 31 01:50 UTC 2026: MY 'FROM ABOVE' IS A STEP: 4500 to the speed at once, the pedal floored. Prediction: ramped over 3 and 20 s, and lifted, coasted and floored again, the six, the V6 and the kei stay quiet in most of three moments each; the step's entry is what starts it.
++Thu Dec 31 02:42 UTC 2026, the vee at 2000: the mean point 1.45 of the knee, the two turbos taking turns. Predictions: calm: held quiet by a heavy duct and let go, it falls back into the swing (one state here, unlike the six at 1800); one (both compressors as one): quiet; avg (speeds shared): still swings; the volume small: quiet or nearly, large: worse; a recirculation valve 6 to 10 % open: quiet, for 5 to 10 % of torque; a flatter line left of the knee: less, not gone.
++(stamp corrected: written 02:42, not 02:48) the pair's rule (the faster one's gate by the speeds' difference, SIMC's gain by the plant): prediction: today's vee at 2000 quiet, 485 to 494 N m; 0.80 quiet, 680 to 709; the six at 1800 by a step quiet; ripple opens the gate by 2 to 5 % on the mean; at twice the gain a buzz; with a hair of 0.5 % the same quiet for less.
++Thu Dec 31 02:44:31 UTC 2026 the same rule reading the parting's mean over two turns: prediction: the mean gate 1 % not 5, today 480 to 494 quiet, 0.80 up to 700 if it holds the swing with its longer delay (0.072 s against a swing of 0.2 s: I doubt it at gain 1, 30 % for 0.80).
++Thu Dec 31 02:45:37 UTC 2026 the parting less its learned ripple (no delay): prediction: today 485 to 494 quiet at gain 1; 0.80 quiet near 700 at gain 2, breaks at gain 1.
++Thu Dec 31 02:46:25 UTC 2026 sweep of the raw rule, gain 1, 2, 4 by hair 0.15, 0.3 %: prediction: some pair (2, 0.15) keeps today's quiet above 470; none reaches 650 quiet on 0.80.
++Thu Dec 31 02:47:39 UTC 2026 the raw rule, gain 1 with a hair of 0.15 %, elsewhere: prediction: 0.80 at 2500 quiet at a loss of 40; 6000 within 1 % of as is; the six quiet at a loss of a fifth.
++Thu Dec 31 02:49:59 UTC 2026 the published low-speed line (A: choke's flow alone; B: the knee's share too): prediction: A quiets today's at 2000, B too; 0.80 (tip 293 m/s) as it is at 2000 and 2500; the six at 1800 by a step quiet under B.
++Thu Dec 31 02:52:35 UTC 2026 the boost capped at low speed so the gates stand open, the rule two-sided round it: prediction: with the cap alone it still turns; cap and rule quiet; 0.80 at 2000 at 70 kPa 570 to 600 N m.
++Thu Dec 31 02:54:19 UTC 2026 the ideal cure (one speed) by size: prediction: at 2500 0.75 720, 0.80 725, 1.0 715, all quiet; at 2000 1.0 on its lengths 500.
++Thu Dec 31 02:55:38 UTC 2026 the ceiling elsewhere: prediction: 0.80 at 2500, 110 kPa quiet from 1800 and from 3500 too; 0.75 at 2000 quiet at 90; today's at 2500 quiet nowhere above 60.
++Thu Dec 31 02:57:09 UTC 2026 the pull in sixth from 1500: prediction: the gate rule slows it by a third; the ceiling of 110 kPa on 0.80 costs 0.1 s to 4000 and takes the back away at 2500.
++Thu Dec 31 03:07:03 UTC 2026 CARD 18, the line bent below 309 m/s (g and K held under 161): predictions, before any run: the six quiet at 1800 from every entry; the V6 and the kei quiet too; the vee's 0.80 as it was; every petrol 2 to 10 % MORE torque at its lowest held speeds where it flutters and within 1 % where it does not and is over 300 m/s; from 3000 up within 0.5 %; the pull's time within 3 %, sooner; the diesels' wheels unmoved (their sizing point lies over Mach 0.9), the 2.0 at 1500 moved by under 3 %, the tractor's 900 without back; the loop's peak within 1 point.
++Thu Dec 31 03:54:23 UTC 2026 the tips again: prediction: 2.0 at 3000 breaks on the pushed tree with and without the five (its content or idle changes), not on the 23.
++Thu Dec 31 03:56:41 UTC 2026 the bar by moments: prediction: 2.0 at 3000 on the five breaks in half the moments (a late poke of the ripple over 5 %), the pickup at 1600 in all; today's loop is worse at both.
++Thu Dec 31 04:04:49 UTC 2026 the line AND its efficiency (0.60 at tip Mach 0.47 as drawn, ours 0.71): prediction: the gain of 6 to 15 % off boost is mostly the efficiency my bend gave for nothing: left 0 to 4 %; the six's flutter at 1800 gone from three entries of four still; pulls within 2 % of today.
++Thu Dec 31 04:26:56 UTC 2026 the stack by the other order, sim 5cba88a8, the same tree: prediction: every point the 23's to the last figure (section 39).
++Thu Dec 31 04:54:10 UTC 2026 the four held between 1500 and 2000, 60 s: prediction: new below today from 1650 to 1900 by up to a quarter, above it nowhere there.
++Thu Dec 31 04:59:45 UTC 2026 the four held on A/R 0.40, 0.45: prediction: 0.45 holds 1800 on its gate (over 370) and gives 340 or more at 1750; 0.40 holds from 1700.
++Thu Dec 31 05:40:42 UTC 2026 every petrol held, today and then: prediction: the vee, the V6, the rotary, the flat-plane under today nowhere by over 5 % but the vee at 6000 (1 %); the six at 1800 under today's upper state by 12 %; the five and the boxer level.
++Thu Dec 31 05:59:36 UTC 2026 THE THREE's ONE TRIAL, its threshold the lead's: no cell held 1500 to 3000 with more air back than today, the pull at 2000 and 2500 not under today's. Tried: turbo size 0.70 (both wheels), on the short manifold: the band where it flutters is where the boost is between some 20 and 70 kPa; at 0.70 I expect the gate from 1750 to 1850 rpm, so the band falls to 1500, where today flutters 29 %; and the real engine makes its 170 N m from 1400 to 1500, so a small turbo is its own. Predictions: 2000 and over clean; 1750 a coin, over 11 % if it fails; 6000 3 to 5 % under. Today's pipes with N2's five, read beside: 2250 about 11 % back, so THAT breaks the rule too.
++Thu Dec 31 06:01:49 UTC 2026 the three kept as today's by a line of its build: its turbine stated at A/R 0.41, 1.15 of the matched 0.358, on today's pipes: prediction: today's air back to 3 points, its torque to 4 %, and 1 % under at 5000 or none.
++Thu Dec 31 06:06:32 UTC 2026 the four's length: 0.20 and 0.26 beside 0.14, A/R 0.45, own bakes; the threshold the lead's: held 3000 at 340 or more, the pull at 2000 and 2500 not over 3 % under 0.14's. Prediction: 0.20 makes 329, 0.26 335 at 3000: none; the pull at 2000 5 and 9 % under.
++Thu Dec 31 06:13:41 UTC 2026 the lobes: prediction: on today's long pipes they cross near 3300; with the change at 3600 and its own bake the four makes 370 at 3000 and 355 at 3500 held, from below and from above; between 3300 and 3600 the lobe hangs on the way it came.
++Thu Dec 31 06:18:46 UTC 2026 (A) the phase right for the lobe in use, the change at 3100: the threshold the lead's: no cell over 3 % under today's, by the same way. Prediction: 3000 from above 345 for 350, 1.5 % under; from below 376; 3125 to 3500 2 to 3 % under: it holds, by a hair.
++Thu Dec 31 06:28:54 UTC 2026 the six's 0.40: its threshold the lead's: no cell settled over 5 % under today's, the pull at 2000 and 2500 not over 3 % under 0.45's, no flutter where 0.45 has none. Prediction: 1775 550, 1800 555: it holds the settled, the pull +5 % at 2000 and -1 at 2500, and flutters at 1500 to 1600, where 0.45 has none: fails there.
++Thu Dec 31 06:30:12 UTC 2026 the three at 0.70 on the bent map: prediction: back 25, 30, 22, 15 % at 1500, 1625, 1750, 1875 for 27, 37, 30, 25.
++Thu Dec 31 07:00:51 UTC 2026 the four at 0.46 and 0.47, inside the back pressure's bound (1.69, 1.68 of 1.7): prediction: 0.46 on its gate at 1800 settled and by 15 s from a cruise; 0.47 at 1825; pulls between 0.45's and 0.50's.
++Thu Dec 31 07:43:47 UTC 2026 the pull at 2500, three moments each: prediction: today 388 to 393, 0.47 386 to 390: no difference.
++Thu Dec 31 08:16:19 UTC 2026 the over-boost case's gate: 10, 12, 13, 14, 15, 16 mm on 0.47 and 0.50, cut off and at 150 kPa: prediction: 12 mm 245 and 225 kPa off; 14 mm 215 and 195: 0.50 falls short at 14; 12 passes on both with 10 % of room.
++Thu Dec 31 08:39:38 UTC 2026 the Economy player's case alone, five times on 14384999: prediction: alone's 99.9th 2.8 to 4.5 ms, beside 3.5 to 5.5: green five of five, the least room 0.7 ms. On 1d41b0ad the player alone the same to 0.5 ms.
++Thu Dec 31 08:41:14 UTC 2026 the Economy player before and after, one probe: prediction: alone the same within 0.5 ms; beside: 1d41b0ad's 99.9th 4 ms, the round's 4.5; no block late on either; the round's bake three times longer.
++Thu Dec 31 09:10:31 UTC 2026 THE PREDICTOR's settled, (a) its size: every shipped boosted build, its default curve against a 90 s hold with no settle at five of the curve's own speeds (4th, 7th, 10th, 13th, last), today's tree and the stack: prediction: today a quarter of the points over 1.5 %, none over 6 %, both signs but more over than under; the diesels under 1 % above 1500 and the worst at low speed, where the turbo is slowest; the blower and the rotary under 1 %; the stack the same count within three. The cause: every test in it is a cycle's (1 % a cycle at 6000 rpm is 50 % a second), so it passes at once on any shaft.
++Thu Dec 31 09:11:39 UTC 2026 the five [!mayfail] cases, today and the stack (0.47, 0.80, 0.41, trial bake), each by its own checks: prediction: LayoutTest and RedlineTest pass on both (a mark that can go); H6 and H7 fail on both with the same figures, there is no turbo in them; the gate's passes today and fails on the stack.
++Thu Dec 31 10:09:18 UTC 2026 the gate run again (the first gave no line at all: 34 empty results, the probe's headers were the round's and its libraries the stack's; to be confirmed): same prediction. The twin-scroll case: two builds found, no bit; the flat-plane put back: red.
++Thu Dec 31 11:10:07 UTC 2026 every unsettled point of both trees held 90 s too: prediction: half of them over 1.5 %, the worst 20 to 30 % under (the V6, the three or the pickup on the edge of boost).
++Thu Dec 31 11:10:24 UTC 2026 THE THRESHOLD FOR THE CHOICES ON G's PIPES (the lead's, 11:10, before any run): a choice stands if all of: no held cell, no pull and no boost at the table's speeds more than 5 % either way from what the owner was shown; the order among the sizes shown side by side unchanged (the four's neighbours 0.45 and 0.50 run too, the vee's 0.75 and 1.0, the six's 0.40); spool no later than a tenth; no flutter where that table had none; the tests' bounds unmoved.
++Thu Dec 31 11:12:29 UTC 2026 THE MEND's trial: settled also asks that the mean boost of the last W s stands within X of the absolute pressure of the W before: (0.25 s, 0.3 %), (0.5, 0.3), (0.25, 0.15); prediction: at 0.25 and 0.3 the tops (rotary, four 6700, pickup 2774) come inside 1.5 %, the settled ones over 1.5 % from 8 to 2 or 3; engine time +15 %; the edge points (vee 2100, flat-plane 2340) not helped: they stop at their 8 s with a drift a tenth of what any such rule asks.
++Thu Dec 31 11:44:27 UTC 2026 the 12 and 16 s limits: prediction: of the 27 unsettled points 3 % or more from the hold at 8 s, at least 20 stand nearer it at 16 s; half of all unsettled settle by 16; the curve 25 % longer at 12, 45 % at 16.
++Thu Dec 31 14:06:14 UTC 2026 a still-moving boost given the knock's time (up to 8 s and the settling) under forms 0.5 and 0.25: prediction: unsettled back to some 50 of 320, over 1.5 % at five speeds as without or one less, engine time +8 % over the form alone.
++Thu Dec 31 14:24:22 UTC 2026 the mend at 0.5 s, 0.3 %, a drifting boost held on: EngineTest:1019 and :731 on the stack: prediction: both green, 1019 within 1 %, 731 within 1.5 % of the peak.
++Thu Dec 31 14:32:09 UTC 2026 the mend's prices: prediction: the first curve (6 points) of a turbo petrol 0.3 to 0.8 s later of some 3; refined +20 %; the bake: under 5 % of the boosted petrols' knock cells move, by a step or two of half a degree, the cam's rows none or one; no diesel, no unblown cell. The rotary's row red without the mend and green with.
++Thu Dec 31 14:53:48 UTC 2026 the form in the windows' rule too (0.3 % of the absolute pressure between the two 1 s windows) with 12 s: prediction: today's four at 1733 stays marked or comes within 5 %; no settled point over 5 % on either tree but that one; unsettled 15 to 25; engine time +30 % over as it is.
++Thu Dec 31 16:44:56 UTC 2026 the four at 1733, today and the stack, 240 s unpressed, from below and from above: prediction: today the two do not meet in 240 s (from above holds 380, from below 262): two states kept by the gas's heat; the stack: they meet within 60 s near 292. The two nightlies at 0.25 s: 1019 green, 731 green, by less.
++Thu Dec 31 16:54:38 UTC 2026 the four at 1733 met from both sides near 277 (today) and 307 (the stack) in 240 s: MY PREDICTION MISSED (two states today). Now with the walls fully hot at 2467 first, and the heat pressed at once on arrival as the ribbon does: prediction: pressed at once it stays up near 120 kPa for a minute or more today: a second state held by the hot walls; unpressed it falls within 20 s; the stack falls in both.
++Thu Dec 31 17:05:16 UTC 2026 the gate's hunt, every shipped turbo build at every speed of its curve, floored, pressed at 5 and 7 s, 25 s read: prediction: today 12 points over 10 kPa, the window 6: the four's top gone with its 22 mm gate, the rotary's kept, the flat-plane's at 2787 less; periods 0.3 to 0.6 s; every one with a gate that swings by more than 0.3.
++Thu Dec 31 18:32:02 UTC 2026 CENSUS: prediction half met (today 13 over 10, but only 3 are the gate's; the window 11, the gate's ONE, and that one NEW: the hot vee at 6500, 41 kPa every 0.42 s, today 5). Now the vee 5500 to 6800 at sizes 0.75, 0.80, 1.0, a second moment (LATE): prediction: 0.80 hunts from 6300 up, 0.75 from 6000, 1.0 nowhere.
++Thu Dec 31 18:34:57 UTC 2026 the gate's stroke 40, 45, 60 kPa for 30: prediction: at 45 the vee's 0.80 quiet at 6500, 0.75 half quiet; today's four at 6500 to 6700 under 10 kPa; the rotary halved; at 60 all quiet; the mean boost the same (the loop's integral).
++Thu Dec 31 18:35:37 UTC 2026 X-097's 72 plays at 45 kPa: prediction: B30 14 of 72 to the digit; B45 5 or fewer; the stack at 30 about as B30, at 45 3 or fewer. The whole census at 45: the gate swings at 1 point or none; no point worse by over 3 kPa; torque and held boost within 1 %, but the spring-only diesels' held boost 5 to 10 kPa higher (a wider stroke opens less at the same boost); t90 within 0.1 s.
++Thu Dec 31 18:58:43 UTC 2026 the boost, its calibration and the diesels' cases with the stroke at 45: prediction: calibration.boost.rest (1.70) RED: the four at 6500 holds 86 kPa for 75 with less gate: the ratio 1.68 falls rather, for boost is up more than p3? I say 1.66, green; the over-boost case green, its uncut 246 within 5; gate cases that read a lift at a pressure red if any.
++Thu Dec 31 19:06:14 UTC 2026 the mild six held, spring alone, size 0.5 as X's build has it: prediction: size 0.5 hunts at every stroke to 60, quiet at 90; 0.7 quiet at 45; 1.0 quiet at 30; the lag at 10 ms quiets 0.5 at 30 (the lag is what rings), at 80 ms worse.
++Thu Dec 31 19:08:32 UTC 2026 the lag at 20 and 10 ms for 40, X-097's 72 plays on the window: prediction: 20 ms with 45 kPa: 3 or fewer; 10 ms with 45: 1 or none; 20 ms alone 5; the vee quiet at 20 ms alone.
++Thu Dec 31 19:55:54 UTC 2026 n4-gate-stroke's whole default tier: prediction: all green but G's lengths (EngineTest 867, 934).
++Thu Dec 31 19:57:34 UTC 2026 card 25's two cases: prediction: the cut in after 1.0 s, held 0.1 s under 85 %, 3 or more cycles in 14 s; flat-plane's pairs 360 apart; breaks: never lets go: releases 0; 3 s for 1: latest 3; pairs 1-2, 3-4: 180, red.
++Thu Dec 31 20:17:55 UTC 2026 the control: the 17 without the stroke, unbaked: prediction: the same three reds; the stroke on its own bake: host.sim.bakes and ui.build green.
++Thu Dec 31 20:54:06 UTC 2026 the flat-plane's and the vee's nudges, six a tree: prediction: the flat-plane's 5786 at the top overlaps (a tie); the vee's top row real by its load axis, its cam at 6500 a tie.
++Thu Dec 31 21:12:38 UTC 2026 the four's spring under the 45 kPa stroke: 50 for 60 kPa: prediction: 75 at 6500 and 73 at 6700 as at 30, duty over 0 there, no hunt (under 3 kPa), 2000 and 4000 the same; the kei's 10 for 0: 20 at the top for 26.
++Thu Dec 31 21:36:59 UTC 2026 n4-four-spring-45's whole tier over the stroke: prediction: the three known reds and no other.
++Thu Dec 31 21:54:30 UTC 2026 the 2.0 diesel's relief from 1.2 x target over the 45 kPa stroke, for shut below and wide open above: prediction: at 3940 the swing 22 to under 3 kPa, boost 169 to 172, torque the same (the fuel's own limit, 320), gate 0.03 to 0.1; the other diesels to the bit (never over 1.2).
++Thu Dec 31 22:52:57 UTC 2026 THE 2.0's BOOST OVER ITS TARGET: my guess: it is fuelled for 320 N m to 3800 (127 kW) where the real one has 110 kW: with ecu.powerMax 110000 the boost at 3392 to 3986 falls to 140 to 150 of 161 to 169, torque 300 at 3500, 263 at 4000; below 3280 the same to the bit.
++Thu Dec 31 22:53:58 UTC 2026 the 2.0's nozzle 1.15, 1.3, 1.5 times the matched (its shut stop the same metal), with 110 kW: prediction: 1.3 holds 140 to 3940 with vanes at 0.9; 1500 to 2000 within 2 % (the loop shuts them as far as before).
++Thu Dec 31 23:05:34 UTC 2026 the 2.0 as content: AR 0.68 (matched 0.590; 1.15), vaneMin 0.17 (0.195 of the matched area, the same metal), powerMax 110 kW; BOUNDS written now: held torque from 1500 to 3000 not over 2 % under today's; boost 2000 to 3950 within 3 kPa of 140; swing no larger than today's by over 2 kPa; time to 90 % of the boost no later than a tenth; idle within 5 rpm. Prediction: all hold but the time at 1750, 5 to 15 % later.
++Thu Dec 31 23:25:27 UTC 2026 n4-diesel-110-kw's whole tier: prediction: the three known reds; a case that reads the 2.0's torque or power over 3000 rpm may be red.
++Thu Dec 31 23:43:37 UTC 2026 the vanes' stop's case at 1250: prediction: with 0.17 188 to 193 N m, with 0.30 160 to 168; nudged by the rod within 3 N m.
++Thu Dec 31 23:47:01 UTC 2026 v2's whole tier: the known three.
++Thu Dec 31 23:55:23 UTC 2026 the slow pull (VER-G's: floored 6 s at 1200, 150 rpm/s), nine nudges of the bore: prediction: two ways in the new one at 1400 to 1600: surging as today's or past it, the boost 20 kPa apart; the stop nearer 0.195 gives one way with less boost.
++Fri Jan  1 00:12:34 UTC 2027 today's tree at 180 to 270 rpm/s: prediction: touchy at one or two of them.
++Fri Jan  1 00:27:01 UTC 2027 the five places: prediction: 45 parts and first.json agree; each of three files put back to 60: red.
++Fri Jan  1 00:27:25 UTC 2027 the grid of stops by rates: prediction: 0.22 or 0.23 gives 9 of 9 from 300 up and costs 1250 15 to 20 N m; 0.195 to 0.21 stay coins.
++Fri Jan  1 00:58:59 UTC 2027 the outlet's cure: prediction: held boost and torque of the flat-plane and the rotary within 0.3 %, idle's sound on the flat-plane softer by 0.5 LU or so, its sharpest step less by a third; form B the same within that.
++Fri Jan  1 01:06:48 UTC 2027 the cure's tier, the parts' case on it: prediction: the known three; a flat-plane bound in a listening case may move.
++Fri Jan  1 02:13:40 UTC 2027 THE TURBINE's LOSS BY TERM (the window, the outlet's cure): prediction: base 11 to 15 on the seven; linear theory from each one's own state within 1.5 dB; with the pipes' z at their own pressure the theory gives 7 to 11; the housing's volume to a quarter: under 0.5 dB; the stage's share out: under 1.5; a nozzle 1.3 times: 2 dB less, and its boost late.
++Fri Jan  1 02:42:54 UTC 2027 THE VALVE's FACE on the rough form, floored at 0.85 of the redline, the five (four, six, five, flat-plane, vee); forms: P the window; Z the pipes before the turbine at the collectors' mean; ZG and the valve's gain at it (G's whole before the turbine); B ZG with the face held at 0.28 of the mean; S ZG, the mean over 1 s for 0.2; M ZG, under the mean the face by the gas's law p = P (1 + 0.1296 d / P)^7.71 in place of the line; R the pipe's waves taken as the gas's Riemann variable: no gain, the same law on both sides of the mean. PREDICTION: lowest over mean: P 0.55 to 0.7; Z, ZG under 0.1 on three of five; S the same as ZG; B 0.28 by construction, acting on over 5 %; M 0.2 to 0.35; R 0.35 to 0.5, for without the gain a blowdown's own echo is a third smaller. The chain: a blowdown's compression comes back from the collector's wider end as a rarefaction of the same height, some 180 to 250 degrees after the opening. The loss and the gain in the band: M and R within 1 dB of Z.
++Fri Jan  1 02:52:15 UTC 2027 THE FACE, three ways of reading it: G's probe and X-051's nFloor read the arriving wave's pressure WITH NOTHING FLOWING, outside + 2 b; mine the face with the flow through the valve. Both, and the port's over the whole cycle (shut: the two are one; what a transducer in the port reads). Prediction: 'still' P 0.55 to 0.73 as G's; Z and ZG under 0.1 on four, five, vee, as G's; the whole cycle's lowest: P 0.5 to 0.6; ZG 0.2 to 0.4 (a shut valve sees the same rarefactions doubled); R 0.35 to 0.5.
++Fri Jan  1 03:00:51 UTC 2027 READ: G's reading reproduced (P still 0.62 to 0.75; Z, ZG under nothing on four of five): the floor is the STILL pressure, b's alone, not the port's. And my builds run the PASSES (valveSolve 0): B, M, R's law never reached: void as forms of the law. Again with the converged solve: Pc ZGc Bc Mc Rc. Prediction: ZGc as ZG (still at the 1 kPa floor on five, six, vee); Bc 0.28 acting on 10 to 25 % of open samples; Mc still 0.1 to 0.3, never the floor; Rc 0.38 to 0.5 still, the port's whole cycle 0.58 to 0.8; heard gain and torque of Mc, Rc within 1 dB and 2 % of ZGc.
++Fri Jan  1 03:09:15 UTC 2027 the flat-plane's gain by speed, floored, 3000 to 7600, P, ZG, R (the passes): prediction: between -4 and +6 dB by speed, the mean +2, under the other builds' +3 to +6; no speed-free reason: its pipes' echo lands on its bank's order.
++Fri Jan  1 03:18:06 UTC 2027 READ converged: M (the gas's law under the mean) keeps the still pressure at 0.34 or over and the port at 0.60 or over at all fifteen points, its gain in the band ZG's to 0.1 dB. Now X-051 itself (the three drives) on ZG, M, R; the mean over 1 s (Sc) and each primary's and valve's mean its own port's (Ic); the flat-plane and the vee over nine speeds, converged. Prediction: X-051 ZG red by floors on four, five, flat, vee; M and R floored 0 everywhere, chatter 0 but the kei; Sc, Ic within 0.05 of ZGc: no cure; the flat-plane +1 to +4 by speed.
++Fri Jan  1 03:36:27 UTC 2027 the turbine's loss on Pc, ZGc, Mc at the ten loaded points: prediction: Pc 10 to 14, ZGc 7 to 11, Mc within 0.2 of ZGc.
++Fri Jan  1 03:41:07 UTC 2027 VOID: X-051's case compiles its own tree's sim: my three runs were the window's. Again with the folder bound over (mount, private). Prediction: gF (G's scratch form) red as G read; ZG red on the five's, flat's, vee's pulls; M and gFM floors 0 everywhere, no chatter, no unfinished solve.
++Fri Jan  1 03:42:15 UTC 2027 G's own form (gFc) and the same with the gas's law under the mean (gFMc), converged, my probes: prediction: still at the floor on gF, port 0.5 to 0.75; gFM 0.34 or over, port 0.6.
++Fri Jan  1 03:48:45 UTC 2027 the brakes' cases ([brake]) on g0c, gFc, gFMc (converged) and gF (the passes as shipped): prediction: g0c green; gF as G read it; gFMc no worse than gFc.
++Fri Jan  1 03:55:05 UTC 2027 VER-F's two LOWs held in the outlet's own case: prediction: the outlet 8 to 20 K under 873 by the wheel's work; '- w' out: red; dpMass over the outflow alone: red; the old form still red.
++Fri Jan  1 03:56:14 UTC 2027 THE 13 BOOSTED BUILDS ON G's FORM WITH THE LAW (GL: the window's sim with it, converged where there is a mean) against the window (W), and the window with another seed (N): prediction: held boost within 1 kPa where a gate or vanes work; torque -5 to +4 %; the low speeds before boost -3 to +3 %; drive up 3 to 6 % at the top; the four's 1.70 over (1.76 or so); part pedal and idle within twice the seed's scatter but where there is boost; diesels move least.
++Fri Jan  1 04:22:50 UTC 2027 the points that moved most, held 60 s (six 1750, flat 2400 half pedal, v6 1800 half, vee 2040 half, four 1700): prediction: they come nearer: the law's tree spools sooner, and the settled boost differs by under 5 kPa.
++Fri Jan  1 04:26:19 UTC 2027 what brings the four back: A/R 0.47 to 0.49, 0.51, 0.53: prediction: 1.75 falls 0.03 a step: 0.51 gives 1.69; 1700 rpm loses 5 kPa a step (from 60 to 50: the window's 51).
++Fri Jan  1 04:35:18 UTC 2027 the four, its turbo as it is, the tail at 65 mm, and main and tail at 65: prediction: 1.75 falls to 1.70 with the tail alone, 1.66 with both; 1700 rpm gains 2 to 5 kPa.
++Fri Jan  1 04:44:56 UTC 2027 the flat-plane near 7000: G's form gains +3.8 at 6800 where my rough one gains 1: GL, GLA (its steepening kept), GLB (the pipes after the turbine at the outside's): prediction: the pipes after the turbine are the difference: GLB falls to the rough form's +1; the steepening under 0.5 dB.
++Fri Jan  1 04:46:17 UTC 2027 MISSED: it is the steepening (GLA falls to the rough form's figure, GLB keeps +3.3 or over). The window and the rough form with no steepening (P0, M0): prediction: M0 over P0 is +3.5 to +5 at every speed; P0 over P under 1 dB. NA engines passes against converged (four without its turbo, flat-plane 4.5, economy four, V12; full at 0.85 redline, half): prediction: torque within 0.3 %, every third-octave within 0.5 dB.
++Fri Jan  1 05:06:00 UTC 2027 two reds of GL are G's switch that turns the steepening off (passive housing 1.298; the pump's 760 Hz). GLA keeps the steepening: prediction: X-051 green still; its gain 1 to 3 dB less than GL at 0.85 redline on all five, 0.5 at half speed.
++Fri Jan  1 05:25:36 UTC 2027 the 13 held at full pedal with the steepening kept (GLA): prediction: within 1 % and 2 kPa of GL.
++Fri Jan  1 05:39:42 UTC 2027 G's clean form (C0) and the same with the steepening kept (CK): prediction: C0 red on the two, CK green on all; held points within 1 % of the scratch form's.
++Fri Jan  1 05:45:40 UTC 2027 the 2.0's map, start 1000 to 1600 by 25, five rates, seven bores, today against v3: prediction: today surges always from 1000 to 1600 at 150, coins at 300 and up under 1250; v3 never up to 1225 at every rate, a coin 1237 to 1262 at 150, always above at 150 and 225; at 300 and over hardly anywhere: the region shrinks at the low rates from below and wholly at the high.
++Fri Jan  1 05:58:01 UTC 2027 the four with N3's real pipe, 62 mm inside, main and tail, on the final form: prediction: 1.63 to 1.66 at 6500; its boost over the taper at 6500 by 5 to 10 kPa (at 65: 94 for 76 at 6460): the taper's case red: the gate must be matched with it.
++Fri Jan  1 06:26:39 UTC 2027 the four's exhaust as a whole: pipe 62 / 62, converter 2.7 times, gate 22.3 / 24.5 / 27; on W and on G's form: prediction: at the turbine's outlet 56 to 62 kPa at 6200; the gate 22.3 at 0.9 on W, 0.95 on G's; the ratio at 6500 1.68 on W, 1.75 on G's: so G's stays over 1.7 with the real exhaust; 1700 settled near today's 51 kPa on W, 60 on G's.
++Fri Jan  1 06:33:39 UTC 2027 S1's climb, the four at 1786 and the rotary at 1957, floored, 120 s, as shipped, without the table, without knock control: prediction: the gate shut throughout: under the boost threshold, the target never reached until the end; with the table the climb is there too but its retard small; without control (no retard) the boost stays near 1.4 atm: the loop is retard, T3, boost; gain under 1 at each but long.
++Fri Jan  1 06:36:04 UTC 2027 the rotary's pulls at 250, 500, 1000 rpm/s as it is (x0), pre-spool from 3000 (x1), the wait 0.2 s for 1 (x2), both (x3), both and the transfer half open (x4): prediction: x0 joins at 4900, 5000, 5500; x1 brings the second to 40 to 60 thousand by 4500 and joins at 4700 at 1000; x2 joins at 4700 with a dip of 30 kPa; x3 the least dip.
++Fri Jan  1 06:54:58 UTC 2027 the rotary's wait as a file, its case: prediction: share 0.55 to 0.6 at 5200, over 0.85 at 5300; retard under 1.5; falling: out once or never; held at 4550: in once; with 1 s back: share under 0.2 and 4 to 5.5 degrees: red.
++Fri Jan  1 07:16:49 UTC 2027 the 13 over the whole range, 20 held speeds, W against G's physics (steepening on): prediction: the flat-plane +5 % near 5900, +3 to 4 near 5000, -2 near 4000; the six +3.5 near 5600, +8 at 1750; the others inside 3 %; where the gate works the boost the same.
++Fri Jan  1 07:26:40 UTC 2027 the feet settled 60 s, with a seed beside: prediction: only the six's move stays over the seed's; the hot vee at 2584 comes back to within 1 %.
++Fri Jan  1 07:30:12 UTC 2027 the surge's edge by 50 rpm: prediction: with G's form 50 to 150 rpm higher on the vee and the flat-plane, the six none; the boxer and V6 none.
++Fri Jan  1 07:32:37 UTC 2027 the vee's size on G's form, 0.70, 0.75, 0.85 for 0.80; the flat-plane's 0.95, 0.90 for 1.0: prediction: each 0.05 smaller moves the edge 100 to 150 rpm down; 0.70 brings the vee to W's 2540; top boost held.
++Fri Jan  1 07:39:13 UTC 2027 the vee's compressor, quiet points 2580 (W) and 2900, 3100 (both): prediction: the mean flow over the knee the same within 2 %, its ripple half as large again with G's form, and its least nearer the knee: the pulse crosses, not the mean.
++Fri Jan  1 07:40:19 UTC 2027 the owner's rows, vee 0.80 0.75 0.70, flat-plane 1.0 0.95, W and G: prediction: in the pull G gives the vee -2 to -4 % at 2000 to 2500 and the same at 3000 up; 0.75 and 0.70 faster to 4000; the flat-plane 0.95 +5 to 10 % at 2000 to 2500.
++Fri Jan  1 08:01:47 UTC 2027 CARDS 16, 20: Greitzer's lag on the map left of the knee, 1, 2, 5, 20 turns of the wheel; the line's shut-off 0.97 for 0.88; the duct twice and half as long; on G's physics, the vee and the flat-plane at the owner's sizes: prediction: a lag of 1 or 2 turns (0.5 to 1 ms) moves the edge by under one step, for the dip lasts 5 ms and the co-surge 0.2 s; 20 turns moves it back; 0.97 brings the vee back 100 to 200 rpm; a duct twice as long 100 rpm.
++Fri Jan  1 08:07:07 UTC 2027 the shut-off's share of the line's top 0.55 and 0.70 (theory's zero-flow head (1 - (r1/r2)^2)/2 against the knee's 0.61 gives about a half) and 0.94, on G; 0.70 and 0.97 on today's: prediction: steeper is worse: 0.70 moves the edge up 150 rpm on both trees; the distance between today's and G's stays.
++Fri Jan  1 08:10:41 UTC 2027 READ: a real small compressor under pulses of 200 mbar surges at up to 15 % LESS flow (Galindo): ours at more. Ours has both compressors of a pair into ONE volume with no loss of their own (4 kPa a kg/s, linear): trials on G: one speed for both (ONE); each its own pipe's loss, K m^2: 1.5e5 (1.5 kPa at 0.1 kg/s: a 50 mm pipe with bends), 4e5 (4 kPa: its own cooler too), 8e5: prediction: ONE quiet everywhere; K1 brings the vee's edge back 100 rpm, K4 300 or more: to 2540 or under; the flat-plane likewise; torque at the top -1 % at K4 or held by the gate.
++Fri Jan  1 08:14:00 UTC 2027 the pair's own loss at 2.5e5 (pipe 1.5, its half of the cooler 1.0), without and with the lag of two turns; the six and the V6; the curves: prediction: vee edge 2615 to 2690, with the lag one step lower; flat-plane 2730 to 2805; the six's and V6's swing of 10 gone; torque within 1.5 % of G above the edge.
++Fri Jan  1 08:18:18 UTC 2027 the vee with two scrolls a turbo, pairs 180/540 degrees apart in each bank, size 0.80, on W and G, and with the pair's own pipe loss (K25): prediction: edge on G 2840 to 2390 or lower; the foot +5 to 10 %; the top -1 to -3 %.
++Fri Jan  1 08:21:37 UTC 2027 the two scrolls in a bank: MISSED: the shaft still gets the bank's uneven beats; the edge no better, the torque 7 to 10 % down. Now each turbo fed from BOTH banks (fires 180 degrees apart), one scroll (x1) and two (x2, 360 apart): prediction: on G the edge under 2390 with either, torque of x1 within 2 % of today's above 2600 and +5 to 15 % at 2000 to 2500.
++Fri Jan  1 08:33:11 UTC 2027 the vee as the makers build it (two scrolls, a bank each, pairs 270/450 apart: N3, makers' books): prediction: better torque than my 180/540 pairs by 5 to 10 % at the foot, the edge still over 2700 on G.
++Fri Jan  1 08:37:16 UTC 2027 (0) the line's place: ours against the four published maps of 46 to 49 mm inducers, carried by area: prediction: ours at the knee 0 to 10 % right of their mean. Moved left by 10 and 20 %: the vee's edge on G 2840 to 2600, 2300; the V6 at 1900 quiet with 20 %.
++Fri Jan  1 08:43:25 UTC 2027 the pair's turns on the vee, 2040 and 2312 rpm held, both flows each 64 samples for 8 s, W, G and the makers' layout: prediction: out of step, 1 to 6 Hz, each flow from about 0 to 0.12 kg/s (Linkoping by N3: about 2 Hz, 3 to 90 g/s).
++Fri Jan  1 08:44:32 UTC 2027 the vee swept down from a quiet 3000 and up again, floored, one run without a break (W, G, makers' layout; the pickup G): prediction: surge starts lower going down than it ends going up: 200 to 400 rpm of hysteresis; both turbos in step once deep.
++Fri Jan  1 08:47:57 UTC 2027 the same sweep with one speed for the two shafts (G's form), vee, flat-plane, pickup: prediction: the turns gone on all three; the vee quiet to 2300 and both together under it.
++Fri Jan  1 08:51:12 UTC 2027 Audi's join as a trial: own pipe and cooler a compressor, a pipe between the outlets: none (J0), 45 mm x 0.4 m, 30 mm; down and up, vee as built and in the makers' layout: prediction: J45 as today's one volume within 100 rpm; J0, parted, better: 200 to 400 rpm down, as each then has its cooler's loss of its own.
++Fri Jan  1 08:54:45 UTC 2027 the boost's target 0.8, 0.9, 1.0 bar on the makers' layout, G, down and up: prediction: 0.9 quiet down to 2200, 0.8 to 2000; 660 N m kept from 2200 at 0.95. The pickup at 0.72 at 4400 to 5300: gate at its stop (the turbine small): prediction: a gate a fifth wider ends the hunting.
++Fri Jan  1 08:56:31 UTC 2027 (the three targets were read in Pa: all ran on the gate's spring, 67 kPa; again in Pa.)
++Fri Jan  1 09:00:54 UTC 2027 the target by speed, on the makers' layout (60 to 2000, 75, 95, 108, 120 from 2700; spring 60 or 40), G and W; the pickup with its own; pulls too: prediction: vee quiet from 2000 up, both ways, N m 618, 660, 715, 738, 752 at 2000, 2200, 2400, 2550, 2700; pull at 2250 about 690, not under today's 566; with the spring at 40 quiet at 1900 as well.
++Fri Jan  1 09:04:04 UTC 2027 the vee with a level table (67, 80) against boost.target 80 and the spring alone: prediction: the same edges within 100 rpm: the table's road is not the cause; the falling target's transient is. Then each speed started on its own (held50) under the sloping table.
++Fri Jan  1 09:07:02 UTC 2027 N3's two with a source: the measured line shape (SH), the rotor 1.5 times (I15), both (SI on G, SIW on today's): prediction on the makers' layout, G: edge down 2600 as is; SH 2500, I15 2400, SI 2200; the vee as built 2800 to 2500; flat-plane 2900 to 2700; pickup quiet throughout. The pull to 4000 0.5 s later.
++Fri Jan  1 09:11:09 UTC 2027 both corrections and the makers' layout, with the spring's table (T), a steeper one (V: 70, 85, 105, 115, 120 at 1800, 2000, 2200, 2300, 2400), and level 67, 80, 100: prediction: T quiet from 2000; level 80 to 2000, 100 to 2200; V not quite.
+diff --git a/docs/handoffs/n4-stand21/runs.txt b/docs/handoffs/n4-stand21/runs.txt
+new file mode 100644
+index 00000000..81d39657
+--- /dev/null
++++ b/docs/handoffs/n4-stand21/runs.txt
+@@ -0,0 +1,293 @@
++
++== h.asb.G
++dn3000:3/81/2.23/712  dn2900:4/74/2.23/711  dn2800:3/65/2.23/708  dn2700:97/-22/2.23/701  dn2600:145/-26/2.20/683  dn2500:140/-27/2.19/679  dn2400:133/-28/2.17/668  dn2300:121/-28/2.15/658  dn2200:106/-28/2.12/649  dn2100:97/-25/2.01/622  dn2000:80/-20/1.85/592  dn1900:3/-13/1.62/536  dn1800:62/-11/1.54/514  up1900:3/-13/1.62/536  up2000:66/-19/1.82/585  up2100:69/-24/1.98/618  up2200:105/-28/2.12/650  up2300:121/-28/2.15/659  up2400:134/-28/2.17/669  up2500:135/-27/2.19/680  up2600:156/-26/2.20/685  up2700:154/-25/2.21/690  up2800:98/-21/2.23/707  up2900:4/74/2.23/714  up3000:4/81/2.23/714  
++== h.asb.G90000
++dn3000:4/72/1.93/651  dn2900:3/66/1.92/650  dn2800:3/61/1.92/647  dn2700:3/55/1.92/642  dn2600:4/48/1.92/639  dn2500:71/-14/1.92/640  dn2400:68/-15/1.92/641  dn2300:55/-15/1.91/640  dn2200:54/-16/1.91/634  dn2100:51/-17/1.91/626  dn2000:60/-18/1.88/608  dn1900:4/-12/1.64/545  dn1800:50/-11/1.57/524  up1900:3/-13/1.64/545  up2000:59/-18/1.88/609  up2100:52/-17/1.91/626  up2200:54/-16/1.91/634  up2300:55/-15/1.91/640  up2400:67/-15/1.92/641  up2500:70/-14/1.92/640  up2600:3/49/1.92/640  up2700:3/55/1.92/645  up2800:3/62/1.92/647  up2900:3/67/1.92/652  up3000:3/73/1.93/653  
++== h.asb.J0
++dn3000:3/88/2.23/712  dn2900:3/82/2.23/712  dn2800:3/75/2.23/708  dn2700:4/68/2.22/705  dn2600:6/50/2.22/702  dn2500:136/-27/2.19/683  dn2400:131/-28/2.17/676  dn2300:114/-28/2.15/661  dn2200:102/-28/2.13/655  dn2100:76/-26/2.06/633  dn2000:79/-21/1.86/593  dn1900:48/-16/1.66/546  dn1800:46/-12/1.56/516  up1900:8/-12/1.63/540  up2000:3/-17/1.76/576  up2100:76/-26/2.04/630  up2200:101/-28/2.13/656  up2300:114/-28/2.15/661  up2400:130/-28/2.18/678  up2500:136/-28/2.20/684  up2600:6/48/2.22/703  up2700:4/69/2.22/705  up2800:3/76/2.23/709  up2900:3/82/2.23/714  up3000:3/88/2.23/714  
++== h.asb.J30
++dn3000:3/84/2.23/712  dn2900:4/77/2.23/712  dn2800:4/70/2.23/708  dn2700:6/57/2.22/705  dn2600:140/-25/2.20/685  dn2500:139/-27/2.19/679  dn2400:134/-28/2.17/671  dn2300:120/-29/2.15/658  dn2200:107/-28/2.12/651  dn2100:78/-25/2.02/623  dn2000:82/-21/1.86/594  dn1900:4/-13/1.63/537  dn1800:57/-12/1.55/515  up1900:54/-15/1.67/549  up2000:82/-19/1.82/588  up2100:82/-25/2.00/622  up2200:107/-28/2.13/651  up2300:118/-28/2.15/658  up2400:135/-28/2.17/671  up2500:139/-28/2.19/680  up2600:140/-25/2.20/686  up2700:150/-25/2.23/705  up2800:4/70/2.23/710  up2900:4/78/2.23/713  up3000:5/83/2.23/714  
++== h.asb.J45
++dn3000:4/82/2.23/713  dn2900:4/75/2.23/712  dn2800:5/67/2.23/708  dn2700:151/-25/2.22/698  dn2600:146/-26/2.20/685  dn2500:136/-27/2.19/679  dn2400:130/-27/2.17/670  dn2300:121/-27/2.15/657  dn2200:107/-27/2.12/651  dn2100:80/-24/2.02/623  dn2000:76/-20/1.84/589  dn1900:4/-14/1.62/535  dn1800:59/-11/1.54/514  up1900:4/-13/1.63/539  up2000:78/-19/1.81/585  up2100:72/-24/1.99/619  up2200:107/-28/2.12/652  up2300:120/-27/2.15/657  up2400:134/-28/2.17/671  up2500:137/-27/2.19/680  up2600:142/-26/2.20/685  up2700:94/-22/2.23/702  up2800:4/68/2.23/709  up2900:4/77/2.23/713  up3000:4/83/2.23/714  
++== h.asb.ONE
++dn3000:2/105/2.23/713  dn2900:2/101/2.23/713  dn2800:2/97/2.23/709  dn2700:2/92/2.22/705  dn2600:2/88/2.22/702  dn2500:2/84/2.22/704  dn2400:2/79/2.22/707  dn2300:2/75/2.21/704  dn2200:2/70/2.21/697  dn2100:2/64/2.21/688  dn2000:83/-27/2.10/645  dn1900:56/-21/1.88/599  dn1800:1/31/1.58/526  up1900:57/-21/1.90/605  up2000:80/-26/2.09/641  up2100:2/64/2.21/688  up2200:2/70/2.21/697  up2300:2/75/2.21/704  up2400:2/79/2.22/708  up2500:2/84/2.22/705  up2600:2/88/2.22/703  up2700:2/93/2.22/706  up2800:2/96/2.23/710  up2900:2/101/2.23/714  up3000:2/105/2.23/716  
++== h.asb.SI
++dn3000:3/89/2.23/713  dn2900:3/84/2.23/712  dn2800:2/77/2.23/708  dn2700:3/70/2.22/706  dn2600:6/54/2.22/701  dn2500:177/-31/2.14/663  dn2400:165/-32/2.12/657  dn2300:161/-32/2.10/645  dn2200:123/-29/2.05/630  dn2100:91/-22/1.76/566  dn2000:137/-16/1.61/536  dn1900:117/-13/1.50/502  dn1800:102/-12/1.38/464  up1900:117/-13/1.49/499  up2000:133/-15/1.60/532  up2100:156/-20/1.76/576  up2200:176/-27/2.00/632  up2300:161/-32/2.10/645  up2400:165/-32/2.12/657  up2500:177/-31/2.14/664  up2600:5/59/2.22/703  up2700:3/70/2.22/706  up2800:3/78/2.23/710  up2900:3/84/2.23/714  up3000:4/89/2.23/714  
++== h.asb.SIW
++dn3000:2/98/2.23/721  dn2900:3/93/2.23/722  dn2800:2/88/2.23/719  dn2700:2/82/2.22/717  dn2600:2/76/2.22/716  dn2500:3/71/2.22/721  dn2400:5/56/2.22/726  dn2300:163/-31/2.13/674  dn2200:148/-30/2.09/656  dn2100:93/-23/1.79/584  dn2000:136/-16/1.61/546  dn1900:117/-13/1.49/505  dn1800:102/-12/1.37/462  up1900:115/-13/1.47/501  up2000:133/-15/1.59/539  up2100:154/-20/1.76/587  up2200:183/-28/2.04/653  up2300:191/-33/2.22/687  up2400:195/-33/2.22/691  up2500:196/-33/2.22/692  up2600:3/77/2.22/717  up2700:2/83/2.22/718  up2800:2/88/2.23/721  up2900:3/93/2.23/722  up3000:3/98/2.23/723  
++== h.asb.W
++dn3000:3/93/2.23/721  dn2900:3/88/2.23/721  dn2800:3/82/2.23/719  dn2700:3/75/2.22/717  dn2600:4/67/2.22/716  dn2500:139/-25/2.20/706  dn2400:134/-27/2.18/693  dn2300:130/-28/2.16/680  dn2200:113/-27/2.13/667  dn2100:95/-26/2.08/652  dn2000:72/-19/1.83/600  dn1900:3/-12/1.62/546  dn1800:62/-10/1.52/517  up1900:4/-13/1.62/546  up2000:71/-19/1.83/603  up2100:90/-25/2.05/647  up2200:113/-27/2.13/667  up2300:131/-27/2.16/681  up2400:134/-27/2.18/693  up2500:139/-26/2.20/706  up2600:4/67/2.22/716  up2700:3/75/2.22/718  up2800:2/82/2.23/720  up2900:3/87/2.23/723  up3000:3/93/2.23/723  
++== h.fp.G
++dn3000:6/111/2.33/787  dn2900:8/108/2.32/790  dn2800:175/-40/2.17/725  dn2700:199/-39/2.11/722  dn2600:94/-27/1.84/657  dn2500:60/-22/1.72/622  dn2400:152/-19/1.66/608  dn2300:137/-16/1.55/572  dn2200:124/-14/1.47/544  dn2100:116/-13/1.40/520  dn2000:108/-13/1.34/497  dn1900:100/-13/1.30/476  dn1800:93/-12/1.25/456  up1900:100/-13/1.29/474  up2000:107/-13/1.34/495  up2100:114/-13/1.39/514  up2200:122/-14/1.46/538  up2300:134/-15/1.53/564  up2400:149/-19/1.63/601  up2500:169/-23/1.78/649  up2600:196/-33/2.09/729  up2700:136/-35/2.04/704  up2800:178/-41/2.20/732  up2900:188/-42/2.23/737  up3000:7/111/2.33/789  
++== h.fp.J0
++dn3000:6/114/2.33/788  dn2900:6/111/2.32/790  dn2800:5/108/2.32/794  dn2700:127/-37/2.08/715  dn2600:81/-29/1.89/672  dn2500:47/-23/1.74/628  dn2400:13/-19/1.63/593  dn2300:14/-15/1.54/564  dn2200:28/-13/1.46/535  dn2100:31/-12/1.39/511  dn2000:29/-12/1.34/492  dn1900:23/-11/1.29/473  dn1800:18/-10/1.25/453  up1900:23/-11/1.29/472  up2000:28/-12/1.33/490  up2100:31/-12/1.38/508  up2200:27/-12/1.45/531  up2300:108/-16/1.57/577  up2400:121/-21/1.70/622  up2500:133/-29/1.87/674  up2600:81/-29/1.89/672  up2700:134/-39/2.12/724  up2800:165/-42/2.21/741  up2900:6/110/2.32/791  up3000:5/114/2.33/789  
++== h.fp.J45
++dn3000:6/113/2.33/788  dn2900:7/109/2.32/790  dn2800:168/-41/2.18/728  dn2700:132/-35/2.02/698  dn2600:127/-28/1.85/659  dn2500:168/-26/1.84/666  dn2400:149/-20/1.68/616  dn2300:133/-16/1.56/574  dn2200:120/-14/1.48/545  dn2100:112/-14/1.41/521  dn2000:105/-13/1.35/499  dn1900:97/-12/1.30/477  dn1800:90/-12/1.26/457  up1900:97/-13/1.30/477  up2000:104/-13/1.34/497  up2100:111/-13/1.40/517  up2200:119/-14/1.46/540  up2300:130/-15/1.54/567  up2400:145/-19/1.65/604  up2500:165/-25/1.81/657  up2600:186/-40/2.12/736  up2700:138/-38/2.08/714  up2800:172/-42/2.20/734  up2900:6/109/2.32/791  up3000:6/113/2.33/789  
++== h.fp.ONE
++dn3000:2/117/2.33/787  dn2900:2/114/2.32/790  dn2800:2/110/2.32/793  dn2700:3/106/2.32/794  dn2600:78/-28/1.91/677  dn2500:43/-21/1.75/631  dn2400:11/-18/1.64/596  dn2300:11/-14/1.55/565  dn2200:25/-13/1.46/536  dn2100:30/-12/1.39/511  dn2000:27/-11/1.34/492  dn1900:22/-10/1.29/473  dn1800:17/-10/1.25/453  up1900:22/-10/1.29/472  up2000:27/-11/1.34/491  up2100:29/-11/1.38/509  up2200:25/-12/1.45/531  up2300:1/60/1.51/554  up2400:2/69/1.68/614  up2500:112/-37/1.97/697  up2600:78/-29/1.92/679  up2700:2/106/2.32/795  up2800:3/110/2.32/795  up2900:3/113/2.32/791  up3000:2/117/2.33/788  
++== h.fp.SI
++dn3000:6/114/2.33/788  dn2900:8/110/2.32/790  dn2800:231/-47/2.20/740  dn2700:206/-45/2.14/729  dn2600:171/-40/2.00/702  dn2500:114/-35/1.91/680  dn2400:4/69/1.77/643  dn2300:4/59/1.57/578  dn2200:3/52/1.45/532  dn2100:3/47/1.38/510  dn2000:3/43/1.33/490  dn1900:3/39/1.29/471  dn1800:3/36/1.25/452  up1900:4/38/1.28/470  up2000:3/43/1.33/488  up2100:4/46/1.37/505  up2200:4/51/1.43/525  up2300:4/56/1.50/553  up2400:5/66/1.67/611  up2500:101/-29/1.90/675  up2600:165/-39/2.01/704  up2700:205/-45/2.11/716  up2800:228/-49/2.22/741  up2900:228/-47/2.28/766  up3000:7/113/2.33/789  
++== h.mk.G
++dn3000:4/91/2.23/743  dn2900:4/86/2.23/746  dn2800:4/81/2.23/749  dn2700:3/75/2.23/753  dn2600:4/68/2.23/753  dn2500:89/-22/2.23/758  dn2400:82/-23/2.22/767  dn2300:132/-27/2.19/739  dn2200:116/-28/2.18/735  dn2100:102/-28/2.16/726  dn2000:89/-28/2.13/717  dn1900:66/-27/2.09/707  dn1800:2/-21/1.88/671  up1900:65/-26/2.09/706  up2000:87/-28/2.13/718  up2100:103/-28/2.15/726  up2200:117/-28/2.18/735  up2300:135/-27/2.19/739  up2400:133/-26/2.20/747  up2500:148/-25/2.23/754  up2600:4/68/2.23/754  up2700:5/75/2.23/754  up2800:4/81/2.23/751  up2900:3/87/2.23/748  up3000:3/93/2.23/745  
++== h.mk.G100000
++dn3000:3/86/2.03/705  dn2900:3/81/2.03/708  dn2800:4/77/2.03/711  dn2700:3/71/2.03/712  dn2600:4/66/2.02/713  dn2500:3/61/2.02/717  dn2400:4/52/2.02/725  dn2300:71/-17/2.02/727  dn2200:82/-18/2.02/725  dn2100:80/-19/2.01/722  dn2000:78/-19/2.01/718  dn1900:83/-21/1.97/691  dn1800:40/-21/1.92/675  up1900:83/-21/1.97/692  up2000:52/-18/2.01/718  up2100:54/-17/2.02/722  up2200:54/-16/2.02/724  up2300:71/-17/2.02/726  up2400:4/52/2.02/726  up2500:3/60/2.02/717  up2600:4/66/2.02/714  up2700:3/73/2.03/713  up2800:3/77/2.03/711  up2900:3/82/2.03/709  up3000:3/87/2.03/708  
++== h.mk.G110000
++dn3000:3/89/2.13/726  dn2900:4/83/2.13/727  dn2800:3/79/2.13/731  dn2700:4/74/2.13/733  dn2600:3/67/2.12/734  dn2500:3/60/2.12/740  dn2400:78/-20/2.12/748  dn2300:74/-20/2.12/748  dn2200:107/-22/2.12/742  dn2100:95/-24/2.07/716  dn2000:85/-24/2.06/707  dn1900:65/-24/2.03/698  dn1800:4/-21/1.90/677  up1900:64/-24/2.03/697  up2000:86/-24/2.05/708  up2100:105/-24/2.08/721  up2200:108/-23/2.11/743  up2300:73/-20/2.12/748  up2400:78/-20/2.12/748  up2500:3/60/2.12/740  up2600:3/68/2.12/735  up2700:3/74/2.13/734  up2800:3/80/2.13/732  up2900:3/84/2.13/729  up3000:3/90/2.13/728  
++== h.mk.G80000
++dn3000:3/79/1.83/660  dn2900:2/76/1.83/661  dn2800:3/72/1.82/664  dn2700:3/68/1.82/666  dn2600:3/63/1.82/668  dn2500:3/58/1.82/669  dn2400:4/53/1.82/674  dn2300:3/45/1.82/676  dn2200:4/37/1.81/675  dn2100:67/-13/1.81/672  dn2000:67/-13/1.81/670  dn1900:65/-14/1.81/665  dn1800:52/-15/1.80/657  up1900:64/-14/1.81/665  up2000:67/-13/1.81/670  up2100:68/-13/1.81/673  up2200:3/39/1.81/675  up2300:3/46/1.82/676  up2400:4/53/1.82/674  up2500:3/58/1.82/670  up2600:3/63/1.82/668  up2700:3/67/1.82/667  up2800:3/71/1.82/665  up2900:2/76/1.83/662  up3000:3/79/1.83/661  
++== h.mk.G90000
++dn3000:3/83/1.93/684  dn2900:2/79/1.93/686  dn2800:3/75/1.93/688  dn2700:3/70/1.92/690  dn2600:3/66/1.92/691  dn2500:3/60/1.92/694  dn2400:3/53/1.92/700  dn2300:4/45/1.92/704  dn2200:75/-15/1.92/701  dn2100:75/-15/1.91/698  dn2000:73/-16/1.91/695  dn1900:72/-18/1.90/685  dn1800:59/-18/1.88/674  up1900:69/-18/1.91/689  up2000:73/-16/1.91/694  up2100:74/-15/1.91/699  up2200:74/-15/1.92/701  up2300:3/44/1.92/704  up2400:3/53/1.92/700  up2500:4/59/1.92/694  up2600:4/65/1.92/691  up2700:4/70/1.92/690  up2800:3/74/1.93/689  up2900:4/79/1.93/687  up3000:3/83/1.93/685  
++== h.mk.I15
++dn3000:3/98/2.23/743  dn2900:3/94/2.23/746  dn2800:3/89/2.23/749  dn2700:4/85/2.23/752  dn2600:3/80/2.23/754  dn2500:3/73/2.22/760  dn2400:4/64/2.22/772  dn2300:142/-27/2.18/741  dn2200:133/-27/2.17/736  dn2100:121/-28/2.15/723  dn2000:100/-27/2.13/717  dn1900:81/-26/2.09/704  dn1800:46/-22/1.92/668  up1900:81/-26/2.08/703  up2000:100/-27/2.13/717  up2100:119/-28/2.15/723  up2200:134/-27/2.17/735  up2300:142/-27/2.18/742  up2400:4/63/2.22/772  up2500:3/72/2.22/761  up2600:3/79/2.23/754  up2700:3/85/2.23/754  up2800:3/89/2.23/750  up2900:3/94/2.23/747  up3000:3/99/2.23/744  
++== h.mk.J0
++dn3000:3/97/2.23/742  dn2900:3/92/2.23/746  dn2800:3/88/2.23/749  dn2700:3/83/2.23/752  dn2600:4/77/2.23/753  dn2500:4/70/2.22/760  dn2400:4/62/2.22/771  dn2300:86/-26/2.20/747  dn2200:111/-28/2.18/735  dn2100:101/-29/2.16/731  dn2000:81/-28/2.14/723  dn1900:62/-28/2.11/713  dn1800:25/-23/1.94/678  up1900:61/-28/2.11/712  up2000:81/-28/2.14/723  up2100:101/-29/2.16/732  up2200:112/-28/2.18/736  up2300:125/-28/2.20/747  up2400:5/59/2.22/771  up2500:3/71/2.22/760  up2600:3/77/2.23/753  up2700:3/83/2.23/754  up2800:3/89/2.23/751  up2900:3/93/2.23/747  up3000:3/97/2.23/745  
++== h.mk.J30
++dn3000:3/94/2.23/743  dn2900:4/89/2.23/746  dn2800:3/84/2.23/750  dn2700:4/78/2.23/753  dn2600:4/72/2.23/753  dn2500:4/63/2.22/760  dn2400:133/-27/2.20/749  dn2300:130/-27/2.19/741  dn2200:114/-28/2.18/734  dn2100:105/-29/2.16/726  dn2000:86/-28/2.14/717  dn1900:62/-27/2.10/707  dn1800:30/-23/1.92/672  up1900:63/-27/2.09/707  up2000:85/-29/2.13/718  up2100:105/-29/2.16/727  up2200:115/-28/2.18/735  up2300:130/-27/2.19/742  up2400:133/-26/2.20/749  up2500:5/62/2.22/761  up2600:3/72/2.23/754  up2700:4/79/2.23/753  up2800:3/84/2.23/750  up2900:3/89/2.23/747  up3000:3/95/2.23/745  
++== h.mk.J45
++dn3000:4/92/2.23/743  dn2900:3/89/2.23/746  dn2800:3/82/2.23/749  dn2700:3/77/2.23/752  dn2600:3/69/2.23/753  dn2500:7/54/2.22/760  dn2400:82/-23/2.22/767  dn2300:133/-27/2.19/739  dn2200:113/-28/2.18/736  dn2100:104/-28/2.16/726  dn2000:87/-28/2.13/717  dn1900:65/-27/2.09/706  dn1800:3/-21/1.90/673  up1900:65/-27/2.09/705  up2000:87/-28/2.13/717  up2100:104/-28/2.15/726  up2200:114/-28/2.18/736  up2300:129/-27/2.19/739  up2400:87/-26/2.20/747  up2500:87/-23/2.23/759  up2600:3/70/2.23/754  up2700:3/77/2.23/754  up2800:3/83/2.23/750  up2900:3/88/2.23/748  up3000:3/93/2.23/745  
++== h.mk.SH
++dn3000:4/91/2.23/742  dn2900:3/86/2.23/746  dn2800:4/80/2.23/749  dn2700:4/75/2.23/752  dn2600:4/68/2.23/753  dn2500:5/55/2.22/760  dn2400:163/-32/2.17/725  dn2300:161/-32/2.15/715  dn2200:130/-30/2.13/711  dn2100:136/-31/2.09/695  dn2000:111/-29/2.03/682  dn1900:74/-25/1.86/649  dn1800:140/-19/1.74/632  up1900:158/-24/1.89/673  up2000:181/-31/2.16/726  up2100:140/-31/2.09/694  up2200:130/-30/2.13/712  up2300:162/-32/2.15/716  up2400:164/-32/2.17/725  up2500:5/54/2.22/761  up2600:4/67/2.23/754  up2700:4/76/2.23/753  up2800:4/81/2.23/750  up2900:3/87/2.23/747  up3000:4/92/2.23/745  
++== h.mk.SI
++dn3000:2/99/2.23/743  dn2900:2/94/2.23/747  dn2800:3/90/2.23/749  dn2700:3/85/2.23/753  dn2600:3/80/2.23/754  dn2500:3/73/2.22/759  dn2400:5/64/2.22/772  dn2300:165/-32/2.14/718  dn2200:160/-32/2.13/708  dn2100:131/-30/2.10/701  dn2000:131/-30/2.04/683  dn1900:94/-25/1.90/655  dn1800:147/-20/1.75/632  up1900:161/-24/1.89/673  up2000:189/-33/2.16/728  up2100:147/-31/2.10/701  up2200:160/-31/2.12/709  up2300:165/-32/2.14/718  up2400:4/63/2.22/772  up2500:4/73/2.22/761  up2600:4/79/2.23/754  up2700:3/85/2.23/754  up2800:2/90/2.23/751  up2900:3/94/2.23/748  up3000:3/99/2.23/745  
++== h.mk.SIW
++dn3000:3/101/2.23/735  dn2900:2/98/2.23/739  dn2800:2/94/2.23/743  dn2700:2/90/2.23/746  dn2600:2/85/2.22/748  dn2500:2/80/2.22/757  dn2400:3/74/2.22/769  dn2300:3/65/2.22/770  dn2200:3/49/2.22/767  dn2100:149/-31/2.10/693  dn2000:126/-29/1.99/672  dn1900:94/-22/1.80/629  dn1800:133/-16/1.62/597  up1900:150/-20/1.74/631  up2000:171/-25/1.93/678  up2100:192/-34/2.22/733  up2200:193/-33/2.22/732  up2300:193/-33/2.22/732  up2400:2/74/2.22/770  up2500:3/80/2.22/757  up2600:3/85/2.22/749  up2700:3/90/2.23/746  up2800:3/94/2.23/744  up2900:3/98/2.23/741  up3000:2/102/2.23/738  
++== h.mk.Tspring
++dn3000:2/75/1.69/624  dn2900:2/72/1.69/626  dn2800:3/68/1.69/627  dn2700:3/65/1.68/628  dn2600:4/60/1.67/629  dn2500:3/56/1.67/628  dn2400:2/52/1.66/628  dn2300:3/46/1.65/627  dn2200:3/41/1.64/625  dn2100:3/35/1.64/622  dn2000:3/29/1.63/618  dn1900:37/-9/1.62/614  dn1800:42/-9/1.61/608  up1900:38/-9/1.62/614  up2000:3/30/1.63/618  up2100:3/36/1.64/623  up2200:2/41/1.64/626  up2300:3/46/1.65/627  up2400:3/51/1.66/628  up2500:3/56/1.67/629  up2600:3/61/1.68/631  up2700:3/65/1.68/630  up2800:3/69/1.69/629  up2900:3/72/1.69/628  up3000:2/76/1.70/627  
++== h.mk.W
++dn3000:3/97/2.23/735  dn2900:3/93/2.23/739  dn2800:3/89/2.23/742  dn2700:3/84/2.23/747  dn2600:3/78/2.22/749  dn2500:3/72/2.22/757  dn2400:5/60/2.22/770  dn2300:127/-26/2.18/736  dn2200:124/-27/2.16/722  dn2100:108/-27/2.14/715  dn2000:93/-27/2.12/709  dn1900:68/-24/1.98/681  dn1800:3/-16/1.75/633  up1900:63/-23/1.97/678  up2000:92/-27/2.11/707  up2100:107/-28/2.14/716  up2200:125/-28/2.16/723  up2300:126/-26/2.19/736  up2400:4/61/2.22/770  up2500:2/72/2.22/757  up2600:3/78/2.22/749  up2700:3/84/2.23/747  up2800:4/89/2.23/744  up2900:2/94/2.23/741  up3000:3/97/2.23/737  
++== h.mk.W100000
++dn3000:3/88/2.03/695  dn2900:2/85/2.03/700  dn2800:3/81/2.03/702  dn2700:3/76/2.02/704  dn2600:3/72/2.02/706  dn2500:3/67/2.02/713  dn2400:3/60/2.02/722  dn2300:3/52/2.02/725  dn2200:59/-16/2.02/722  dn2100:56/-17/2.01/719  dn2000:74/-21/1.99/700  dn1900:84/-21/1.94/679  dn1800:4/-16/1.77/642  up1900:84/-21/1.95/681  up2000:73/-21/1.99/700  up2100:57/-17/2.01/719  up2200:58/-16/2.02/720  up2300:3/53/2.02/724  up2400:3/60/2.02/722  up2500:3/66/2.02/713  up2600:3/71/2.02/707  up2700:2/77/2.02/705  up2800:2/81/2.03/703  up2900:2/85/2.03/701  up3000:2/89/2.03/698  
++== h.mk.W90000
++dn3000:2/84/1.93/673  dn2900:2/81/1.93/677  dn2800:3/77/1.92/679  dn2700:3/73/1.92/680  dn2600:3/68/1.92/683  dn2500:3/63/1.92/688  dn2400:3/57/1.92/695  dn2300:3/51/1.92/699  dn2200:4/41/1.91/699  dn2100:55/-15/1.91/694  dn2000:55/-16/1.91/691  dn1900:56/-17/1.91/685  dn1800:61/-18/1.85/661  up1900:71/-17/1.91/687  up2000:72/-16/1.91/692  up2100:56/-15/1.91/694  up2200:58/-11/1.91/698  up2300:3/51/1.92/699  up2400:4/57/1.92/696  up2500:2/64/1.92/688  up2600:3/68/1.92/683  up2700:3/73/1.92/682  up2800:2/77/1.92/680  up2900:2/81/1.93/678  up3000:3/85/1.93/675  
++== h.v6.G
++dn3000:4/84/2.05/627  dn2900:4/80/2.04/630  dn2800:4/78/2.04/632  dn2700:4/74/2.04/632  dn2600:3/72/2.04/632  dn2500:6/67/2.03/636  dn2400:4/65/2.03/638  dn2300:5/59/2.03/640  dn2200:4/57/2.02/636  dn2100:4/52/2.02/632  dn2000:83/-19/2.00/619  dn1900:71/-18/1.97/613  dn1800:65/-13/1.71/560  up1900:72/-17/1.95/611  up2000:80/-19/2.01/623  up2100:72/-17/2.02/629  up2200:73/-16/2.03/634  up2300:5/60/2.03/641  up2400:4/64/2.03/638  up2500:4/69/2.03/636  up2600:4/71/2.04/633  up2700:4/74/2.04/632  up2800:5/77/2.04/632  up2900:4/81/2.04/630  up3000:3/84/2.05/628  
++== h.v6.ONE
++dn3000:2/92/2.05/628  dn2900:2/89/2.04/630  dn2800:2/87/2.04/631  dn2700:2/84/2.04/632  dn2600:2/81/2.04/632  dn2500:2/79/2.03/636  dn2400:3/76/2.03/638  dn2300:2/73/2.03/641  dn2200:2/69/2.02/638  dn2100:2/66/2.02/633  dn2000:2/62/2.02/628  dn1900:2/60/2.02/625  dn1800:1/54/1.93/605  up1900:1/60/2.02/626  up2000:2/62/2.02/628  up2100:2/66/2.02/632  up2200:2/69/2.02/637  up2300:2/73/2.03/640  up2400:2/76/2.03/637  up2500:2/79/2.03/636  up2600:2/81/2.04/633  up2700:2/84/2.04/633  up2800:2/86/2.04/632  up2900:2/89/2.04/631  up3000:2/92/2.05/628  
++== h.v6.SI
++dn3000:5/85/2.05/628  dn2900:3/83/2.04/629  dn2800:4/80/2.04/631  dn2700:3/78/2.04/631  dn2600:4/74/2.04/633  dn2500:5/71/2.03/636  dn2400:3/68/2.03/639  dn2300:4/64/2.03/640  dn2200:4/61/2.02/637  dn2100:4/57/2.02/632  dn2000:4/55/2.02/628  dn1900:5/47/2.02/626  dn1800:3/38/1.88/596  up1900:4/48/2.02/626  up2000:4/54/2.02/628  up2100:4/57/2.02/633  up2200:4/60/2.02/637  up2300:4/64/2.03/640  up2400:4/68/2.03/638  up2500:3/72/2.03/636  up2600:3/75/2.04/633  up2700:4/77/2.04/632  up2800:4/81/2.04/632  up2900:4/84/2.04/631  up3000:3/86/2.05/628  
++== h.v6S.G
++dn3000:4/85/2.05/610  dn2900:3/82/2.04/616  dn2800:4/79/2.04/621  dn2700:3/76/2.04/623  dn2600:4/72/2.03/625  dn2500:4/70/2.03/628  dn2400:3/67/2.03/631  dn2300:3/63/2.02/633  dn2200:4/57/1.97/622  dn2100:4/52/1.92/609  dn2000:3/48/1.87/596  dn1900:3/43/1.84/589  dn1800:3/39/1.82/581  up1900:4/43/1.84/588  up2000:4/47/1.87/596  up2100:4/52/1.92/608  up2200:4/58/1.97/622  up2300:3/63/2.02/634  up2400:4/67/2.03/630  up2500:3/70/2.03/629  up2600:3/73/2.03/626  up2700:3/76/2.04/624  up2800:4/78/2.04/623  up2900:3/83/2.04/618  up3000:3/85/2.05/613  
++== h.v6T.G
++dn3000:6/83/2.05/627  dn2900:4/81/2.04/629  dn2800:4/77/2.04/631  dn2700:4/75/2.04/632  dn2600:4/71/2.04/632  dn2500:5/68/2.03/636  dn2400:4/64/2.03/638  dn2300:5/60/2.01/637  dn2200:5/56/1.92/615  dn2100:3/50/1.82/589  dn2000:4/44/1.71/562  dn1900:3/38/1.61/535  dn1800:3/34/1.52/511  up1900:3/39/1.61/535  up2000:4/44/1.71/562  up2100:4/49/1.82/589  up2200:5/55/1.92/615  up2300:4/60/2.01/637  up2400:6/64/2.03/638  up2500:5/67/2.03/636  up2600:4/71/2.04/633  up2700:5/74/2.04/632  up2800:4/78/2.04/632  up2900:4/81/2.04/631  up3000:4/84/2.05/628  
++== h.v6s.G
++dn3000:4/85/2.05/610  dn2900:3/82/2.04/616  dn2800:4/79/2.04/621  dn2700:3/76/2.04/623  dn2600:4/72/2.03/625  dn2500:4/70/2.03/628  dn2400:3/67/2.03/631  dn2300:4/62/2.03/634  dn2200:3/59/2.02/632  dn2100:3/55/2.02/630  dn2000:3/51/2.02/625  dn1900:4/45/2.02/623  dn1800:4/40/2.01/620  up1900:4/45/2.02/624  up2000:3/50/2.02/626  up2100:3/55/2.02/628  up2200:4/59/2.02/632  up2300:3/63/2.03/634  up2400:3/67/2.03/630  up2500:4/71/2.03/629  up2600:3/73/2.03/625  up2700:3/76/2.04/624  up2800:3/80/2.04/623  up2900:3/83/2.04/618  up3000:3/85/2.05/612  
++== h.veeC100.SI
++dn3000:2/90/2.03/702  dn2900:2/87/2.03/705  dn2800:3/83/2.03/708  dn2700:2/78/2.02/710  dn2600:3/74/2.02/710  dn2500:3/68/2.02/716  dn2400:3/62/2.02/723  dn2300:3/55/2.02/727  dn2200:4/42/2.01/725  dn2100:124/-26/1.95/679  dn2000:105/-26/1.90/660  dn1900:93/-25/1.88/653  dn1800:145/-19/1.74/633  up1900:160/-24/1.89/673  up2000:178/-27/2.01/702  up2100:181/-27/2.01/703  up2200:180/-28/2.02/705  up2300:181/-27/2.02/706  up2400:3/62/2.02/724  up2500:3/68/2.02/716  up2600:3/73/2.02/712  up2700:3/78/2.02/711  up2800:3/83/2.03/709  up2900:3/87/2.03/706  up3000:3/91/2.03/705  
++== h.veeC67.G
++dn3000:3/72/1.69/620  dn2900:2/69/1.69/621  dn2800:2/65/1.69/624  dn2700:3/62/1.69/626  dn2600:3/57/1.69/629  dn2500:3/52/1.68/630  dn2400:4/47/1.68/633  dn2300:2/42/1.68/633  dn2200:3/35/1.68/634  dn2100:70/-12/1.68/633  dn2000:71/-12/1.68/630  dn1900:61/-11/1.68/627  dn1800:70/-14/1.68/623  up1900:61/-12/1.68/628  up2000:67/-12/1.68/630  up2100:70/-12/1.68/632  up2200:3/34/1.68/634  up2300:3/41/1.68/634  up2400:3/47/1.68/632  up2500:3/53/1.68/631  up2600:3/57/1.69/629  up2700:3/62/1.69/627  up2800:3/65/1.69/625  up2900:2/69/1.69/622  up3000:3/72/1.69/621  
++== h.veeC67.SI
++dn3000:2/77/1.69/620  dn2900:2/73/1.69/621  dn2800:2/71/1.69/624  dn2700:2/67/1.69/626  dn2600:3/63/1.69/629  dn2500:3/60/1.68/630  dn2400:3/56/1.68/633  dn2300:2/52/1.68/634  dn2200:3/46/1.68/633  dn2100:3/41/1.68/633  dn2000:4/34/1.68/630  dn1900:144/-18/1.68/620  dn1800:141/-18/1.68/617  up1900:146/-18/1.68/620  up2000:148/-18/1.68/623  up2100:151/-18/1.68/625  up2200:151/-18/1.68/626  up2300:152/-18/1.68/626  up2400:153/-17/1.68/625  up2500:2/60/1.68/631  up2600:2/64/1.69/629  up2700:2/68/1.69/626  up2800:2/71/1.69/625  up2900:3/74/1.69/622  up3000:3/77/1.69/622  
++== h.veeC80.G
++dn3000:3/76/1.82/655  dn2900:2/73/1.82/657  dn2800:4/69/1.82/660  dn2700:3/65/1.82/662  dn2600:3/60/1.82/664  dn2500:3/54/1.82/666  dn2400:4/48/1.81/670  dn2300:3/39/1.81/673  dn2200:77/-14/1.81/671  dn2100:76/-14/1.81/670  dn2000:74/-14/1.81/666  dn1900:71/-15/1.81/662  dn1800:2/-16/1.75/639  up1900:71/-15/1.81/663  up2000:74/-14/1.81/667  up2100:77/-14/1.81/670  up2200:78/-14/1.81/671  up2300:4/38/1.81/673  up2400:3/49/1.81/671  up2500:3/54/1.82/667  up2600:3/60/1.82/663  up2700:4/65/1.82/662  up2800:3/69/1.82/661  up2900:3/73/1.82/658  up3000:3/77/1.82/656  
++== h.veeC80.SI
++dn3000:2/82/1.82/655  dn2900:2/79/1.82/657  dn2800:2/75/1.82/660  dn2700:3/72/1.82/662  dn2600:3/68/1.82/664  dn2500:3/63/1.82/666  dn2400:3/58/1.81/671  dn2300:3/53/1.81/673  dn2200:2/47/1.81/672  dn2100:4/37/1.81/670  dn2000:162/-22/1.81/656  dn1900:159/-22/1.81/653  dn1800:146/-19/1.72/630  up1900:159/-21/1.81/653  up2000:163/-22/1.81/657  up2100:164/-21/1.81/659  up2200:164/-22/1.81/660  up2300:165/-21/1.81/660  up2400:3/58/1.81/671  up2500:2/63/1.82/667  up2600:3/68/1.82/664  up2700:3/72/1.82/662  up2800:2/76/1.82/661  up2900:3/79/1.82/658  up3000:2/83/1.82/657  
++== h.veeT.G
++dn3000:4/91/2.23/743  dn2900:4/86/2.23/746  dn2800:3/81/2.23/749  dn2700:4/75/2.22/752  dn2600:4/66/2.14/737  dn2500:3/56/2.06/724  dn2400:4/46/1.97/710  dn2300:58/-14/1.86/686  dn2200:55/-12/1.76/657  dn2100:69/-12/1.68/635  dn2000:53/-10/1.62/614  dn1900:64/-12/1.61/609  dn1800:67/-12/1.60/602  up1900:67/-12/1.61/608  up2000:53/-10/1.62/614  up2100:68/-12/1.68/634  up2200:54/-12/1.76/659  up2300:82/-15/1.86/687  up2400:5/45/1.97/711  up2500:3/58/2.06/725  up2600:3/67/2.14/737  up2700:4/75/2.22/751  up2800:4/81/2.23/750  up2900:4/87/2.23/748  up3000:3/92/2.23/744  
++== h.veeT.SI
++dn3000:2/99/2.23/743  dn2900:2/94/2.23/747  dn2800:3/89/2.23/749  dn2700:3/85/2.22/752  dn2600:4/76/2.14/738  dn2500:3/69/2.06/724  dn2400:3/61/1.97/711  dn2300:4/53/1.86/687  dn2200:4/47/1.76/657  dn2100:3/41/1.68/634  dn2000:3/36/1.62/613  dn1900:3/28/1.61/609  dn1800:134/-16/1.60/597  up1900:137/-16/1.61/601  up2000:141/-16/1.61/606  up2100:151/-18/1.68/626  up2200:160/-20/1.76/647  up2300:169/-23/1.86/673  up2400:177/-26/1.97/694  up2500:3/69/2.06/725  up2600:3/77/2.14/738  up2700:3/85/2.22/753  up2800:4/90/2.23/750  up2900:3/94/2.23/747  up3000:3/99/2.23/744  
++== h.veeT.SIW
++dn3000:3/101/2.23/735  dn2900:2/98/2.23/739  dn2800:3/94/2.23/743  dn2700:3/89/2.22/746  dn2600:3/82/2.14/732  dn2500:3/73/2.06/719  dn2400:3/65/1.96/706  dn2300:3/57/1.86/683  dn2200:2/49/1.76/653  dn2100:2/43/1.68/629  dn2000:3/37/1.61/606  dn1900:3/32/1.61/601  dn1800:132/-15/1.60/591  up1900:136/-15/1.61/595  up2000:137/-16/1.61/599  up2100:150/-18/1.68/618  up2200:160/-20/1.76/639  up2300:169/-23/1.86/663  up2400:175/-26/1.96/684  up2500:2/74/2.06/720  up2600:3/81/2.14/732  up2700:3/89/2.22/746  up2800:3/94/2.23/744  up2900:3/98/2.23/741  up3000:3/102/2.23/737  
++== h.veeT.W
++dn3000:3/97/2.23/735  dn2900:3/93/2.23/739  dn2800:3/89/2.23/742  dn2700:3/84/2.22/745  dn2600:3/74/2.14/732  dn2500:3/65/2.06/719  dn2400:3/56/1.96/706  dn2300:4/46/1.86/682  dn2200:5/35/1.76/653  dn2100:75/-12/1.68/629  dn2000:54/-10/1.61/606  dn1900:74/-12/1.61/602  dn1800:71/-12/1.61/598  up1900:73/-12/1.61/602  up2000:55/-10/1.61/607  up2100:76/-12/1.68/629  up2200:54/-9/1.76/653  up2300:3/46/1.86/681  up2400:3/57/1.96/707  up2500:3/65/2.06/719  up2600:3/75/2.14/732  up2700:3/83/2.22/746  up2800:2/89/2.23/744  up2900:3/93/2.23/742  up3000:2/98/2.23/738  
++== h.veeU.G
++dn3000:3/93/2.23/743  dn2900:3/87/2.23/746  dn2800:3/81/2.23/749  dn2700:4/75/2.22/752  dn2600:4/66/2.14/737  dn2500:3/57/2.05/724  dn2400:78/-16/1.97/709  dn2300:82/-15/1.86/686  dn2200:54/-12/1.76/659  dn2100:70/-12/1.68/634  dn2000:52/-10/1.61/610  dn1900:48/-9/1.54/585  dn1800:63/-9/1.47/561  up1900:47/-9/1.54/585  up2000:53/-10/1.61/610  up2100:69/-12/1.68/634  up2200:54/-12/1.76/658  up2300:82/-15/1.86/685  up2400:4/47/1.97/711  up2500:3/58/2.05/724  up2600:4/66/2.14/738  up2700:3/76/2.22/752  up2800:4/81/2.23/750  up2900:4/87/2.23/747  up3000:3/92/2.23/744  
++== h.veeV.SI
++dn3000:2/99/2.23/743  dn2900:2/94/2.23/747  dn2800:3/90/2.23/749  dn2700:3/85/2.23/753  dn2600:4/79/2.23/753  dn2500:3/73/2.22/761  dn2400:5/62/2.22/771  dn2300:5/50/2.16/761  dn2200:137/-27/2.01/695  dn2100:119/-24/1.90/670  dn2000:97/-21/1.78/637  dn1900:156/-20/1.78/647  dn1800:146/-19/1.71/628  up1900:152/-21/1.78/647  up2000:167/-23/1.86/669  up2100:176/-26/1.96/693  up2200:185/-29/2.06/715  up2300:6/50/2.16/761  up2400:4/64/2.22/771  up2500:3/72/2.22/761  up2600:3/79/2.23/755  up2700:3/85/2.23/754  up2800:3/90/2.23/750  up2900:2/94/2.23/747  up3000:3/99/2.23/745  
++== p.asb.SI
++ 1500 rpm at  0.30 s: 270 N m 1.3 kPa back 0 %
++ 1750 rpm at  2.21 s: 374 N m 15.3 kPa back 39 %
++ 2000 rpm at  4.07 s: 427 N m 28.3 kPa back 45 %
++ 2250 rpm at  5.73 s: 498 N m 48.4 kPa back 30 %
++ 2500 rpm at  7.15 s: 571 N m 77.9 kPa back 24 %
++ 3000 rpm at  9.48 s: 712 N m 124.2 kPa back 0 %
++ 3500 rpm at 11.72 s: 701 N m 120.9 kPa back 0 %
++ 4000 rpm at 14.09 s: 692 N m 120.6 kPa back 0 %
++== p.asb.SIW
++ 1500 rpm at  0.30 s: 270 N m 1.3 kPa back 0 %
++ 1750 rpm at  2.17 s: 373 N m 14.6 kPa back 44 %
++ 2000 rpm at  4.14 s: 428 N m 27.6 kPa back 45 %
++ 2250 rpm at  5.78 s: 497 N m 47.5 kPa back 30 %
++ 2500 rpm at  7.21 s: 577 N m 78.5 kPa back 29 %
++ 3000 rpm at  9.42 s: 718 N m 121.9 kPa back 0 %
++ 3500 rpm at 11.63 s: 707 N m 120.7 kPa back 0 %
++ 4000 rpm at 13.97 s: 697 N m 120.5 kPa back 0 %
++== p.mk.SI
++ 1500 rpm at  0.30 s: 292 N m 2.7 kPa back 0 %
++ 1750 rpm at  1.80 s: 468 N m 26.8 kPa back 0 %
++ 2000 rpm at  3.21 s: 576 N m 56.8 kPa back 0 %
++ 2250 rpm at  4.34 s: 697 N m 107.9 kPa back 0 %
++ 2500 rpm at  5.35 s: 753 N m 123.5 kPa back 0 %
++ 3000 rpm at  7.41 s: 737 N m 121.2 kPa back 0 %
++ 3500 rpm at  9.57 s: 716 N m 120.7 kPa back 0 %
++ 4000 rpm at 11.93 s: 686 N m 120.5 kPa back 0 %
++== p.mk.SIW
++ 1500 rpm at  0.30 s: 292 N m 2.8 kPa back 0 %
++ 1750 rpm at  1.82 s: 457 N m 24.2 kPa back 0 %
++ 2000 rpm at  3.30 s: 543 N m 47.6 kPa back 0 %
++ 2250 rpm at  4.55 s: 651 N m 89.3 kPa back 0 %
++ 2500 rpm at  5.56 s: 749 N m 123.5 kPa back 0 %
++ 3000 rpm at  7.63 s: 728 N m 121.1 kPa back 0 %
++ 3500 rpm at  9.80 s: 711 N m 120.7 kPa back 0 %
++ 4000 rpm at 12.18 s: 691 N m 120.6 kPa back 0 %
++== p.veeT.G
++ 1500 rpm at  0.30 s: 297 N m 4.1 kPa back 0 %
++ 1750 rpm at  1.71 s: 497 N m 33.5 kPa back 24 %
++ 2000 rpm at  3.04 s: 607 N m 61.5 kPa back 12 %
++ 2250 rpm at  4.21 s: 655 N m 80.0 kPa back 7 %
++ 2500 rpm at  5.27 s: 714 N m 104.3 kPa back 0 %
++ 3000 rpm at  7.36 s: 735 N m 121.4 kPa back 0 %
++ 3500 rpm at  9.51 s: 719 N m 120.9 kPa back 0 %
++ 4000 rpm at 11.86 s: 688 N m 120.3 kPa back 0 %
++== p.veeT.SI
++ 1500 rpm at  0.30 s: 294 N m 2.9 kPa back 0 %
++ 1750 rpm at  1.80 s: 470 N m 26.9 kPa back 0 %
++ 2000 rpm at  3.21 s: 578 N m 57.1 kPa back 0 %
++ 2250 rpm at  4.39 s: 656 N m 80.7 kPa back 0 %
++ 2500 rpm at  5.47 s: 712 N m 104.9 kPa back 0 %
++ 3000 rpm at  7.53 s: 738 N m 121.5 kPa back 0 %
++ 3500 rpm at  9.68 s: 716 N m 120.7 kPa back 0 %
++ 4000 rpm at 12.04 s: 688 N m 120.5 kPa back 0 %
++== p.veeT.W
++ 1500 rpm at  0.30 s: 296 N m 4.0 kPa back 0 %
++ 1750 rpm at  1.74 s: 480 N m 29.6 kPa back 31 %
++ 2000 rpm at  3.14 s: 578 N m 58.0 kPa back 11 %
++ 2250 rpm at  4.32 s: 652 N m 80.7 kPa back 0 %
++ 2500 rpm at  5.40 s: 706 N m 104.7 kPa back 0 %
++ 3000 rpm at  7.49 s: 729 N m 121.5 kPa back 0 %
++ 3500 rpm at  9.68 s: 711 N m 120.7 kPa back 0 %
++ 4000 rpm at 12.05 s: 689 N m 120.6 kPa back 0 %
++== p.veeU.G
++ 1500 rpm at  0.30 s: 296 N m 4.1 kPa back 0 %
++ 1750 rpm at  1.70 s: 495 N m 33.3 kPa back 19 %
++ 2000 rpm at  3.02 s: 600 N m 60.5 kPa back 11 %
++ 2250 rpm at  4.20 s: 657 N m 80.0 kPa back 0 %
++ 2500 rpm at  5.29 s: 707 N m 104.4 kPa back 3 %
++ 3000 rpm at  7.36 s: 734 N m 121.4 kPa back 0 %
++ 3500 rpm at  9.52 s: 716 N m 120.8 kPa back 0 %
++ 4000 rpm at 11.89 s: 687 N m 120.4 kPa back 0 %
++== p.veeV.SI
++ 1500 rpm at  0.30 s: 292 N m 2.7 kPa back 0 %
++ 1750 rpm at  1.82 s: 470 N m 27.0 kPa back 0 %
++ 2000 rpm at  3.20 s: 575 N m 56.7 kPa back 0 %
++ 2250 rpm at  4.35 s: 700 N m 108.1 kPa back 0 %
++ 2500 rpm at  5.34 s: 756 N m 123.3 kPa back 0 %
++ 3000 rpm at  7.37 s: 736 N m 121.4 kPa back 0 %
++ 3500 rpm at  9.55 s: 718 N m 120.8 kPa back 0 %
++ 4000 rpm at 11.91 s: 688 N m 120.5 kPa back 0 %
++== vee2r.p.G
++ 1500 rpm at  0.30 s: 296 N m 4.1 kPa back 0 %
++ 1750 rpm at  1.71 s: 497 N m 33.4 kPa back 32 %
++ 2000 rpm at  3.02 s: 613 N m 68.7 kPa back 13 %
++ 2250 rpm at  4.08 s: 724 N m 116.7 kPa back 17 %
++ 2500 rpm at  5.14 s: 725 N m 122.1 kPa back 12 %
++ 3000 rpm at  7.18 s: 735 N m 121.5 kPa back 0 %
++ 3500 rpm at  9.36 s: 718 N m 120.7 kPa back 0 %
++ 4000 rpm at 11.71 s: 687 N m 120.5 kPa back 0 %
++== vee2r.p.K25
++ 1500 rpm at  0.30 s: 295 N m 3.9 kPa back 0 %
++ 1750 rpm at  1.72 s: 490 N m 31.7 kPa back 0 %
++ 2000 rpm at  3.08 s: 598 N m 64.6 kPa back 0 %
++ 2250 rpm at  4.16 s: 724 N m 118.4 kPa back 6 %
++ 2500 rpm at  5.16 s: 747 N m 123.4 kPa back 0 %
++ 3000 rpm at  7.23 s: 733 N m 121.1 kPa back 0 %
++ 3500 rpm at  9.43 s: 712 N m 120.6 kPa back 0 %
++ 4000 rpm at 11.79 s: 681 N m 120.4 kPa back 0 %
++== vee2r.p.W
++ 1500 rpm at  0.30 s: 297 N m 4.0 kPa back 0 %
++ 1750 rpm at  1.74 s: 480 N m 29.5 kPa back 28 %
++ 2000 rpm at  3.12 s: 575 N m 57.2 kPa back 12 %
++ 2250 rpm at  4.27 s: 695 N m 108.0 kPa back 9 %
++ 2500 rpm at  5.29 s: 739 N m 123.7 kPa back 0 %
++ 3000 rpm at  7.36 s: 732 N m 121.3 kPa back 0 %
++ 3500 rpm at  9.55 s: 709 N m 120.7 kPa back 0 %
++ 4000 rpm at 11.92 s: 691 N m 120.7 kPa back 0 %
++== q.v6.0.72.G.1
++PT 0.73 1.00 99.9997 566.4247 295.5024 1.4202 0.3924 1.0000 200.2067 4399.9608 16551.6499 3.52 -23.64
++PT 0.76 1.00 99.9960 558.5105 300.1939 1.4407 0.4005 1.0000 200.1506 4549.9699 16823.5984 3.44 -23.94
++PT 0.78 1.00 99.9950 547.1078 302.8137 1.4521 0.4051 1.0000 200.1233 4699.9788 16992.9067 2.77 -24.16
++PT 0.81 1.00 100.0224 537.4181 306.0948 1.4660 0.4119 1.0000 200.1092 4850.0251 17227.2882 2.75 -24.07
++PT 0.83 1.00 99.9879 531.9226 310.5547 1.4854 0.4206 1.0000 199.8440 5000.3818 17581.5895 2.36 -23.90
++PT 0.86 1.00 100.0137 525.7172 314.7908 1.5029 0.4326 1.0000 199.9764 5149.9676 18032.0254 2.52 -23.99
++PT 0.88 1.00 99.9935 517.3804 319.4429 1.5229 0.4385 1.0000 199.8952 5299.9982 18865.8859 1.77 -24.17
++PT 0.91 1.00 100.0070 506.2991 327.4275 1.5590 0.4327 1.0000 199.8593 5450.0237 19301.7600 2.06 -24.09
++== q.v6.0.72.G.1.2
++PT 0.73 1.00 99.9997 566.4247 295.5024 1.4202 0.3924 1.0000 200.2067 4399.9608 16551.6499 3.52 -23.64
++PT 0.76 1.00 99.9960 558.5105 300.1939 1.4407 0.4005 1.0000 200.1506 4549.9699 16823.5984 3.44 -23.94
++PT 0.78 1.00 99.9950 547.1078 302.8137 1.4521 0.4051 1.0000 200.1233 4699.9788 16992.9067 2.77 -24.16
++PT 0.81 1.00 100.0224 537.4181 306.0948 1.4660 0.4119 1.0000 200.1092 4850.0251 17227.2882 2.75 -24.07
++PT 0.83 1.00 99.9879 531.9226 310.5547 1.4854 0.4206 1.0000 199.8440 5000.3818 17581.5895 2.36 -23.90
++PT 0.86 1.00 100.0137 525.7172 314.7908 1.5029 0.4326 1.0000 199.9764 5149.9676 18032.0254 2.52 -23.99
++PT 0.88 1.00 99.9935 517.3804 319.4429 1.5229 0.4385 1.0000 199.8952 5299.9982 18865.8859 1.77 -24.17
++PT 0.91 1.00 100.0070 506.2991 327.4275 1.5590 0.4327 1.0000 199.8593 5450.0237 19301.7600 2.06 -24.09
++== q.v6.0.72.W.1
++PT 0.73 1.00 99.9739 560.0797 289.6934 1.3939 0.3903 1.0000 200.2090 4400.0211 16389.2798 3.80 -25.74
++PT 0.76 1.00 99.9999 552.5844 294.3536 1.4142 0.3992 1.0000 200.1892 4550.0216 16633.4644 4.08 -25.70
++PT 0.78 1.00 100.0204 541.5690 296.9254 1.4253 0.4046 1.0000 200.1849 4700.0616 16786.7636 3.17 -25.77
++PT 0.81 1.00 99.9739 533.4423 300.6325 1.4417 0.4114 1.0000 200.0956 4849.9264 17001.1514 3.25 -25.67
++PT 0.83 1.00 100.0386 528.6990 305.3123 1.4617 0.4225 1.0000 199.8562 5000.4460 17350.5333 2.33 -25.61
++PT 0.86 1.00 99.9857 523.5130 309.9236 1.4812 0.4346 1.0000 199.9802 5149.9482 17774.8822 3.09 -25.59
++PT 0.88 1.00 99.9928 517.5498 314.1335 1.4988 0.4452 1.0000 199.9235 5299.9518 18381.5001 2.23 -25.58
++PT 0.91 1.00 99.9889 508.3675 320.3270 1.5263 0.4457 1.0000 199.8648 5449.9857 19076.4583 2.02 -25.52
++== q.v6.0.85.G.1
++PT 0.73 1.00 100.0022 584.6741 274.5049 1.3179 0.3854 1.0000 200.1763 4399.9801 14381.2539 2.64 -22.96
++PT 0.76 1.00 100.0008 578.2574 279.4335 1.3393 0.3941 1.0000 200.1132 4549.9445 14529.6395 2.47 -23.31
++PT 0.78 1.00 100.0022 565.1516 281.9748 1.3503 0.3977 1.0000 200.0852 4700.0259 14609.6614 2.53 -23.58
++PT 0.81 1.00 100.0008 555.8222 285.1422 1.3640 0.4027 1.0000 200.0435 4850.0542 14711.4730 2.07 -23.49
++PT 0.83 1.00 99.9489 549.0143 290.0113 1.3852 0.4090 1.0000 199.9056 5000.2285 14867.2989 2.03 -23.29
++PT 0.86 1.00 100.0101 542.3212 294.3455 1.4035 0.4169 1.0000 199.9301 5150.0009 15035.5336 2.46 -23.42
++PT 0.88 1.00 99.9932 534.8901 298.6735 1.4219 0.4242 1.0000 199.8499 5299.9907 15217.1919 1.81 -23.60
++PT 0.91 1.00 99.9963 526.9126 302.9655 1.4400 0.4309 1.0000 199.7897 5450.0119 15407.9237 2.49 -23.41
++== e2.vee80.1940
++PT 0.29 1.00 79.9820 667.4602 168.6394 0.9241 0.0636 1.0000 181.0344 1939.9868 10986.1014 8.63 -23.46
++PT 0.29 1.00 80.0026 668.4257 169.6313 0.9292 0.0748 1.0000 181.0415 1989.9941 10991.6311 8.93 -23.59
++PT 0.30 1.00 80.0323 671.5672 170.4922 0.9335 0.0856 1.0000 181.0580 2040.0171 10995.7962 8.94 -23.19
++PT 0.31 1.00 79.9920 673.2706 171.3449 0.9382 0.0961 1.0000 181.0041 2089.9968 11005.6535 8.49 -23.19
++PT 0.31 1.00 79.9900 674.5600 171.2361 0.9373 0.1088 1.0000 180.9945 2139.9749 10934.4243 8.51 -23.07
++PT 0.32 1.00 79.9920 674.6702 172.2304 0.9424 0.1176 1.0000 180.9888 2189.9570 10815.7136 1.68 -22.76
++PT 0.33 1.00 79.9911 675.6593 173.3522 0.9483 0.1248 1.0000 180.9752 2239.9836 10821.4597 1.39 -22.68
++PT 0.34 1.00 79.9980 676.1123 174.4132 0.9538 0.1332 1.0000 180.9682 2290.0043 10830.1860 1.33 -22.84
++== e2.vee80.2240
++PT 0.33 1.00 79.9957 675.0416 173.4098 0.9486 0.1249 1.0000 180.9797 2240.0026 10821.6246 1.37 -22.67
++PT 0.34 1.00 79.9998 676.0643 174.4103 0.9538 0.1330 1.0000 180.9700 2289.9922 10830.0108 1.14 -22.85
++PT 0.34 1.00 80.0102 675.8609 175.4249 0.9590 0.1422 1.0000 180.9655 2339.9770 10841.0113 1.25 -22.70
++PT 0.35 1.00 80.0133 675.0036 176.9494 0.9671 0.1525 1.0000 180.9529 2390.0608 10853.6598 1.45 -22.25
++PT 0.36 1.00 80.0088 673.3053 177.8066 0.9715 0.1623 1.0000 180.9329 2440.0268 10863.9127 1.16 -22.62
++PT 0.37 1.00 79.9994 669.7717 178.7989 0.9767 0.1718 1.0000 180.9079 2489.9929 10875.0669 1.23 -22.47
++PT 0.37 1.00 79.9940 668.1446 180.2410 0.9843 0.1816 1.0000 180.8864 2540.0023 10889.9683 1.20 -22.24
++PT 0.38 1.00 79.9880 667.7905 181.0756 0.9886 0.1895 1.0000 180.8643 2589.9541 10901.8653 0.97 -22.50
++== e2.vee80.2540
++PT 0.37 1.00 79.9962 667.8923 180.2133 0.9841 0.1814 1.0000 180.8886 2540.0036 10889.7625 1.00 -22.25
++PT 0.38 1.00 79.9999 668.6254 181.2157 0.9893 0.1899 1.0000 180.8761 2589.9988 10903.5320 1.05 -22.48
++PT 0.39 1.00 79.9936 668.1939 182.2384 0.9946 0.1968 1.0000 180.8541 2639.9719 10915.3413 1.04 -22.29
++PT 0.40 1.00 79.9969 667.5970 183.2300 0.9998 0.2033 1.0000 180.8434 2690.0117 10927.9826 1.17 -22.55
++PT 0.40 1.00 79.9970 666.2901 184.0429 1.0039 0.2094 1.0000 180.8294 2739.9721 10940.4059 1.22 -22.46
++PT 0.41 1.00 80.0076 665.3875 185.2072 1.0099 0.2157 1.0000 180.8246 2790.0202 10955.2023 1.01 -22.43
++PT 0.42 1.00 80.0099 663.8926 186.2738 1.0155 0.2217 1.0000 180.8118 2840.0039 10969.2250 1.23 -22.47
++PT 0.42 1.00 79.9932 663.0216 187.0920 1.0198 0.2272 1.0000 180.7808 2889.9844 10979.9798 1.03 -22.52
++== e2.veeT.1940
++PT 0.29 1.00 60.9495 610.3558 155.3689 0.9515 0.0824 1.0000 162.0352 1939.9215 9268.2553 7.01 -23.42
++PT 0.29 1.00 61.3735 613.7811 156.4452 0.9554 0.0927 1.0000 162.4469 1989.9901 9303.4896 7.03 -23.52
++PT 0.30 1.00 62.6931 618.8034 158.6466 0.9607 0.1001 1.0000 163.7518 2039.9813 9405.8310 7.30 -23.18
++PT 0.31 1.00 66.7283 632.0399 162.4837 0.9599 0.1051 1.0000 167.7678 2089.9599 9695.1528 7.90 -23.25
++PT 0.31 1.00 70.4767 643.4902 166.3604 0.9610 0.1111 1.0000 171.4996 2139.9917 9872.6292 9.15 -23.21
++PT 0.32 1.00 74.3281 655.2522 170.1135 0.9613 0.1153 1.0000 175.3324 2189.9992 10215.9866 8.12 -22.92
++PT 0.33 1.00 78.9883 668.6947 175.9894 0.9684 0.1193 1.0000 179.9661 2240.0689 10546.2612 9.79 -22.86
++PT 0.34 1.00 84.0442 684.1548 180.4412 0.9651 0.1255 1.0000 184.9994 2290.0105 10819.9912 10.79 -23.07
++== e2.veeT.2240
++PT 0.33 1.00 78.9507 669.0316 176.1965 0.9698 0.1179 1.0000 179.9274 2239.9781 10564.3139 8.99 -22.89
++PT 0.34 1.00 83.9826 683.1403 180.9350 0.9674 0.1213 1.0000 184.9343 2290.0739 10866.7433 9.43 -23.11
++PT 0.34 1.00 88.9321 697.7361 185.9436 0.9686 0.1323 1.0000 189.8630 2339.9905 11097.4960 9.42 -22.97
++PT 0.35 1.00 94.0010 708.7007 191.1135 0.9694 0.1435 1.0000 194.9141 2389.9402 11247.7926 9.74 -22.52
++PT 0.36 1.00 98.4407 716.6567 196.2283 0.9728 0.1499 1.0000 199.3294 2440.0221 11471.4596 1.59 -22.96
++PT 0.37 1.00 102.7679 723.3549 201.1294 0.9756 0.1590 1.0000 203.6304 2489.9464 11701.9003 1.78 -22.78
++PT 0.37 1.00 107.1013 728.2104 206.8909 0.9822 0.1676 1.0000 207.9366 2540.0374 11931.2703 1.64 -22.57
++PT 0.38 1.00 111.1731 736.3898 211.7884 0.9858 0.1744 1.0000 211.9814 2589.9650 12141.0633 1.66 -22.82
++== e2.veeT.2540
++PT 0.37 1.00 107.1099 728.3766 206.9121 0.9823 0.1676 1.0000 207.9451 2540.0357 11931.7834 1.61 -22.56
++PT 0.38 1.00 111.2041 735.9155 211.7856 0.9856 0.1744 1.0000 212.0124 2590.0548 12142.0083 1.73 -22.82
++PT 0.39 1.00 115.1890 745.7232 216.9584 0.9907 0.1810 1.0000 215.9701 2639.9864 12344.1175 1.64 -22.58
++PT 0.40 1.00 118.9923 752.1723 222.0855 0.9962 0.1867 1.0000 219.7466 2690.0233 12535.0462 1.82 -22.79
++PT 0.40 1.00 119.9966 752.5291 223.9983 0.9999 0.1923 1.0000 220.7321 2739.9717 12591.0514 1.86 -22.75
++PT 0.41 1.00 119.9978 751.2259 225.4636 1.0061 0.1980 1.0000 220.7161 2789.9706 12602.6135 1.49 -22.66
++PT 0.42 1.00 120.0195 749.4950 227.1214 1.0131 0.2042 1.0000 220.7199 2840.1423 12616.8211 1.40 -22.66
++PT 0.42 1.00 119.9984 747.8662 228.3432 1.0183 0.2098 1.0000 220.6815 2890.0030 12628.1656 1.35 -22.75
+diff --git a/docs/handoffs/n4-stand21/v6S.json b/docs/handoffs/n4-stand21/v6S.json
+new file mode 100644
+index 00000000..7e5e9c5a
+--- /dev/null
++++ b/docs/handoffs/n4-stand21/v6S.json
+@@ -0,0 +1 @@
++{"format": "tee-build", "version": 1, "name": "3.5 L twin-turbo V6 pickup", "notes": "A 3.5 L twin-turbo V6 of a full-size pickup: 92.5 x 86.6 mm (3497 cc), 10.5:1, direct injection, a turbo a bank (engines of the kind: 280 to 300 kW at 5000 to 6000 rpm, 640 to 690 N m at 3500; makers' figures). Four-wheel drive, ten-speed automatic. Its exhaust: a cast or short log manifold, 0.185 m from each valve or port to where the ports meet and 0.06 m on to the turbine: the port, the way out of the head and the run along the row, from the spacing of the bores or rotors (recalled or by rule), JUDGEMENT. Its cams' second duration: the seat-to-1 mm step 19 deg a side, the finger class's rule, the 1 mm duration held and the seat moved (section 8 of the judgement sources). Its knock-limit table is baked (the degrees taken from the best-torque spark by speed and load, baked in the app's own order: cams.py). Its intake cam map is baked (the cam swept at full load, the best advance by speed: cams.py).", "spec": {"engine": {"layout": "V6", "custom": true, "compression": 10.5, "cylinders": 6, "bankAngle": [-30, 30], "bank": [0, 1, 0, 1, 0, 1], "pin": [330, 270, 90, 30, 210, 150], "fireRev": [0, 0, 0, 1, 1, 1], "place": [0.0, 0.033, 0.1, 0.133, 0.2, 0.233], "displacement": 0.0034917, "boreStroke": 1.0681, "bore": 0.0925, "stroke": 0.0866, "rodLength": 0.152, "redlineSpeed": 628.319, "frictionValvetrain": "Finger follower", "rough": 0.2, "benchLoad": 0.3, "wallHeat": "Woschni", "cycle": "Four-stroke"}, "valve": {"model": "Lab", "valves": 4, "dIn": 0.034, "dEx": 0.028, "train": "Finger", "inDurSeat": 242.0, "inDur1mm": 204, "inLift": 0.0095, "inCentre": 132.0, "exDurSeat": 238.0, "exDur1mm": 200, "exLift": 0.009, "exCentre": 112, "inPhaseRange": 50, "exPhaseRange": 40, "springRate": 25000.0, "springPreload": 150.0}, "intake": {"model": 1, "runnerLength": 0.3}, "boost": {"model": "Machine", "kind": "Twin turbos", "level": 0.619, "blowOff": 0.7, "size": 0.72, "layout": "Two, a bank each", "target": 100000.0, "gateSpring": 60000.0, "blowOffKind": "Recirculating", "icEffect": 0.75, "icFlow": 0.377, "chargeVolume": 0.007}, "exhaust": {"model": "Builder", "sides": 2, "converter": [1, 1], "mufKind": [2, 2], "headers": 0.0, "primLen": [0.185, 0.185, 0.185, 0.185, 0.185, 0.185], "colLen": [0.06, 0.06]}, "fuel": {"kind": "Gasoline", "model": "Fuels", "grade": "Regular (87)", "direct": 1}, "ecu": {"model": "Maps", "timing": 0, "pops": 0.1, "starter": true, "limiter": {"kind": "Fuel cut", "speed": 628.319}, "idle": {"speed": 68.068}, "knock": {"on": true}, "maps": {"camInAuto": false, "camIn": {"x": [104.71975511965977, 175.0316534155176, 245.34355171137543, 315.6554500072332, 385.96734830309106, 456.27924659894893, 526.5911448948067, 596.9030431906646], "y": [0.0, 0.75, 0.95, 3.0], "z": [[0.0, 0.0, 50.0, 50.0], [0.0, 0.0, 50.0, 50.0], [0.0, 0.0, 50.0, 50.0], [0.0, 0.0, 40.0, 40.0], [0.0, 0.0, 40.0, 40.0], [0.0, 0.0, 35.0, 35.0], [0.0, 0.0, 35.0, 35.0], [0.0, 0.0, 35.0, 35.0]]}, "camInKey": 2038955757, "knockLimitAuto": false, "knockLimit": {"x": [104.71975511965977, 175.0316534155176, 245.34355171137543, 315.6554500072332, 385.96734830309106, 456.27924659894893, 526.5911448948067, 596.9030431906646], "y": [0.2, 0.4559368941877269, 0.7118737883754538, 0.9678106825631807, 1.2237475767509076, 1.4796844709386345, 1.7356213651263614, 1.9915582593140884], "z": [[0.0, 0.0, 5.342728379592559, 10.87729973295243, 12.695795893669128, 12.695795893669128, 12.695795893669128, 12.695795893669128], [0.0, 0.0, 0.0, 4.1047282078646194, 9.337797284126282, 9.337797284126282, 9.337797284126282, 9.337797284126282], [0.0, 0.0, 0.0, 2.8488668647641227, 6.919952146253806, 10.987025073217623, 15.346744257371375, 17.74568777009845], [0.0, 0.0, 0.0, 0.0, 3.538542178629632, 7.981742590702244, 12.340020776075338, 15.871158514022827], [0.0, 0.0, 0.0, 0.4442492417069809, 4.175623110575546, 7.906996979444112, 11.392289378998036, 14.782256498131702], [0.0, 0.0, 0.0, 1.4342134901620356, 3.925680972125848, 6.41714845408966, 10.107594097558005, 13.650233577798907], [0.0, 0.0, 0.0, 1.1508247767108262, 2.3889970513054006, 3.627169325899975, 7.606353846899815, 11.339188783887835], [0.0, 0.0, 0.3956520775048741, 1.240829379273962, 2.0860066810430498, 2.9311839828121373, 6.638801695868351, 10.359115962353018]]}, "knockLimitKey": 960614686, "boostAuto": false, "boost": {"x": [157.08, 183.26, 209.44, 240.86, 261.8, 314.16], "y": [1, 2, 3, 4, 5, 6], "z": [[64000.0, 64000.0, 64000.0, 64000.0, 64000.0, 64000.0], [80000.0, 80000.0, 80000.0, 80000.0, 80000.0, 80000.0], [85000.0, 85000.0, 85000.0, 85000.0, 85000.0, 85000.0], [100000.0, 100000.0, 100000.0, 100000.0, 100000.0, 100000.0], [100000.0, 100000.0, 100000.0, 100000.0, 100000.0, 100000.0], [100000.0, 100000.0, 100000.0, 100000.0, 100000.0, 100000.0]]}}}, "car": {"model": "Vehicle", "kind": "Car", "mass": 2500, "drive": "All", "wheelbase": 3.68, "cgHeight": 0.75, "frontWeight": 0.57, "track": 1.71, "cdA": 1.25, "tyre": "Street", "tyreRadius": 0.39, "gearbox": "Automatic", "finalDrive": 3.55, "centreSplit": 0.4, "liveAxle": true, "wheelInertia": 2.2, "gears": 10, "autoGearing": false, "ratio": [4.7, 2.99, 2.15, 1.8, 1.52, 1.28, 1.0, 0.85, 0.69, 0.64], "brakeDecel": 1.1, "abs": true}, "env": {"temperature": 288.15, "pressure": 101325.0}, "voices": {"model": "Voices", "timing": "Chain", "injection": "Direct"}, "sound": {"model": "Places", "place": "Field", "ground": "Asphalt", "enginePlace": "Front"}}}
+\ No newline at end of file
+diff --git a/docs/handoffs/n4-stand21/v6T.json b/docs/handoffs/n4-stand21/v6T.json
+new file mode 100644
+index 00000000..0f1b97fd
+--- /dev/null
++++ b/docs/handoffs/n4-stand21/v6T.json
+@@ -0,0 +1 @@
++{"format": "tee-build", "version": 1, "name": "3.5 L twin-turbo V6 pickup", "notes": "A 3.5 L twin-turbo V6 of a full-size pickup: 92.5 x 86.6 mm (3497 cc), 10.5:1, direct injection, a turbo a bank (engines of the kind: 280 to 300 kW at 5000 to 6000 rpm, 640 to 690 N m at 3500; makers' figures). Four-wheel drive, ten-speed automatic. Its exhaust: a cast or short log manifold, 0.185 m from each valve or port to where the ports meet and 0.06 m on to the turbine: the port, the way out of the head and the run along the row, from the spacing of the bores or rotors (recalled or by rule), JUDGEMENT. Its cams' second duration: the seat-to-1 mm step 19 deg a side, the finger class's rule, the 1 mm duration held and the seat moved (section 8 of the judgement sources). Its knock-limit table is baked (the degrees taken from the best-torque spark by speed and load, baked in the app's own order: cams.py). Its intake cam map is baked (the cam swept at full load, the best advance by speed: cams.py).", "spec": {"engine": {"layout": "V6", "custom": true, "compression": 10.5, "cylinders": 6, "bankAngle": [-30, 30], "bank": [0, 1, 0, 1, 0, 1], "pin": [330, 270, 90, 30, 210, 150], "fireRev": [0, 0, 0, 1, 1, 1], "place": [0.0, 0.033, 0.1, 0.133, 0.2, 0.233], "displacement": 0.0034917, "boreStroke": 1.0681, "bore": 0.0925, "stroke": 0.0866, "rodLength": 0.152, "redlineSpeed": 628.319, "frictionValvetrain": "Finger follower", "rough": 0.2, "benchLoad": 0.3, "wallHeat": "Woschni", "cycle": "Four-stroke"}, "valve": {"model": "Lab", "valves": 4, "dIn": 0.034, "dEx": 0.028, "train": "Finger", "inDurSeat": 242.0, "inDur1mm": 204, "inLift": 0.0095, "inCentre": 132.0, "exDurSeat": 238.0, "exDur1mm": 200, "exLift": 0.009, "exCentre": 112, "inPhaseRange": 50, "exPhaseRange": 40, "springRate": 25000.0, "springPreload": 150.0}, "intake": {"model": 1, "runnerLength": 0.3}, "boost": {"model": "Machine", "kind": "Twin turbos", "level": 0.619, "blowOff": 0.7, "size": 1.0, "layout": "Two, a bank each", "target": 100000.0, "gateSpring": 50000.0, "blowOffKind": "Recirculating", "icEffect": 0.75, "icFlow": 0.377, "chargeVolume": 0.007}, "exhaust": {"model": "Builder", "sides": 2, "converter": [1, 1], "mufKind": [2, 2], "headers": 0.0, "primLen": [0.185, 0.185, 0.185, 0.185, 0.185, 0.185], "colLen": [0.06, 0.06]}, "fuel": {"kind": "Gasoline", "model": "Fuels", "grade": "Regular (87)", "direct": 1}, "ecu": {"model": "Maps", "timing": 0, "pops": 0.1, "starter": true, "limiter": {"kind": "Fuel cut", "speed": 628.319}, "idle": {"speed": 68.068}, "knock": {"on": true}, "maps": {"camInAuto": false, "camIn": {"x": [104.71975511965977, 175.0316534155176, 245.34355171137543, 315.6554500072332, 385.96734830309106, 456.27924659894893, 526.5911448948067, 596.9030431906646], "y": [0.0, 0.75, 0.95, 3.0], "z": [[0.0, 0.0, 50.0, 50.0], [0.0, 0.0, 50.0, 50.0], [0.0, 0.0, 50.0, 50.0], [0.0, 0.0, 40.0, 40.0], [0.0, 0.0, 40.0, 40.0], [0.0, 0.0, 35.0, 35.0], [0.0, 0.0, 35.0, 35.0], [0.0, 0.0, 35.0, 35.0]]}, "camInKey": 2038955757, "knockLimitAuto": false, "knockLimit": {"x": [104.71975511965977, 175.0316534155176, 245.34355171137543, 315.6554500072332, 385.96734830309106, 456.27924659894893, 526.5911448948067, 596.9030431906646], "y": [0.2, 0.4559368941877269, 0.7118737883754538, 0.9678106825631807, 1.2237475767509076, 1.4796844709386345, 1.7356213651263614, 1.9915582593140884], "z": [[0.0, 0.0, 5.342728379592559, 10.87729973295243, 12.695795893669128, 12.695795893669128, 12.695795893669128, 12.695795893669128], [0.0, 0.0, 0.0, 4.1047282078646194, 9.337797284126282, 9.337797284126282, 9.337797284126282, 9.337797284126282], [0.0, 0.0, 0.0, 2.8488668647641227, 6.919952146253806, 10.987025073217623, 15.346744257371375, 17.74568777009845], [0.0, 0.0, 0.0, 0.0, 3.538542178629632, 7.981742590702244, 12.340020776075338, 15.871158514022827], [0.0, 0.0, 0.0, 0.4442492417069809, 4.175623110575546, 7.906996979444112, 11.392289378998036, 14.782256498131702], [0.0, 0.0, 0.0, 1.4342134901620356, 3.925680972125848, 6.41714845408966, 10.107594097558005, 13.650233577798907], [0.0, 0.0, 0.0, 1.1508247767108262, 2.3889970513054006, 3.627169325899975, 7.606353846899815, 11.339188783887835], [0.0, 0.0, 0.3956520775048741, 1.240829379273962, 2.0860066810430498, 2.9311839828121373, 6.638801695868351, 10.359115962353018]]}, "knockLimitKey": 960614686, "boostAuto": false, "boost": {"x": [188.5, 209.44, 230.38, 240.86, 261.8, 314.16], "y": [1, 2, 3, 4, 5, 6], "z": [[50000.0, 50000.0, 50000.0, 50000.0, 50000.0, 50000.0], [70000.0, 70000.0, 70000.0, 70000.0, 70000.0, 70000.0], [90000.0, 90000.0, 90000.0, 90000.0, 90000.0, 90000.0], [100000.0, 100000.0, 100000.0, 100000.0, 100000.0, 100000.0], [100000.0, 100000.0, 100000.0, 100000.0, 100000.0, 100000.0], [100000.0, 100000.0, 100000.0, 100000.0, 100000.0, 100000.0]]}}}, "car": {"model": "Vehicle", "kind": "Car", "mass": 2500, "drive": "All", "wheelbase": 3.68, "cgHeight": 0.75, "frontWeight": 0.57, "track": 1.71, "cdA": 1.25, "tyre": "Street", "tyreRadius": 0.39, "gearbox": "Automatic", "finalDrive": 3.55, "centreSplit": 0.4, "liveAxle": true, "wheelInertia": 2.2, "gears": 10, "autoGearing": false, "ratio": [4.7, 2.99, 2.15, 1.8, 1.52, 1.28, 1.0, 0.85, 0.69, 0.64], "brakeDecel": 1.1, "abs": true}, "env": {"temperature": 288.15, "pressure": 101325.0}, "voices": {"model": "Voices", "timing": "Chain", "injection": "Direct"}, "sound": {"model": "Places", "place": "Field", "ground": "Asphalt", "enginePlace": "Front"}}}
+\ No newline at end of file
+diff --git a/docs/handoffs/n4-stand21/v6s.json b/docs/handoffs/n4-stand21/v6s.json
+new file mode 100644
+index 00000000..0db5e497
+--- /dev/null
++++ b/docs/handoffs/n4-stand21/v6s.json
+@@ -0,0 +1 @@
++{"format": "tee-build", "version": 1, "name": "3.5 L twin-turbo V6 pickup", "notes": "A 3.5 L twin-turbo V6 of a full-size pickup: 92.5 x 86.6 mm (3497 cc), 10.5:1, direct injection, a turbo a bank (engines of the kind: 280 to 300 kW at 5000 to 6000 rpm, 640 to 690 N m at 3500; makers' figures). Four-wheel drive, ten-speed automatic. Its exhaust: a cast or short log manifold, 0.185 m from each valve or port to where the ports meet and 0.06 m on to the turbine: the port, the way out of the head and the run along the row, from the spacing of the bores or rotors (recalled or by rule), JUDGEMENT. Its cams' second duration: the seat-to-1 mm step 19 deg a side, the finger class's rule, the 1 mm duration held and the seat moved (section 8 of the judgement sources). Its knock-limit table is baked (the degrees taken from the best-torque spark by speed and load, baked in the app's own order: cams.py). Its intake cam map is baked (the cam swept at full load, the best advance by speed: cams.py).", "spec": {"engine": {"layout": "V6", "custom": true, "compression": 10.5, "cylinders": 6, "bankAngle": [-30, 30], "bank": [0, 1, 0, 1, 0, 1], "pin": [330, 270, 90, 30, 210, 150], "fireRev": [0, 0, 0, 1, 1, 1], "place": [0.0, 0.033, 0.1, 0.133, 0.2, 0.233], "displacement": 0.0034917, "boreStroke": 1.0681, "bore": 0.0925, "stroke": 0.0866, "rodLength": 0.152, "redlineSpeed": 628.319, "frictionValvetrain": "Finger follower", "rough": 0.2, "benchLoad": 0.3, "wallHeat": "Woschni", "cycle": "Four-stroke"}, "valve": {"model": "Lab", "valves": 4, "dIn": 0.034, "dEx": 0.028, "train": "Finger", "inDurSeat": 242.0, "inDur1mm": 204, "inLift": 0.0095, "inCentre": 132.0, "exDurSeat": 238.0, "exDur1mm": 200, "exLift": 0.009, "exCentre": 112, "inPhaseRange": 50, "exPhaseRange": 40, "springRate": 25000.0, "springPreload": 150.0}, "intake": {"model": 1, "runnerLength": 0.3}, "boost": {"model": "Machine", "kind": "Twin turbos", "level": 0.619, "blowOff": 0.7, "size": 0.72, "layout": "Two, a bank each", "target": 100000.0, "gateSpring": 60000.0, "blowOffKind": "Recirculating", "icEffect": 0.75, "icFlow": 0.377, "chargeVolume": 0.007}, "exhaust": {"model": "Builder", "sides": 2, "converter": [1, 1], "mufKind": [2, 2], "headers": 0.0, "primLen": [0.185, 0.185, 0.185, 0.185, 0.185, 0.185], "colLen": [0.06, 0.06]}, "fuel": {"kind": "Gasoline", "model": "Fuels", "grade": "Regular (87)", "direct": 1}, "ecu": {"model": "Maps", "timing": 0, "pops": 0.1, "starter": true, "limiter": {"kind": "Fuel cut", "speed": 628.319}, "idle": {"speed": 68.068}, "knock": {"on": true}, "maps": {"camInAuto": false, "camIn": {"x": [104.71975511965977, 175.0316534155176, 245.34355171137543, 315.6554500072332, 385.96734830309106, 456.27924659894893, 526.5911448948067, 596.9030431906646], "y": [0.0, 0.75, 0.95, 3.0], "z": [[0.0, 0.0, 50.0, 50.0], [0.0, 0.0, 50.0, 50.0], [0.0, 0.0, 50.0, 50.0], [0.0, 0.0, 40.0, 40.0], [0.0, 0.0, 40.0, 40.0], [0.0, 0.0, 35.0, 35.0], [0.0, 0.0, 35.0, 35.0], [0.0, 0.0, 35.0, 35.0]]}, "camInKey": 2038955757, "knockLimitAuto": false, "knockLimit": {"x": [104.71975511965977, 175.0316534155176, 245.34355171137543, 315.6554500072332, 385.96734830309106, 456.27924659894893, 526.5911448948067, 596.9030431906646], "y": [0.2, 0.4559368941877269, 0.7118737883754538, 0.9678106825631807, 1.2237475767509076, 1.4796844709386345, 1.7356213651263614, 1.9915582593140884], "z": [[0.0, 0.0, 5.342728379592559, 10.87729973295243, 12.695795893669128, 12.695795893669128, 12.695795893669128, 12.695795893669128], [0.0, 0.0, 0.0, 4.1047282078646194, 9.337797284126282, 9.337797284126282, 9.337797284126282, 9.337797284126282], [0.0, 0.0, 0.0, 2.8488668647641227, 6.919952146253806, 10.987025073217623, 15.346744257371375, 17.74568777009845], [0.0, 0.0, 0.0, 0.0, 3.538542178629632, 7.981742590702244, 12.340020776075338, 15.871158514022827], [0.0, 0.0, 0.0, 0.4442492417069809, 4.175623110575546, 7.906996979444112, 11.392289378998036, 14.782256498131702], [0.0, 0.0, 0.0, 1.4342134901620356, 3.925680972125848, 6.41714845408966, 10.107594097558005, 13.650233577798907], [0.0, 0.0, 0.0, 1.1508247767108262, 2.3889970513054006, 3.627169325899975, 7.606353846899815, 11.339188783887835], [0.0, 0.0, 0.3956520775048741, 1.240829379273962, 2.0860066810430498, 2.9311839828121373, 6.638801695868351, 10.359115962353018]]}, "knockLimitKey": 960614686, "boostAuto": false, "boost": {"x": [157.08, 183.26, 209.44, 240.86, 261.8, 314.16], "y": [1, 2, 3, 4, 5, 6], "z": [[100000.0, 100000.0, 100000.0, 100000.0, 100000.0, 100000.0], [100000.0, 100000.0, 100000.0, 100000.0, 100000.0, 100000.0], [100000.0, 100000.0, 100000.0, 100000.0, 100000.0, 100000.0], [100000.0, 100000.0, 100000.0, 100000.0, 100000.0, 100000.0], [100000.0, 100000.0, 100000.0, 100000.0, 100000.0, 100000.0], [100000.0, 100000.0, 100000.0, 100000.0, 100000.0, 100000.0]]}}}, "car": {"model": "Vehicle", "kind": "Car", "mass": 2500, "drive": "All", "wheelbase": 3.68, "cgHeight": 0.75, "frontWeight": 0.57, "track": 1.71, "cdA": 1.25, "tyre": "Street", "tyreRadius": 0.39, "gearbox": "Automatic", "finalDrive": 3.55, "centreSplit": 0.4, "liveAxle": true, "wheelInertia": 2.2, "gears": 10, "autoGearing": false, "ratio": [4.7, 2.99, 2.15, 1.8, 1.52, 1.28, 1.0, 0.85, 0.69, 0.64], "brakeDecel": 1.1, "abs": true}, "env": {"temperature": 288.15, "pressure": 101325.0}, "voices": {"model": "Voices", "timing": "Chain", "injection": "Direct"}, "sound": {"model": "Places", "place": "Field", "ground": "Asphalt", "enginePlace": "Front"}}}
+\ No newline at end of file
+diff --git a/docs/handoffs/n4-stand21/vee2r.json b/docs/handoffs/n4-stand21/vee2r.json
+new file mode 100644
+index 00000000..518d8dc1
+--- /dev/null
++++ b/docs/handoffs/n4-stand21/vee2r.json
+@@ -0,0 +1,398 @@
++{
++ "format": "tee-build",
++ "version": 1,
++ "name": "Twin-turbo 4.0 L hot-vee V8",
++ "notes": "A 4.0 L crossplane V8 with both turbos in the vee (hot-vee): 86 x 86 mm (3996 cc), 10.5:1, direct injection (engines of the kind: 350 to 470 kW at 5500 to 6500 rpm, 700 to 850 N m from 2000 to 4500; makers' figures). Its turbos' size, 0.80 of the model's own match, is chosen by how it pulls. All-wheel drive, eight-speed automatic. Its exhaust: a cast or short log manifold, 0.2 m from each valve or port to where the ports meet and 0.06 m on to the turbine: the port, the way out of the head and the run along the row, from the spacing of the bores or rotors (recalled or by rule), JUDGEMENT. Its cams' second duration: the seat-to-1 mm step 19 deg a side, the finger class's rule, the 1 mm duration held and the seat moved (section 8 of the judgement sources). Its knock-limit table is baked (the degrees taken from the best-torque spark by speed and load, baked in the app's own order: cams.py). Its intake cam map is baked (the cam swept at full load, the best advance by speed: cams.py).",
++ "spec": {
++  "engine": {
++   "layout": "V8 crossplane",
++   "custom": true,
++   "compression": 10.5,
++   "cylinders": 8,
++   "bankAngle": [
++    45,
++    -45
++   ],
++   "bank": [
++    0,
++    1,
++    0,
++    1,
++    0,
++    1,
++    0,
++    1
++   ],
++   "pin": [
++    45,
++    45,
++    135,
++    135,
++    315,
++    315,
++    225,
++    225
++   ],
++   "fireRev": [
++    0,
++    1,
++    0,
++    0,
++    1,
++    1,
++    1,
++    0
++   ],
++   "place": [
++    0.0,
++    0.033,
++    0.1,
++    0.133,
++    0.2,
++    0.233,
++    0.3,
++    0.333
++   ],
++   "displacement": 0.0039965,
++   "boreStroke": 1.0,
++   "bore": 0.086,
++   "stroke": 0.086,
++   "rodLength": 0.143,
++   "redlineSpeed": 712.094,
++   "frictionValvetrain": "Finger follower",
++   "rough": 0.2,
++   "benchLoad": 0.3,
++   "wallHeat": "Woschni",
++   "cycle": "Four-stroke"
++  },
++  "valve": {
++   "model": "Lab",
++   "valves": 4,
++   "dIn": 0.033,
++   "dEx": 0.028,
++   "train": "Finger",
++   "inDurSeat": 250.0,
++   "inDur1mm": 212,
++   "inLift": 0.0105,
++   "inCentre": 130.0,
++   "exDurSeat": 246.0,
++   "exDur1mm": 208,
++   "exLift": 0.0095,
++   "exCentre": 112,
++   "inPhaseRange": 42,
++   "exPhaseRange": 42,
++   "springRate": 25000.0,
++   "springPreload": 150.0
++  },
++  "intake": {
++   "model": 1,
++   "runnerLength": 0.25
++  },
++  "boost": {
++   "model": "Machine",
++   "kind": "Twin turbos",
++   "level": 0.81,
++   "blowOff": 0.7,
++   "size": 0.8,
++   "layout": "Two, a bank each",
++   "target": 120000.0,
++   "gateSpring": 60000.0,
++   "blowOffKind": "Recirculating",
++   "scrolls": "Twin scroll",
++   "icEffect": 0.75,
++   "icFlow": 0.538,
++   "chargeVolume": 0.008
++  },
++  "exhaust": {
++   "model": "Builder",
++   "sides": 2,
++   "converter": [
++    1,
++    1
++   ],
++   "mufKind": [
++    2,
++    2
++   ],
++   "headers": 0.0,
++   "primLen": [
++    0.2,
++    0.2,
++    0.2,
++    0.2,
++    0.2,
++    0.2,
++    0.2,
++    0.2
++   ],
++   "colLen": [
++    0.06,
++    0.06,
++    0.06,
++    0.06
++   ],
++   "primaryTo": [
++    0,
++    3,
++    1,
++    3,
++    0,
++    2,
++    1,
++    2
++   ],
++   "collectorTo": [
++    0,
++    0,
++    1,
++    1
++   ]
++  },
++  "fuel": {
++   "kind": "Gasoline",
++   "model": "Fuels",
++   "grade": "Premium (91)",
++   "direct": 1
++  },
++  "ecu": {
++   "model": "Maps",
++   "timing": 0,
++   "pops": 0.1,
++   "starter": true,
++   "limiter": {
++    "kind": "Fuel cut",
++    "speed": 712.094
++   },
++   "idle": {
++    "speed": 68.068
++   },
++   "knock": {
++    "on": true
++   },
++   "maps": {
++    "camInAuto": false,
++    "camIn": {
++     "x": [
++      104.71975511965977,
++      186.99951404609794,
++      269.2792729725361,
++      351.5590318989743,
++      433.8387908254125,
++      516.1185497518507,
++      598.3983086782888,
++      680.6780676047271
++     ],
++     "y": [
++      0.0,
++      0.75,
++      0.95,
++      3.0
++     ],
++     "z": [
++      [
++       0.0,
++       0.0,
++       30.0,
++       30.0
++      ],
++      [
++       0.0,
++       0.0,
++       35.0,
++       35.0
++      ],
++      [
++       0.0,
++       0.0,
++       35.0,
++       35.0
++      ],
++      [
++       0.0,
++       0.0,
++       30.0,
++       30.0
++      ],
++      [
++       0.0,
++       0.0,
++       25.0,
++       25.0
++      ],
++      [
++       0.0,
++       0.0,
++       25.0,
++       25.0
++      ],
++      [
++       0.0,
++       0.0,
++       25.0,
++       25.0
++      ],
++      [
++       0.0,
++       0.0,
++       25.0,
++       25.0
++      ]
++     ]
++    },
++    "camInKey": 1994512670,
++    "knockLimitAuto": false,
++    "knockLimit": {
++     "x": [
++      104.71975511965977,
++      186.99951404609794,
++      269.2792729725361,
++      351.5590318989743,
++      433.8387908254125,
++      516.1185497518507,
++      598.3983086782888,
++      680.6780676047271
++     ],
++     "y": [
++      0.2,
++      0.48380873074618447,
++      0.767617461492369,
++      1.0514261922385535,
++      1.3352349229847378,
++      1.6190436537309223,
++      1.9028523844771068,
++      2.1866611152232913
++     ],
++     "z": [
++      [
++       0.0,
++       0.0,
++       0.0,
++       8.635305296629667,
++       8.635305296629667,
++       8.635305296629667,
++       8.635305296629667,
++       8.635305296629667
++      ],
++      [
++       0.0,
++       0.0,
++       0.0,
++       4.238297967038166,
++       5.638056663672129,
++       5.638056663672129,
++       5.638056663672129,
++       5.638056663672129
++      ],
++      [
++       0.0,
++       0.0,
++       0.0,
++       0.0,
++       4.850797856814532,
++       9.384131436153343,
++       14.35483927522923,
++       17.83762588534386
++      ],
++      [
++       0.0,
++       0.0,
++       0.0,
++       0.11417107727598874,
++       2.949982798491637,
++       5.862341372555565,
++       10.620794522129685,
++       14.80205355158874
++      ],
++      [
++       0.0,
++       0.0,
++       0.0,
++       0.667209699043568,
++       2.2782316541725294,
++       3.981840848609242,
++       8.085140854044521,
++       11.812396664278848
++      ],
++      [
++       0.0,
++       0.0,
++       0.0,
++       1.2328440961376286,
++       2.48395427857711,
++       3.637080100107201,
++       7.709346863112146,
++       11.508761779564184
++      ],
++      [
++       0.0,
++       0.0,
++       0.0,
++       0.0,
++       0.0,
++       0.0,
++       5.062332901608173,
++       9.039400655776262
++      ],
++      [
++       0.0,
++       0.0,
++       0.0,
++       0.0,
++       0.0,
++       0.0,
++       3.099478792222341,
++       7.256396420575954
++      ]
++     ]
++    },
++    "knockLimitKey": 149996168
++   }
++  },
++  "car": {
++   "model": "Vehicle",
++   "kind": "Car",
++   "mass": 2050,
++   "drive": "All",
++   "wheelbase": 2.92,
++   "cgHeight": 0.52,
++   "frontWeight": 0.55,
++   "track": 1.63,
++   "cdA": 0.7,
++   "tyre": "Sport",
++   "tyreRadius": 0.345,
++   "gearbox": "Automatic",
++   "finalDrive": 3.15,
++   "centreSplit": 0.4,
++   "wheelInertia": 1.5,
++   "gears": 8,
++   "autoGearing": false,
++   "ratio": [
++    5.0,
++    3.2,
++    2.14,
++    1.72,
++    1.31,
++    1.0,
++    0.82,
++    0.64
++   ],
++   "brakeDecel": 1.1,
++   "abs": true
++  },
++  "env": {
++   "temperature": 288.15,
++   "pressure": 101325.0
++  },
++  "voices": {
++   "model": "Voices",
++   "timing": "Chain",
++   "injection": "Direct"
++  },
++  "sound": {
++   "model": "Places",
++   "place": "Field",
++   "ground": "Asphalt",
++   "enginePlace": "Front"
++  }
++ }
++}
+\ No newline at end of file
+diff --git a/docs/handoffs/n4-stand21/veeT.json b/docs/handoffs/n4-stand21/veeT.json
+new file mode 100644
+index 00000000..06535932
+--- /dev/null
++++ b/docs/handoffs/n4-stand21/veeT.json
+@@ -0,0 +1 @@
++{"format": "tee-build", "version": 1, "name": "Twin-turbo 4.0 L hot-vee V8", "notes": "A 4.0 L crossplane V8 with both turbos in the vee (hot-vee): 86 x 86 mm (3996 cc), 10.5:1, direct injection (engines of the kind: 350 to 470 kW at 5500 to 6500 rpm, 700 to 850 N m from 2000 to 4500; makers' figures). Its turbos' size, 0.80 of the model's own match, is chosen by how it pulls. All-wheel drive, eight-speed automatic. Its exhaust: a cast or short log manifold, 0.2 m from each valve or port to where the ports meet and 0.06 m on to the turbine: the port, the way out of the head and the run along the row, from the spacing of the bores or rotors (recalled or by rule), JUDGEMENT. Its cams' second duration: the seat-to-1 mm step 19 deg a side, the finger class's rule, the 1 mm duration held and the seat moved (section 8 of the judgement sources). Its knock-limit table is baked (the degrees taken from the best-torque spark by speed and load, baked in the app's own order: cams.py). Its intake cam map is baked (the cam swept at full load, the best advance by speed: cams.py).", "spec": {"engine": {"layout": "V8 crossplane", "custom": true, "compression": 10.5, "cylinders": 8, "bankAngle": [45, -45], "bank": [0, 1, 0, 1, 0, 1, 0, 1], "pin": [45, 45, 135, 135, 315, 315, 225, 225], "fireRev": [0, 1, 0, 0, 1, 1, 1, 0], "place": [0.0, 0.033, 0.1, 0.133, 0.2, 0.233, 0.3, 0.333], "displacement": 0.0039965, "boreStroke": 1.0, "bore": 0.086, "stroke": 0.086, "rodLength": 0.143, "redlineSpeed": 712.094, "frictionValvetrain": "Finger follower", "rough": 0.2, "benchLoad": 0.3, "wallHeat": "Woschni", "cycle": "Four-stroke"}, "valve": {"model": "Lab", "valves": 4, "dIn": 0.033, "dEx": 0.028, "train": "Finger", "inDurSeat": 250.0, "inDur1mm": 212, "inLift": 0.0105, "inCentre": 130.0, "exDurSeat": 246.0, "exDur1mm": 208, "exLift": 0.0095, "exCentre": 112, "inPhaseRange": 42, "exPhaseRange": 42, "springRate": 25000.0, "springPreload": 150.0}, "intake": {"model": 1, "runnerLength": 0.25}, "boost": {"model": "Machine", "kind": "Twin turbos", "level": 0.81, "blowOff": 0.7, "size": 0.8, "layout": "Two, a bank each", "target": 120000.0, "gateSpring": 60000.0, "blowOffKind": "Recirculating", "scrolls": "Twin scroll", "icEffect": 0.75, "icFlow": 0.538, "chargeVolume": 0.008}, "exhaust": {"model": "Builder", "sides": 2, "converter": [1, 1], "mufKind": [2, 2], "headers": 0.0, "primLen": [0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2], "colLen": [0.06, 0.06, 0.06, 0.06], "primaryTo": [0, 3, 1, 3, 0, 2, 1, 2], "collectorTo": [0, 0, 1, 1]}, "fuel": {"kind": "Gasoline", "model": "Fuels", "grade": "Premium (91)", "direct": 1}, "ecu": {"model": "Maps", "timing": 0, "pops": 0.1, "starter": true, "limiter": {"kind": "Fuel cut", "speed": 712.094}, "idle": {"speed": 68.068}, "knock": {"on": true}, "maps": {"camInAuto": false, "camIn": {"x": [104.71975511965977, 186.99951404609794, 269.2792729725361, 351.5590318989743, 433.8387908254125, 516.1185497518507, 598.3983086782888, 680.6780676047271], "y": [0.0, 0.75, 0.95, 3.0], "z": [[0.0, 0.0, 30.0, 30.0], [0.0, 0.0, 35.0, 35.0], [0.0, 0.0, 35.0, 35.0], [0.0, 0.0, 30.0, 30.0], [0.0, 0.0, 25.0, 25.0], [0.0, 0.0, 25.0, 25.0], [0.0, 0.0, 25.0, 25.0], [0.0, 0.0, 25.0, 25.0]]}, "camInKey": 1994512670, "knockLimitAuto": false, "knockLimit": {"x": [104.71975511965977, 186.99951404609794, 269.2792729725361, 351.5590318989743, 433.8387908254125, 516.1185497518507, 598.3983086782888, 680.6780676047271], "y": [0.2, 0.48380873074618447, 0.767617461492369, 1.0514261922385535, 1.3352349229847378, 1.6190436537309223, 1.9028523844771068, 2.1866611152232913], "z": [[0.0, 0.0, 0.0, 8.635305296629667, 8.635305296629667, 8.635305296629667, 8.635305296629667, 8.635305296629667], [0.0, 0.0, 0.0, 4.238297967038166, 5.638056663672129, 5.638056663672129, 5.638056663672129, 5.638056663672129], [0.0, 0.0, 0.0, 0.0, 4.850797856814532, 9.384131436153343, 14.35483927522923, 17.83762588534386], [0.0, 0.0, 0.0, 0.11417107727598874, 2.949982798491637, 5.862341372555565, 10.620794522129685, 14.80205355158874], [0.0, 0.0, 0.0, 0.667209699043568, 2.2782316541725294, 3.981840848609242, 8.085140854044521, 11.812396664278848], [0.0, 0.0, 0.0, 1.2328440961376286, 2.48395427857711, 3.637080100107201, 7.709346863112146, 11.508761779564184], [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 5.062332901608173, 9.039400655776262], [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 3.099478792222341, 7.256396420575954]]}, "knockLimitKey": 149996168, "boostAuto": false, "boost": {"x": [209.44, 230.38, 251.33, 267.04, 282.74, 314.16], "y": [1, 2, 3, 4, 5, 6], "z": [[60000.0, 60000.0, 60000.0, 60000.0, 60000.0, 60000.0], [75000.0, 75000.0, 75000.0, 75000.0, 75000.0, 75000.0], [95000.0, 95000.0, 95000.0, 95000.0, 95000.0, 95000.0], [108000.0, 108000.0, 108000.0, 108000.0, 108000.0, 108000.0], [120000.0, 120000.0, 120000.0, 120000.0, 120000.0, 120000.0], [120000.0, 120000.0, 120000.0, 120000.0, 120000.0, 120000.0]]}}}, "car": {"model": "Vehicle", "kind": "Car", "mass": 2050, "drive": "All", "wheelbase": 2.92, "cgHeight": 0.52, "frontWeight": 0.55, "track": 1.63, "cdA": 0.7, "tyre": "Sport", "tyreRadius": 0.345, "gearbox": "Automatic", "finalDrive": 3.15, "centreSplit": 0.4, "wheelInertia": 1.5, "gears": 8, "autoGearing": false, "ratio": [5.0, 3.2, 2.14, 1.72, 1.31, 1.0, 0.82, 0.64], "brakeDecel": 1.1, "abs": true}, "env": {"temperature": 288.15, "pressure": 101325.0}, "voices": {"model": "Voices", "timing": "Chain", "injection": "Direct"}, "sound": {"model": "Places", "place": "Field", "ground": "Asphalt", "enginePlace": "Front"}}}
+\ No newline at end of file
+diff --git a/docs/handoffs/n4-stand21/veeU.json b/docs/handoffs/n4-stand21/veeU.json
+new file mode 100644
+index 00000000..cdbcb08b
+--- /dev/null
++++ b/docs/handoffs/n4-stand21/veeU.json
+@@ -0,0 +1 @@
++{"format": "tee-build", "version": 1, "name": "Twin-turbo 4.0 L hot-vee V8", "notes": "A 4.0 L crossplane V8 with both turbos in the vee (hot-vee): 86 x 86 mm (3996 cc), 10.5:1, direct injection (engines of the kind: 350 to 470 kW at 5500 to 6500 rpm, 700 to 850 N m from 2000 to 4500; makers' figures). Its turbos' size, 0.80 of the model's own match, is chosen by how it pulls. All-wheel drive, eight-speed automatic. Its exhaust: a cast or short log manifold, 0.2 m from each valve or port to where the ports meet and 0.06 m on to the turbine: the port, the way out of the head and the run along the row, from the spacing of the bores or rotors (recalled or by rule), JUDGEMENT. Its cams' second duration: the seat-to-1 mm step 19 deg a side, the finger class's rule, the 1 mm duration held and the seat moved (section 8 of the judgement sources). Its knock-limit table is baked (the degrees taken from the best-torque spark by speed and load, baked in the app's own order: cams.py). Its intake cam map is baked (the cam swept at full load, the best advance by speed: cams.py).", "spec": {"engine": {"layout": "V8 crossplane", "custom": true, "compression": 10.5, "cylinders": 8, "bankAngle": [45, -45], "bank": [0, 1, 0, 1, 0, 1, 0, 1], "pin": [45, 45, 135, 135, 315, 315, 225, 225], "fireRev": [0, 1, 0, 0, 1, 1, 1, 0], "place": [0.0, 0.033, 0.1, 0.133, 0.2, 0.233, 0.3, 0.333], "displacement": 0.0039965, "boreStroke": 1.0, "bore": 0.086, "stroke": 0.086, "rodLength": 0.143, "redlineSpeed": 712.094, "frictionValvetrain": "Finger follower", "rough": 0.2, "benchLoad": 0.3, "wallHeat": "Woschni", "cycle": "Four-stroke"}, "valve": {"model": "Lab", "valves": 4, "dIn": 0.033, "dEx": 0.028, "train": "Finger", "inDurSeat": 250.0, "inDur1mm": 212, "inLift": 0.0105, "inCentre": 130.0, "exDurSeat": 246.0, "exDur1mm": 208, "exLift": 0.0095, "exCentre": 112, "inPhaseRange": 42, "exPhaseRange": 42, "springRate": 25000.0, "springPreload": 150.0}, "intake": {"model": 1, "runnerLength": 0.25}, "boost": {"model": "Machine", "kind": "Twin turbos", "level": 0.81, "blowOff": 0.7, "size": 0.8, "layout": "Two, a bank each", "target": 120000.0, "gateSpring": 40000.0, "blowOffKind": "Recirculating", "scrolls": "Twin scroll", "icEffect": 0.75, "icFlow": 0.538, "chargeVolume": 0.008}, "exhaust": {"model": "Builder", "sides": 2, "converter": [1, 1], "mufKind": [2, 2], "headers": 0.0, "primLen": [0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2], "colLen": [0.06, 0.06, 0.06, 0.06], "primaryTo": [0, 3, 1, 3, 0, 2, 1, 2], "collectorTo": [0, 0, 1, 1]}, "fuel": {"kind": "Gasoline", "model": "Fuels", "grade": "Premium (91)", "direct": 1}, "ecu": {"model": "Maps", "timing": 0, "pops": 0.1, "starter": true, "limiter": {"kind": "Fuel cut", "speed": 712.094}, "idle": {"speed": 68.068}, "knock": {"on": true}, "maps": {"camInAuto": false, "camIn": {"x": [104.71975511965977, 186.99951404609794, 269.2792729725361, 351.5590318989743, 433.8387908254125, 516.1185497518507, 598.3983086782888, 680.6780676047271], "y": [0.0, 0.75, 0.95, 3.0], "z": [[0.0, 0.0, 30.0, 30.0], [0.0, 0.0, 35.0, 35.0], [0.0, 0.0, 35.0, 35.0], [0.0, 0.0, 30.0, 30.0], [0.0, 0.0, 25.0, 25.0], [0.0, 0.0, 25.0, 25.0], [0.0, 0.0, 25.0, 25.0], [0.0, 0.0, 25.0, 25.0]]}, "camInKey": 1994512670, "knockLimitAuto": false, "knockLimit": {"x": [104.71975511965977, 186.99951404609794, 269.2792729725361, 351.5590318989743, 433.8387908254125, 516.1185497518507, 598.3983086782888, 680.6780676047271], "y": [0.2, 0.48380873074618447, 0.767617461492369, 1.0514261922385535, 1.3352349229847378, 1.6190436537309223, 1.9028523844771068, 2.1866611152232913], "z": [[0.0, 0.0, 0.0, 8.635305296629667, 8.635305296629667, 8.635305296629667, 8.635305296629667, 8.635305296629667], [0.0, 0.0, 0.0, 4.238297967038166, 5.638056663672129, 5.638056663672129, 5.638056663672129, 5.638056663672129], [0.0, 0.0, 0.0, 0.0, 4.850797856814532, 9.384131436153343, 14.35483927522923, 17.83762588534386], [0.0, 0.0, 0.0, 0.11417107727598874, 2.949982798491637, 5.862341372555565, 10.620794522129685, 14.80205355158874], [0.0, 0.0, 0.0, 0.667209699043568, 2.2782316541725294, 3.981840848609242, 8.085140854044521, 11.812396664278848], [0.0, 0.0, 0.0, 1.2328440961376286, 2.48395427857711, 3.637080100107201, 7.709346863112146, 11.508761779564184], [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 5.062332901608173, 9.039400655776262], [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 3.099478792222341, 7.256396420575954]]}, "knockLimitKey": 149996168, "boostAuto": false, "boost": {"x": [178.02, 209.44, 230.38, 251.33, 282.74, 314.16], "y": [1, 2, 3, 4, 5, 6], "z": [[40000.0, 40000.0, 40000.0, 40000.0, 40000.0, 40000.0], [60000.0, 60000.0, 60000.0, 60000.0, 60000.0, 60000.0], [75000.0, 75000.0, 75000.0, 75000.0, 75000.0, 75000.0], [95000.0, 95000.0, 95000.0, 95000.0, 95000.0, 95000.0], [120000.0, 120000.0, 120000.0, 120000.0, 120000.0, 120000.0], [120000.0, 120000.0, 120000.0, 120000.0, 120000.0, 120000.0]]}}}, "car": {"model": "Vehicle", "kind": "Car", "mass": 2050, "drive": "All", "wheelbase": 2.92, "cgHeight": 0.52, "frontWeight": 0.55, "track": 1.63, "cdA": 0.7, "tyre": "Sport", "tyreRadius": 0.345, "gearbox": "Automatic", "finalDrive": 3.15, "centreSplit": 0.4, "wheelInertia": 1.5, "gears": 8, "autoGearing": false, "ratio": [5.0, 3.2, 2.14, 1.72, 1.31, 1.0, 0.82, 0.64], "brakeDecel": 1.1, "abs": true}, "env": {"temperature": 288.15, "pressure": 101325.0}, "voices": {"model": "Voices", "timing": "Chain", "injection": "Direct"}, "sound": {"model": "Places", "place": "Field", "ground": "Asphalt", "enginePlace": "Front"}}}
+\ No newline at end of file
+diff --git a/docs/handoffs/n4-stand21/veeV.json b/docs/handoffs/n4-stand21/veeV.json
+new file mode 100644
+index 00000000..1b3ed636
+--- /dev/null
++++ b/docs/handoffs/n4-stand21/veeV.json
+@@ -0,0 +1 @@
++{"format": "tee-build", "version": 1, "name": "Twin-turbo 4.0 L hot-vee V8", "notes": "A 4.0 L crossplane V8 with both turbos in the vee (hot-vee): 86 x 86 mm (3996 cc), 10.5:1, direct injection (engines of the kind: 350 to 470 kW at 5500 to 6500 rpm, 700 to 850 N m from 2000 to 4500; makers' figures). Its turbos' size, 0.80 of the model's own match, is chosen by how it pulls. All-wheel drive, eight-speed automatic. Its exhaust: a cast or short log manifold, 0.2 m from each valve or port to where the ports meet and 0.06 m on to the turbine: the port, the way out of the head and the run along the row, from the spacing of the bores or rotors (recalled or by rule), JUDGEMENT. Its cams' second duration: the seat-to-1 mm step 19 deg a side, the finger class's rule, the 1 mm duration held and the seat moved (section 8 of the judgement sources). Its knock-limit table is baked (the degrees taken from the best-torque spark by speed and load, baked in the app's own order: cams.py). Its intake cam map is baked (the cam swept at full load, the best advance by speed: cams.py).", "spec": {"engine": {"layout": "V8 crossplane", "custom": true, "compression": 10.5, "cylinders": 8, "bankAngle": [45, -45], "bank": [0, 1, 0, 1, 0, 1, 0, 1], "pin": [45, 45, 135, 135, 315, 315, 225, 225], "fireRev": [0, 1, 0, 0, 1, 1, 1, 0], "place": [0.0, 0.033, 0.1, 0.133, 0.2, 0.233, 0.3, 0.333], "displacement": 0.0039965, "boreStroke": 1.0, "bore": 0.086, "stroke": 0.086, "rodLength": 0.143, "redlineSpeed": 712.094, "frictionValvetrain": "Finger follower", "rough": 0.2, "benchLoad": 0.3, "wallHeat": "Woschni", "cycle": "Four-stroke"}, "valve": {"model": "Lab", "valves": 4, "dIn": 0.033, "dEx": 0.028, "train": "Finger", "inDurSeat": 250.0, "inDur1mm": 212, "inLift": 0.0105, "inCentre": 130.0, "exDurSeat": 246.0, "exDur1mm": 208, "exLift": 0.0095, "exCentre": 112, "inPhaseRange": 42, "exPhaseRange": 42, "springRate": 25000.0, "springPreload": 150.0}, "intake": {"model": 1, "runnerLength": 0.25}, "boost": {"model": "Machine", "kind": "Twin turbos", "level": 0.81, "blowOff": 0.7, "size": 0.8, "layout": "Two, a bank each", "target": 120000.0, "gateSpring": 60000.0, "blowOffKind": "Recirculating", "scrolls": "Twin scroll", "icEffect": 0.75, "icFlow": 0.538, "chargeVolume": 0.008}, "exhaust": {"model": "Builder", "sides": 2, "converter": [1, 1], "mufKind": [2, 2], "headers": 0.0, "primLen": [0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2], "colLen": [0.06, 0.06, 0.06, 0.06], "primaryTo": [0, 3, 1, 3, 0, 2, 1, 2], "collectorTo": [0, 0, 1, 1]}, "fuel": {"kind": "Gasoline", "model": "Fuels", "grade": "Premium (91)", "direct": 1}, "ecu": {"model": "Maps", "timing": 0, "pops": 0.1, "starter": true, "limiter": {"kind": "Fuel cut", "speed": 712.094}, "idle": {"speed": 68.068}, "knock": {"on": true}, "maps": {"camInAuto": false, "camIn": {"x": [104.71975511965977, 186.99951404609794, 269.2792729725361, 351.5590318989743, 433.8387908254125, 516.1185497518507, 598.3983086782888, 680.6780676047271], "y": [0.0, 0.75, 0.95, 3.0], "z": [[0.0, 0.0, 30.0, 30.0], [0.0, 0.0, 35.0, 35.0], [0.0, 0.0, 35.0, 35.0], [0.0, 0.0, 30.0, 30.0], [0.0, 0.0, 25.0, 25.0], [0.0, 0.0, 25.0, 25.0], [0.0, 0.0, 25.0, 25.0], [0.0, 0.0, 25.0, 25.0]]}, "camInKey": 1994512670, "knockLimitAuto": false, "knockLimit": {"x": [104.71975511965977, 186.99951404609794, 269.2792729725361, 351.5590318989743, 433.8387908254125, 516.1185497518507, 598.3983086782888, 680.6780676047271], "y": [0.2, 0.48380873074618447, 0.767617461492369, 1.0514261922385535, 1.3352349229847378, 1.6190436537309223, 1.9028523844771068, 2.1866611152232913], "z": [[0.0, 0.0, 0.0, 8.635305296629667, 8.635305296629667, 8.635305296629667, 8.635305296629667, 8.635305296629667], [0.0, 0.0, 0.0, 4.238297967038166, 5.638056663672129, 5.638056663672129, 5.638056663672129, 5.638056663672129], [0.0, 0.0, 0.0, 0.0, 4.850797856814532, 9.384131436153343, 14.35483927522923, 17.83762588534386], [0.0, 0.0, 0.0, 0.11417107727598874, 2.949982798491637, 5.862341372555565, 10.620794522129685, 14.80205355158874], [0.0, 0.0, 0.0, 0.667209699043568, 2.2782316541725294, 3.981840848609242, 8.085140854044521, 11.812396664278848], [0.0, 0.0, 0.0, 1.2328440961376286, 2.48395427857711, 3.637080100107201, 7.709346863112146, 11.508761779564184], [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 5.062332901608173, 9.039400655776262], [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 3.099478792222341, 7.256396420575954]]}, "knockLimitKey": 149996168, "boostAuto": false, "boost": {"x": [188.5, 209.44, 230.38, 240.86, 251.33, 314.16], "y": [1, 2, 3, 4, 5, 6], "z": [[70000.0, 70000.0, 70000.0, 70000.0, 70000.0, 70000.0], [85000.0, 85000.0, 85000.0, 85000.0, 85000.0, 85000.0], [105000.0, 105000.0, 105000.0, 105000.0, 105000.0, 105000.0], [115000.0, 115000.0, 115000.0, 115000.0, 115000.0, 115000.0], [120000.0, 120000.0, 120000.0, 120000.0, 120000.0, 120000.0], [120000.0, 120000.0, 120000.0, 120000.0, 120000.0, 120000.0]]}}}, "car": {"model": "Vehicle", "kind": "Car", "mass": 2050, "drive": "All", "wheelbase": 2.92, "cgHeight": 0.52, "frontWeight": 0.55, "track": 1.63, "cdA": 0.7, "tyre": "Sport", "tyreRadius": 0.345, "gearbox": "Automatic", "finalDrive": 3.15, "centreSplit": 0.4, "wheelInertia": 1.5, "gears": 8, "autoGearing": false, "ratio": [5.0, 3.2, 2.14, 1.72, 1.31, 1.0, 0.82, 0.64], "brakeDecel": 1.1, "abs": true}, "env": {"temperature": 288.15, "pressure": 101325.0}, "voices": {"model": "Voices", "timing": "Chain", "injection": "Direct"}, "sound": {"model": "Places", "place": "Field", "ground": "Asphalt", "enginePlace": "Front"}}}
+\ No newline at end of file
+-- 
+2.43.0
+
