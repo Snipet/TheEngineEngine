@@ -598,3 +598,12 @@ v2's filed sum is cut over (B), not over the window's head.
   - The steepening's argument doubles with it: at most 0.62 against 0.29.
   - It is the form's stated aim (c ṁ / A at any pipe pressure) and N4's "1.7 times taller pulse".
   - Open: whether a front that sharp should pass the turbine's node to the tail.
+
+### 12i. v3's candidate, and the pulse's height against a real engine (for the card after v3)
+
+- **v3's candidate:** the pipes' mean followed by a one-pole over one engine cycle. Diff: `probes/g-pipe-mean-v3-cycle-mean.diff.txt`. Its reads, and its misses, are in `g-predictions-24dec.md` (11:22Z to 11:43Z). Its tier over (B) is running.
+- **N3's read** (`n3-surge-pulses.md` section 15; `n3-v8-exhaust-pulse.md` section 8): at Ford's own point (2000 rpm, 17 bar), our pulse height accounts for about 14 % of the turbine's work that is still missing against the real engine.
+  - Our swing is 0.30 to 0.33 bar (sd) where Ford's is 0.56.
+  - Our steepest 15 degrees rise 0.33 bar where Ford's rise 0.76.
+  - So the form is on the right side and not yet there. This is not for v3; it is for the card after it.
+- **D's look is asked** (through the lead): the block-size and switch cases are the same to the bit at 64, 512 and 4096 calls under v3, whose meter's time moves with rpm.

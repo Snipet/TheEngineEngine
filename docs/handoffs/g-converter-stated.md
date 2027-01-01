@@ -74,3 +74,15 @@ patch-id `9bd9d1a3`; one commit (5b9b54f9) over (B) (b4435b58); its `sim` 21b7ae
 - Its miss, as section 5 says: the rise before the brick against R x Q within 15 % does not hold by either read of the
   flow; the case holds the rise's order. N1 reads the figure against a real converter's when it is filed.
 - Reader: VER-F.
+
+## 8. A real brick's loss (N3, `n3-brick-loss.md`, f5d2b71d): for the next version, not in the filed one
+
+- **The measure:** the EPA's BMW 3.0 diesel, pressure and temperature either side of each brick, 205 points.
+- **The law that fits, to 0.9 kPa:** loss = a (Q/0.1)(T/700)^0.7 + b (Q/0.1)^2 (rho/0.5), with Q in m^3/s at the brick's own state.
+  - Its SCR brick: a 0.7 kPa, b 0.64 kPa.
+  - So the field's temperature law fits the laminar part, and the square part is missing.
+- **What follows for the filed field (linear):** it is right at the flow it is stated for, and too tight below it. At half flow it gives 0.50 of the loss where a real brick gives 0.31 to 0.39.
+  - So a maker's figure is to be converted AT RATED FLOW, and the help should say so.
+  - A second number, the square part, would mend it, and would damp a loud pulse more than a quiet one.
+- **Both the help's sentence and a square term are a later file**, offered to the lead, not made.
+- The at-work case's two flow reads, 40 % apart: N3 cannot settle them from outside either.
