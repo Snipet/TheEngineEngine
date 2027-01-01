@@ -1,4 +1,4 @@
-From 686fc56226b2573e13ff4dc420f0b7d96d5b6cef Mon Sep 17 00:00:00 2001
+From f3ea2f52947e7f43894a15f654b152d65d006428 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 31 Dec 2026 18:47:15 +0000
 Subject: [PATCH] engine: what a step of the Spec is to the engine, in one
@@ -22,7 +22,8 @@ the crank stood for the whole drag (VER3). One duration or place by more than
 quick hand goes further in a frame. Openings one on another hold the crank
 once in half a second.
 
-It asks what was asked for, not whether configure ran, so that a file which keeps the engine through a flip can ask it too (HEAT's).
+It asks what was asked for, not whether configure ran, so that a file which
+keeps the engine through a flip can ask it too (HEAT's).
 
 (Mended with it: an engine that comes in under the reference's ECU left its
 speed in the Maps ECU's own store too.)
@@ -33,7 +34,7 @@ as it was, eight at the most, two more where the sizes or cams glide in.
 
 Cases: every answer, with switches in the same step; VER3's three pairs and
 one more; an engine that carries itself is let go after two turns (VER3's LOW
-on the first form); eight handles of the two pages dragged at a hand's fastest,
+on the first form); seven handles of the two pages dragged at a hand's fastest,
 the pedal put down half-way and coasting: none is an opening.
 
 Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
