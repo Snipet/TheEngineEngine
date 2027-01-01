@@ -3669,3 +3669,10 @@ cut 11.3 s 1.71 / 3.60 / 3.41 / 1.74.
   through the turbine.
 - (a), none before a turbine: every event within 15 % of (B)'s or under it: MISSED on one of eighteen (valve+intake+
   boost's lift at 11.2 s, 1.70 for 1.30: +31 %, a low excess); the rest within 12 % or under, the late cut 1.81 and 1.74.
+
+## 09:51:24Z, 1 Jan: (a) written as a form (no steepening on a chain whose collector feeds a turbine, under the key), before it runs
+Predictions, over (B): the key-off census 255 of 255 to the bit; [pipe-mean], [wall], X-051 green, and a new day case
+(first's primaries and collectors without steepening, an unblown build's with it) green; X's two rows as scratch (a)'s
+within the copies' spread (it is the same pipes, placed by the key); the ten cars held 10 s at 0.85 of the redline:
+rms within 1 dB of v2's on each, the 500 Hz octave as much as 4 dB under v2's on some (as the narrow form's); torque
+within 0.5 %; the default tier: the same three reds as v2's, no more.
