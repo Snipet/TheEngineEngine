@@ -2130,7 +2130,7 @@ The chain ran on wm, tree 54fd3e2d. That is the fifteen less FP's gears; FP's fi
   `heat-one-road-v4`. HEAT's figure is tree d5a89a41, `sim` c32be379, laid without L's trim, `n4-predict-settled` or
   FP's file beneath. It touches `host/`, `sim/engine.fm`, one line each in `shell/files/BuildFiles.cpp` and
   `assistant/src/Tools.cpp`, and tests.
-- P laid it at 12:02 over (B) as it now stands (tree 5768eb29, `sim` e2052fca: all of (B) less `b-economy-drop-joined`
+- P laid it at 12:01 over (B) as it now stands (tree 5768eb29, `sim` e2052fca: all of (B) less `b-economy-drop-joined`
   and the keys). **All plain:**
 
 | after | `sim` | tree |
