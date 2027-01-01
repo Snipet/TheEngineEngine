@@ -827,3 +827,22 @@ The lead still asks the owner for three parts.
 **`s1-volume-clock`'s "twenty moments" entry** is at 0.75 of its TIMEOUT on the soak's runner (0.84 on the slowest
 class). S1 is asked for a split into two entries of ten before the window is laid: a tests-and-CMake file at **15a,
 straight behind `s1-volume-clock`**, with no `sim`. If the clock leaves by the cut, its split leaves with it.
+
+**THE DOOR IS NAMED: `s1-wall-carry`, for the NA builds and the boosted ones alike (P, bisect by door, 00:39 UTC).**
+The method: one `sim` tree per door from `git archive`, all run on one binary (the 22's build; the `sim` is read at
+run time) with `cams.py` on named builds. A repeat at the 22's head gave the chain's values to the bit.
+
+| door | small-block knock y[1] | v6-35-na knock y[1] | v6 tables | kei knock y[1] | turbo four knock y[1] |
+|---|---|---|---|---|---|
+| ce7e9cf2 | 0.3132034692115188 | 0.31337254590955554 | A | 0.4067051082090868 | 0.48806690811039444 |
+| each of the 16 doors through `h2-recover-means` (9ed65767) | the same | the same | A | the same (at 9ed65767) | the same (at 9ed65767) |
+| `s1-wall-carry` (0f9dbafd) | 0.3132033150047584 | 0.3133738015931761 | B | 0.40380696838320823 | 0.4843515826019527 |
+
+"A" means every knock and cam table hashes as ce7e9cf2's. "B" means both tables change. The kei's cam table does not
+change. The turbo four's knock and cam tables do.
+
+**So one file brings both the NA axes' sixth digit and the boosted builds' 0.7 %: the wall. It moves an AXIS (the
+lead's (d)).** Every other file of the window leaves the rigs' numbers as ce7e9cf2's, to the bit, on these four builds.
+The wall has left. Stage 1 proper, the whole chain on the window as it will be (tree 97dc4133, `sim` faccf7a1: the
+starter v3, ie3-layout-6, d-signed-speed, no wall), started at 00:39. Expected: keys only.
+H2's `h2-opened-parts` at 21b, over faccf7a1: `sim` 070dcefd (H2, 00:33). Not filed yet.
