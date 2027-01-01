@@ -105,6 +105,7 @@ Linux container, 4 cores, dev build. No window, no macOS, no Windows.*
 | The proposal's shape (C's third points; my middle) | no verdict: **the table does not give back what its own bake measured, and that is the larger fault**; a row alone, where the bake would put it, does not mend the V12 (section 111) |
 | S1's ruled bound (0.65 + pedal), and the raise on nine builds (scratch, no file) | no verdict: the bound cures the light pedal; with the raise the V12 passes the lead's rule with room; **C's form without the raise knocks 50 for 2 on the high-revving six** (section 112) |
 | For the one proposal: the cam's part load, single steps at full pedal, the rotary's crest (scratch, no file) | no verdict: **raise, bound, and the cam's own row and column put the V12 inside my bar at every pedal; a knock row added on top takes it out again**; the raise breaks my step bar on the high-revving six (section 113) |
+| `s1-cam-light-pedal` (`7a7b59e4…`) with `s1-tune-loads` (`62fbb326…`); `n4-vee-two-scrolls` (`303d5130…`); `g-converter-stated` | **PAUSED, no verdict on any yet**; `s1-tune-loads` `b005c34f…` was a NO-GO and is void (section 114) |
 | `b-garage-unsettled-v2.patch` (`f3c6da96…`), over `n4-predict-settled` | **GO**; its cases hold less than they say (section 97) |
 | `b-garage-unsettled-v3.patch` (`3e8c76d9…`), in its place | **GO**: section 97's MEDIUM is closed (section 102) |
 | `b-garage-unsettled-v4.patch` (`d2faf7c6…`), v3 laid over the next window | **GO**: the two files the same to the blob, one line of `CMakeLists.txt` read |
@@ -3128,3 +3129,43 @@ Against today's table, five reads together (150 rpm); "step" is the worst where 
 **My order, final for 11:30:** the raise; the bound; the cam's row in the full column and its column at part load; knock rows off, unless a build shows a need that the first three leave.
 
 **Not read:** the mended cam on any build but the V12; 300 rpm a second and quicker through the hump (a cam that goes 30, 20, 10, 0, 10 in 800 rpm asks the phaser to move); the sound there.
+
+## 114. WHERE I STAND AT THE PAUSE (1 Jan, 12:03 UTC): S1's pair, N4's vee, G's converter; no verdict yet
+
+### S1's pair: `s1-cam-light-pedal` `7a7b59e4…`, `s1-tune-loads` `62fbb326…`
+
+Both by plain `git am` on the window's tree (my tag `verf-wd`; the pair is `verf-stl`, tree `c4571a1e`). No warning, lint ok. **Every line read.**
+
+**Done, green (MEASURED):**
+- The whole tier on the FIRST filing of the cam file (`68009054…`): 1151 of 1152, red `host.sim.bakes` (the keys, known). The 11 night cases of the ECU and the idle on `e59c91df…`: all green. S1 says the shipped builds read the same to the last digit since; I have not checked that myself.
+- The pair's own cases: green. The spark stage baked on the V12 and the turbo four with and without `s1-tune-loads`: every value the same, only the key moves.
+
+**Findings:**
+- **MEDIUM, mended in `7a7b59e4`:** the bound went by the pedal. With a steep pedal map (0.1 opens the plate to 0.35) five builds lost up to 33 % of torque at a light pedal. By the plate asked, the high-revving six, the three-cylinder and the V12 get it all back (my try at 1000 and 1500 rpm; S1's own runs agree).
+- **HIGH, in `b005c34f`, void since:** it took out the line that reads the pedal's map; no throttle opened. 42 checks red. FP and S1 had it before my word reached them. My messages of this said 11:42; the clock read 11:41 after them.
+- **LOW, no test fails:** the raw load for the averaged in the bound; the plate after the limiter's and traction's hands for the plate before them; the lift map read at the cams' load; the exhaust cam's dot on TUNE put back to `ecu.load` (`ui.tune.camlive` reads the intake's alone); `knockLoad` filled once and never again; `knockLoad` not reset at opening.
+- **LOW:** `ecu.knockLoad` is 0 on both diesels read (2.0 and 6.7), where its help says "at the last charge". It must not be drawn there.
+- Red as they should be: the exhaust's cam left free, the slope halved, 0.60 and 0.70 for 0.65, the release at 3 for 10, V's late line on the bounded load, the pedal map's read lost, `camLoad` told as the spark's.
+
+**Running at the pause:** the whole tier over the pair, begun 11:52. It may end by itself; its output is in my scratch and nobody is waked by it. **It is not a result until it is written here.** S1's own tier over the pair was not reported to me.
+**Next step:** read that tier, or run it again from the start if the container is gone; then the verdict, which on what stands above would be GO for both, the LOWs said.
+
+### `n4-vee-two-scrolls` `303d5130…` (HELD, for the owner's question)
+
+- Applies plainly on my turbo stack (`verf-rj`; now `verf-v2s`). Read. The engine part's exhaust is the build's.
+- **The pairs are right,** worked out from the build's own pins, banks and turns: scroll 0 fires at 0 and 450, 1 at 270 and 540 (bank one); 2 at 90 and 360, 3 at 180 and 630 (bank two).
+- **The maker's book says more than the page does.** Audi's 920493 (the NHTSA's copy, READ, pages 7 and 73): 86.0 x 86.0 mm, 3996 cc, a twin-scroll turbo on each bank, two cylinders to a channel, and it keeps apart those with a 180 degree firing interval. In our bank only N4's pairs do that. So they are not merely "chosen": they follow from the book's stated reason.
+- **LOW, words:** the page's "what to expect of a real one: 655 N m and 419 kW" is our model with a leak which is not in the file, and not a real engine's figure. The book gives 660 N m from 1850 to 4500 rpm and 338 kW, at 11.0:1 for our 10.5.
+- **NOT RUN:** build, tier, `ScrollTest`, `generate.py` to its end (I stopped it, it was taking the other tier's time), my breaks (first: a pair 90 degrees apart, which I expect no test to see).
+
+### `g-converter-stated` `413e5d48…`
+
+Not begun. The lead holds it for G's second filing with N3's law; I read whichever G files, against N3's curve at a quarter, a half, the whole and one and a half of the stated flow.
+
+### C's knock file
+
+Not filed. It is judged by sections 104, 108 (with the cap withdrawn), 109 and 113, and the lead's ruling of 11:32, with the cam's part in. First look: does the cam's probe put a row between 1600 and 1900 rpm on the V12.
+
+### Owed to others
+
+Nothing that stops anyone: S1 and N4 wait on the verdicts above.

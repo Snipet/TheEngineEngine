@@ -1,0 +1,180 @@
+0.10 key return down
+0.40 key return up
+0.40 await engine.state == 2 within 25
+# the first build idles
+3.00 print
+3.00 expect engine.state == 2
+3.00 expect rpm > 350
+3.20 open content/builds/cars/rwd-v8-coupe.json
+# cars/rwd-v8-coupe.json opened over the one that runs
+5.80 print
+5.80 expect engine.state == 2
+5.80 expect rpm > 350
+6.00 open content/builds/bike-superbike.json
+# bike-superbike.json opened over the one that runs
+8.60 print
+8.60 expect engine.state == 2
+8.60 expect rpm > 350
+8.80 open content/builds/archetypes/v6-35-na.json
+# archetypes/v6-35-na.json opened over the one that runs
+11.40 print
+11.40 expect engine.state == 2
+11.40 expect rpm > 350
+11.60 key w down
+11.60 await rpm > 2500 within 5
+11.80 key w up
+# a rev, and back
+14.60 print
+14.60 expect engine.state == 2
+14.60 expect rpm > 350
+14.70 pointer click 1280 340
+15.20 pointer move 1560 491
+15.30 pointer down 1560 491
+15.46 pointer move 1559 491
+15.52 pointer move 1558 491
+15.58 pointer move 1557 491
+15.64 pointer move 1556 491
+15.70 pointer move 1555 491
+15.76 pointer move 1554 491
+15.82 pointer move 1553 491
+15.88 pointer move 1552 491
+15.94 pointer move 1551 491
+16.00 pointer move 1550 491
+16.06 pointer move 1549 491
+16.12 pointer move 1548 491
+16.18 pointer move 1547 491
+16.24 pointer move 1546 491
+16.30 pointer move 1545 491
+16.36 pointer move 1544 491
+16.40 expect engine.state == 2
+16.42 pointer move 1543 491
+16.48 pointer move 1542 491
+16.54 pointer move 1541 491
+16.60 pointer move 1540 491
+16.66 pointer move 1539 491
+16.72 pointer move 1538 491
+16.78 pointer move 1537 491
+16.84 pointer move 1536 491
+16.90 pointer move 1535 491
+16.96 pointer move 1534 491
+17.02 pointer move 1533 491
+17.08 pointer move 1532 491
+17.14 pointer move 1531 491
+17.20 pointer move 1530 491
+17.25 expect sent engine.bankAngle[0] < -31
+17.36 pointer move 1531 491
+17.42 pointer move 1532 491
+17.48 pointer move 1533 491
+17.54 pointer move 1534 491
+17.60 pointer move 1535 491
+17.66 pointer move 1536 491
+17.72 pointer move 1537 491
+17.78 pointer move 1538 491
+17.84 pointer move 1539 491
+17.90 pointer move 1540 491
+17.96 pointer move 1541 491
+18.02 pointer move 1542 491
+18.08 pointer move 1543 491
+18.14 pointer move 1544 491
+18.20 pointer move 1545 491
+18.30 pointer up 1545 491
+# a bank's angle dragged out and back
+19.80 print
+19.80 expect engine.state == 2
+19.80 expect rpm > 350
+19.90 pointer click 1487 24
+20.30 expect sent engine.bankAngle[0] == -30
+20.40 pointer click 1280 340
+# undone
+21.50 print
+21.50 expect engine.state == 2
+21.50 expect rpm > 350
+21.70 pointer move 739 473
+21.80 pointer down 739 473
+21.86 pointer move 740 473
+21.92 pointer move 741 473
+21.98 pointer move 742 473
+22.04 pointer move 743 473
+22.10 pointer move 744 473
+22.16 pointer move 745 473
+22.22 pointer move 746 473
+22.28 pointer move 747 473
+22.34 pointer move 748 473
+22.40 pointer move 749 473
+22.60 expect sent engine.bore > 0.096
+22.60 expect engine.state == 2
+22.70 pointer up 749 473
+# the bore dragged by its wall
+24.30 print
+24.30 expect engine.state == 2
+24.30 expect rpm > 350
+24.40 pointer click 1487 24
+25.30 set intake.model 0
+# intake.model to 0
+27.60 print
+27.60 expect engine.state == 2
+27.60 expect rpm > 350
+27.80 set intake.model 1
+# intake.model to 1
+30.10 print
+30.10 expect engine.state == 2
+30.10 expect rpm > 350
+30.30 set exhaust.model 0
+# exhaust.model to 0
+32.60 print
+32.60 expect engine.state == 2
+32.60 expect rpm > 350
+32.80 set exhaust.model 1
+# exhaust.model to 1
+35.10 print
+35.10 expect engine.state == 2
+35.10 expect rpm > 350
+35.30 pointer click 1567 69
+35.80 pointer click 1280 310
+36.30 pointer click 1558 344
+36.90 expect sent engine.rotors == 4
+# a four-rotor picked over the V6
+37.90 print
+37.90 expect engine.state == 2
+37.90 expect rpm > 350
+38.00 key return down
+38.35 print
+38.70 print
+39.05 print
+39.40 print
+39.60 key return up
+39.60 await engine.state != 2 within 4
+41.20 key return down
+41.50 key return up
+41.50 await engine.state == 2 within 15
+# switched off and started again, 1
+47.00 print
+47.00 expect engine.state == 2
+47.00 expect rpm > 350
+47.20 key return down
+47.55 print
+47.90 print
+48.25 print
+48.60 print
+48.80 key return up
+48.80 await engine.state != 2 within 4
+50.40 key return down
+50.70 key return up
+50.70 await engine.state == 2 within 15
+# switched off and started again, 2
+56.20 print
+56.20 expect engine.state == 2
+56.20 expect rpm > 350
+56.40 open content/builds/first.json
+# the first build again
+59.00 print
+59.00 expect engine.state == 2
+59.00 expect rpm > 350
+59.10 key w down
+59.10 await rpm > 3000 within 6
+59.30 key w up
+# a rev, and back
+62.90 print
+62.90 expect engine.state == 2
+62.90 expect rpm > 350
+63.20 end
