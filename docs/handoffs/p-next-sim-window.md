@@ -990,3 +990,10 @@ is in, the row is a NAMED red on 90d2c8d6: 0.693 for 0.70, deterministic, its ca
 the clock and 15a. They were put aside because the file is innocent by G's 48 runs, and because leaving it out would
 take three more files with it.** P's chain on 97318104 was stopped after gen1. The day tier on 90d2c8d6 started again
 from a clean build at 01:41.
+
+**For the windows after (noted 01:42):**
+- H2: `h2-opened-parts-v2` 2f828e73, over faccf7a1, `sim` 15af241d. 71ea706f and 070dcefd are withdrawn. HEAT's
+  `heat-switch-keeps` v2 goes over it, then the air conditioner's refile and the rotary file, neither filed yet.
+- N4, for the turbo window before P's bake: `n4-outlet-heat` bccda863, over the 17, `n4-gate-stroke` and
+  `n4-four-spring-45`. It can move only the flat-plane's and the rotary's cells. Those are judged by their nudges: the
+  rod for the flat-plane, the displacement for the rotary.
