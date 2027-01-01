@@ -1,0 +1,135 @@
+From bc42b2b376fe6c934a2af7ef9fc66fa45d8df044 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Fri, 1 Jan 2027 08:46:56 +0000
+Subject: [PATCH] tests/ui/build: the walk over the shipped builds leaves the
+ combo builds out on Windows too
+
+Two cases searched a path's text for "/combo". Windows writes paths with backslashes, so nothing was found and the walk took in
+the combo builds, four of them kept for a crank that is no choice or cannot run: ui.build.engine was red there and green on Linux and
+macOS. One place now says which files are meant (ShippedBuilds.h), by either slash and by the place under content/builds; a case
+holds it on paths written both ways, and against the folder's own name over every file.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgQkLw99QkXUH6tkp9L
+---
+ tests/ui/build/BankDragTests.cpp     |  3 ++-
+ tests/ui/build/EngineChoiceTests.cpp | 31 +++++++++++++++++++++++++++-
+ tests/ui/build/ShippedBuilds.h       | 22 ++++++++++++++++++++
+ 3 files changed, 54 insertions(+), 2 deletions(-)
+ create mode 100644 tests/ui/build/ShippedBuilds.h
+
+diff --git a/tests/ui/build/BankDragTests.cpp b/tests/ui/build/BankDragTests.cpp
+index ea2ed918c..1388ba444 100644
+--- a/tests/ui/build/BankDragTests.cpp
++++ b/tests/ui/build/BankDragTests.cpp
+@@ -12,6 +12,7 @@
+ //   ui.build.bank.says    how far apart a crank by hand fires, over the fold; two all but together, in amber, and no shipped engine
+ #include "build/BuildKit.h"
+ #include "build/EngineRig.h"
++#include "build/ShippedBuilds.h"
+ 
+ #include "views/engine/CrankTurn.h"
+ #include "views/engine/EngineChoice.h"
+@@ -455,7 +456,7 @@ namespace
+         {
+             std::vector<std::string> w;
+             std::string error;
+-            if (e.path().extension() != ".json" || e.path().parent_path().string().find("/combo") != std::string::npos || !rig.build->loadFile(e.path(), tee::BuildPart::Whole, w, error))
++            if (!tee::test::build::shippedBuild(e.path(), TEE_UI_BUILDS_DIR) || !rig.build->loadFile(e.path(), tee::BuildPart::Whole, w, error))
+                 continue;
+             CHECK_MSG(amber().empty(), e.path().filename().string() + ": " + amber());
+             const std::string said = beside("Layout");
+diff --git a/tests/ui/build/EngineChoiceTests.cpp b/tests/ui/build/EngineChoiceTests.cpp
+index bfd50b799..500a5e419 100644
+--- a/tests/ui/build/EngineChoiceTests.cpp
++++ b/tests/ui/build/EngineChoiceTests.cpp
+@@ -4,6 +4,7 @@
+ //                                   names, each cylinder as it was, no join of the headers left from before; one step, undone
+ //   ui.build.engine.choice.files    every shipped build with a crank of its own read as its choice, but the six set by hand;
+ //                                   the choice that runs pressed again writes nothing
++//   ui.build.engine.choice.combo    the combo builds left out of that walk, their path written as any platform writes it
+ //   ui.build.engine.choice.running  picked on an engine that runs: it runs on, as the one named
+ //   ui.build.engine.choice.folded   the rows under LAYOUT, folded at first; what is chosen said over it, in sight
+ //   ui.build.engine.choice.says     each cylinder's place along the crank, the count a shape takes, what the buttons and a refusal say
+@@ -11,6 +12,7 @@
+ //                                   that does, on the line and in the rows
+ #include "build/BuildKit.h"
+ #include "build/EngineRig.h"
++#include "build/ShippedBuilds.h"
+ 
+ #include "views/engine/EngineChoice.h"
+ #include "views/engine/EngineModel.h"
+@@ -338,7 +340,7 @@ namespace
+         std::set<const en::Choice*> seen;
+         std::vector<std::filesystem::path> files;
+         for (const auto& e : std::filesystem::recursive_directory_iterator(TEE_UI_BUILDS_DIR))
+-            if (e.path().extension() == ".json" && e.path().parent_path().string().find("/combo") == std::string::npos)
++            if (tee::test::build::shippedBuild(e.path(), TEE_UI_BUILDS_DIR))
+                 files.push_back(e.path());
+         std::sort(files.begin(), files.end());
+         for (const auto& file : files)
+@@ -374,6 +376,33 @@ namespace
+         return 0;
+     }
+ 
++    // The same walk on the three platforms: Windows writes the path with backslashes (its run of 1 Jan took in twelve builds more, four
++    // of them kept for a crank that cannot run). Fails under: a search for "/combo" alone.
++    BUILD_TEST(engineChoiceComboTest, "build.engine.choice.combo")
++    {
++        for (const char* path : { "combo/findings/x001-custom-defaults.json", "combo\\findings\\x001-custom-defaults.json", "combo/pack/a.json", "combo\\pack\\a.json",
++                                  "D:\\a\\content\\builds\\combo\\findings\\a.json", "/a/content/builds/combo/a.json", "combo\\findings/a.json" })
++            CHECK_MSG(tee::test::build::ofCombo(path), path);
++        for (const char* path : { "first.json", "archetypes/v6-35-na.json", "archetypes\\v6-35-na.json", "cars\\combo.json", "cars/combo.json", "cars\\combo-drive.json", "my-combo/a.json" })
++            CHECK_MSG(!tee::test::build::ofCombo(path), path);
++        const std::filesystem::path builds(TEE_UI_BUILDS_DIR);
++        int walked = 0, combo = 0;
++        for (const auto& e : std::filesystem::recursive_directory_iterator(builds))
++            if (e.path().extension() == ".json")
++            {
++                // by the folder's own name, no text searched
++                const auto under = e.path().lexically_relative(builds);
++                const bool its = !under.empty() && *under.begin() == "combo" && under.has_parent_path();
++                CHECK_MSG(!under.empty(), e.path().string() + " is not under the builds");
++                CHECK_MSG(tee::test::build::shippedBuild(e.path(), builds) != its, e.path().string());
++                walked += its ? 0 : 1;
++                combo += its ? 1 : 0;
++            }
++        std::printf("  %d shipped builds, %d combo builds left out\n", walked, combo);
++        CHECK(walked > 200 && combo > 20);
++        return 0;
++    }
++
+     BUILD_TEST(engineChoiceRunningTest, "build.engine.choice.running")
+     {
+         tee::test::build::PlayedEngine played(rig);
+diff --git a/tests/ui/build/ShippedBuilds.h b/tests/ui/build/ShippedBuilds.h
+new file mode 100644
+index 000000000..0f82bf61d
+--- /dev/null
++++ b/tests/ui/build/ShippedBuilds.h
+@@ -0,0 +1,22 @@
++// tests/ui/build/ShippedBuilds.h: which files under content/builds a walk over the shipped builds means. The combo builds
++// (content/builds/combo: the combinations' pack, and the findings kept for their faults) are left out of it.
++#pragma once
++
++#include <algorithm>
++#include <filesystem>
++#include <string>
++
++namespace tee::test::build
++{
++    // `path` as the platform writes it: Windows with backslashes, where a search for "/combo" found nothing and took them in.
++    inline bool ofCombo(std::string path)
++    {
++        std::replace(path.begin(), path.end(), '\\', '/');
++        return ("/" + path).find("/combo/") != std::string::npos;
++    }
++    // A build's file under `builds`, and no combo's. By its place under it: a checkout's own folder may be called anything.
++    inline bool shippedBuild(const std::filesystem::path& file, const std::filesystem::path& builds)
++    {
++        return file.extension() == ".json" && !ofCombo(file.lexically_relative(builds).string());
++    }
++}
+-- 
+2.43.0
+
