@@ -2736,10 +2736,10 @@ Probes: `verg-shift-snap.cpp.txt` (with the flow in its log), `verg-knock-heard.
 
 "Flutter": the loudness over a whole cycle against its own middle over 2 s, 5 to 95 %. To 4000 rpm 13.5 s, then 11.8.
 
-- **THE UNEVEN BEAT STAYS.** At the tailpipe the strongest tones (orders 1.5, 2.5 and 4) keep their shares within 1 dB at every speed; the first order, 12 to 16 dB under the whole, falls by 5 to 10 more. At the seat the strongest (order 4, the second, and the first above 3000) move by up to 4 dB. So N4's "within some 5 dB" holds for the strong ones.
+- **THE UNEVEN BEAT STAYS.** At the tailpipe the strongest tones (orders 1.5, 2.5 and 4) keep their shares within 1 dB at every speed; the first order, 12 to 17 dB under the whole, falls by 5 to 7 more. At the seat the strongest (the half, first, second and fourth) move by up to 5 dB. So N4's "within some 5 dB" holds for the strong ones.
 - **1 to 2 dB quieter: yes.** Tailpipe 0.3 to 1.1 LU; seat 1.5 to 2.4, but 0.8 louder from 2250 to 2500, where it flutters.
-- **IT FLUTTERS IN THE PULL, BOTH DO, at the seat and not behind the car:** some 5 to 6 dB at its most. One scroll does it from 2250 to 2750, for 2.3 s; two from 2100 to 2500, for some 1.5 s. Lower and shorter, not gone. *Judgement:* in the cabin a person hears it as a flutter of the turbos and may like it.
-- **The ordinary pull through the gears** (section 82's; first to fourth, over 4000 rpm in the main): no air runs back in either, none at the lift; seat 2.3 LU quieter with two, tailpipe 0.2; the snap's measure 7.9 and 6.9 at the seat, 4.2 and 5.5 at the tailpipe. Nobody would tell them apart by the shifts.
+- **IT FLUTTERS IN THE PULL, BOTH DO, at the seat and not behind the car:** some 5 to 6 dB at its most. One scroll does it from 2250 to 2750, for 2.3 s; two from 2000 to 2500, for 2.1 s. Lower in speed and a little shorter, not gone. *Judgement:* in the cabin a person hears it as a flutter of the turbos and may like it.
+- **The ordinary pull through the gears** (section 82's; to fourth and 6800 rpm): no air runs back in either, none at the lift; seat 2.3 LU quieter with two, tailpipe 0.2; the snap's measure 7.9 and 6.9 at the seat, 4.2 and 5.5 at the tailpipe. Nobody would tell them apart by the shifts.
 - **Eight clips are with the owner in my session** (sixth, and the gears; seat and tailpipe; one scroll and two; level 0), none committed.
 
 **(b) Four builds floored and held, on `main` (d872f13f).** Floored at a lower speed for 8 s, drawn up at 100 rpm/s, 12 s there, 8 s read. "Beats": the same measure's 5 to 95 %.
