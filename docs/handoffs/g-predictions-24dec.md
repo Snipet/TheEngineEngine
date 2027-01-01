@@ -3063,3 +3063,12 @@ And the row's own spread in my twelve is 0.22 a seed where the case holds 0.10 (
 settled, sharpest): its floor is too near for four seeds; a restatement by measure is the lead's to rule.
 Prediction (01:34Z), 48 built runs a side (seeds 0 to 47, the built run alone, the sharpest step 2.5 s on), before the
 door (86f0bddb's sim) and at it (7c205305's): the mean up by 5 to 20 %, the paired t over 2; up in 60 % of seeds or more.
+
+Read (01:36Z, 1 Jan), 48 built runs a side of the door (seeds 0 to 47; the window's build, its sim/ swapped to 86f0bddb's
+and to 7c205305's, HEAD's put back and checked; probes/g-bypass-48.txt):
+  before: mean 1.120e-4 (sd 3.0e-5), median 9.82e-5; at the door: mean 1.142e-4 (sd 3.7e-5), median 9.47e-5.
+  +2.0 %; paired t 0.45; up in 23 of 48; a paired sign-flip test p 0.67.
+  My prediction (5 to 20 %, t over 2, up in 60 % or more): MISSED: NO GROWTH. IE-C's caution held.
+  So s1-cam-rest changes the built run's samples (a new draw: the hashes) and not its sharpest step's size. The
+  row's 0.693 on the window is the case's four seeds' coin on a row whose own spread (0.22 a seed) the case holds at
+  0.10: at four seeds its floor is too near. The door moved the coin; it did nothing wrong by this row.
