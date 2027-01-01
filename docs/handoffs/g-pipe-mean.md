@@ -565,3 +565,22 @@ v2's filed sum is cut over (B), not over the window's head.
   - Where a joint's two pipes differ in density, the mass is not conserved across it. That was already so at every temperature step, and the pipes' means make it so at the pressure steps too.
   - VER-F's figures on the turbo four at full load at 6000 rpm: 0.290 m³/s in the main pipe at 1027 K and 1.38 bar, and 0.290 m³/s in the tail at 727 K and the outside's. That is 0.136 and 0.141 kg/s where the compressor draws 0.185.
   - So a tail's K ½ ρ u² has its right density on a flow about a quarter short: about half the loss. On the window's sim the shape is the same (0.28 and 0.28).
+
+### 12g. Why the form moves two surge edges up (N4 `n4.md` sections 67–68; N3 `n3-surge-pulses.md`; the lead at 08:14Z)
+
+**The form moves two builds' surge edges up: the hot vee's to 2840 rpm from 2540, and the flat-plane's to about 2910 from 2850.** It does so through the pulse and the shaft, not the compressor's mean point.
+
+- **N4 measured it** on the hot vee at 2900 rpm, held floored, read every 64 samples for 2 s:
+  - The compressor's mean flow over its knee barely moves: 1.448 without the form, 1.433 with it.
+  - Its spread grows: the sd from 0.111 to 0.196, the lowest from 1.23 to 1.05.
+  - The pressure before the turbine: sd 31 to 53 kPa.
+  - The shaft's ripple: 60 to 103 rad/s.
+  - So the pulse crosses the line while the mean does not move. At 3100 rpm the same. The flat-plane at 2960 already stands at the knee on its mean.
+- **N3's sources:**
+  - A real compressor rides through a dip of a few ms (surge runs at 3 to 30 Hz), and ours does too: the vee stands quiet with dips to 0.86 to 0.89 of the knee.
+  - The effect comes by the shaft's ripple from the stronger exhaust pulses. On my clean diff, a shaft four times as heavy puts the vee's edge at 2250 to 2400 rpm.
+  - Pulses at a compressor's outlet move the line slightly left (Valencia 2009; a 2023 paper).
+  - A simulation of two turbos on a cross-plane V8 (Linköping 2015) has the uneven firing move the edge from about 1000 to 1250 rpm: "such engines require larger margin".
+  - N3: "The edge on G's form is believable for the hot vee as built."
+- **What follows.** Nothing in the form changes for it. N4 checks the shaft's inertia against real turbos of that size and costs a twin-scroll road on the vee. The owner is asked about the vee's and the flat-plane's sizes only after the edge is read again on v2's sum.
+- **Still open, mine (N4's question):** whether the 1.7 times taller pulse before the turbine is the right height. It needs a measured trace of a V8 bank's turbine inlet; asked of N3.
