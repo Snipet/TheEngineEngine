@@ -93,6 +93,7 @@ Linux container, 4 cores, dev build. No window, no macOS, no Windows.*
 | `ie3-bank-drag-2.patch` (`9ef4ccc1…`), then `ie3-pin-table-carry.patch` (`bbd9a367…`), the kit's part | **GO** each: section 93's one thing is mended (section 95) |
 | `iex-near-on-map.patch` (`91def7ff…`), tests only | **GO**, one LOW (section 96) |
 | `iex-near-on-map-v2.patch` (`b18a860d…`), in its place | **GO**: that LOW is cured; another, a false red no shipped drive meets (section 98) |
+| `n4-outlet-heat.patch` (`bccda863…`) and `n4-parts-agree.patch` (`c202155e…`), over the 17, the stroke and the four's spring | **GO** each (section 99) |
 | `b-garage-unsettled-v2.patch` (`f3c6da96…`), over `n4-predict-settled` | **GO**; its cases hold less than they say (section 97) |
 
 **Across all of them: a golden here does not see colour** (MEASURED). `funkgui::fingerprint` hashes the geometry and the glyphs and leaves every colour out. So what these
@@ -2525,3 +2526,27 @@ Section 93's two LOWs (the part card, a pin moved through a page) have their cas
 **LOW, MEASURED: it can be red where the page is right.** I ended the pull after 1.5 s: the hot vee surges, its second point goes back over the card's left edge, and for one frame its disc is cut there, 6 px wide for 13. The case takes that for no point, stops reading, and says the first has no name. The name is drawn, where it should be.
 - **Not in the drives as they ship:** no cut disc in any frame over eight nudges, on P's window and on the turbo window's `sim` and bake: 16 runs, all green.
 - It is a coin of the sort this file was written to end, if a later engine surges there. A cut disc let by would mend it. Nothing to wait for.
+
+## 99. `n4-outlet-heat` (`bccda863…`) and `n4-parts-agree` (`c202155e…`): GO each
+
+*1 January 2027, 01:57 to 03:45 UTC. Plain over the 17, `n4-gate-stroke` and `n4-four-spring-45`. Every line read. Baked whole by me (idle 31 of 31), then the whole default tier: **1103 of 1105**: G's stated lengths, and `ui.build.overprint` `:674`, 75 frames for over 75: the coin `iex-near-on-map` ends (green there on this window's `sim`, section 98). Lint 0. NOT listened to; nightlies not run.*
+
+**`n4-outlet-heat`.** READ: the temperature that gas drawn back has is now that of what last blew out, by mass over the outflow alone; what the pipe takes is the net, as before, and the one use of the temperature is the density of the gas drawn back. Right, and the least change that is.
+
+- **Who moves.** 165 builds started, idled and floored, the sound hashed, before and after on one content: 160 the same to the bit. The five: the flat-plane, the rotary, and three of the combination tests with two turbos on one side. A twin with a turbo a bank (the six) does not: its held figures are the same to the last digit too.
+- **Held, each side on its own bake,** 1000 to 7000: the flat-plane's boost within 0.1 kPa, torque within 0.4 % (743 to 740 at 5000, the most); the rotary's within 0.3 kPa and 0.5 % (299 to 297 at 6000).
+- **The bake moves those two alone:** the flat-plane's knock limit 22 cells by 0.41 degrees at the most and four cells of its cam by 5; the rotary's 15 cells, one by 7.2 (N4's section 51 found a cell of its that is a tie). Every other table the same, its key apart.
+
+| Break | What fails |
+|---|---|
+| The temperature never written; the outside's for it | `TurboTest:539`, each |
+| The wheel's work left in the gas that blew out | **NO TEST FAILS:** LOW, the case's bound has room for it |
+| The side's net mass counted over the outflow alone | **NO TEST FAILS** in the default tier's boost cases: LOW; it feeds a count and no gas |
+
+**`n4-parts-agree`.** It closes section 94's LOW.
+
+| Break | What fails |
+|---|---|
+| A supercharger part's target; a turbo part's kind gone; a field more in an engine part | `PartsTest:38`, each |
+| One cell of `first.json`'s knock table | `:43` |
+| The four's engine part with another bore; its tune part with another knock cell | **NO TEST FAILS:** it holds the boost alone, as it says |
