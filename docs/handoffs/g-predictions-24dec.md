@@ -3351,3 +3351,20 @@ Prediction, before it runs: N4's variant, the same clean form with the steepenin
 never set), on those four entries and the brakes (diesel.brakes): exhaust.harness GREEN (N4); the brakes' 12 GREEN
 (N4: the shaft 0.94 of its limit); the back-pressure ratio unmoved by the steepening (still over 1.7: it is the
 mean's); the torque at 1503 and the two listening cases: I do not know which half moves them; said when read.
+
+Read (05:41:20Z), N4's variant (the steepening KEPT ON under the key), by my hand, on the four reds and the brakes (the
+window's head, its sim swapped to law/wcleanOnC and back, checked): 7 of 8 passed.
+  exhaust.harness GREEN, host.sim.cases GREEN (first at 1503 rpm), listen.sim GREEN (both its reds), the three
+  diesel brake cases GREEN. So those four reds were the steepening's switch, as N4 said; the brakes hold with it on.
+  My prediction: HELD on exhaust.harness and the brakes; the torque and the listening cases I did not know: they were
+  the switch's.
+  STILL RED: calibration.boost.rest, GateTest.cpp:81, the turbo four's exhaust port over its intake port < 1.7:
+  | rpm | the window as it is | with the mean (either steepening) |
+  | 3500 | 252 / 221 kPa, 1.14 | 258 / 221, 1.17 |
+  | 5000 | 293 / 211, 1.39 | 302 / 211, 1.43 |
+  | 6500 | 299 / 181, 1.65 | 318 / 181, 1.76 |
+  The case's source (Watson and Janota, ch. 7) gives 1.0 to 1.5 for the TURBINE INLET over the boost; the window
+  already reads 1.65 at the port at 6500 (inside the case's 1.7), and the mean lifts the port's cycle mean by 19 kPa
+  (the stronger pulses). The turbine inlet over the intake is 1.03 to 1.08 on both. NOT LOOSENED: the case's owner's
+  and the lead's to judge (the port or the turbine inlet is what the source speaks of).
+  SO THE FILE DROPS THE STEEPENING'S SWITCH: the mean, N4's law, vLaw's mean, the lent line; the steepening as today.
