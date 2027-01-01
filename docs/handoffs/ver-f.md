@@ -91,6 +91,7 @@ Linux container, 4 cores, dev build. No window, no macOS, no Windows.*
 | `ie3-bank-drag.patch` (`75d89375…`), the kit's part and the law of `stands.roll`, after `ie3-layout-5` | **GO WITH** the table's pins carried, or the page's words narrowed to say they are not (section 93) |
 | `n4-four-spring-45.patch` (`9ab458f8…`), with `n4-gate-stroke` and one bake | **GO**: section 91's condition met (section 94) |
 | `ie3-bank-drag-2.patch` (`9ef4ccc1…`), then `ie3-pin-table-carry.patch` (`bbd9a367…`), the kit's part | **GO** each: section 93's one thing is mended (section 95) |
+| `iex-near-on-map.patch` (`91def7ff…`), tests only | **GO**, one LOW (section 96) |
 
 **Across all of them: a golden here does not see colour** (MEASURED). `funkgui::fingerprint` hashes the geometry and the glyphs and leaves every colour out. So what these
 drawings say by ink alone (strong for stated and faint for derived, amber for a doubt) is held by no golden. It needs a check of its own.
@@ -2456,3 +2457,23 @@ One undo each to the saved bytes and the same step. Every cell of the table drag
 | A pin carries nothing | `BankDragTests:106`, `:309`, `:347`, `:385` (only `:102` before) |
 
 Section 93's two LOWs (the part card, a pin moved through a page) have their cases.
+
+## 96. `iex-near-on-map` (`91def7ff…`): AIR's two names in a running engine: GO, one LOW
+
+*1 January 2027, 02:18 to 02:32 UTC. Tests only, one file; every line read; plain by `git am` over P's window to 20c, whose `main` has both `iex-air-named`. The case and its nightly sister run; the whole tier not (IE-X's: 1127 of 1127).*
+
+**Is it stricter than the count it replaces?** The same break under the old form and the new, by my hand:
+
+| Break | The old count | **Now** |
+|---|---|---|
+| A name lost within 12 px of the map's right edge, the point on the map | green | **`:796`, 6 frames of 62** |
+| The engine only idles | green | **`:802`** |
+| A third of the pedal: the rotary's second turbo never moves | green | **`:802`, 1.6 px** |
+| No name past the map's edge | `:770`, 64 frames; `:772` | `:804`, the vee's one frame |
+| The first point's name lost, IT on the map, while the second is past the edge | `:770`, 72 frames for over 75 | **NO TEST FAILS** |
+| Held at 1500 or at 4000 rpm, or the pull 1.5 s long | green | green: the blips carry the points along |
+
+- **Yes, for what it says:** both points on the map, both names, every frame. The old form let a name go there in some frames (the first row).
+- **LOW: one point on the map and the other past its edge is now held by nothing.** The old form caught it by luck, 3 frames under its bound. The page is right there today. The same line said of each point by itself would hold it. For IE-X's next touch; it need not hold the window.
+- **The floors have room and bite.** On P's window 62 frames for 20. Green over the turbo window's `sim` and baked content (17, the stroke, the four's spring), as shipped and the displacement moved by -3, 2 and 4 hundred-thousandths. 100 px lies between an idle (55 at the most, the vee) and a drive (297 at the least, IE-X's).
+- IE-X's caution stands: without the two `iex-air-named` a red at `:796` is the page's. Both are in `main`.

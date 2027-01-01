@@ -1120,3 +1120,34 @@ hatch's 1.0155) if their top were stated as 1.0. It buys a quiet axis for a keys
 it is the tie rule's to judge: a cell moves only outside its own nudge range, as ruled at 07:05. The boosted builds'
 ranges will be wide, the turbo four's to 3 deg. The owner's table carries the "within a meaningless nudge's reach"
 column, filled from these nudges. Data: `docs/handoffs/probes/p-boosted-axis-held.txt`.
+
+## The second half: why a boosted knock cell moves 3 degrees for nothing. PREDICTIONS, written and pushed before any run (P, 02:32:50 UTC)
+
+What P read first (the code, faccf7a1):
+- A knock cell is `retardMean`, knock control's mean retard at a predictor point (`Bake.cpp` 1144).
+- On a knock-limited point, the predictor takes that mean over the last two windows of `knockWindowSeconds` (1 s each).
+  It calls the point settled when the two windows agree within the tolerance, or at `knockMostSeconds` (8 s)
+  (`Predict.h` 101 to 107).
+- The retard is a sawtooth: a step per knock, given back at some 2 deg/s.
+- A cell whose mean is over 12 deg is measured again with the table applied, up to twice, and its residual is added.
+- `cams.py` bakes the spark, then the cam, then the spark again on the cam'd build. So a cam cell that flips also moves
+  the second spark bake's cells.
+- `tee-dyno --bake-spark` takes `--window`, `--most`, `--hold` and `--boost-hunt` as they stand, so the dwell tests need
+  no hook. `tee-dyno --predict --history` gives a point's cycles against time.
+
+PREDICTIONS:
+- **P1.** With the turbo four's cam table held (its shipped build, spark bake alone, the three `sim`s 1.50, 1.49 and
+  1.51), several cells still move by over 0.5 deg across the three. Most of the 3 deg is the spark stage's own, not a
+  cam cell flipping.
+- **P2.** The most-moved cells are knock-limited points, most of them with corrections (a mean over 12 deg). There the
+  boost has settled: not `boostHunting`, with the boost swing over the two windows under 1 kPa. What moves is the
+  retard sawtooth's mean over two 1 s windows, because the count of knocks in two seconds is small. Cells that held are
+  points under the knock limit (0 retard), or far into it with many knocks a second.
+- **P3.** A longer window shrinks the three-nudge spread about as one over the square root of the window's length. So
+  4x (`--window 4 --most 32`) about halves it, and to stand within 0.1 deg a 3 deg cell would need some (3/0.1)^2, about
+  900x, which is no dwell anyone would buy. **A longer dwell alone will NOT hold the cells to 0.1 deg.** It will bring
+  the worst to about 1.5 deg at 4x.
+- **P4.** The 1.49 / 1.51 nudge changes WHEN the knocks fall, not where the mean heads: the same mean within its own
+  standard error, a different draw.
+- **P5.** The NA small-block's 0.04 is the same mechanism in small: one cell at the knock limit's edge.
+The runs follow. Each result is set beside its prediction, right or wrong.
