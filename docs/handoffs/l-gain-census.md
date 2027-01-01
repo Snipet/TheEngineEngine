@@ -162,6 +162,14 @@ UTC (none committed): three pairs at the Tailpipe camera, at true levels.
 - Predictions (`out/xclip/predictions.txt`): the pedal's last half "trimmed rises 4 to 8" was **wrong** (+0.3); the
   pull's rise trimmed over today "3 to 6 larger" was right on one of three (+8.5, +4.4 and +4.0 against the right trims
   are larger still); the trims (depth − 3)/0.6 giving −2 to −4 dB were **right** (−2.9, −3.0, −3.0).
+- **Against a real engine** (N3's `n3-real-loudness.md`, 572427a3, read 11:56 UTC): at full load from a quarter of the
+  redline to the whole, a petrol engine's noise grows some 30 dB (Priede's laws; inlet and exhaust 27, turbo diesel 24).
+  Our pulls, 25 % to 98 %, climb **−0.8 to +2.4 LU today** and **+4.3 to +7.7 trimmed** to −3 dB of limiting.
+  - So a trim gives back only part of the rise. The compressor (0.6 dB out a dB over −30 dB) would show a real 30 dB
+    as some 18 dB. What is left under that is the simulator's own growth, or its loudness per order; I have **not
+    measured** which.
+  - N3's span from the loudest to the small ones is 25 to 31 dB(A) in one official test (0.5 m, no load). Our 23 LU
+    from the loudest to the kei is real, if anything a little small.
 - **Over G's pipe form** (measured 11:40 to 11:42 UTC): `g-wall-design-check-v2` and `g-pipe-mean-v2` (515d674e) laid
   on my (B) tree (sim 3bf29774 → 36854957). That is the earlier (B) without `h2-size-alone`, not G's own tree 6e46e0ad,
   but the same base on both sides, so the difference is G's form alone. The same pull, Tailpipe, true levels, level 0:
