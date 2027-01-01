@@ -2974,3 +2974,15 @@ Read (01:08Z, 1 Jan), card (c): HEAT's inline four on pristine, 24 falls: 12 pop
 none the overrun cut: (a) MISSED. The tick 10.9 to 39.4 (my 8 to 16: MISSED high), the thump 7.3 to 8.1 (5 to 10: HELD),
 the loudest 20 ms 0.92 to 1.65 (1.5 to 3: MISSED low). The lift census (166 builds): the overrun cut's pops in 86;
 tick 12.6 or more in 84; loudest 20 ms 10 or more in 3 or 4, not a dozen: MISSED. Written up in g-card-overrun-pop.md.
+
+Prediction (01:19Z, 1 Jan), the red night row (IE-C's night on the window's tree 607e7acd, sim faccf7a1: RebuildKindTest.cpp:202,
+first, exhaust.bypass 0 to 1, 2.5 s on: the sharpest step typed over built 0.693, held 0.70 to 1.30).
+  By reading, my g-stated-lengths-v4 CANNOT act on first: first.json states no length (primLen, colLen, mainLen,
+  mufLen, tailLen all unset), so statesLength() is 0 and net.newLines 0 on every path, the load path included.
+  On ce7e9cf2's sim (d872f13f, the gate's: wtGB's release build; a scratch copy of the row, four seeds by themselves):
+  (a) the ratio reads low here too, under 0.8 (the row on d872f13f: the gate's night passed it, but near; v4 is not in
+      d872f13f and cannot act on first anyway);
+  (b) it is the BUILT run's sharpest step that is large, not the typed run's that is small: in the seeds that read low,
+      the built run's step over its own mean across seeds is 1.3 or more;
+  (c) at the built run's sharpest sample the turbine outlet (boost.mach.dpTemp) stands at its 2500 K ceiling.
+  faccf7a1 is not in my clone: that reading waits on its commit from IE-C.
