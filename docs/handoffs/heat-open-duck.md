@@ -311,6 +311,8 @@ sha256 `60d383347ee61ab5769f8fd3594f283dc84421bf5db2d60514dabc672081b0b4`, tree 
 
 ## 18. FILED: `patches/heat-angle-glide.patch` (1 Jan)
 
+**NOT TO LAND AS FILED (1 Jan, 05:28 UTC).** A pick that writes its counts and then its angles could lose its silence: the V6 at 15 degrees was heard over every engine, up to 5.1 of an idle (IE-3); and an angle moved long after another was taken for its other half (VER3). v2, mended and cased, is in its tier.
+
 sha256 `e0ea07d6469542623e0ae008ead92eb74708304dbdcebe74a3849fff1ab44c1f`, tree 16be38f0, over 17 (and it goes on behind H2's two files): a crank pin or a bank's angle dragged on a running engine is heard as it turns.
 - **The whole default tier on that tree: 1158 passed, 2 failed, 0 skipped of 1160: the same two stale keys. Its night cases and the flips': green. `sim` b4435b58 over P's tree 9870ef29, where all three go on plain. Free disk 20 GB before and after.**
 - **Eleven drags on five engines, slow, fast, to and fro:** no tick or thump over 1.14 of an idle, no engine made. **THE CRANK DURING THE DRAG (the lead's tenth): 682 to 717 of 700 rpm on the eights and the sixes, 891 to 909 of 900 on the V12, 659 to 735 of 700 on the V-twin,** where the remade one fell to 300 (VER-G).

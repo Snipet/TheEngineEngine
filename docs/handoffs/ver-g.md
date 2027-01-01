@@ -7,7 +7,7 @@ not list. MEASURED: run here. READ: in the code. JUDGEMENT: mine. Linux containe
 
 *The pause of 25 Dec was lifted at 09:29 UTC.* Read since: `g-rebuild-pack` refiled, `n1-pipes-ramp-law`, `g-three-pass-packed` (sections 34 to 36).
 
-**Next (1 Jan):** `ie3-bank-drag` v2 and the pins' table when filed; G's form 3 when filed; the fourth window's whole-cycle listening check (`TEE_LISTEN_EVERY=80`, `TEE_LISTEN_ROOM=0.9`, both cases) on the lead's final order; after the bake, `EngineTest.cpp:636`, `:637` and `:891`.
+**Next (1 Jan):** `heat-angle-glide` v2, when filed: `verg-glide` again; G's form 3 when filed; the fourth window's whole-cycle listening check (`TEE_LISTEN_EVERY=80`, `TEE_LISTEN_ROOM=0.9`, both cases) on the lead's final order; after the bake, `EngineTest.cpp:636`, `:637` and `:891`.
 
 ## The verdicts
 
@@ -103,6 +103,7 @@ not list. MEASURED: run here. READ: in the code. JUDGEMENT: mine. Linux containe
 | `ie3-layout-5.patch` `2d357fcb` (`-4` `1700fc4d` over H2's six) | **GO** (section 54, its end) |
 | `heat-switch-keeps.patch` `a320bb6f` | By its sound: **(a), the engine's own answer; no step a person hears.** GO as a Known, with one MEDIUM to follow: a V12 all but stops (section 61) |
 | `heat-open-duck.patch` `07fb1036` | By its sound: **GO, openings and quality changes both** (section 62); no verdict on the code |
+| `heat-angle-glide.patch` `e0ea07d6` | By hand and by its sound: **GO WITH**, two before it lands: a quick hand on a fast mouse makes another engine with no silence over it; the exhaust's level steps in one sample as a bank turns (section 73) |
 | `heat-open-duck-v2.patch` `60d38334` | By its sound: **GO**, as v1 (section 72) |
 | `heat-switch-keeps-v2.patch` `94c04a54`, over `h2-opened-parts-v2` | By its sound: **GO**; the MEDIUM of section 61 is closed (section 70) |
 | `ie3-stage-sides-2.patch` `97dab062`, for `4ac1830d` | **GO**; the LOW is closed (section 68, its end) |
@@ -2301,7 +2302,38 @@ Not run: a flip under way with the pedal down or in gear, the page's own switch 
 
 Not run: a live device, the page's own picks (IE-3's control), the nights. Probes: `verg-open-duck.cpp.txt`, `verg-open-parts.cpp.txt`.
 
-## 73. Not shown
+## 73. `heat-angle-glide` `e0ea07d6`: a pin or a bank dragged while the engine runs
+
+**GO WITH, two before it lands.** What it is for is there: under a slow hand the engine goes on, is heard, and keeps its speed. MEASURED unless marked, 1 Jan, Linux: ENGINE's page dragged with a real pointer, its build attached to a real host that plays, warm (heat FREE), idling at 700; 1.5 degrees a pixel, 60 frames a second, blocks of 400 and 800; every layout but the rotaries, 90 drags of 3 degrees a frame, then speeds from 1.5 to 50 degrees a frame, typed, wheel, keys and undo. Tailpipe; no ear.
+
+**1. MEDIUM to HIGH, this file's: several moves in one frame that come to 10 degrees make another engine, UNDUCKED.** `Build::glides` judges each write alone (under 9.98: no silence asked); `Engine::anglesInPlace` judges what has gathered since it last looked (9.99 or more: a remake). 8 pixels in 8 moves, 12 in 12 and 33 in 33 in one frame, on the V6 and the V-twin, bank and pin: `madeHeard` 1 to 2, the tick 2.2 to 6.3 times the idle's, the loudest 20 ms to +11.3 dB, the crank at 535 to 903 rpm. The V8 was covered by a duck it had for another reason.
+- The same distance in ONE move is ducked, as the page says. READ: the window hands the panel every motion event by itself (`HostWindow.cpp`, its motion case), so a mouse of 500 or 1000 reports a second meets this from some 400 pixels a second: an ordinary quick hand.
+- *Advice:* one judge. The Build keeps where the cylinders fired at the last block the host took, and judges each write against that; or the simulator glides a move that came as several. A case with 8 writes of 1.5 degrees before one block.
+
+**2. MEDIUM, older code that this file lets be heard: the exhaust's level steps in ONE SAMPLE as an angle turns.** `listen.fm`, `loudnessOf`: a trim by how many even pulses the firing makes, a whole number, so it goes by 3.3, 5.0 or 7.8 dB at once, and `sEx` takes it with no glide. A remake under a silence hid it.
+- Ticks on the V6's, the V8's and the flat four's banks at 3 degrees a frame: **5.4 to 6.7 times the idle's on the V6, 2.3 to 6.8 on the V8, 2.1 to 2.2 on the flat four**; to 11 in a quicker hand. 14 drags of 90 over 1.5. So "no tick over 1.14" holds on the eleven drags of the page and not on these.
+- **The cause, shown:** every quantity put in the exhaust's place stepped by the same ratio at the same sample; with the exhaust's trim glided over 50 ms on my copy the V6 is at 0.98 to 1.48, the V8 at 0.91 to 0.96, the flat four at 1.14 to 1.22.
+
+**3. MEDIUM, older, the same lines: after a drag the exhaust can stay up to 7.8 dB from the same build opened.** What the trim is kept by (`loudSig`) reads `fire[1]` alone, the second cylinder's. **9 of 90 drags end wrong**, 8 of them by 7.8 dB: both banks of the flat-plane V8, the V10, the V12 (+4.58 for -3.25) and the flat six; a V4's pin by 3.3. The same nine without this file's simulator. Read from every cylinder's angle: 0 of 90.
+
+*The mend I tried, for 2 and 3 together, in `listen.fm` (not pushed; HEAT's or the listener's to write):* `loudSig` from every `fire[c]`, and `exLoud` going to the new trim at 0.0067 of the way each 16 samples, at once the first time. A shipped build that is not touched keeps its trim; its bits are to be checked.
+
+**4. What is left with both mended:** 4 drags of 90 over 1.5 times the idle's tick, the largest 1.98 (the inline twin, an uneven idle); the thump over 1.5 on 6. *Judgement:* the engine firing unevenly, which is what the hand asked for. Without the glide in the simulator, and no silence: 82 of 90 over 1.5, to 17.5.
+
+**5. LOW: "heard throughout" is the small engines'.** 31 of 90 drags have a silence, and 21 of over 0.7 s: each time two cylinders come to fire together. The V10, the V12, the V16 and both W engines by a bank are silent 1.03 to 1.56 s, where the sweep lasts 1.5. Honest in the page's list; worth a word there.
+
+| | |
+|---|---|
+| Typed 5 and 9 degrees | glided, the tick 0.90 to 1.14 |
+| Typed 12, and undo of a long drag | one silence of 0.40 s (to 1.86 s, the V12's drag and its undo); made heard 0 |
+| The wheel, the keys | glided; silences of 0.40 to 0.80 s where cylinders meet; ticks only finding 2's |
+| At rest after the drag, against the first idle | the tick 0.4 to 1.5; a pin of the inline twin 1.98 (another firing, another idle) |
+
+**Breaks, mine, over its `[drag]` cases:** a step back not bounded: RED; the glide ten times faster: RED. Green, each LOW: the masses not made again at landing; `fireGap` not taken again; headers grouped by the firing order glided too (in the simulator; the Build's half has its own case in `OpenDuckTest.cpp`, not run against it).
+
+Not run: the whole tier (the page states it), the nights, a live device, the gas during a drag as a reading (my yardstick is an idle's, so its figures are void), a mouse of real reports. Probe: `verg-glide.cpp.txt`.
+
+## 74. Not shown
 
 macOS and Windows; a hand's own pointer (`shell.window.edit` sends SDL's events to a real window); a person's eye or ear; the bore, the stroke or the rod dragged with the engine running; each patch without the others.
 
