@@ -1990,3 +1990,38 @@ silenced.
 - C's version 9 is not filed, so it is not tried.
 - (C)'s order under the bake becomes: `n4-predict-settled`, form A v4, `heat-spread-in-place`, `heat-predict-start`,
   (`heat-one-road-v4`, by what lies plain), S1's cam bound, C's v9, the cam band.
+
+**K's clock verdicts, rows 2 to 6: their owners (P, by `git blame` at 6fd0c711 after unshallowing the clone, 10:58).**
+
+| row | line | the check | last written by (commit, date, session) | owner to tell |
+|---|---|---|---|---|
+| 2 | `tests/host/EngineTest.cpp:2766` | `during <= 2.5 * alone + 1.0` | 7f2ddfa1, 25 Nov, C's session | **C** |
+| 3 | `tests/host/SimHostTest.cpp:571` | `hostMicrosMean < 20.0` ("card C's budget") | 82c87b73, 24 Nov, the lead's first landing (SimHost) | **C**, by its comment |
+| 4 | `tests/sim/valvetrain/ValvetrainLabTest.cpp:1058` | `lab8 - ref8 < 170.0` | 6a149cd0, 24 Nov, the lead's first landing (valvetrain) | **the lead names one**: no author's session in the commit |
+| 5 | `tests/sim/boost/SafetyTest.cpp:200` | `best[3] - best[0] < 2000.0` | 3b671718, 24 Nov, the lead's first landing (boost) | **N4**, boost's owner today |
+| 6 | `tests/shell/app/WindowPostTest.cpp:155` | `median < 20.0` | e108bf92, 17 Dec, FG2's session (now idle) | **the lead names one**: FG2 is done |
+
+**For K, the overlap of K's page with (B)'s fifteen:** by each patch's diff headers:
+- `tests/ui/build/GearsTests.cpp` (row (m)) is FP's head file itself.
+- `tests/sim/core/EngineTest.cpp` (row 14, line 296, X-007's 30 s) is touched by `n1-one-bench`, `s1-one-player-v2`,
+  `h2-opened-parts-v2` and `h2-size-alone`. So row 14's mend, if a line, could ride in (B), over those four.
+- **None of rows 2 to 6's five files is touched by any file of (B).**
+
+**(B)'s HEAD as it will lie (the lead, 10:56):** `n1-one-bench`, `n1-bench-guard`, `s1-one-player-v2`,
+`fp-gears-redrawn-sure`, then B's `b-economy-drop-joined` (row 1's mend; tests only; VER3 reads) when filed and read;
+then the fourteen; `h2-rotary-key` (about 11:45, after a second whole tier alone); `ie3-bank-glide`; K's shards;
+`iec-look-slash-v2`; the keys commit last.
+- VER3: `h2-size-alone` GO WITH 1 MEDIUM, 1 LOW (section 21).
+- VER-G: `heat-duck-stopped` GO, and `s1-cam-light-pedal` GO by sound and feel.
+- VER-S: `heat-duck-stopped` GO for its part.
+
+**(C) has grown since 09:07:**
+- `s1-cam-light-pedal` e59c91df (0.65 + pedal), then `s1-tune-loads` c19e9923 (four telemetry numbers; keys alone),
+  then FP's `fp-tune-dots` (to come).
+- HEAT's `heat-spread-in-place` 3ea0cc4d (behind form A v4) and `heat-one-road-v4` ec21f979.
+- **C's ONE file** now carries the knock's raise, the cam's row and part-load column, and the versions, all 10. Its
+  proposal is due at 11:30 and its estimate is 17:00 to 17:30. It lands WITH S1's bound or not at all.
+- G's v2 (515d674e) is NOT FILED and is not to be laid as a file: a shipped build, the 2.0 diesel, surges at a gear change
+  under it. N4 measures it over its own diesel file.
+- G's `g-converter-stated` is to be filed, with the two generated parameter lists (lent).
+- N4's paired-turbo corrections are WITHDRAWN as a card. The vee's two scrolls are held.
