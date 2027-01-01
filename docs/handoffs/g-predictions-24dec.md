@@ -3816,3 +3816,11 @@ behind a turbine a resistance at the mean flow). 0 stays today's rule.
 Predictions: the null 305 of 305 to the bit; case 1 on an unblown build: R and kap each the split's to 1e-4 under a 45
 and a 62 mm pipe, the filter all laminar with no kap, none nothing; case 2 (first, 10 and 20 kPa) still in order;
 docs.parameters green after tee-schema.
+
+## 11:55:00Z, 1 Jan: g-converter-stated v2 remade by the lead's rule (11:45, 11:54): two fields, a and b, each the brick's own
+convDrop[side] stays a, the laminar part (Pa at 0.1 m^3/s of gas at 700 K, linear as in v1); a new convDropSq[side] is b,
+the square part (Pa at 0.1 m^3/s of gas at 0.5 kg/m^3): loss = a (Q/0.1)(T/700)^0.7 + b (Q/0.1)^2 (rho/0.5), rho the gas's
+just before the brick by its own pressure and temperature (outside + pConv, over R T). Both 0: today's rule. A filter: b 0.
+The split-kind (convLaw) of 11:46 is withdrawn. Predictions: the null 305 of 305 to the bit; v1's case (6 kPa as a alone)
+green as it was; a new case: the EPA's SCR brick stated (a 700, b 640 Pa) on an unblown build, its R and its square part
+each the law's to 1e-4; docs.parameters green after tee-schema.

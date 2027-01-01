@@ -86,3 +86,34 @@ patch-id `9bd9d1a3`; one commit (5b9b54f9) over (B) (b4435b58); its `sim` 21b7ae
   - A second number, the square part, would mend it, and would damp a loud pulse more than a quiet one.
 - **Both the help's sentence and a square term are a later file**, offered to the lead, not made.
 - The at-work case's two flow reads, 40 % apart: N3 cannot settle them from outside either.
+
+## 9. v2: the real brick's law (11:53:29Z; the lead's word at 11:44). Made, its tier to run; v1 (413e5d48) is superseded
+
+**`docs/handoffs/patches/g-converter-stated-v2.patch`**, sha256 `f9f0d6cfd894dba4aa7ec1aa72f63cca878b891a2b15211f287b7c9855e0d8da`,
+patch-id `916cd81f`; one commit over (B); its `sim` 28bc19c2.
+- **The stated point is unchanged:** D, in Pa at 0.1 m^3/s of gas at 700 K.
+- **Between and beyond it, the EPA's law (section 8), split as its SCR brick splits.**
+  - 0.522 of D laminar: R = 5.22 D (T/700)^0.7 per m^3/s.
+  - 0.478 of D square: kap = 95.6 D rho Pa per (m^3/s)^2. It goes where the flap's loss goes: a node's own loss, or behind a turbine a resistance at the mean flow.
+  - **The fit**, as a share of D:
+
+    | share of the stated flow | our loss | the EPA's |
+    |---|---|---|
+    | a quarter | 0.16 | |
+    | a half | 0.38 | 0.31 to 0.39 |
+    | the whole | 1.00 | |
+    | one and a half | 1.86 | |
+
+  - The exponent between a half and the whole is 1.40, where the EPA's is 1.35 to 1.45 (near 1.7 at full power).
+- **A filter is a kind, not a second number:** convLaw[side] = 1 is a particulate filter, all laminar (the linear form of v1).
+  - It is a kind because the source gives a filter's exponent as about 1: there is nothing to state but its drop.
+- **The help now says** to state a maker's figure taken at its rated flow.
+- **Measured:**
+  - the null: 305 of 305 to the bit;
+  - case 1 on an unblown engine (the high-rev six): the laminar part 31320.00 at 700 K and the square part equal to 95.6 D rho, to 1e-4, under a derived, a 45 and a 62 mm pipe, as kinds 1 and 2; the filter 60000 with no square part; none nothing;
+  - case 2 (first, 10 and 20 kPa): the rise in order, 20.8 and 42.1 kPa; R Q, said, 38.9 and 73.3;
+  - docs.parameters green after tee-schema; lint clean.
+  - AS PREDICTED (11:46:27Z).
+- It applies on (B) alone. **CORRECTED (11:54Z): g-pipe-mean-v2 does NOT lie plain behind it** (slots.fm, near the flap's line, where v2 adds the square part). It goes by `git am -3`, and g-wall-design-check-v2 is plain. My first line here said both were plain: wrong, said. g-pipe-mean's next sum (v3) is cut behind this file.
+- **Its tier: owed.** It runs after g-pipe-mean v3's, which holds the cores.
+- **rho:** the square part takes the main pipe's own density. Under g-pipe-mean that is at the pipe's mean, and over (B) alone at the outside's.

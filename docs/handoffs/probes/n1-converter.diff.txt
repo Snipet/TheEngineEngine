@@ -1,0 +1,93 @@
+diff --git a/tests/sim/core/EngineExplore.cpp b/tests/sim/core/EngineExplore.cpp
+index 653902858..769675bea 100644
+--- a/tests/sim/core/EngineExplore.cpp
++++ b/tests/sim/core/EngineExplore.cpp
+@@ -39,7 +39,7 @@ TEST_CASE("dyno sweep printed", "[.dynosweep]")
+                 tq += b.tel("engine.dynoTorque"); tb += b.field("tqBrake"); n += 1; });
+             std::printf("  %5.0f rpm: held %7.1f, BMEP %5.2f IMEP %5.2f PMEP %5.2f FMEP %4.2f bar, VE air %.3f man %.3f, dyno %6.1f N m, gas-fric %6.1f, peak %5.1f bar, redline %.0f\n",
+                         rpm, sp / n * 9.5492966, bm / n / 1e5, im / n / 1e5, pm / n / 1e5, fm / n / 1e5, ve / n, vm / n, tq / n, tb / n,
+-                        b.tel("engine.peakPressure") / 1e5, b.tel("engine.redline") * 9.5492966);
++                        b.tel("engine.peakPressure") / 1e5, b.field("tel.engine.redline") * 9.5492966);
+         }
+     }
+ }
+@@ -103,7 +103,7 @@ TEST_CASE("superbike split", "[.superbike]")
+         }
+         b.start();
+         b.warm();
+-        std::printf("superbike, custom %d (redline %.0f):\n", custom, b.tel("engine.redline") * 9.5492966);
++        std::printf("superbike, custom %d (redline %.0f):\n", custom, b.field("tel.engine.redline") * 9.5492966);
+         for (double rpm : {6000.0, 10000.0, 13500.0})
+         {
+             b.warm();
+@@ -787,7 +787,7 @@ TEST_CASE("first.json: why the key configures again", "[.routekeywhy]")
+         std::printf("route %d before the key: layout %g/%g fuel %g/%g asp %g/%g geoSig %g/%g size %g/%g ambF %g/%g\n", route, b.field("set.layout"),
+                     b.field("lastLayout"), b.field("set.fuel"), b.field("fuelUse"), b.field("set.asp"), b.field("aspUse"), b.field("geoSig"),
+                     b.field("geoUsed"), b.field("set.size"), b.field("lastSize"), b.field("set.ambF"), b.field("heat.ambSeen"));
+-        std::printf("  the stopped engine reports: redline %.0f rpm, cylinders %g, vTotal %.3f L, idle %.0f rpm\n", b.tel("engine.redline") * 9.5492966,
++        std::printf("  the stopped engine reports: redline %.0f rpm, cylinders %g, vTotal %.3f L, idle %.0f rpm\n", b.field("tel.engine.redline") * 9.5492966,
+                     b.tel("engine.cylinders"), b.field("vTotal") * 1000.0, b.field("ecu.idleRpm"));
+     }
+ }
+@@ -1103,7 +1103,7 @@ TEST_CASE("Item 19: the readers of ecu.redRpm on the governed builds", "[.item19
+             b.start();
+             b.play(0.5);
+             std::printf("%s: ecu.redRpm %.2f, tel engine.redline %.2f, car.m1.redW %.2f rpm, boost.mach.redRpm %.2f, idle %.1f\n", build,
+-                        b.field("ecu.redRpm"), b.tel("engine.redline"), b.field("car.m1.redW") * k, b.field("boost.mach.redRpm"), b.field("ecu.idleRpm"));
++                        b.field("ecu.redRpm"), b.field("tel.engine.redline"), b.field("car.m1.redW") * k, b.field("boost.mach.redRpm"), b.field("ecu.idleRpm"));
+             b.ctl().mode = 0;
+             b.ctl().throttle = 1.0f;
+             double top = 0, sum = 0, sq = 0, n = 0, lo = 1e9, tqMin = 1e9;
+@@ -1569,3 +1569,52 @@ TEST_CASE("n1 rotary opened", "[.n1open]")
+                     std::printf("OPEN %s over %s k%d mode%d least %.0f most %.0f after %.0f plenum %.1f solves %.0f\n", build, o, k, mode, lo, hi, b.field("ecu.rpmAvg"), pl / 1000, b.field("nPortSolve"));
+                 }
+ }
++
++TEST_CASE("n1 converter", "[.n1conv]")
++{
++    for (const char* build : {"archetypes/boxer-four-turbo-unequal", "archetypes/three-cylinder-10-turbo", "first"})
++    for (const double share : {0.3, 0.85})
++        for (const double drop : {0.0, 10000.0, 20000.0})
++        {
++            Bench b(build);
++            std::string error;
++            if (drop > 0.0)
++            {
++                tee::EngineBuild e;
++                std::string warnings;
++                REQUIRE(tee::loadBuild(b.player(), std::filesystem::path(TEE_SOURCE_DIR) / "content" / "builds" / (std::string(build) + ".json"), e, error, warnings));
++                e.values["exhaust.convDrop"] = std::vector<double>(2, drop);
++                tee::applyBuild(b.player(), e);
++            }
++            b.warm();
++            b.start(1.0);
++            b.ctl().mode = 2;
++            b.ctl().throttle = 1.0f;
++            b.ctl().dynoSpeed = float(share * b.field("tel.engine.redline"));
++            b.ctl().dynoRate = 0.0f;
++            b.play(10.0);
++            const int sides = int(b.field("exh.b.nSides"));
++            const int k = int(b.field("exh.b.kMain[0]"));
++            const std::string q = "exh.b.net.bQ[" + std::to_string(k) + "]";
++            std::vector<float> l(1), r(1);
++            double ph = 0, px = 0, md = 0, mg = 0, qs = 0, tcm = 0, mi = 0, mo = 0, pt = 0, sq = 0, sqq = 0, sp = 0, sm = 0, lo = 1e9, hi = -1e9;
++            const int n = 48000;
++            for (int i = 0; i < n; ++i)
++            {
++                b.player().process(l.data(), r.data(), 1);
++                const double v = b.field(q);
++                sq += v; sqq += v * v; lo = std::min(lo, v); hi = std::max(hi, v);
++                sp += b.field("exh.b.pConv[0]");
++                sm += b.field("tel.boost.flow"); md += b.field("boost.mach.dpMass[0]"); mg += b.field("boost.mach.gateMass[0]"); qs += b.field("boost.mach.qSrc[0]"); tcm += b.field("boost.mach.house[0].t"); mi += b.field("boost.mach.house[0].mIn") + b.field("boost.mach.house[1].mIn"); mo += b.field("boost.mach.house[0].mOutPipe") + b.field("boost.mach.house[1].mOutPipe"); pt += b.field("boost.mach.dpTemp[0]"); ph += b.field("exh.b.net.jP[" + std::to_string(int(b.field("exh.b.jHead[0]"))) + "]"); px += b.field("exh.b.net.jPx[" + std::to_string(int(b.field("exh.b.jDown[0]"))) + "]");
++            }
++            const double R = b.field("exh.b.net.bR[" + std::to_string(k) + "]"), T = b.field("exh.b.heat.tUse[3]");
++            std::printf("SUM %s %.2f drop %.0f: m %.4f kg/s, q %.4f m3/s, m R tc / p head %.4f, at the brick's gas %.4f, rule's kPa; pConv %.2f, R q %.2f, behind %.2f kPa; outlet %.0f K, main pipe %.0f K, R %.0f, torque %.1f, scrolls %.0f\n", build, share, drop, md / n, sq / n,
++                        md / n * 287.0 * tcm / n / (101325.0 + sp / n), md / n * 287.0 * T / (101325.0 + sp / n), sp / n / 1000, R * sq / n / 1000, (sp / n - R * sq / n) / 1000, pt / n, T, R, b.tel("engine.torque"), b.field("boost.mach.scrolls"));
++            std::printf("  HOUSES turbos %.0f p %.0f %.0f t %.0f %.0f out %.5f %.5f in %.5f %.5f qSrc %.5f\n", b.field("boost.mach.turbos"), b.field("boost.mach.house[0].p"), b.field("boost.mach.house[1].p"), b.field("boost.mach.house[0].t"), b.field("boost.mach.house[1].t"), b.field("boost.mach.house[0].mOutPipe"), b.field("boost.mach.house[1].mOutPipe"), b.field("boost.mach.house[0].qPipes"), b.field("boost.mach.house[1].qPipes"), b.field("boost.mach.qSrc[0]"));
++            std::printf("  ONE now: q pp / R tc = %.5f, dpMass %.5f, pp %.0f\n", b.field("boost.mach.qSrc[0]") * (b.field("exh.b.net.jPx[" + std::to_string(int(b.field("exh.b.jDown[0]"))) + "]") + b.field("boost.mach.pOut")) / (287.0 * 0.5 * (b.field("boost.mach.house[0].t") + b.field("boost.mach.house[1].t"))), b.field("boost.mach.dpMass[0]"), b.field("exh.b.net.jPx[" + std::to_string(int(b.field("exh.b.jDown[0]"))) + "]"));
++            std::printf("  HEAD jHead %.0f jDown %.0f jP[head] %.1f jPx[down] %.1f kPa, pOut %.0f\n  MASS down %.5f gate %.5f kg/s, qSrc %.5f, housing in %.5f out %.5f, tc %.0f, outlet %.0f K, scrolls %.0f gateExt %.0f\n", b.field("exh.b.jHead[0]"), b.field("exh.b.jDown[0]"), ph / n / 1000, px / n / 1000, b.field("boost.mach.pOut"), md / n, mg / n, qs / n, mi / n, mo / n, tcm / n, pt / n, b.field("boost.mach.scrolls"), b.field("boost.mach.turb[0].gateExt"));
++            std::printf("CONV %s %.2f drop %.0f sides %d k %d R %.0f T %.0f q %.5f (rms %.5f, %.4f to %.4f) m3/s, pConv %.2f kPa, R q %.2f kPa, boost.flow %.5f kg/s, exh.mdot %.5f, mach %.4f, head T %.0f house p %.0f t %.0f, torque %.1f\n",
++                        build, share, drop, sides, k, R, T, sq / n, std::sqrt(sqq / n), lo, hi, sp / n / 1000, R * sq / n / 1000, sm / n,
++                        b.field("exh.mdotSlow"), b.field("exh.b.mach[3]"), b.field("boost.mach.dpTemp[0]"), b.field("boost.mach.house[0].p"), b.field("boost.mach.house[0].t"), b.tel("engine.torque"));
++        }
++}
