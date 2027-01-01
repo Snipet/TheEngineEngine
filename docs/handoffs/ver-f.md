@@ -93,6 +93,7 @@ Linux container, 4 cores, dev build. No window, no macOS, no Windows.*
 | `ie3-bank-drag-2.patch` (`9ef4ccc1…`), then `ie3-pin-table-carry.patch` (`bbd9a367…`), the kit's part | **GO** each: section 93's one thing is mended (section 95) |
 | `iex-near-on-map.patch` (`91def7ff…`), tests only | **GO**, one LOW (section 96) |
 | `iex-near-on-map-v2.patch` (`b18a860d…`), in its place | **GO**: that LOW is cured; another, a false red no shipped drive meets (section 98) |
+| `iex-near-on-map-v3.patch` (`42b1a3fa…`), in its place | **GO**, nothing open (section 100) |
 | `n4-outlet-heat.patch` (`bccda863…`) and `n4-parts-agree.patch` (`c202155e…`), over the 17, the stroke and the four's spring | **GO** each (section 99) |
 | `b-garage-unsettled-v2.patch` (`f3c6da96…`), over `n4-predict-settled` | **GO**; its cases hold less than they say (section 97) |
 
@@ -2550,3 +2551,15 @@ Section 93's two LOWs (the part card, a pin moved through a page) have their cas
 | A supercharger part's target; a turbo part's kind gone; a field more in an engine part | `PartsTest:38`, each |
 | One cell of `first.json`'s knock table | `:43` |
 | The four's engine part with another bore; its tune part with another knock cell | **NO TEST FAILS:** it holds the boost alone, as it says |
+
+## 100. `iex-near-on-map-v3` (`42b1a3fa…`), in the place of section 98's: GO, nothing open
+
+*1 January 2027, 03:49 to 03:58 UTC. Tests only, one file; every line read; plain by `git am` over P's window to 20c. The two cases run, not the whole tier (IE-X's: 1127 of 1127).*
+
+**The false red is gone.** A point is known by its own radius and middle, which the card's edge leaves alone. My pull ended at frame 240, red under v2 (`:837`), is green.
+
+**Looked for another, by my hand:** the pull let go at every eighth frame from 160 to 440, for the hot vee, the rotary on its own map and the flat-plane, on P's window and on the turbo window's `sim` and bake (with `n4-outlet-heat`): 216 drives. Not one name said to be left out. The only reds are the rotary's let go by 200 (208 on the turbo window), its second point under 100 px along: a drive that shows nothing, as the line is there to say.
+
+**The line taken out, `nameless == 0`: rightly.** Each point's own line says more, but for a ratio from 0.9 to 1, just under the map's foot, where a name may go.
+
+Breaks made again on v3: the first's name alone lost with the second past the edge `:727`; the second's with the first `:727`, `:845`; the names changed over `:838`, `:845`, `:849`; none in the top third `:706`, `:727`; none within 12 px of the right edge `:706`, `:727`, `:845`.

@@ -454,6 +454,7 @@ The same, with a bore stated in the file and nothing else changed (`exhaust.tail
 - **But it is no special cure for a turbo's lows:** the unblown engine on the same wider pipe gains as much, and the turbo is then 13 to 16 under it again. The pipes' pressure before the turbine is still owed.
 - **With the main pipe wide as well the hiss falls less** than with the tail alone. I have not traced why (the muffler's own cases are by bore).
 - **What a real one has:** a forum gives a stock Golf GTI (Mk7, 2.0 turbo) 65 mm, others there some 60; not the maker's figure. That would put our 50 mm under it, and our speed over the usual 100 to 150.
+- **Real cars' bores, listed since:** `n3-pipe-bores.md`. A catalogue's clamp gives the GTI 65 mm outside.
 - **Where:** `kPipe`, `sim/engine.fm`: the layout's bores by the 0.45th power of the displacement, boost left out (G, READ). None of the 31 archetypes states a main or a tail bore, so all thirteen with a turbo have it.
 
 **For G:** leave the two laws and their strengths alone. The lever is the derived bore's law, by the flow the engine is to pass. What a maker does by rule (a tail speed, a back pressure) I did not find.
