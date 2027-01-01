@@ -120,7 +120,7 @@ The spark stage as today and with B and D, one bake each, unnudged; the full-loa
 | supercharged V8 | 16 | 6 | 3.0 at 3100 | 99 to 85 | +0.4 |
 | four-cam V8 | 17 | 4 | 4.2 at 3657 | 115 to 96 | +0.8 at 3480 |
 | mild six; rotary twin; flat-plane turbo; VR6 | 46; 22; 18; 6 | 2; 2; 1; 1 | 3.0; 3.5; 2.6; 2.5 | | under the noise |
-| the other 16 | 291 | 0 | | | |
+| the other 16 | 269 | 0 | | | |
 
 - The torque is a held point's. On builds with no false cell it moves by up to 0.8 % either way, and by 3.5 to 3.8 on the hot vee and the turbo four near their spool: that is the noise to read the table by. So some 1 % back, in the middle of the range, on five or six unblown engines.
 - **Engine time in all: 4130 s to 3948.** A build with no knock pays for D: 10 to 28 s on the big-block.
