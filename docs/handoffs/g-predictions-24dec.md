@@ -3515,3 +3515,12 @@ Mine, the shipped four on the final form, the gate's lift over the second read: 
 nearly all its travel): the port row 0.529 is a hunting gate's reading. At 62 / 62 with the gate 24.5 mm (smaller
 than the matched 31: the boost up, as it should be) the lift 0.763 to 0.968 and the row 0.671. So the four's low row
 was its gate's hunt, not the gas and not the form. The four to be read for the page is N4's whole exhaust when it exists.
+
+Read (06:26:43Z), THE WHOLE DEFAULT TIER ON THE FINAL FORM (the window's head with its sim swapped to law/wfinal, whole build;
+swapped back and checked): 1149 passed, 3 failed, 0 skipped of 1152.
+  host.sim.bakes (known); calibration.boost.rest (GateTest.cpp:81: the four's port over its intake, 1.76 at 6500 for
+  1.7: N4's whole exhaust for the four mends it, the case standing as written, the order N4's to say); and
+  ui.build (BuildTests.cpp:417: ui.build.bake.stale, the bake not done in its 600 s, "baking cam 81 of 85"). It
+  passed in the clean form's tier (the solve forced there too, the steepening off) and this tier ran while my probes
+  loaded the machine (05:50 to 06:20): I suspect the load, not the form. Prediction: ui.build GREEN run alone on the
+  final form, the machine otherwise quiet.
