@@ -89,6 +89,7 @@ Linux container, 4 cores, dev build. No window, no macOS, no Windows.*
 | `n4-gate-stroke.patch` (`fda2beba…`), over the turbo window's 17 and `n4-predict-settled` | **GO WITH** the four's spring beside it, `n4-four-spring-45`, not yet filed (section 91) |
 | `n4-three-breaks.patch` (`412c2335…`), tests only, over it | **GO** (section 92) |
 | `ie3-bank-drag.patch` (`75d89375…`), the kit's part and the law of `stands.roll`, after `ie3-layout-5` | **GO WITH** the table's pins carried, or the page's words narrowed to say they are not (section 93) |
+| `n4-four-spring-45.patch` (`9ab458f8…`), with `n4-gate-stroke` and one bake | **GO**: section 91's condition met (section 94) |
 
 **Across all of them: a golden here does not see colour** (MEASURED). `funkgui::fingerprint` hashes the geometry and the glyphs and leaves every colour out. So what these
 drawings say by ink alone (strong for stated and faint for derived, amber for a doubt) is held by no golden. It needs a check of its own.
@@ -2396,3 +2397,32 @@ It is no worse than before the patch, and the new amber line would speak. So: th
 | The part card's list not listened to | **NO TEST FAILS:** LOW |
 
 *Two of my first breaks showed nothing and were my own fault: one wrote a revolution there and back over eight notches, the other sat on a value no roll starts from. Made again, both are red (above).*
+
+## 94. `n4-four-spring-45` (`9ab458f8…`): the turbo four's spring at 45 kPa for 60: GO, and section 91's condition met
+
+*31 December, 22:42, to 1 January 2027, 00:04 UTC. Over the window's 17 and `n4-gate-stroke`; the filed file is the trial's, line for line. Every line read. Baked whole by me, then the whole default tier: **1103 of 1104**, G's stated lengths alone; idle 31 of 31; lint 0.*
+
+Held 30 s, then 6 s read, each side on its own bake:
+
+| rpm | Asked, kPa | Spring 60: kPa, N m | **Spring 45: kPa, N m** |
+|---|---|---|---|
+| 1800 | | 68.0, 305 | 68.7, 305 |
+| 2571, 3357, 4500 | 120 | 120, 383 / 346 / 353 | 120, 385 / 348 / 355 |
+| 6000 | | 85.1, 284 | 85.1, 284 |
+| 6300 | 79 | 83.8, 282 | **79.0, 276** |
+| 6500 | 75 | 84.4, 287 | **75.1, 276** |
+| 6700 | 73 | 85.0, 287 | **73.1, 273** |
+
+Before the turbine at 6700 stand 292 kPa for 313.
+
+**The bake moves the four alone.** Its cam's 5 degrees from 3143 rpm up at the two upper loads go to 0, and its knock limit at 3357 from some 3 degrees to 0 at middle loads: the tie N4 told of (its section 51), fallen the other way; worth 2 to 3 N m, upwards.
+
+| Break | What fails |
+|---|---|
+| The spring at 52 | `GateTest:598` (6700) |
+| The spring at 10 | `:239` |
+| The spring at 35 | **NO TEST FAILS,** and nothing is wrong: 79 / 75 / 73 |
+| The stroke back at 30 under it | `:579`, `:580`, twice each: the vee's |
+| `first.json` or the turbo part left at 60 | **NO TEST FAILS** of the 25 I chose by name: LOW. `generate.py` writes them; nothing holds them to it. Here all five agree |
+
+- **Seen beside it, LOW, old:** the four's boost moves by 14 kPa at 5600 and 9 at 5714 within 6 s of a hold, the same at a stroke of 30 and at either spring. Not this patch's and not the stroke's cure. For N4.
