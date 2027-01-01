@@ -1786,3 +1786,18 @@ and K's listen shards.
 - (HEAT, 08:27) The glide v2 over L's trim is left to the window's tier. **If red there, HEAT's to answer:** "[drag]" and
   "[flip]" in `tee-tests-core`, and "[open]" in `tee-host-tests`. Their sound bounds were measured without the trim. The
   lines go to HEAT, who reads them and loosens nothing.
+
+**A card for (C) or after: the cam at light pedal near idle (S1, 09:05, `s1-knock-no-retard.md` dd2a30381).**
+- The V12's quarter-pedal knock at 1000 rpm is the baked CAM, not the spark. At light pedal and low speed the manifold
+  stands near ambient, so the cam map, whose load axis is the manifold, gives the full pedal's advance.
+- No table on that axis can tell the two pedals apart (`Bake.h`: part load takes the full-load row from 0.95 of the
+  air's pressure up). So:
+  - **(a) S1's trial**, one line in `Ecu1`: the cams read at a load of no more than 0.6 + 1.2 × pedal. At 0.15 pedal,
+    1000 rpm, it gives +41 % on the turbo four, +62 on the V12 and +69 on the mild six. Nothing moves by over 1 % at
+    pedal 0.35 and up. **It costs the high-rev six up to 8 %.** Not yet run: the idle, a launch, a fall to idle, the
+    tier, the sound.
+  - **(b) A table that carries the pedal:** a pedal or throttle axis on the cam map, or a light-pedal row baked at its
+    own pedal. Each build bakes its own answer, so the high-rev six keeps its advance. It needs a new shape, a bake
+    version and a values bake.
+- **P's view:** (a) is the honest first step, with the six's cost named. (b) is the right end, and it belongs with C's
+  cam band (cam 10), which touches the cam map's rows already. The lead rules.
