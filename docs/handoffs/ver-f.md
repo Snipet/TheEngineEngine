@@ -92,6 +92,7 @@ Linux container, 4 cores, dev build. No window, no macOS, no Windows.*
 | `n4-four-spring-45.patch` (`9ab458f8…`), with `n4-gate-stroke` and one bake | **GO**: section 91's condition met (section 94) |
 | `ie3-bank-drag-2.patch` (`9ef4ccc1…`), then `ie3-pin-table-carry.patch` (`bbd9a367…`), the kit's part | **GO** each: section 93's one thing is mended (section 95) |
 | `iex-near-on-map.patch` (`91def7ff…`), tests only | **GO**, one LOW (section 96) |
+| `iex-near-on-map-v2.patch` (`b18a860d…`), in its place | **GO**: that LOW is cured; another, a false red no shipped drive meets (section 98) |
 | `b-garage-unsettled-v2.patch` (`f3c6da96…`), over `n4-predict-settled` | **GO**; its cases hold less than they say (section 97) |
 
 **Across all of them: a golden here does not see colour** (MEASURED). `funkgui::fingerprint` hashes the geometry and the glyphs and leaves every colour out. So what these
@@ -2506,3 +2507,21 @@ Section 93's two LOWs (the part card, a pin moved through a page) have their cas
 - **MEDIUM, for the cases and not the page:** what a person sees here (the words drawn, where the ring stands) is held by nothing but these pictures. For B's next touch.
 - **LOW:** a build beside its own copy reads the same in both lines at 1100, for the names are cut alike. Each line in its curve's ink would tell them apart.
 - **LOW, old, not B's:** the plot's readout lies over its own title at 1100, and COMPARING's second name runs out of its bar.
+
+## 98. `iex-near-on-map-v2` (`b18a860d…`), in the place of section 96's: GO; one LOW
+
+*1 January 2027, 03:00 to 03:11 UTC. Tests only, one file; every line read; plain by `git am` over P's window to 20c. The two cases run, not the whole tier (IE-X's: 1127 of 1127).*
+
+**Section 96's LOW is cured.** Each point is held by itself, and `.named` has a sweep: one point past the edge, the other at every fourth px of the map.
+
+| Break | Before (v1) | **Now** |
+|---|---|---|
+| The first's name lost while the second is past the edge; the second's while the first is | nothing | **`:712`, 2378 places; and `:837`, 228 frames of 298** |
+| No name in the map's top third | nothing | **`:696`, `:712`** |
+| The rings round a point less the last | not tried | `:691`, `:696`, `:712` |
+| Within 12 px of the right edge; idling; a third of the pedal | red | red: `:837`; `:839`; `:839` |
+| The two names changed over | not tried | `:830`, `:837`, `:843` |
+
+**LOW, MEASURED: it can be red where the page is right.** I ended the pull after 1.5 s: the hot vee surges, its second point goes back over the card's left edge, and for one frame its disc is cut there, 6 px wide for 13. The case takes that for no point, stops reading, and says the first has no name. The name is drawn, where it should be.
+- **Not in the drives as they ship:** no cut disc in any frame over eight nudges, on P's window and on the turbo window's `sim` and bake: 16 runs, all green.
+- It is a coin of the sort this file was written to end, if a later engine surges there. A cut disc let by would mend it. Nothing to wait for.
