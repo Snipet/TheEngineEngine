@@ -1,4 +1,4 @@
-# The long run's part 1 (scripts/night-parts.py deal; tests/night-parts/weights.tsv): 144 entries, 51130 s of entry time
+# The long run's part 1 (scripts/night-parts.py deal; tests/night-parts/weights.tsv): 161 entries, 55476 s of entry time
 combo.nightly: every triple of switches on every archetype through the tour and the pull: shard 11 of 16
 combo.nightly: every triple of switches on every archetype through the tour and the pull: shard 3 of 16
 combo.nightly: every triple of switches on every archetype through the tour and the pull: shard 4 of 16
@@ -7,99 +7,115 @@ combo.nightly: every triple of switches on every archetype through the tour and 
 combo.nightly: every triple of switches on every archetype through the tour and the pull: shard 15 of 16
 combo.nightly: every triple of switches on every archetype through the tour and the pull: shard 7 of 16
 combo.nightly: every triple of switches on every archetype through the tour and the pull: shard 5 of 16
-combo.nightly: every triple of switches on every archetype through the tour and the pull: shard 16 of 16
+host.sim.nightly
 combo.a handful of pairs where packages meet: fuel and ECU then boost and exhaust then ECU and car
-combo.archetype v8 with every switch on through every scenario
-combo.shipped builds on the pull: the kei 660 then the three-cylinder 1.0 then the boxer four then the flat-plane V8
-combo.a build loaded over another while it runs: V8 then small four then large diesel then turbo six then V8
-combo.archetype turbo-v8-dual with every switch on through every scenario
-host.sim.economy.measure
-combo.nightly: the warm idle on every archetype, with nothing on and with each switch alone
-ui.build.gearsnightly
-core: the idle's feet, one process
-exhaust.every shipped build holds the exhaust's rule: no main pipe scatters but an inlet and a three-pass's chambers are packed by its own law and by nothing left over
-combo.nightly fuzz: seeds 250 to 299 random and at the corners for ten seconds each
+exhaust.every part a rebuild switches is the one built from the start: flags and settled sound
+combo.archetype large-diesel with every switch on through every scenario
+combo.archetype turbo-six with every switch on through every scenario
+combo.a build loaded over another while it runs with every switch on
+valvetrain.integrated.nightly
+ui.build.exhaustnightly
+ui.build.bake.pictures
+combo.archetype small-four with every switch on through every scenario
+ui.build.tunenightly
+core: the idle's restarts, one process
 combo.nightly soak: every switch on and the turbo V8 driven at random for ten minutes
-combo.a red is confirmed by 40 fresh draws pooled to 80 against its steady reference: unconfirmed it is NEAR, over real runs
-exhaust.a build loaded after another has the flags it has loaded alone
-combo.archetype large-diesel through the tour with nothing switched on and with every switch on
+combo.nightly fuzz: seeds 100 to 149 random and at the corners for ten seconds each
+core: the idle's held, one process
+combo.a held row is judged by its own listed interval: red when its 14th of 40 grows over the listed 27th, confirmed, over real runs
+combo.a watch's event over its red ceiling at 40 draws its confirming copies, and only then, over real runs
 exhaust.the shipped boosted builds read no valve chatter on a start, a pull and a lug (X-051)
 core: the idle's moves, one process
+core: the idle's cold, one process
 combo.nightly fuzz: seeds 150 to 199 random and at the corners for ten seconds each
-vehicle.neutral: a manual's paddle into neutral, standing, after a stop and at speed, leaves the engine running
-combo.targets: full throttle on the engine dyno makes torque with every switch on: every archetype
-combo.a held row's red is its own check, held by no older record; a fault in a confirming draw is red, over real runs
-combo.switch 4 flipped on and off while the turbo six pulls in gear
+combo.every choice and switch of spec.car stepped while the V8 revs
+combo.switch 2 flipped on and off while the turbo six pulls in gear
+vehicle.clutch.reverse.nightly
+vehicle.clutch.nightly
 ui.build.carnightly
-combo.switch 5 flipped on and off while the turbo six pulls in gear
+exhaust.a random walk of rebuilds stays the build its values say
 combo.the judge reads an event after the copies have grown by the count they have
-core: geometry in place: one write of a larger bore at idle makes no click, twenty writes
-core: geometry in place: a larger bore at idle makes nothing over its null in the high band, more builds and a slow drag
+combo.targets: a one-second key starts every archetype with nothing and everything on
+vehicle.clutch.word.nightly
 combo.switch 3 with each switch after it
+combo.every choice and switch of spec.engine stepped while the V8 revs
 shell.app.cases.nightly.1
-shell.app.fullrate.nightly.2
-calibration-na.a warm start on p-idle-warm: every archetype runs at 14 s, its dip after the key held against main's
+core: geometry in place: a size written with any field of a build, the even ones
+combo.switch 0 with each switch after it
 combo.switch 5 with each switch after it
-combo.targets: traction control on a wet road from rolling: more speed and the slip near its target
+combo.switch 0 flipped on and off while the V8 pulls in gear
+combo.decisions: each switch turned on while stopped and every switch loaded over: the V8 and the turbo six
+exhaust.nightly: a bore moved on a warm engine is not heard as a tick, row 4 of 13
+exhaust.nightly: a bore moved on a warm engine is not heard as a tick, row 5 of 13
+combo.every choice and switch of spec.boost stepped while the V8 revs
 combustion.integrated.nightly
-combo.decisions: with each switch on the default block's torque lies on its size line
-vehicle.road: the reference's car flat out from rest settles where its power meets its drag
+exhaust.nightly: a bore moved on a warm engine is not heard as a tick, row 1 of 13
+core: geometry in place: any moment: first's bore typed to 250 mm
+combo.switch 1 flipped on and off while the V8 pulls in gear
+core: geometry in place: any moment: the default V8 typed to 20 litres
+combo.the list mode takes a candidate to 80 copies in two seed families and lists it against its steady reference
 combo.switch 1 flipped on and off while the turbo six pulls in gear
 combo.the archetype corpus: twin-turbo-hot-vee-v8-40 through the tour
 combo.switch 1 with each switch after it
-combo.every copy the judge plays is built under its own shift offset, over real runs
-ui.frame.text.over.3.pictures
+exhaust.nightly: a bore moved on a warm engine is not heard as a tick, row 13 of 13
+exhaust.nightly: a bore moved on a warm engine is not heard as a tick, row 12 of 13
+exhaust.nightly: a bore moved on a warm engine is not heard as a tick, row 7 of 13
+exhaust.nightly: a bore moved on a warm engine is not heard as a tick, row 8 of 13
+ui.build.enginenightly
+combo.every choice and switch of spec.sound stepped while the V8 revs
 combo.every switch flipped in the same block while the turbo six pulls in gear
 combo.targets: the fuel-cut and spark-cut limiters against a wheel that spins up in first on a wet road
-combo.the archetype corpus: v12-65 through the tour
-combo.targets: traction control on a wet road holds the driven wheels' slip near its target
+core: geometry in place: any moment: first's bore typed to 250 mm on the older exhaust
+combo.nightly fuzz: X-089's multi-valve heads with every valve at the bore under drives 200 and 206
+exhaust.a size typed on a three-pass muffler is not heard as a tick: idle and held at 3000 rpm
 shell.app.fullrate.nightly.1
-core: geometry in place: one write of a larger bore at idle makes no click, on engines off the line
-combo.the judge takes an event over its bound through its third stage to red
+ui.frame.text.over.6.pictures
+ui.frame.text.over.5.pictures
 combo.switch 4 with each switch after it
 combo.the archetype corpus: rotary-twin-13 through the tour
-combo.every choice and switch of spec.env stepped while the V8 revs
+combo.switch 8 flipped on and off while the V8 pulls in gear
 combo.switch 3 flipped on and off while the V8 pulls in gear
-combo.the archetype corpus: small-block-57-carb through the tour
-combo.switch 9 flipped on and off while the V8 pulls in gear
-combo.switch 4 flipped on and off while the V8 pulls in gear
+combo.a truck pulls away in its low slot: the tractor through the pull, in one gear
+combo.switch 10 flipped on and off while the V8 pulls in gear
+combo.fixed X-003: the new combustion and ECU together start the V8 at -20 C
+combo.fixed X-001: the custom engine over the default build, its geometry at the Spec's defaults, starts and runs
 combo.targets: the new turbo with either ECU makes boost; anti-lag and nitrous switched while it pulls
+core: geometry in place: a larger bore at idle makes nothing over its null in the high band, more builds and a slow drag
 ecu.integrated.nightly
 combo.switch 3 flipped on and off while the turbo six pulls in gear
-combo.switch 8 flipped on and off while the turbo six pulls in gear
-combo.switch 10 flipped on and off while the turbo six pulls in gear
-ui.build.valvesnightly
-combo.the archetype corpus: diesel-20-common-rail through the tour
-combo.a filed record's row always plays 40 copies; the same row without one stops at five
-combo.the flip references' by-time bound is played from kFlipByTimeCopies copies, not 9
-diesel.diesel truck, full: a 36 t rig pulls away loaded and climbs a 6 % grade at the speed its power gives
-combo.switch 6 flipped on and off while the V8 pulls in gear
-combo.switch 7 flipped on and off while the V8 pulls in gear
+combo.the gap test reads the first five copies, also on a row that has its 40 at once, over real runs
+exhaust.model 1 at its defaults is model 0 in the engine, every layout, in full
+twostroke: engine: the builds: start, idle four-stroking, the band where the class has it
+combo.targets: launch control holds its speed on the new ECU and the new vehicle
+combo.switch 2 flipped on and off while the V8 pulls in gear
+combo.switch 5 flipped on and off while the V8 pulls in gear
+core: geometry in place: one write of a larger bore at idle makes no click, on engines off the line
+combo.the archetype corpus: economy-four-15 through the tour
 combo.switch 0 flipped on and off while the turbo six pulls in gear
 diesel.diesel governor: on its torque ceiling the engine ripples by little, the median of five copies
 combo.switch 7 with each switch after it
 combo.archetype turbo-six through the tour with nothing switched on and with every switch on
 diesel.diesel builds, full: each of D2's builds starts, idles, and makes power on the dyno
 listen.the voices through Places: their share is the reference view's, no tone of theirs over the engine
-ui.build.overprint.near.pictures
 shell.app.pilot.bake
 combo.decisions: each switch turned on while stopped reaches the engine it reaches at start: the default block 2 of 3
-sound.intake: with intake.model 1 the trumpets of individual throttle bodies are heard over a plenum's snorkel
-sound.engine: the pump through Places: every line of it masked, 10 dB under the engine's own third octave about it
+exhaust.every packed pipe's pass is at or under unity, the sweep, in full
+exhaust.the exhaust's heat settles on request, in full
 combo.decisions: each switch turned on while stopped reaches the engine it reaches at start: the default block 3 of 3
-combo.archetype v8 with nothing switched on through every scenario
+combo.archetype turbo-six with nothing switched on through every scenario
 calibration-na.X-022: throttles a runner behind a tiny charge pipe idle and blip ten seconds without a fault
-exhaust.every random topology is passive, in full
+diesel.diesel truck, full: on the way down a 6 % grade the brakes hold the rig's speed
+combo.fuzz: random Specs inside the ranges with seeds 1 to 6 and six seconds of random driving each
 vehicle.passive.engine: custom singles at their Spec's corners with each gearbox never run away
 ref.the same sound at 44.1, 48 and 96 kHz, resampled, to a stated tolerance
-exhaust.random topologies changed while running stay finite and bounded, in full
-shell.headless.economy
-exhaust.the exhaust port's walls cool the gas, in full
+shell.sim.cases.nightly
+combo.archetype turbo-v8-dual with nothing switched on through every scenario
 ui.build.bake.preparing.pictures
 listen.the auto level at the defaults: a free rev peaks at 0.3 to 0.6, the idle plainly heard, on builds far apart
-ui.build.rows.pictures
+listen.the engine's tilt through Places: every fitted camera against the reference's view
+core: geometry in place: a bore typed to the field's largest: the older exhaust, 170 mm and the roadster
 exhaust.the turbine's housing: card F's machine on the builder's collectors, in full
-combo.archetype large-diesel with nothing switched on through every scenario
+diesel.diesel turbo, full: a big single's lag you can count, compound and variable vanes
 combo.switch 2 alone
 combo.switch 5 alone
 diesel.diesel brake, full: the compression brake's retarding power rises with speed and with stages
@@ -107,39 +123,40 @@ listen.soak: a drive through the gears with the listener moving round the car
 calibration-na.X-024 and X-026: every reduced build holds (the full form)
 combo.switch 8 alone
 listen.the ceiling: every source at its loudest and the camera at its closest stays inside full scale
-sound.engine: levels at idle, each voice alone against the exhaust, A-weighted and in octaves from 250 Hz to 8 kHz
+exhaust.nightly: after a typed bore the pipes arrive at the law's length, the cap's and the older exhaust's
+combo.switch 9 with each switch after it
 core: geometry in place: a changed stroke or rod lands on the fresh start's engine to the bit
-combo.switch 3 alone
+combo.archetype small-four with nothing switched on through every scenario
 combo.the switches reach the same decisions on the default block as on a block one cc larger
 sound.soak: ten minutes of every voice under random inputs stays finite and within bounds
-core: geometry in place: changed masses and flywheel land on the fresh start's engine to the bit
-shell: the garage's library makes each whole build's curve in the background
+diesel.diesel cold, full: every governor and both of H's models at 253 K and 233 K
+ref.the same samples whatever the block size
 combo.archetype small-four through the tour with nothing switched on and with every switch on
 listen.the auto level and the bangs: the flat-plane V8's dense burns do not hold its body down
-sound.engine: a direct-injection engine's injectors tick while it is fuelled and stop on the overrun's fuel cut
+ui.build.bake.jump.pictures
 shell.headless.sim
 shell.workspace.car
 calibration-na.a start on the engine dyno: diesels and a boosted engine fire and pull
-shell.headless.hold
 combo.switch 13 flipped on and off while the V8 pulls in gear
-combo.switch 14 with each switch after it
-combo.switch 12 alone
-sound.engine: a bike's own sequential box whines at its constant mesh's teeth on its input shaft; no final drive's
-shell.headless.fault.expected
-shell.workspace.drive
+combo.switch 13 flipped on and off while the turbo six pulls in gear
+vehicle.launch.nightly
+combo.switch 14 alone
+ui.build.rows.focus.pictures
+shell.workspace.air
+calibration-na.X-022: throttles a runner behind a tiny charge pipe blip twice without a fault
 sound.engine: a naked twin's chain whines at its sprocket's teeth and its lash clunks on and off the throttle
 shell.workspace.exhaust
 combo.switch 10 with each switch after it
-combo.switch 11 alone
-combo.switch 11 flipped on and off while the turbo six pulls in gear
-combo.switch 12 flipped on and off while the V8 pulls in gear
-combo.switch 12 with each switch after it
-combo.switch 13 with each switch after it
-vehicle.soak: ten minutes of random pedals, shifts and settings: finite and bounded
-shell.workspace.valves
-shell.workspace.none
-bike.bike.soak: ten minutes of random riding stay finite and bounded
+combo.switch 11 flipped on and off while the V8 pulls in gear
+combo.switch 11 with each switch after it
+combo.switch 12 flipped on and off while the turbo six pulls in gear
+combo.switch 13 alone
+sound.engine: the starter is package M's while it cranks, and a reduction starter's differs from a direct one
+shell.headless.fault
+shell.pilot.none
+shell.headless.drive
+shell: the reference starts, idles, revs and switches off from a ControlsFrame
 ui.exhaust.sheet.pictures
-ui.dyno.sheet.pictures
 ui.stages.help.pictures
-ui.listen.pictures
+ui.garage.view.pictures
+ui.scope.pictures

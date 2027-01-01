@@ -1,7 +1,9 @@
-# name	seconds on the soak's runner	where the figure comes from (K, 31 Dec; for three parts over x-known-ceiling)
+# name	seconds on the soak's runner	where the figure comes from (K, 1 Jan; the sim window over ce7e9cf2, tree 5f447ae6, with host.sim.nightly split)
 ref.the same samples whatever the block size	22	the soak of 1d41b0ad (job 163729602450)
 ref.the same sound at 44.1, 48 and 96 kHz, resampled, to a stated tolerance	41	the soak of 1d41b0ad (job 163729602450)
-host.sim.nightly	1769	N4's shard 2 on the round's tree (docs/handoffs/n4-night-shard-2.md) x1.486, N4's container to the soak's runner; less 272 s for the case c-economy-measure takes out of it into host.sim.economy.measure (C's 201.1 s x1.354: estimated, not timed)
+host.sim.nightly	1972	53049823445 part 2, 2335.69 s whole, shared by K's split run here (1197.09 of 1418.39 s)
+host.sim.nightly.workers	364	53049823445 part 2, 2335.69 s whole, shared by K's split run here (221.30 of 1418.39 s)
+host.sim.economy.measure	1089	RUN_SERIAL: it holds all four lanes, so 4 x its own 272 s (C's 201.1 s alone on C's machine, x1.354, K's session factor: C's machine's own factor unknown)
 bike.bike.passive.engine: custom singles at their Spec's corners and a 16,000 rpm four, on the bike, never run away	23	the soak of 1d41b0ad (job 163729602450)
 bike.bike.soak: ten minutes of random riding stay finite and bounded	6	N4's shard 2 on the round's tree (docs/handoffs/n4-night-shard-2.md) x1.486, N4's container to the soak's runner
 boost.boost: ten minutes of random throttle chops stay finite and bounded	83	the soak of 1d41b0ad (job 163729602450)
@@ -15,7 +17,11 @@ calibration-na.the intake phaser's schedule cuts no hole in a long cam's full-lo
 combo.a build loaded over another while it runs with every switch on	1139	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner, x1.12 (N4's measure of v4 on the window's simulator: +12 % on the combos); x1.12 for x-known-ceiling's held rows, the top of X's 6 to 12 %
 combo.a build loaded over another while it runs: V8 then small four then large diesel then turbo six then V8	1141	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner, x1.12 (N4's measure of v4 on the window's simulator: +12 % on the combos); x1.12 for x-known-ceiling's held rows, the top of X's 6 to 12 %
 combo.a handful of pairs where packages meet: fuel and ECU then boost and exhaust then ECU and car	1309	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner, x1.12 (N4's measure of v4 on the window's simulator: +12 % on the combos); x1.12 for x-known-ceiling's held rows, the top of X's 6 to 12 %
+combo.a held row is judged by its own listed interval: red when its 14th of 40 grows over the listed 27th, confirmed, over real runs	513	X's v5 night forms, 6 of 6 on four lanes in X's container (X's message, 31 Dec 22:00) x1.63, X's container to the soak's runner, x1.12 x1.12 as the v4 combo rows
+combo.a held row's red is its own check, held by no older record; a fault in a confirming draw is red, over real runs	373	X's v5 night forms, 6 of 6 on four lanes in X's container (X's message, 31 Dec 22:00) x1.63, X's container to the soak's runner, x1.12 x1.12 as the v4 combo rows
+combo.a red is confirmed by 40 fresh draws pooled to 80 against its steady reference: unconfirmed it is NEAR, over real runs	587	X's v5 night forms, 6 of 6 on four lanes in X's container (X's message, 31 Dec 22:00) x1.63, X's container to the soak's runner, x1.12 x1.12 as the v4 combo rows
 combo.a truck pulls away in its low slot: the tractor through the pull, in one gear	129	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner, x1.12 (N4's measure of v4 on the window's simulator: +12 % on the combos); x1.12 for x-known-ceiling's held rows, the top of X's 6 to 12 %
+combo.a watch's event over its red ceiling at 40 draws its confirming copies, and only then, over real runs	485	X's v5 night forms, 6 of 6 on four lanes in X's container (X's message, 31 Dec 22:00) x1.63, X's container to the soak's runner, x1.12 x1.12 as the v4 combo rows
 combo.archetype large-diesel through the tour with nothing switched on and with every switch on	494	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner, x1.12 (N4's measure of v4 on the window's simulator: +12 % on the combos); x1.12 for x-known-ceiling's held rows, the top of X's 6 to 12 %
 combo.archetype large-diesel with every switch on through every scenario	1242	N4's shard 2 on the round's tree (docs/handoffs/n4-night-shard-2.md) x1.486, N4's container to the soak's runner; x1.12 for x-known-ceiling's held rows, the top of X's 6 to 12 %
 combo.archetype large-diesel with nothing switched on through every scenario	32	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner, x1.12 (N4's measure of v4 on the window's simulator: +12 % on the combos); x1.12 for x-known-ceiling's held rows, the top of X's 6 to 12 %
@@ -45,6 +51,7 @@ combo.every choice and switch of spec.fuel stepped while the V8 revs	110	N4's sh
 combo.every choice and switch of spec.intake stepped while the V8 revs	78	N4's shard 2 on the round's tree (docs/handoffs/n4-night-shard-2.md) x1.486, N4's container to the soak's runner; x1.12 for x-known-ceiling's held rows, the top of X's 6 to 12 %
 combo.every choice and switch of spec.sound stepped while the V8 revs	180	N4's shard 2 on the round's tree (docs/handoffs/n4-night-shard-2.md) x1.486, N4's container to the soak's runner; x1.12 for x-known-ceiling's held rows, the top of X's 6 to 12 %
 combo.every choice and switch of spec.valve stepped while the V8 revs	196	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner, x1.12 (N4's measure of v4 on the window's simulator: +12 % on the combos); x1.12 for x-known-ceiling's held rows, the top of X's 6 to 12 %
+combo.every copy the judge plays is built under its own shift offset, over real runs	192	X's v5 night forms, 6 of 6 on four lanes in X's container (X's message, 31 Dec 22:00) x1.63, X's container to the soak's runner, x1.12 x1.12 as the v4 combo rows
 combo.every switch flipped in the same block while the turbo six pulls in gear	179	N4's shard 2 on the round's tree (docs/handoffs/n4-night-shard-2.md) x1.486, N4's container to the soak's runner; x1.12 for x-known-ceiling's held rows, the top of X's 6 to 12 %
 combo.fixed X-001: the custom engine over the default build, its geometry at the Spec's defaults, starts and runs	121	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner, x1.12 (N4's measure of v4 on the window's simulator: +12 % on the combos); x1.12 for x-known-ceiling's held rows, the top of X's 6 to 12 %
 combo.fixed X-003: the new combustion and ECU together start the V8 at -20 C	122	N4's shard 2 on the round's tree (docs/handoffs/n4-night-shard-2.md) x1.486, N4's container to the soak's runner; x1.12 for x-known-ceiling's held rows, the top of X's 6 to 12 %
@@ -150,17 +157,32 @@ combo.the archetype corpus: rotary-twin-13 through the tour	141	N4's shard 2 on 
 combo.the archetype corpus: small-block-57-carb through the tour	130	N4's shard 2 on the round's tree (docs/handoffs/n4-night-shard-2.md) x1.486, N4's container to the soak's runner; x1.12 for x-known-ceiling's held rows, the top of X's 6 to 12 %
 combo.the archetype corpus: twin-turbo-hot-vee-v8-40 through the tour	198	N4's shard 2 on the round's tree (docs/handoffs/n4-night-shard-2.md) x1.486, N4's container to the soak's runner; x1.12 for x-known-ceiling's held rows, the top of X's 6 to 12 %
 combo.the archetype corpus: v12-65 through the tour	177	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner, x1.12 (N4's measure of v4 on the window's simulator: +12 % on the combos); x1.12 for x-known-ceiling's held rows, the top of X's 6 to 12 %
+combo.the gap test reads the first five copies, also on a row that has its 40 at once, over real runs	101	X's v5 night forms, 6 of 6 on four lanes in X's container (X's message, 31 Dec 22:00) x1.63, X's container to the soak's runner, x1.12 x1.12 as the v4 combo rows
 combo.the judge reads an event after the copies have grown by the count they have	320	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner, x1.12 (N4's measure of v4 on the window's simulator: +12 % on the combos); x1.12 for x-known-ceiling's held rows, the top of X's 6 to 12 %
 combo.the judge takes an event over its bound through its third stage to red	157	X's v4 night (docs/handoffs/x-v4-night-times.md) x1.63, X's container to the soak's runner, x1.12 (N4's measure of v4 on the window's simulator: +12 % on the combos); x1.12 for x-known-ceiling's held rows, the top of X's 6 to 12 %
+combo.the list mode takes a candidate to 80 copies in two seed families and lists it against its steady reference	203	K's session on 915b61dd + x-known-ceiling, 150.26 s alone, x1.354
 combo.the switches reach the same decisions on the default block as on a block one cc larger	24	N4's shard 2 on the round's tree (docs/handoffs/n4-night-shard-2.md) x1.486, N4's container to the soak's runner; x1.12 for x-known-ceiling's held rows, the top of X's 6 to 12 %
 combustion.integrated.nightly	231	the soak of 1d41b0ad (job 163729602450)
+core: geometry in place: a bore typed to the field's largest: the older exhaust, 170 mm and the roadster	36	K's session, window tree (ce7e9cf2 + P's files), two at once, x1.354: 26.94 s
 core: geometry in place: a changed stroke or rod lands on the fresh start's engine to the bit	26	N4's shard 2 on the round's tree (docs/handoffs/n4-night-shard-2.md) x1.486, N4's container to the soak's runner
-core: geometry in place: a larger bore at idle makes nothing over its null in the high band, more builds and a slow drag	300	N4's shard 2 on the round's tree (docs/handoffs/n4-night-shard-2.md) x1.486, N4's container to the soak's runner
+core: geometry in place: a larger bore at idle makes nothing over its null in the high band, more builds and a slow drag	120	K's session, the window tree with s1-high-band-day, alone, x1.354: 88.86 s
+core: geometry in place: a larger bore at idle steps no more than its null, at twenty moments	242	K's session, the window tree with s1-high-band-day, alone, x1.354: 178.6 s
+core: geometry in place: a size written with any field of a build, the even ones	276	K's session, window tree (ce7e9cf2 + P's files), two at once, x1.354: 203.95 s
+core: geometry in place: a size written with any field of a build, the odd ones	286	K's session, window tree (ce7e9cf2 + P's files), two at once, x1.354: 211.35 s
+core: geometry in place: any moment: first's bore typed to 170 mm	205	K's session, window tree (ce7e9cf2 + P's files), two at once, x1.354: 151.39 s
+core: geometry in place: any moment: first's bore typed to 170 mm on the older exhaust	178	K's session, window tree (ce7e9cf2 + P's files), two at once, x1.354: 131.48 s
+core: geometry in place: any moment: first's bore typed to 250 mm	227	K's session, window tree (ce7e9cf2 + P's files), two at once, x1.354: 167.89 s
+core: geometry in place: any moment: first's bore typed to 250 mm on the older exhaust	178	K's session, window tree (ce7e9cf2 + P's files), two at once, x1.354: 131.66 s
+core: geometry in place: any moment: first's stroke typed to 250 mm	216	K's session, window tree (ce7e9cf2 + P's files), two at once, x1.354: 159.84 s
+core: geometry in place: any moment: the default V8 typed to 20 litres	206	K's session, window tree (ce7e9cf2 + P's files), two at once, x1.354: 152.12 s
+core: geometry in place: any moment: the hot vee's bore typed to 250 mm	342	K's session, window tree (ce7e9cf2 + P's files), two at once, x1.354: 252.77 s
+core: geometry in place: any moment: the small four typed to 20 litres	123	K's session, window tree (ce7e9cf2 + P's files), two at once, x1.354: 91.08 s
 core: geometry in place: changed masses and flywheel land on the fresh start's engine to the bit	23	the soak of 1d41b0ad (job 163729602450)
-core: geometry in place: one write of a larger bore at idle makes no click on the big engines	367	N4's shard 2 on the round's tree (docs/handoffs/n4-night-shard-2.md) x1.486, N4's container to the soak's runner
-core: geometry in place: one write of a larger bore at idle makes no click, on engines off the line	165	the soak of 1d41b0ad (job 163729602450)
-core: geometry in place: one write of a larger bore at idle makes no click, twenty writes	304	N4's shard 2 on the round's tree (docs/handoffs/n4-night-shard-2.md) x1.486, N4's container to the soak's runner
-core: the engine's cases' full forms, one process	398	the soak of 1d41b0ad (job 163729602450)
+core: geometry in place: each size a build states stays as stated while its bore moves	113	K's session, window tree (ce7e9cf2 + P's files), two at once, x1.354: 83.56 s
+core: geometry in place: one write of a larger bore at idle makes no click on the big engines	243	K's session, the window tree with s1-high-band-day, alone, x1.354: 179.51 s
+core: geometry in place: one write of a larger bore at idle makes no click, on engines off the line	91	K's session, the window tree with s1-high-band-day, alone, x1.354: 67.57 s
+core: geometry in place: one write of a larger bore at idle makes no click, twenty writes	178	K's session, the window tree with s1-high-band-day, alone, x1.354: 131.77 s
+core: the engine's cases' full forms, one process	499	the soak of 1d41b0ad (job 163729602450); +101 for s1-cam-rest's two (K, alone, x1.354)
 core: the idle's feet, one process	767	N4's shard 2 on the round's tree (docs/handoffs/n4-night-shard-2.md) x1.486, N4's container to the soak's runner
 core: the idle's held, one process	566	N4's shard 2 on the round's tree (docs/handoffs/n4-night-shard-2.md) x1.486, N4's container to the soak's runner
 core: the idle's restarts, one process	661	N4's shard 2 on the round's tree (docs/handoffs/n4-night-shard-2.md) x1.486, N4's container to the soak's runner
@@ -186,6 +208,21 @@ exhaust.every packed pipe's pass is at or under unity, the sweep, in full	56	N4'
 exhaust.every random topology is passive, in full	45	N4's shard 2 on the round's tree (docs/handoffs/n4-night-shard-2.md) x1.486, N4's container to the soak's runner
 exhaust.every shipped build holds the exhaust's rule: no main pipe scatters but an inlet and a three-pass's chambers are packed by its own law and by nothing left over	674	the soak of 1d41b0ad (job 163729602450)
 exhaust.model 1 at its defaults is model 0 in the engine, every layout, in full	101	the soak of 1d41b0ad (job 163729602450)
+exhaust.nightly: a bore moved on a warm engine is not heard as a tick, row 1 of 13	228	K's session, window tree (ce7e9cf2 + P's files), two at once, x1.354: 168.44 s
+exhaust.nightly: a bore moved on a warm engine is not heard as a tick, row 10 of 13	186	K's session, window tree (ce7e9cf2 + P's files), two at once, x1.354: 137.37 s
+exhaust.nightly: a bore moved on a warm engine is not heard as a tick, row 11 of 13	187	K's session, window tree (ce7e9cf2 + P's files), two at once, x1.354: 137.86 s
+exhaust.nightly: a bore moved on a warm engine is not heard as a tick, row 12 of 13	187	K's session, window tree (ce7e9cf2 + P's files), two at once, x1.354: 138.15 s
+exhaust.nightly: a bore moved on a warm engine is not heard as a tick, row 13 of 13	194	K's session, window tree (ce7e9cf2 + P's files), two at once, x1.354: 143.05 s
+exhaust.nightly: a bore moved on a warm engine is not heard as a tick, row 2 of 13	240	K's session, window tree (ce7e9cf2 + P's files), two at once, x1.354: 176.96 s
+exhaust.nightly: a bore moved on a warm engine is not heard as a tick, row 3 of 13	238	K's session, window tree (ce7e9cf2 + P's files), two at once, x1.354: 175.73 s
+exhaust.nightly: a bore moved on a warm engine is not heard as a tick, row 4 of 13	242	K's session, window tree (ce7e9cf2 + P's files), two at once, x1.354: 178.88 s
+exhaust.nightly: a bore moved on a warm engine is not heard as a tick, row 5 of 13	239	K's session, window tree (ce7e9cf2 + P's files), two at once, x1.354: 176.34 s
+exhaust.nightly: a bore moved on a warm engine is not heard as a tick, row 6 of 13	230	K's session, window tree (ce7e9cf2 + P's files), two at once, x1.354: 170.23 s
+exhaust.nightly: a bore moved on a warm engine is not heard as a tick, row 7 of 13	186	K's session, window tree (ce7e9cf2 + P's files), two at once, x1.354: 137.3 s
+exhaust.nightly: a bore moved on a warm engine is not heard as a tick, row 8 of 13	185	K's session, window tree (ce7e9cf2 + P's files), two at once, x1.354: 136.74 s
+exhaust.nightly: a bore moved on a warm engine is not heard as a tick, row 9 of 13	185	K's session, window tree (ce7e9cf2 + P's files), two at once, x1.354: 136.29 s
+exhaust.nightly: a bore moved on a warm engine is not heard as a tick, the train (+70 % by the wheel)	228	K's session, window tree (ce7e9cf2 + P's files), two at once, x1.354: 168.22 s
+exhaust.nightly: after a typed bore the pipes arrive at the law's length, the cap's and the older exhaust's	27	K's session, window tree (ce7e9cf2 + P's files), two at once, x1.354: 19.81 s
 exhaust.random exhaust topologies changed while the engine runs, in full	14	N4's shard 2 on the round's tree (docs/handoffs/n4-night-shard-2.md) x1.486, N4's container to the soak's runner
 exhaust.random topologies changed while running stay finite and bounded, in full	41	N4's shard 2 on the round's tree (docs/handoffs/n4-night-shard-2.md) x1.486, N4's container to the soak's runner
 exhaust.the dual X with stubs and valves soaks, in full	43	N4's shard 2 on the round's tree (docs/handoffs/n4-night-shard-2.md) x1.486, N4's container to the soak's runner
@@ -194,7 +231,7 @@ exhaust.the exhaust's heat settles on request, in full	55	the soak of 1d41b0ad (
 exhaust.the shipped boosted builds read no valve chatter on a start, a pull and a lug (X-051)	469	N4's shard 2 on the round's tree (docs/handoffs/n4-night-shard-2.md) x1.486, N4's container to the soak's runner
 exhaust.the turbine's housing: card F's machine on the builder's collectors, in full	34	the soak of 1d41b0ad (job 163729602450)
 exhaust.a tail bore typed while idling is not heard over a whole cycle	1979	the soak of 1d41b0ad (job 163729602450)
-exhaust.every part a rebuild switches is the one built from the start: flags and settled sound	1111	N4's shard 2 on the round's tree (docs/handoffs/n4-night-shard-2.md) x1.486, N4's container to the soak's runner
+exhaust.every part a rebuild switches is the one built from the start: flags and settled sound	1269	N4's shard 2 on the round's tree (docs/handoffs/n4-night-shard-2.md) x1.486, N4's container to the soak's runner; x900/788 for g-rebuild-row-hold's six seeds (G's one load: 900 s on ce7e9cf2 against 788, the larger of G's two ratios)
 listen.loudness: the exhaust at full load is one level across the reference's layouts, computed	29	N4's shard 2 on the round's tree (docs/handoffs/n4-night-shard-2.md) x1.486, N4's container to the soak's runner
 listen.soak: a drive through the gears with the listener moving round the car	30	the soak of 1d41b0ad (job 163729602450)
 listen.the auto level and the bangs: the flat-plane V8's dense burns do not hold its body down	22	the soak of 1d41b0ad (job 163729602450)
@@ -213,13 +250,17 @@ sound.engine: the starter is package M's while it cranks, and a reduction starte
 sound.intake: with intake.model 1 the trumpets of individual throttle bodies are heard over a plenum's snorkel	56	N4's shard 2 on the round's tree (docs/handoffs/n4-night-shard-2.md) x1.486, N4's container to the soak's runner
 sound.soak: ten minutes of every voice under random inputs stays finite and within bounds	24	the soak of 1d41b0ad (job 163729602450)
 twostroke: engine: the builds: start, idle four-stroking, the band where the class has it	100	N4's shard 2 on the round's tree (docs/handoffs/n4-night-shard-2.md) x1.486, N4's container to the soak's runner
-valvetrain.integrated.nightly	70	the soak of 1d41b0ad (job 163729602450)
+valvetrain.integrated.nightly	1125	the soak of 1d41b0ad (job 163729602450); +1055 for v-cam-write's two (K, alone, x1.354)
 vehicle.passive.engine: custom singles at their Spec's corners with each gearbox never run away	43	N4's shard 2 on the round's tree (docs/handoffs/n4-night-shard-2.md) x1.486, N4's container to the soak's runner
 vehicle.road: the reference's car flat out from rest settles where its power meets its drag	207	the soak of 1d41b0ad (job 163729602450)
 vehicle.soak: ten minutes of random pedals, shifts and settings: finite and bounded	13	N4's shard 2 on the round's tree (docs/handoffs/n4-night-shard-2.md) x1.486, N4's container to the soak's runner
 vehicle.launch.nightly	16	N4's shard 2 on the round's tree (docs/handoffs/n4-night-shard-2.md) x1.486, N4's container to the soak's runner
 vehicle.engine.nightly	43	N4's shard 2 on the round's tree (docs/handoffs/n4-night-shard-2.md) x1.486, N4's container to the soak's runner
-vehicle.clutch.nightly	88	the soak of 1d41b0ad (job 163729602450)
+vehicle.clutch.nightly	362	K's session, window tree (ce7e9cf2 + P's files), two at once, x1.354: 267.47 s
+vehicle.clutch.word.nightly	302	K's session, window tree (ce7e9cf2 + P's files), two at once, x1.354: 222.91 s
+vehicle.clutch.word.reference.nightly	285	K's session, window tree (ce7e9cf2 + P's files), two at once, x1.354: 210.26 s
+vehicle.clutch.reverse.nightly	365	K's session, window tree (ce7e9cf2 + P's files), two at once, x1.354: 269.34 s
+vehicle.clutch.trucks.nightly	428	K's session, window tree (ce7e9cf2 + P's files), two at once, x1.354: 316.42 s
 vehicle.neutral: a manual's paddle into neutral, standing, after a stop and at speed, leaves the engine running	401	N4's shard 2 on the round's tree (docs/handoffs/n4-night-shard-2.md) x1.486, N4's container to the soak's runner
 ui.dyno.sheet.pictures	2	N4's shard 2 on the round's tree (docs/handoffs/n4-night-shard-2.md) x1.486, N4's container to the soak's runner
 ui.dyno.framestages.pictures	1	the soak of 1d41b0ad (job 163729602450)
@@ -261,6 +302,10 @@ shell.headless.fault	13	the soak of 1d41b0ad (job 163729602450)
 shell.headless.fault.expected	15	N4's shard 2 on the round's tree (docs/handoffs/n4-night-shard-2.md) x1.486, N4's container to the soak's runner
 shell.headless.economy	41	N4's shard 2 on the round's tree (docs/handoffs/n4-night-shard-2.md) x1.486, N4's container to the soak's runner
 shell.headless.drive	8	the soak of 1d41b0ad (job 163729602450)
+shell.app.fullrate.nightly.1	169	B's b-full-rate-shards (its commit: alone in B's container) x1.4, B's container to the soak's runner
+shell.app.fullrate.nightly.2	277	B's b-full-rate-shards (its commit: alone in B's container) x1.4, B's container to the soak's runner
+shell.app.cases.nightly.1	283	K's session on main + B's two + x-known-ceiling-v5's names (wt-names), alone, x1.354: 208.80 s
+shell.app.cases.nightly.2	304	K's session on main + B's two + x-known-ceiling-v5's names (wt-names), alone, x1.354: 224.30 s
 shell.app.pilot.bake	63	the soak of 1d41b0ad (job 163729602450)
 shell.workspace.garage	20	the soak of 1d41b0ad (job 163729602450)
 shell.workspace.engine	14	N4's shard 2 on the round's tree (docs/handoffs/n4-night-shard-2.md) x1.486, N4's container to the soak's runner
@@ -274,15 +319,3 @@ shell.workspace.drive	15	N4's shard 2 on the round's tree (docs/handoffs/n4-nigh
 shell.workspace.scope	18	the soak of 1d41b0ad (job 163729602450)
 shell.workspace.none	12	N4's shard 2 on the round's tree (docs/handoffs/n4-night-shard-2.md) x1.486, N4's container to the soak's runner
 shell.pilot.none	13	the soak of 1d41b0ad (job 163729602450)
-host.sim.economy.measure	1089	RUN_SERIAL: it holds all four lanes, so 4 x its own 272 s (C's 201.1 s alone on C's machine, x1.354, K's session factor: C's machine's own factor unknown)
-combo.the list mode takes a candidate to 80 copies in two seed families and lists it against its steady reference	203	K's session on 915b61dd + x-known-ceiling, 150.26 s alone, x1.354
-combo.a held row's red is its own check, held by no older record; a fault in a confirming draw is red, over real runs	373	X's v5 night forms, 6 of 6 on four lanes in X's container (X's message, 31 Dec 22:00) x1.63, X's container to the soak's runner, x1.12 x1.12 as the v4 combo rows
-combo.a watch's event over its red ceiling at 40 draws its confirming copies, and only then, over real runs	485	X's v5 night forms, 6 of 6 on four lanes in X's container (X's message, 31 Dec 22:00) x1.63, X's container to the soak's runner, x1.12 x1.12 as the v4 combo rows
-combo.a held row is judged by its own listed interval: red when its 14th of 40 grows over the listed 27th, confirmed, over real runs	513	X's v5 night forms, 6 of 6 on four lanes in X's container (X's message, 31 Dec 22:00) x1.63, X's container to the soak's runner, x1.12 x1.12 as the v4 combo rows
-combo.every copy the judge plays is built under its own shift offset, over real runs	192	X's v5 night forms, 6 of 6 on four lanes in X's container (X's message, 31 Dec 22:00) x1.63, X's container to the soak's runner, x1.12 x1.12 as the v4 combo rows
-combo.the gap test reads the first five copies, also on a row that has its 40 at once, over real runs	101	X's v5 night forms, 6 of 6 on four lanes in X's container (X's message, 31 Dec 22:00) x1.63, X's container to the soak's runner, x1.12 x1.12 as the v4 combo rows
-combo.a red is confirmed by 40 fresh draws pooled to 80 against its steady reference: unconfirmed it is NEAR, over real runs	587	X's v5 night forms, 6 of 6 on four lanes in X's container (X's message, 31 Dec 22:00) x1.63, X's container to the soak's runner, x1.12 x1.12 as the v4 combo rows
-shell.app.fullrate.nightly.1	169	B's b-full-rate-shards (its commit: alone in B's container) x1.4, B's container to the soak's runner
-shell.app.fullrate.nightly.2	277	B's b-full-rate-shards (its commit: alone in B's container) x1.4, B's container to the soak's runner
-shell.app.cases.nightly.1	283	K's session on main + B's two + x-known-ceiling-v5's names (wt-names), alone, x1.354: 208.80 s
-shell.app.cases.nightly.2	304	K's session on main + B's two + x-known-ceiling-v5's names (wt-names), alone, x1.354: 224.30 s

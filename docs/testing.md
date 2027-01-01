@@ -92,6 +92,12 @@ nightly near the bound", which were both refused.
 - **The soak's wall is read scaled by a gauge, never bare** (the lead's ruling, 29 Nov 14:03). The runners differ
   in speed by nearly a factor of two, and that swamps any change the code makes.
   - The gauge is host.sim.nightly, which has nothing of combo in it.
+  - From the sim window's long run on (the push of 1 Jan with `k-host-night-split-v2`), host.sim.nightly is 25
+    cases: C's two Economy-bake cases of 31 Dec ran inside it that one night (53049823445) and are
+    host.sim.nightly.workers since. Its seconds from then on are not the table's below, which were read on older
+    contents. The reference for the 25 is the window's own soak: its part's host.sim.nightly seconds and the
+    bench's CPU line, said here when it ends. Until then, the one figure by measure: 1972 s on 53049823445 part 2's
+    runner (the whole 27 took 2335.69 s there; the 25's share by K's split run, 1197.09 of 1418.39 s).
   - The scaled wall is the soak job's wall x 620.57 / host.sim.nightly's time in that run. 620.57 s is its time in
     run 46190870701, the reference runner.
   - To read the gauge from a run's LastTest.log (tests-linux-x64-soak), take the "Test time =" line that follows
