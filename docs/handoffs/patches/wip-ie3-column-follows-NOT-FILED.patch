@@ -1,0 +1,385 @@
+diff --git a/tests/ui/CMakeLists.txt b/tests/ui/CMakeLists.txt
+index ea93f315a..c69ea9bf1 100644
+--- a/tests/ui/CMakeLists.txt
++++ b/tests/ui/CMakeLists.txt
+@@ -51,7 +51,7 @@ set(TEE_UI_TESTS
+   fieldport fieldparams page.generated gui.auto gui.widgets page.split
+   display.tail
+   gui.element page.array page.array.moved
+-  table.edit inspect.type inspect.scrub inspect.owner inspect.filter inspect.keys inspect.wheel inspect.edit inspect.refusal.wraps inspect.card inspect.page inspect.partcard inspect.result inspect.action inspect.absent inspect.absent.a11y inspect.stored inspect.reset inspect.units inspect.selectall inspect.tab inspect.find inspect.sections inspect.startsfolded inspect.moved inspect.listhelp inspect.pinned
++  table.edit inspect.type inspect.scrub inspect.owner inspect.filter inspect.keys inspect.wheel inspect.edit inspect.refusal.wraps inspect.card inspect.page inspect.partcard inspect.result inspect.action inspect.absent inspect.absent.a11y inspect.stored inspect.reset inspect.units inspect.selectall inspect.tab inspect.find inspect.sections inspect.startsfolded inspect.moved inspect.follows inspect.listhelp inspect.pinned
+   textfield.draft look.error page.array.narrow
+   # IE-2
+   handle.drag handle.shift handle.press handle.release handle.inputs handle.refused handle.owner handle.tabways handle.inks handle.busy handle.pair handle.fixed handle.escape handle.type handle.keys handle.stops handle.derived handle.ways handle.a11y handle.rest handle.picture
+diff --git a/tests/ui/InspectTests.inc b/tests/ui/InspectTests.inc
+index b9d9dc721..2b911b84c 100644
+--- a/tests/ui/InspectTests.inc
++++ b/tests/ui/InspectTests.inc
+@@ -1755,6 +1755,65 @@
+         return 0;
+     }
+ 
++    // THE RESULTS FOLLOW A VALUE THAT IS HELD (IE-3, 1 Jan: ENGINE said 2.86 L on the drawing and 1.98 L in the column until the hand
++    // let go): followResults() puts the values of the page as it would be made now into the lines that stand, and lays nothing out.
++    // Fails under: the shown copy or the kept one alone written; the partner taken by its place, or by its label without its heading;
++    // a value of more lines written into its row; drawKey() without it.
++    TEST(testInspectFollows, "inspect.follows")
++    {
++        namespace o = tee::ui::outline;
++        InspectRig rig(tee::ui::FieldInspector::Style::rows);
++        tee::ui::FieldInspector& col = *rig.col;
++        const auto page = [&](const std::string& size, const std::string& each, const std::string& other, const std::string& words, bool more) {
++            tee::ui::Outline p{ o::heading("SIZE") };
++            if (more)                                    // a line the page gains in the middle of a drag, over the others
++                p.push_back(o::result("Runs", "V8"));
++            p.insert(p.end(), { o::field(rig.f("boost.level")), o::result("Displacement", size), o::result("Each", each), o::result("Each", other),
++                                o::result("", words), o::heading("ENGINE"), o::result("Displacement", "as above"), o::field(rig.f("engine.compression")) });
++            return p;
++        };
++        const auto shown = [&] {
++            std::string all;
++            std::vector<funkgui::A11yItem> items;
++            col.accessibility(items);
++            for (const auto& i : items)
++                if (i.role == funkgui::A11yRole::staticText)
++                    all += (all.empty() ? "" : " | ") + i.title + " " + i.value;
++            return all;
++        };
++        col.setOutline(page("1.98 L", "496 cc", "one", "words", false));
++        rig.host.tick(3);
++        CHECK_MSG(shown() == "Displacement 1.98 L | Each 496 cc | Each one |  words | Displacement as above", shown());
++        // what must not move: every row, its heading's place, the scroll, the typing
++        const funkgui::Rect b = rig.valueBox("boost.level");
++        rig.host.click(b.centreX(), b.centreY());
++        TYPE_TEXT(rig.host, "12");
++        std::vector<funkgui::Rect> was;
++        for (const auto& r : col.rows())
++            was.push_back(r.rect);
++        const std::uint64_t key = col.drawKey();
++        CHECK(!col.followResults(page("1.98 L", "496 cc", "one", "words", true)) && col.drawKey() == key);   // the same values: nothing to draw
++        CHECK(col.followResults(page("2.86 L", "714 cc", "two", "other words", true)) && col.drawKey() != key);
++        CHECK_MSG(shown() == "Displacement 2.86 L | Each 714 cc | Each two |  words | Displacement as above", shown());
++        bool same = was.size() == col.rows().size();
++        for (std::size_t i = 0; same && i < was.size(); ++i)
++            same = was[i].x == col.rows()[i].rect.x && was[i].y == col.rows()[i].rect.y && was[i].w == col.rows()[i].rect.w && was[i].h == col.rows()[i].rect.h;
++        CHECK_MSG(same && col.typing(), "a row moved, or the typing went");
++        PRESS_KEYS(rig.host, "escape");
++        // a line with no fellow keeps its value; one that would need two lines too, until the list is laid out again
++        CHECK(!col.followResults({ o::heading("OTHER"), o::result("Displacement", "9 L") }));
++        const std::string lengthy = "TWO LITRES AND 86 HUNDREDTHS OF A THIRD ONE, CC";
++        CHECK(!col.followResults(page(lengthy, "714 cc", "two", "", false)));
++        CHECK_MSG(shown().starts_with("Displacement 2.86 L | "), shown());
++        // the search typed and cleared: what it was told last
++        col.setFilter("boost");
++        CHECK(!col.followResults(page("3.10 L", "775 cc", "two", "", false)));
++        col.setFilter("");
++        rig.host.tick(3);
++        CHECK_MSG(shown().starts_with("Displacement 3.10 L | Each 775 cc | Each two"), shown());
++        return 0;
++    }
++
+     // A HEADING THAT STARTS FOLDED (IE-3, 31 Dec: ENGINE's BY HAND; OutlineEntry::folded): its rows are away until a press opens it, as
+     // any fold's; a search finds them all the same, and leaves it folded; opened, it is so on the page that takes this one's place, and
+     // folds again. Another heading is not touched. Fails under: the flag not read in layout(); fold() without `opened_`; a
+diff --git a/tests/ui/build/EngineEditTests.cpp b/tests/ui/build/EngineEditTests.cpp
+index 54ffffb78..5440b860d 100644
+--- a/tests/ui/build/EngineEditTests.cpp
++++ b/tests/ui/build/EngineEditTests.cpp
+@@ -4,14 +4,23 @@
+ //   ui.build.engine.edit     every shipped four-stroke piston build made 86 x 86: read back so exactly, kept so through a file, one
+ //                            undo step, a listed engine still listed; and the simulator's own bore, stroke and rod of one
+ //   ui.build.engine.valves   the section's two valves against the running simulator's, on every shipped build
++//   ui.build.engine.follows  a size held, by its handle or its row: the column's worked-out lines say what the drawing says, in every
++//                            frame, no row moved; an Escape puts them back; the page made again once, at the let-go
+ #include "build/BuildKit.h"
+ 
++#include "app/ViewWorkspace.h"
++#include "kit/handles/Handles.h"
++#include "kit/inspect/RowsPage.h"
++
+ #include "views/engine/CylinderEdit.h"
+ #include "views/engine/EngineModel.h"
++#include "views/engine/EngineSidebar.h"
++#include "views/engine/EngineWorkspace.h"
+ #include "views/engine/SectionValves.h"
+ 
+ #include "tee/EnginePlayer.h"
+ 
++#include <chrono>
+ #include <cmath>
+ 
+ namespace
+@@ -19,6 +28,15 @@ namespace
+     using tee::test::build::Rig;
+     namespace en = tee::ui::engine;
+ 
++    // The value beside a page's result of this label.
++    std::string beside(const tee::ui::Outline& page, const std::string& label)
++    {
++        for (const tee::ui::OutlineEntry& e : page)
++            if (e.kind == tee::ui::OutlineEntry::Kind::result && e.text == label)
++                return e.value;
++        return {};
++    }
++
+     // Fails under: sizeNow() without its round reading.
+     BUILD_TEST(engineEditSizeTest, "build.engine.edit")
+     {
+@@ -85,6 +103,77 @@ namespace
+         return 0;
+     }
+ 
++    // Fails under: AppFrame not telling the page while held; inspectorKeySeen_ written by it (the page then not made at the let-go);
++    // the lines not put back by an Escape let go in the same frame.
++    BUILD_TEST(engineFollowsTest, "build.engine.follows")
++    {
++        std::vector<std::string> notes;
++        std::string why;
++        CHECK_MSG(rig.build->loadFile(std::filesystem::path(TEE_UI_BUILDS_DIR) / "first.json", tee::BuildPart::Whole, notes, why), why);
++        tee::ui::FrameServices services = rig.servicesOf(*rig.build);
++        tee::ui::AppFrame f(*rig.doc, rig.units, rig.telemetry, std::move(services), nullptr, nullptr, tee::ui::slotsWithPilots({ "engine" }, why), 1440, 900);
++        CHECK_MSG(why.empty(), why);
++        funkgui::HeadlessHost host(f, 0, 1.0f);
++        f.show(f.find("engine"));
++        f.select("engine.bore");
++        host.tick(10);
++        const auto said = [&](const std::string& label) {
++            std::vector<funkgui::A11yItem> items;
++            f.inspectorRows()->rows().accessibility(items);
++            for (const auto& i : items)
++                if (i.title == label)
++                    return i.value;
++            return std::string("no such line");
++        };
++        const auto wants = [&] { return beside(tee::ui::pages::outline(*rig.doc, en::sidebar(*rig.doc, rig.units, en::SidebarPart::size)), "Displacement"); };
++        const auto places = [&] {
++            std::string all;
++            for (const auto& r : f.inspectorRows()->rows().rows())
++                all += std::to_string(r.rect.y) + "+" + std::to_string(r.rect.h) + " ";
++            return all;
++        };
++        const std::string before = said("Displacement"), saved = rig.build->save();
++        CHECK_MSG(before == wants() && !before.empty(), before + " for " + wants());
++        const tee::ui::HandleSet& set = *tee::ui::engineHandles(f.workspace(f.find("engine")));
++        for (const bool row : { false, true })
++            for (const bool back : { false, true })
++            {
++                if (row && back)                 // (an Escape takes a handle's drag back, and not a row's)
++                    continue;
++                const std::string what = std::string(row ? "its row" : "its handle") + (back ? ", taken back" : "");
++                const funkgui::Rect g = row ? f.inspectorValueRect("engine.bore") : set.gripRect(0);
++                CHECK_MSG(!g.isEmpty(), what);
++                const int made = f.inspectorMade();
++                const std::string stand = places();
++                host.press(g.centreX(), g.centreY());
++                int other = 0;
++                for (int k = 1; k <= 8; ++k)
++                {
++                    host.moveTo(g.centreX() + 4.0f * static_cast<float>(k), g.centreY());
++                    host.tick(1);
++                    CHECK_MSG(said("Displacement") == wants(), what + ", held: the column says " + said("Displacement") + ", the size is " + wants());
++                    other += said("Displacement") != before ? 1 : 0;
++                }
++                CHECK_MSG(other > 3, what + ": the displacement did not move");
++                CHECK_MSG(f.inspectorMade() == made && places() == stand, what + ", held: the page was made again, or a row moved");
++                if (back)
++                {
++                    PRESS_KEYS(host, "escape");
++                    host.tick(1);
++                    CHECK_MSG(said("Displacement") == before, what + ": the column says " + said("Displacement") + ", it was " + before);
++                }
++                host.release();
++                host.tick(3);
++                CHECK_MSG(said("Displacement") == wants() && f.inspectorMade() == made + (back ? 0 : 1),
++                          what + ", let go: " + said("Displacement") + " for " + wants() + ", the page made " + std::to_string(f.inspectorMade() - made) + " times");
++                if (!back)
++                    CHECK(rig.build->undo());
++                host.tick(40);
++                CHECK_MSG(rig.build->save() == saved && said("Displacement") == before, what + ": not as it was");
++            }
++        return 0;
++    }
++
+     // Fails under: another share of the bore for a size at 0, the two kinds swapped. (No shipped build states a valve over its bore.)
+     BUILD_TEST(engineSectionValvesTest, "build.engine.valves")
+     {
+diff --git a/ui/app/AppFrame.cpp b/ui/app/AppFrame.cpp
+index 8add5e96d..c2f30c04b 100644
+--- a/ui/app/AppFrame.cpp
++++ b/ui/app/AppFrame.cpp
+@@ -860,7 +860,7 @@ namespace tee::ui
+         pages_.clear();
+         page_ = 0;
+         const Workspace& ws = current();
+-        inspectorKeySeen_ = ws.inspectorKey();
++        resultsKey_ = inspectorKeySeen_ = ws.inspectorKey();
+         const std::string& sel = selection_.path();
+         inspectorHead_ = sel.empty() ? std::string(ws.title()) : upper(sel);
+         for (char& ch : inspectorHead_)
+@@ -2209,8 +2209,17 @@ namespace tee::ui
+         }
+         // What decides the shown workspace's pages moved (Workspace::inspectorKey: VALVES' model, an action undone): the
+         // pages again, on the page the person was on.
+-        if (current().inspectorKey() != inspectorKeySeen_ && !held)
++        const std::uint64_t pageKey = current().inspectorKey();
++        if (pageKey != inspectorKeySeen_ && !held)
+             remakeInspectorKeepingPage();
++        // Held, it is not: its worked-out lines alone follow the hand (the displacement of a bore in the hand), and go back with an
++        // Escape. inspectorKeySeen_ stays, so the page is made again at the let-go.
++        else if (pageKey != resultsKey_)
++        {
++            resultsKey_ = pageKey;
++            if (RowsPage* shown = inspectorRows(); shown != nullptr && selection_.path() == pagesFor_ && units_.revision() == unitsSeen_)
++                shown->followResults(current().inspectorOutline());
++        }
+         // The selection moved (a part clicked on the stage, ALL): the inspector shows the new one.
+         if (selection_.revision() != selectionSeen_)
+         {
+diff --git a/ui/app/AppFrame.h b/ui/app/AppFrame.h
+index f71ca49a5..fc82b1348 100644
+--- a/ui/app/AppFrame.h
++++ b/ui/app/AppFrame.h
+@@ -392,6 +392,7 @@ namespace tee::ui
+         bool unitsPage_ = false, folded_ = false;
+         std::uint32_t selectionSeen_ = 0, unitsSeen_ = 0;
+         std::uint64_t inspectorKeySeen_ = 0;   // the shown workspace's inspectorKey() the pages were made for
++        std::uint64_t resultsKey_ = 0;         // the one the results shown are of: on from it while a value is held
+         std::string inspectorHead_, pagesFor_;
+         std::vector<Button*> tabs_;
+         Button *clear_ = nullptr, *fold_ = nullptr, *unitsButton_ = nullptr;
+diff --git a/ui/kit/inspect/FieldInspector.cpp b/ui/kit/inspect/FieldInspector.cpp
+index becfb99a6..89a2d8582 100644
+--- a/ui/kit/inspect/FieldInspector.cpp
++++ b/ui/kit/inspect/FieldInspector.cpp
+@@ -11,6 +11,8 @@
+ #include <funkgui/panel/HostServices.h>
+ 
+ #include <algorithm>
++#include <tuple>
++#include <map>
+ #include <cctype>
+ #include <cmath>
+ #include <cstdlib>
+@@ -106,6 +108,30 @@ namespace tee::ui
+                 out.push_back(line);
+             return out;
+         }
++        // The lines a result takes in a row `w` wide: one where label and value fit it, else the label's and the value's under it.
++        float resultLines(const std::string& label, const std::string& value, float w)
++        {
++            const float inner = w - 2.0f * kPad, lw = label.empty() ? 0.0f : widthOf(label, kLabelText) + 16.0f;
++            if (lw + widthOf(value, kValueText) <= inner)
++                return 1.0f;
++            return (label.empty() ? 0.0f : 1.0f) + static_cast<float>(measuredLines(value, inner - (label.empty() ? 0.0f : kPad), kValueText).size());
++        }
++        // A labelled result by what it is: the heading it stands under, its label, and which of that label there.
++        using ResultName = std::tuple<std::string, std::string, int>;
++        template <typename Each>
++        void eachResult(Outline& o, Each each)
++        {
++            std::string heading;
++            std::map<std::string, int> nth;
++            for (std::size_t i = 0; i < o.size(); ++i)
++                if (o[i].kind == OutlineEntry::Kind::heading)
++                {
++                    heading = o[i].text;
++                    nth.clear();
++                }
++                else if (o[i].kind == OutlineEntry::Kind::result && !o[i].text.empty())
++                    each(ResultName{ heading, o[i].text, nth[o[i].text]++ }, static_cast<int>(i));
++        }
+ 
+         // An action's share of its row's width.
+         float actionW(float w, int n) { return (w - 2.0f * kPad - kActionGap * static_cast<float>(n - 1)) / static_cast<float>(std::max(1, n)); }
+@@ -146,6 +172,30 @@ namespace tee::ui
+         rebuild();
+     }
+ 
++    bool FieldInspector::followResults(Outline now)
++    {
++        std::map<ResultName, std::string> values;
++        eachResult(now, [&](const ResultName& name, int i) { values.emplace(name, now[static_cast<std::size_t>(i)].value); });
++        eachResult(outline_, [&](const ResultName& name, int i) {
++            if (const auto at = values.find(name); at != values.end())
++                outline_[static_cast<std::size_t>(i)].value = at->second;
++        });
++        bool moved = false;
++        eachResult(filtered_, [&](const ResultName& name, int i) {
++            std::string& value = filtered_[static_cast<std::size_t>(i)].value;
++            const auto at = values.find(name);
++            if (at == values.end() || at->second == value)
++                return;
++            const auto row = std::find_if(rows_.begin(), rows_.end(), [&](const Row& r) { return r.kind == Row::Kind::result && r.entry == i; });
++            if (row != rows_.end() && resultLines(std::get<1>(name), at->second, row->rect.w) != resultLines(std::get<1>(name), value, row->rect.w))
++                return;                      // (it would be drawn over the row below)
++            value = at->second;
++            moved = true;
++        });
++        followed_ += moved ? 1 : 0;
++        return moved;
++    }
++
+     void FieldInspector::setSearchable(std::vector<int> fields)
+     {
+         searchable_ = std::move(fields);
+@@ -486,12 +536,7 @@ namespace tee::ui
+                     r.kind = Row::Kind::result;
+                     // One line, the label at the left and the value at the right, when both fit; else the value's lines
+                     // under the label.
+-                    const float inner = w - 2.0f * kPad;
+-                    const float lw = e.text.empty() ? 0.0f : widthOf(e.text, kLabelText) + 16.0f;
+-                    float lines = 1.0f;
+-                    if (lw + widthOf(e.value, kValueText) > inner)
+-                        lines = (e.text.empty() ? 0.0f : 1.0f)
+-                                + static_cast<float>(measuredLines(e.value, inner - (e.text.empty() ? 0.0f : kPad), kValueText).size());
++                    const float lines = resultLines(e.text, e.value, w);
+                     const float h = (compact ? 24.0f : 28.0f) + (lines - 1.0f) * kResultLineH;
+                     r.rect = { x0, y, w, h };
+                     y += h;
+@@ -2331,6 +2376,6 @@ namespace tee::ui
+     uint64_t FieldInspector::drawKey() const
+     {
+         return DrawKey{}.mix(doc_.revision()).mix(scroll_).mix(focus_).mix(hoverRow_).mix(editing_).mix(edit_.text())
+-            .mix(edit_.line().caret).mix(filter_.buffer).mix(changedOnly_).mix(refusal_).mix(filtering_).mix(hoverPart_).mix(focusPart_).mix(hoverDot_).mix(hoverSections_).h;
++            .mix(edit_.line().caret).mix(filter_.buffer).mix(changedOnly_).mix(refusal_).mix(filtering_).mix(hoverPart_).mix(focusPart_).mix(hoverDot_).mix(hoverSections_).mix(followed_).h;
+     }
+ }
+diff --git a/ui/kit/inspect/FieldInspector.h b/ui/kit/inspect/FieldInspector.h
+index bd18f1af8..e0761f895 100644
+--- a/ui/kit/inspect/FieldInspector.h
++++ b/ui/kit/inspect/FieldInspector.h
+@@ -90,6 +90,13 @@ namespace tee::ui
+         // of undo. Not after its default is set (IE-3: a bank's angle and its cylinders' revolutions).
+         void setOnMoved(std::function<void(int field, double was)> f) { onMoved_ = std::move(f); }
+ 
++        // THE VALUES OF THE PAGE's RESULTS AS THEY ARE NOW, while a hand holds a value and the page may not be made again: each labelled
++        // result takes the value of the one of `now` under the same heading, by the same label (and which of that label there, never by
++        // its place). Nothing is laid out: no row comes, goes or moves, nor the scroll, the focus or the typing. One with no fellow in
++        // `now` stays; so does, until the list is laid out again, one whose new value needs another number of lines than its row has.
++        // A paragraph's lines (no label) are words and stay. True: a shown value changed.
++        bool followResults(Outline now);
++
+         void setFilter(std::string text);
+         void setChangedOnly(bool on);
+         void fold(const std::string& heading, bool folded);   // (a heading may start folded: OutlineEntry::folded)
+@@ -278,6 +285,7 @@ namespace tee::ui
+         std::vector<Row> rows_;
+         std::string cardTitle_, cardMore_;
+         bool card_ = false;
++        int followed_ = 0;                   // followResults that changed a shown value (drawKey)
+         std::function<void(const OutlineEntry&)> onTable_, onAction_;
+         Outline absent_;                     // the workspace's other pages' absent fields (setAbsent)
+         int hoverPart_ = -1, focusPart_ = 0; // the action under the pointer, and the one focused, of their rows
+diff --git a/ui/kit/inspect/RowsPage.h b/ui/kit/inspect/RowsPage.h
+index 6ae67c790..404ce449c 100644
+--- a/ui/kit/inspect/RowsPage.h
++++ b/ui/kit/inspect/RowsPage.h
+@@ -61,6 +61,8 @@ namespace tee::ui
+         void setAbsent(Outline absent) { rows_->setAbsent(std::move(absent)); }
+         // A value moved from where it stood (FieldInspector::setOnMoved).
+         void setOnMoved(std::function<void(int field, double was)> f) { rows_->setOnMoved(std::move(f)); }
++        // The results' values as they are now, nothing laid out (FieldInspector::followResults).
++        bool followResults(Outline now) { return rows_->followResults(std::move(now)); }
+         // Its fields (the tables' among them), and its tables. Its absent entries (fields left out in this state).
+         const std::vector<int>& fields() const noexcept { return fields_; }
+         const std::vector<Table>& tables() const noexcept { return tables_; }

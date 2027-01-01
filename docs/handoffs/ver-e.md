@@ -98,7 +98,8 @@
 | `ie3-combo-filter.patch` | `ce4ab246…` | **GO** (section 65) |
 | `fp-gears-redrawn-sure.patch` | `0a568b8c…` | **GO** (section 66) |
 | `b-shared-sim.patch` | `fc9c0998…` | **GO** (section 67) |
-| `s1-tune-loads.patch` | `b005c34f…` (before it `c19e9923…`, `67b6ea99…`) | **NO-GO**: no pedal reaches the plate (section 68) |
+| `s1-tune-loads.patch` | `0e653d93…` (before it `62fbb326…`, run; `b005c34f…`, **NO-GO**) | the page: **GO** on 62fbb326; 0e653d93 read, its run owed (section 70) |
+| `fp-tune-dots.patch` | `1fa18590…` | **GO** with S1's 0e653d93 once run (section 70) |
 | `k-core-flips-split.patch` | `21399900…` | **GO** (section 69) |
 | `k-listen-shards.patch` | `2ede75c0…` | **GO** (section 69) |
 | `ie1-text-over.patch` | first `048d4926…` (section 9); refiled `353cfcd4…` | READ, right; not run by me; it waits for the open rows |
@@ -2251,3 +2252,27 @@ Laid at the end of (B) as P has it: fifteen files over 6fd0c711, tree 5a71c848, 
 - `--order decl` is needed: without it the shards take 9 cases twice and lose 9 here (K saw 5 and 5; it goes by the seeds).
 - **LOW:** nothing holds that. With `--order decl` lost one day, or the count and the range parted, cases go unrun and every entry stays green. The application's shards have `shell.app.entries` for it; `listen.sim` has no such entry.
 - NOT RUN for either: the rest of the tier, the nights, Windows, macOS.
+
+## 70. TUNE's live dots: `s1-tune-loads` mended, and `fp-tune-dots` (written 12:06 UTC, 1 Jan)
+
+Laid over 6fd0c711 with `s1-cam-light-pedal` 7a7b59e4, all plain, `sim` 1c051db3. No warning, lint clean.
+
+**`s1-tune-loads` `62fbb3267ee34a2c36bc9dcf1b0100e407c20b523571fef4ee488377aa6248b3`, in place of `b005c34f…`: the page's half GO.** The NO-GO of section 68 is closed: the line that reads the pedal into the plate is back, and flat out in neutral the V12 reaches 8,924 rpm and the turbo four 6,867, as with the light-pedal file alone. S1's two cases are green. The fields are VER-F's.
+
+**S1 filed it once more at 12:04, `0e653d93928b09df8db3bff9820655a9b3f87188d8d1be9d039d2290be4afbb3`: READ against 62fbb326, NOT RUN.** Tests alone differ: `ui.tune.camlive` now asks the exhaust cam too (`CHECK(lit(4) == 1)`), which is the cure for the MEDIUM below, and a new case holds the throttle to the pedal's map. My GO on the page is for 62fbb326's run; on this form it waits for one run of its two cases and the break.
+
+**`fp-tune-dots` `1fa18590afd3519b5c96a9a21a25b6b2113a692fa78b3f96048af91f40ac7866`: GO, with S1's 0e653d93 under it once that is run; over 62fbb326 the MEDIUM below stands open.**
+
+- Its case asks the running engine: the lit cell alone is raised, and what the ECU has from that map must move. That is the right question.
+- **MEDIUM, MEASURED, for both files: the exhaust cam's dot on a light pedal is held by no case.** `build.tune.dots` holds the pedal to the floor, where the cams' load and the manifold's are one; `ui.tune.camlive` asks the intake cam alone. With the exhaust cam's row put back to the load, the fault that the two files mend, every case is green. Cure: the cams' two rows of `build.tune.dots` at 1,000 rpm and a pedal of 0.15; or map 4 in `camlive`, its table given.
+- **Ten breaks of the page, five red:** the intake cam by the load, the lift and the lambda by the spark's load, the spark by the load, the speed across wrong.
+- **LOW, the other four:** the lift by the cams' load (the same cure holds it); the knock limit by the spark's load, which the case's head says it fails under, but the spark is on its formula when it is asked; no floor under the gear (the cell is the same, the words say 0); a knock dot before any charge.
+- RAN: the `ui.` entries under `asan`, 509 of 509. NOT RUN: the tier on either (S1's and FP's), Windows.
+
+## 71. WHERE I STAND at the owner's pause (written 12:06 UTC, 1 Jan)
+
+- **Done, and with the lead:** sections 65 to 69. **Done, not yet sent to anyone:** section 70. By the lead's word of 12:02 I send no message; this page is the word.
+- **Nothing of mine is running.** No run was cut short but one: at 11:05 my load test of `fp-gears-redrawn-sure` was stopped for its slowness and made again with a count (69 of 69).
+- **Owed to the lead, S1 and FP:** section 70's word, unsent. To nobody else.
+- **Next step, when the lead says go:** `s1-cam-light-pedal` 7a7b59e4, `s1-tune-loads` 0e653d93, `fp-tune-dots` 1fa18590 over the base of the day; run `ui.tune.camlive`, `build.tune.dots` and the cases of `MapLoadsTest.cpp`; then the exhaust cam's row put back to the load, which has to turn `camlive` red. Some ten minutes. Then the queue is empty.
+- My trees are clean. No watcher, reminder or wake-up of mine is set.
