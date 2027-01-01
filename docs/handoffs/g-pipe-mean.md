@@ -439,11 +439,14 @@ So nobody should take a torque or tone difference of that size between a turbo a
   - N4 reads 0.78 on its tree. On mine both ways of reading agree, so the trees differ, and N4 runs my probe on its tree.
   - The four's bore does not lift the row: 0.524 at 57 mm and 0.525 at 62, against 0.529 derived. So the pipes are not N3's cause on this form.
 - **N3's outlet tripwire:** every trough sits over its own turbine outlet, with the law by 0.13 to 0.31 of the mean and without it by 0.04 to 0.30. So the line bites on nothing I can show, without the law either. It is X's and N3's to judge.
-- **`GateTest.cpp:81` (N4's case):** the four's exhaust port over its intake port must stay under 1.7. It reads 1.17 / 1.43 / 1.76 at 3500 / 5000 / 6500, where the window reads 1.14 / 1.39 / 1.65. The source speaks of the turbine inlet, whose ratio here is 1.03 to 1.08.
-  - Not loosened. The lead rules the four's stated bore into this file as a second commit, with N4's lend.
-  - Measured at 57 and 62 mm: torque +2.5 / +4.6 % at 1700 and +1.0 / +1.4 % at 0.85 of the redline; 60 to 250 Hz +2.9 / +4.5 dB; 1 to 8 kHz −2.4 / −3.9 dB.
-  - The gate's three rows with the bore are still to run.
-- **N4's room on the final form.** On the clean form with the steepening off: the flat-plane 3.50 / 3.99 ms a block today against 4.10 / 4.88 with it, of 10.67 ms.
+- **`GateTest.cpp:81` (N4's case, which stands as written).** The four's exhaust port over its intake port must stay under 1.7.
+  - It reads 1.17 / 1.43 / 1.76 at 3500 / 5000 / 6500 rpm, where the window reads 1.14 / 1.39 / 1.65.
+  - **This is no finding against the form.** N3's measured trace (Raimbault's thesis, fig. 97, a 1.2 L petrol three with its turbo, manifold over manifold) reads 1.74 at its rated 5500 rpm, and 1.63 at 5000.
+  - The red is the four's PIPE (N4, the case's owner). Its 52 and 50 mm stand where the real car has some 62 inside (N3's page). N4's file gives the four 62 mm main and tail with its gate at 24.5 mm: 1.63 at 6500, both cases green, no bound moved. That file is N4's, not mine: the lead dropped my second commit.
+  - **At N4's values on the final form:** the port row reads 0.671, not 0.529. The pipe alone had left it at 0.525; the gate with it is what lifts it. Torque 307.9 against 302.4 N m; 60 to 250 Hz +4.75 dB; 1 to 8 kHz −4.50 dB (`probes/g-pipe-mean-lug-n4values.txt`).
+  - N4's file lies before mine or straight behind it, as N4 finds it green alone or not.
+- **N3's outlet line at the lug (X's ask):** 1500 rpm floored. The two forms are within 0.008, and every trough sits on its outlet within 0.06. So the line tells nothing there either, and stays said.
+- **N4's room, with the steepening ON (N4, 06:00Z):** of the 10.67 ms block, the flat-plane 4.06 ms mean and 4.84 worst (today 3.50 and 3.99); the hot vee 3.79 and 4.74.
 - **What moves in combo when it lands (X's count):** 54 of Known.h's 170 records and 16 of N1's 53 rows. X's night runs on the draft before it is filed.
 - **The whole default tier on the final form:** running.
 - **Readers:** D (the lent line), VER-F (the code and the claims), VER-G (by ear: the owner's complaint), X (its night), N4 (the 13 builds' held points; `GateTest`).
