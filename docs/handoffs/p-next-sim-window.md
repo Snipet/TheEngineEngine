@@ -1884,3 +1884,42 @@ The push's base is IE-C's line (the branch's 6fd0c711: 3db59575 with the first-l
 - **G's `g-pipe-mean-v2.patch` (515d674e) is NOT FILED.** It stands only as the record of the lay over (B). X's shift
   rows are red on it, and G, N4 and N3 work on the turbine's passing of a front. **It is not laid as a file of (C) until
   G files it.**
+
+**(B)'s newest lay, sent to X for `combo`'s night (the lead's ask; P, 09:54).** The base is the branch's 6fd0c711 (tree
+db6e8b5f, `sim` faccf7a1). On it, all plain, in order: `n1-one-bench`, `n1-bench-guard`, `s1-one-player-v2`,
+`h2-opened-parts-v2`, `heat-switch-keeps-v2`, `h2-air-conditioner-v3`, `h2-rotary-idle`, `h2-size-alone`,
+`heat-open-duck-v2`, `l-firing-trim-v2`, `l-firing-trim-first-level`, `heat-angle-glide-v2`, `ie3-bank-glide`.
+**Tree `df9179242b9fc45e1fc71664dd95ff07426730d3`, `sim` 44b9681d**, without the shared port. HEAT's small duck file, K's
+listen shards and H2's optional `h2-rotary-key` are not in it yet.
+
+**(B): HEAT's `heat-duck-stopped` FILED (09:55): e8a40b6a**, right behind the glide v2. It changes `sim`. HEAT's figure,
+laid without L's trim, is `sim` 92ebd8ef, tree c5f4a329. HEAT's tier was 1181 of 1182 (the stale keys). P laid (B) over
+the branch's 6fd0c711 with it at 09:56: all plain, **`sim` 4719dd24, tree `e215639d3729b1973a455d4e458102cb62cffa3b`**,
+without the shared port. This supersedes df917924, the tree sent to X at 09:54, which is one file short.
+
+**THE ONE TREE FOR (B)'s NIGHTS (the lead, 09:57): e215639d** (`e215639d3729b1973a455d4e458102cb62cffa3b`, `sim` 4719dd24,
+`content/builds` 8b7ab8f3). It is (B) over 6fd0c711 with `heat-duck-stopped`, without the port. P's and IE-C's lays
+agree to the hash. X's `combo` night, IE-C's night part A and IE-3's last count all run on it.
+**The `sim` 4719dd24 is the line unless H2 moves it.** What may still change it:
+1. `h2-size-alone`'s NIGHT CASE. VER3 found it at 09:56: green on the shipped seed, red on 2 of 4 other moments on the
+   bench (207 and 218 under a bound of 90). H2 says whether it is a bound too tight or a real dip. A mend of the case
+   moves tests only; a mend of the engine moves `sim` and the nights with it.
+2. `h2-rotary-key`: one line of `sim`, if it is filed in time and read.
+3. K's four shards for `listen.sim` and IE-C's `iec-look-slash`: no `sim`.
+
+**(B) BECOMES FIFTEEN (the lead, 10:10): H2's `h2-rotary-key` is now REQUIRED.**
+- **Why:** VER3 found `h2-size-alone`'s night case ("a four-rotor stays close to its idle", bound 90 rpm) red on 2 of 4
+  other moments of the noise. H2 traced it to A REAL DIP on `engines/rotary-4` on the bench. With a light pedal let go,
+  some turns misfire, some 200 rpm under its idle, and it is back within half a second. It is not the pick and not the
+  key. No shipped build has it, and in the car it is 0 of 48 seeds.
+- **A KNOWN, with its figures. No bound is widened over it.** The case is made anew over seeds and stands in
+  `h2-rotary-key`.
+- **`h2-rotary-key`'s `sim`:** one line for the key, and a comment. A four-rotor picked live and switched off within
+  some 5 s did not start again 40 times of 96; with it, 0 of 96.
+- Its tier and nights run from 10:10; it is to be filed about 11:10. Readers: VER3 and VER-G.
+- **The nights on e215639d (`sim` 4719dd24) go on as they are.** With its filing, H2 gives a census of which shipped
+  builds and night entries are bit for bit the same with and without its line. Only what the line moves is run again on
+  the final tree.
+- **(B)'s list then:** the fifteen, with FP's `fp-gears-redrawn-sure` at the head (asked 10:03, for the Windows red),
+  K's four shards and `iec-look-slash-v2`. P gives the final tree and `sim` when H2 and FP have filed. K's lists go by
+  name on the final tree, where the case's name may be new or renamed (H2 says).

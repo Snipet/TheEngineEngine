@@ -5,6 +5,8 @@ The handle it calls: [ie2-handle.md](ie2-handle.md).*
 
 ## State (31 Dec, 10:10 UTC)
 
+**1 Jan, 09:43 UTC: `ie3-listen-bound` `785fa044`, for the next window,** laid over `a2c92d63` (the window with N1's pipes, pushed 07:48) and `ie3-combo-filter`: plain; tree `b4780db2`. ENGINE's listening case holds a tick to VALVES' bound (three times the idle's own, or a fiftieth of its loudest sample; three tenths before). MEASURED: the tick at most 0.37 of it in the case's six turns and 0.40 over a whole cycle (25 moments a build), the thump 0.78 and 0.82. `ui`'s day tier 508 of 508, lint 0; its night 30 of 30, alone (09:02 to 09:43 UTC; 25,288 MB free before, 25,278 after).
+
 **All of it but the listening case's lower bound is on the branch**: the thirteen in one push at 21:55, `82d3ab54..2855b76c`, on the lead's word. To try it: `--workspace engine --pilot engine`.
 
 | Patch (`patches/`) | What | State |

@@ -102,6 +102,9 @@ Linux container, 4 cores, dev build. No window, no macOS, no Windows.*
 | The knock bake: my own cap on a false cell | **WITHDRAWN by me: it knocks at part pedal where today's table does not.** The headroom goes, and no cap is needed; ramp width and a count of knocks ruled (section 108) |
 | The knock bake: how hard the knocks are (S1's question) | The bar takes strength beside the count. **On the V12 at 1000 rpm and pedal 0.15 nearly every cycle lights before the spark, with today's table too** (section 109) |
 | S1's trial cam bound under C's form, the V12's slow pulls (scratch, no file) | no verdict: **the bound cures pedal 0.15 and not 0.25 to 0.35; C owes a row near 1800 rpm, and a halfway row makes it worse** (section 110) |
+| The proposal's shape (C's third points; my middle) | no verdict: **the table does not give back what its own bake measured, and that is the larger fault**; a row alone, where the bake would put it, does not mend the V12 (section 111) |
+| S1's ruled bound (0.65 + pedal), and the raise on nine builds (scratch, no file) | no verdict: the bound cures the light pedal; with the raise the V12 passes the lead's rule with room; **C's form without the raise knocks 50 for 2 on the high-revving six** (section 112) |
+| For the one proposal: the cam's part load, single steps at full pedal, the rotary's crest (scratch, no file) | no verdict: **raise, bound, and the cam's own row and column put the V12 inside my bar at every pedal; a knock row added on top takes it out again**; the raise breaks my step bar on the high-revving six (section 113) |
 | `b-garage-unsettled-v2.patch` (`f3c6da96…`), over `n4-predict-settled` | **GO**; its cases hold less than they say (section 97) |
 | `b-garage-unsettled-v3.patch` (`3e8c76d9…`), in its place | **GO**: section 97's MEDIUM is closed (section 102) |
 | `b-garage-unsettled-v4.patch` (`d2faf7c6…`), v3 laid over the next window | **GO**: the two files the same to the blob, one line of `CMakeLists.txt` read |
@@ -2983,3 +2986,145 @@ So today's fault runs from a tenth of the pedal to a fifth at least, wider than 
 | The bound and the row at 1800 | 0.5 to 0.7 | 0.48 to 0.49 | passes, by a hair at 0.35 |
 
 What is heard is VER-G's and not read here. The rule as it stands keeps C's row needed once the bound is in.
+
+## 111. The table does not give back what the bake measured; no verdict
+
+*Asked by C at 09:41 to break its shape for the new row (probes at a third and two thirds of an interval whose ends knock at part pedal) before it measures. Same tables, sims and pulls as section 110; two starts (993, 1007) unless said.*
+
+**C is right that my midpoint fails.** With the 1000 rpm row's read still high, the straight line at 1543 stands over what 1543 needs, so the middle adds nothing. Two thirds of the V12's first interval is 1724 rpm, in the hump.
+
+**But a row there, baked and not set by hand, does not mend it either.** I baked rows at 1691 and at 1760 rpm (three starts), and put each in C's form:
+
+| V12, knocks in the pull | 0.25 | 0.35 |
+|---|---|---|
+| Today | 4 to 5 | 0 |
+| C's form, 8 speeds | 19 to 26 | 10 to 11 |
+| and a baked row at 1691 | **60 to 66** | **37 to 41** |
+| and a baked row at 1760 | **52 to 55** | **32 to 35** |
+| With S1's bound, and 1691 or 1760 | 67 to 77 | 75 to 79 |
+
+My hand row at 1800 in section 110 worked because I had written it high, 12° and 8°.
+
+**Why: the load axis.** At 1760 rpm the bake needs 9.6° at 0.940 atm (a quarter pedal) and 6.5° at 0.993 (full). The table's loads near there are 0.88 and 1.00. The bake reads its own points at those two loads, 6.3 and 6.5, and so at 0.94 the table answers **6.4 where 9.6 was measured**. The same at 2086: about 2.7 for 4.2. Any need that peaks between two loads is lost, on every row, and no row added on the speed axis can bring it back.
+
+**The mend, tried:** after the row is written, raise its two neighbouring loads by the least that makes the table answer every measured point with at least what was measured there. Cells still knocking after their correction are left out. **It costs no measurement.**
+
+| V12, knocks; mean retard; N m | 0.15 | 0.25 | 0.35 | Full |
+|---|---|---|---|---|
+| Today | 132 to 153; 5.2; 162 | 4 to 5; 0.8 to 1.5; 324 | 0; 0; 439 | 0; 0; 557 |
+| **C's form, 8 speeds, so raised** | 132 to 147; 5.2; 165 | **5 to 7**; 0.8 to 1.1; 328 | **0 to 1**; 0; 442 | 0; 0; **558** |
+| With a row at 1760 too | 135 to 143; 5.2; 167 | 10 to 15; 1.1 to 1.3; 329 | 0; 0; 442 | 0; 0; 557 |
+| S1's bound, 8 speeds, so raised | **0; 0; 196** | 33 to 37; 0.8 to 0.9; 348 | 25 to 27; 0.4 to 0.5; 449 | 0; 0; 558 |
+| S1's bound, a row at 1760, so raised | **0; 0; 196** | 19 to 21; 0.7; 347 | 14 to 16; 0.3; 449 | 0; 0; 558 |
+
+- **Without the bound, C's form so raised is inside my bar at every pedal read, with no new row.**
+- **With the bound** both forms pass the lead's rule of 09:14 on torque and retard; by my count alone both are over, the one with the row by 4 to 7.
+- 16 loads crowded near the top, which give back every cell without raising any, are worse: they also give back the false 40° at 1000 rpm, and pedal 0.35 loses 5 % of its torque without the bound (0.3 % with it).
+
+**My order for the proposal (JUDGEMENT):** (1) the table answers its own measured points; (2) S1's bound; (3) C's probes at the thirds, kept where the need is over the RAISED table, and not before it. Without (1), C's pass would measure rows and find them of no use.
+
+**Not read:** any build but the V12; single steps at full pedal; the nudge's scatter over the raised form (a raise takes a cell's own scatter with it, divided between two loads, and can come out larger than it at a load); the rotary's crest.
+
+## 112. The ruled bound (0.65 + pedal) on the V12, and the raise on nine builds; no verdict
+
+*Asked by the lead at 09:47: section 110 was on S1's first trial numbers. S1's line as it will file it, in the same scratch copy of `sim/`; tables baked again over it. The raise is section 111's. Two starts for the V12 (993, 1007), one for the others. MEASURED.*
+
+### The V12
+
+Held at 1000 rpm, 20 s, the raised table:
+
+| Pedal | Knocks, today > bound | Hard (0.2 and over), bound | N m, today > bound |
+|---|---|---|---|
+| 0.10 | 1930 > 0 | **0** | 94 > 154 |
+| 0.15 | 1930 > 0 | **0** | 173 > 228 |
+| 0.20 | 875 > 282 | **0** | 188 > 285 |
+| 0.25 | 304 > 300 | **0** | 306 > 355 |
+
+Pull, 1000 to 2700 at 100 rpm a second: knocks; mean retard; N m
+
+| | 0.15 | 0.25 | 0.35 | Full |
+|---|---|---|---|---|
+| Today | 132 to 153; 5.2; 162 | 4 to 5; 0.8 to 1.5; 324 | 0; 0; 439 | 0; 0; 557 |
+| Bound, C's 8 speeds | 0; 0; 195 | 37 to 38; 0.7; 347 | 45 to 47; **0.7**; 450 | 0; 0; 560 |
+| **Bound, 8 speeds, raised** | 0; 0; 195 | 13 to 17; **0.45**; 347 | 20 to 21; **0.29 to 0.34**; 449 | 0; 0; 558 |
+| Bound, a row at 1760, raised | 0; 0; 195 | 11 to 12; 0.4; 347 | 14 to 15; 0.31; 449 | 0; 0; 558 |
+
+- The ruled bound cures the light pedal as the trial did, and knocks less than it at 0.25 and 0.35.
+- **With the raise it passes the lead's rule with room** (0.3 for 0.5), where section 110's hand row passed by a hair. A row at 1760 on top gains some 5 knocks.
+- By the bare count 0.35 is still over (10 allowed). S1 and the lead say the cam's own missing row does the rest. That I have not tried.
+
+### The raise on other builds, no bound: knocks in the pull
+
+| | 0.25: today; C's form; raised | 0.35: the same | Full at 300 rpm a second to 6000: the same |
+|---|---|---|---|
+| `four-cam-v8-50` | 52; 52; **38** | 42; 44; **25** | 3; 3; 0 |
+| `straight-six-32-high-rev` | 3; 4; 0 | 2; **50**; 0 | 0; 2; 0 |
+| `turbo-four-20-gdi` | 3; 12; 2 | 9; 10; 6 | 3; 2; 0 |
+| three-cylinder turbo | 0; 0; 0 | 2; 0; 0 | 0; 0; 0 |
+| five, flat-plane twin turbo, `straight-six-twin-turbo-30`, `v6-35-na` | 0 | 0 | 0 |
+
+- **C's form without the raise fails my bar on the high-revving six: 50 for 2 at pedal 0.35.** The same lost peak, at 1957 rpm.
+- What the raise costs in torque against today's: 0.6 % at most (`four-cam-v8-50` at 0.35), 0.2 % at full.
+- How much it writes: most 3.6° on any load (rotary), 3.1 (turbo four, high-revving six); the other 25 builds 2.5 or less.
+- **Scatter under my four nudges, plain > raised, loads over 0.5° and the most:** V12 0 > 0 (0.14); six 5 > 6 (1.22); flat-plane 3 > 2 (0.75); five 3 > 4 (1.15); turbo four 10 > 15 (3.59); rotary 5 > 7, its most **3.92 > 0.65**. These have my own loads and not C's steady ones, so the turbo four's 3.6 is in the plain form too. To be read again on C's: the raise adds loads to the count, and C's turbo four had 3 of the 5 allowed.
+
+### On C's candidate (its 09:50: one speed axis for both maps, probes at the thirds, a part-load cam column)
+
+I stand behind it with the order changed: **the raise first, in the same file;** then the cam's row and its part-load column, which takes the need away where it is made; then knock rows, only where a need stands over the raised table. What would make me say no: a row kept because of a need that the raise already gives back; or a part-load cam column taken at one load only, for the cam's table has the same eight-point trouble in small: it has four loads, and the whole change from rest to full advance falls between 0.75 and 0.95.
+
+## 113. For the one proposal: the cam at part load, the steps at full pedal, the rotary; no verdict
+
+*The lead's order of 09:53: with the raise in, how much of the rest is the cam asking what the engine does not want. Same scratch sims, S1's ruled bound, my own tables. MEASURED; holds one run, pulls two starts (993, 1007).*
+
+### What the V12's intake cam should ask: torque, N m, and knock control's degrees with no table
+
+| rpm | 0.25: cam at 0; 10; 20; 30 | 0.35: the same |
+|---|---|---|
+| 1200 | 326, 0; 357, 4.3; 379, 7.6; **388**, 10.6 | 374, 0.2; 429, 4.0; 474, 6.5; **507**, 8.5 |
+| 1400 | 350, 0; 390, 2.1; **414**, 5.0; 411, 8.1 | 398, 0; 458, 2.5; 501, 4.9; **526**, 7.0 |
+| 1600 | 378, 0; **396**, 0.2; 388, 4.5; 350, 9.5 | 438, 0; 475, 1.0; **489**, 4.0; 464, 7.3 |
+| 1800 | **330**, 0; 320, 0.7; 304, 6.4; 274, 12.3 | **409**, 0; 408, 0.3; 394, 4.7; 363, 9.2 |
+| 2000 | 294, 0; 303, 1.2; 307, 5.7; **309**, 10.1 | 354, 0; 373, 1.3; 387, 4.7; **399**, 7.7 |
+| 2200 | 316, 0; 338, 0; **348**, 2.4; 345, 5.2 | 381, 0; 421, 0; 451, 2.5; **466**, 4.5 |
+
+Full pedal at 1800: 476, 517, **533**, 518; the map's straight line asks 28 there. So S1 is right at 1600 and 1800, and the hump is a narrow place, 1600 to 1800, where the cam's best falls and comes back.
+
+### The cam's map mended by hand from these, tables baked again over it: knocks; N m
+
+Form A: a column at 0.90 (a quarter pedal under the bound) with rows each 200 rpm from 1000 to 2200. Form C: the same, and the full column given its own best at 1600 and 1800 (33 and 20 for 33 and 28).
+
+| V12 | 0.15 | 0.25 | 0.35 | 0.5 | Full |
+|---|---|---|---|---|---|
+| Today | 132 to 153; 162 | 4 to 5; 324 | 0; 439 | 0; 515 | 0; 557 |
+| Bound and raise (section 112) | 0; 195 | 13 to 17; 347 | 20 to 21; 449 | - | 0; 558 |
+| A, no raise | 0; 196 | 2 to 4; 355 | 53; 450 | - | 0; 561 |
+| A, raise | 0; 196 | 1; 355 | 20 to 25; 449 | - | 0; 559 |
+| C, no raise | 0; 196 | 2 to 4; 355 | 14 to 18; 454 | 0; 523 | 0; 561 |
+| **C, raise** | **0; 196** | **0; 355** | **6 to 9; 452** | **0; 521** | **0; 559** |
+| C, raise, and a knock row at 1760 | 0; 196 | 0 to 1; 355 | **42 to 46**; 453 | 0; 522 | 0; 561 |
+
+1. **The lead's prediction holds:** with the cam right there is no hair. Everything is inside my bar, by the bare count too, and torque is up at every pedal (+21, +10, +3, +1.3, +0.3 %).
+2. **The part-load column alone mends 0.25 and not 0.35**, for from 0.35 the bound is open and the cam reads its full column. The row in the FULL column does that, and the full-load bake can find it: some 3 % of torque at 1800.
+3. **A knock row on top does harm:** at 1760 the bake reads pedals 0.25 and 0.5 and sees little need at either; what 0.35 needs between them is not read, and the old straight line had covered it. So the probe's knock rows are not wanted here, and where they are kept the pull at 0.35 must be read.
+4. By hand I also tried the full column at 5 for 1800: 0.35 falls to 7 to 9 and full pedal loses 1.1 %. Refused.
+
+### Single steps at full pedal, and the rotary (no bound; pulls at 300 rpm a second, 1000 to 7000, one each)
+
+Against today's table, five reads together (150 rpm); "step" is the worst where today does not knock:
+
+| | C's form: worst step; mean | Raised: worst step; mean | Knocks today; C's form; raised |
+|---|---|---|---|
+| `v12-65` | -0.7 %; +0.4 | -0.4; +0.3 | 0; 5; 3 |
+| `straight-six-32-high-rev` | -0.4; +0.4 | **-2.0 at 1210; +0.2** | 0; 2; 0 |
+| `turbo-four-20-gdi` | -0.7; +0.1 | -1.0; -0.2 | 3; 2; 0 |
+| `straight-six-twin-turbo-30` | -0.8; -0.1 | -1.1; -0.2 | 0; 0; 0 |
+| `rotary-twin-13` | -0.9; -0.1 | -0.8; 0.0 | 13; **23; 4** |
+| `four-cam-v8-50` | (today knocks there) | -2.0 at 1210, where today knocks | 3; 3; 0 |
+| five; flat-plane twin turbo | -0.3; -0.4 | -0.8; -0.5 | 0 |
+
+- **The raise breaks my own step bar (1.5 %) on the high-revving six,** by 0.5 % on four reads near 1210 to 1300 rpm. It saves 50 knocks at pedal 0.35 for that. I would say it and let it pass; the lead rules.
+- **The rotary's crest is better raised:** 4 knocks for today's 13, most retard 1.4° for 3.2.
+
+**My order, final for 11:30:** the raise; the bound; the cam's row in the full column and its column at part load; knock rows off, unless a build shows a need that the first three leave.
+
+**Not read:** the mended cam on any build but the V12; 300 rpm a second and quicker through the hump (a cam that goes 30, 20, 10, 0, 10 in 800 rpm asks the phaser to move); the sound there.
