@@ -1341,3 +1341,44 @@ as one step.
   `knockLimitCurrent` cases) and `ui.build`. **`heat-switch-keeps-v2` (row 2) does not land without `heat-angle-glide`
   (row 6)** (the lead, 04:25): VER3's two LOWs on it are mended there. HEAT lays its three again over 0e841ee6 (read tree
   9870ef29) when the glide is filed.
+
+## The turbo window: IE-C's first lay by trial (the lead, 04:39; P, 04:40)
+
+IE-C laid the turbo window's files by trial over the next window's 32 (tree 9870ef29): 28 files, 26 plain, 2 not. The
+trial's tree is 2b3f25cf, `sim` 239b5457, `content/builds` 4f1525db.
+- **The two that do not lie plain, each to be re-filed by its owner over 9870ef29:**
+  - B's `b-garage-unsettled` clashes with B's own wheel probe in `tests/shell/CMakeLists.txt`. B files a v4 with that
+    list's lines alone changed.
+  - HEAT's `heat-same-engine-v3` clashes with `s1-high-band-day` at `GeometryInPlaceTest.cpp:596`. HEAT re-lays, and
+    says whether a kept player's reset takes `line` back.
+
+**THE TWO BAKE COUNTERS, each with who sets what (so nobody lays a number twice):**
+
+| counter | in the next window | on the turbo window's lay | who sets it |
+|---|---|---|---|
+| `kKnockBakeVersion` | 7 | 8, set by `n4-predict-settled` (N4) | then **9 by C's knock rule** (the cliffs) |
+| `kCamBakeVersion` | 5 | 9, set by `n4-predict-settled` (N4; "C's band by lobe takes 10", `n4.md` section 50) | then **10 by C's cam stage band** |
+
+So each of C's numbers is the next on its own counter: knock 9 over N4's 8, cam 10 over N4's 9. Whoever lays C's files
+checks the counter at the lay. (This corrects P's note of 03:55, which had N4 edit its lines to C's numbers: N4's lines
+stand as filed.)
+
+**The two files that were not in the lead's list: BOTH ARE RULED IN AND READ. The lead's list was short:**
+- `n4-three-breaks` 412c2335: tests only, one commit over the window's 17 (`GateTest.cpp`, `ScrollTest.cpp`). VER-F:
+  GO (`ver-f.md` section 92). It lies plain at the trial's end.
+- `n4-inlet-pulse` b975b915: `sim/boost/machine.fm` alone. It adds `boost.mach.outPulse`, the inlet's pulsing alone,
+  with the sums as they were (sound and telemetry equal byte for byte, N4). RULED IN (the lead, 31 Dec 12:34,
+  `n4.md`:1842), beneath L's `l-one-intake-voice` v2, which plays it at the intake's mouth. VER-F: GO (section 89). It
+  lies plain at the trial's end.
+- **It touches what N1's sign flip feeds.** `outPulse = snd.inLp2`, and `inLp2` is the inlet duct's filtered flow rate
+  computed at `sim/boost/sound.fm`:182 to 184. So **N1's two lines are laid AFTER `n4-inlet-pulse`**, and N1 says
+  whether its flip is to turn `outPulse` (and so L's intake voice) too, or only `inlet`. N1 is told.
+- **N1 (04:42): the sign flip is NOT in the turbo window.** There is no file, and the owner has not said yes: it leaves
+  the reference's sound, so it is theirs to decide. The lead wrote to N1 at 04:09: "a file for the window after the
+  turbo's at the soonest". P's words above ("laid AFTER") give its place for whenever it comes, not a window.
+  - The flip turns BOTH `inlet` and `outPulse`, and so L's intake voice. That is meant: it is at the source,
+    `sound.fm:182`, with `(q - qPrev)` becoming `(qPrev - q)`.
+  - Its second line is `airbox.fm:128`. The two lines go together, never one alone.
+  - There is no clash with `n4-inlet-pulse`, which touches `machine.fm` only.
+  - If the owner says yes, N1 files both lines as one patch over `n4-inlet-pulse`. It makes the baked tables stale by
+    their stamp, so it goes before a bake.

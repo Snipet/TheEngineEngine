@@ -92,7 +92,7 @@
 | `d-window-cases.patch` | `70d8deae…` | **GO** (section 62) |
 | `d-signed-speed.patch` | `c3b26c83…` | **GO** (section 62) |
 | `d-truck-sounds-words.patch` | `fdbd7a77…` | **GO** (section 62) |
-| `s1-one-player.patch` | `4567d697…` | **GO** (section 63); the push after the window |
+| `s1-one-player-v2.patch` | `7baec63e…` (first `4567d697…`) | **GO** (section 63); the push after the window |
 | `ie1-text-over.patch` | first `048d4926…` (section 9); refiled `353cfcd4…` | READ, right; not run by me; it waits for the open rows |
 
 ## 1. Today's cam stage: IE-C's three (verdict 12:24 UTC)
@@ -2151,3 +2151,11 @@ Laid over 185d5759 in P's order: `d-clutch-state-tel-v4`, `d-starter-own-clutch`
 
 - **LOW: the proof the sharing rests on does not hold the controls.** With `controls_ = Controls{}` taken out of `EnginePlayer::begin`, so that one case's pedals and lever reach the next, both "a kept player reset is a fresh player" and the whole of `engine-2` stay green. The line is there today, and the older shared bench leans on it as much. Cure: in that case, let the first engine leave a pedal, a lever and a mode set. The same case with `instance_->reset()` out is red.
 - NOT RUN by me: the whole tier (S1's, 1,171 of 1,171 by its word at 03:49), the nights the file does not touch, Windows, macOS.
+
+### `s1-one-player-v2`: GO, the LOW closed (written 04:34 UTC, 1 Jan)
+
+**`7baec63e2c4908af747cc042720eb5532533bc6c6d5d557fe1c40533430b4c45`, in place of `4567d697…`.** From the first form it differs in one case of `EngineTest.cpp` alone, "a kept player reset is a fresh player, to the bit". The first engine leaves all seventeen controls set (READ against the struct), and the next one's are compared with a fresh player's byte for byte. What I read of the first form stands.
+
+- The case green; no warning, lint clean; `core: the engine's cases` whole, random order, seed 4: 84 of 84.
+- **Breaks:** the controls not put back, red twice; one control alone kept (`strip`, which no sample shows), red; the instance not zeroed, red. The Spec's defaults left out of `begin` stays green, and is harmless: followed to its line, `applyBuild` sets them itself before every build.
+- NOT RUN: its whole tier.

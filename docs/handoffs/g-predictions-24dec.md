@@ -3250,3 +3250,39 @@ a night, 11 to 14 %. b8 and b10 re-read under the final bounds: red on 45 of 45 
 Prediction, before the run, the whole default tier (ctest -LE nightly) on 22c1b6ed + the patch (wtWIN, the scratch
 hook in Twin.h taken out first): every entry passes but the window's own known reds, if any; the patch touches a
 nightly case alone, so the default tier is the window's without it.
+
+Read (04:37Z), the whole default tier on 22c1b6ed + g-rebuild-row-hold: 1151 passed, 1 failed, 0 skipped of 1152; the red
+host.sim.bakes, the window's known (the knock table keyed to the program). As predicted. VER-S: GO (04:20Z).
+
+## 04:39:04Z, 1 Jan: g-pipe-mean again, with N4's face law (the lead's order). The port's pressure, by my hand, before it runs
+
+READ (the window's sim, duct.fm): X-051's nFloor, my [.gface] counters and the refused guard all take
+faceP(outside + 2 b), the pipe's linear pressure WITH NOTHING FLOWING. The converged solve's own face pressure is
+faceP(outside + 2 b + z g q), the flow's wave in it; the passes' is max(outside + 2 b, 8000) + z g q. So N4's point 1
+holds by the code: what I measured was not the port's pressure.
+The measure: counters in copies of pristine (1d41b0ad's sim) and my off form (law/tree-off, the same tree N4 used),
+every exhaust valve call. The port's pressure WITH the flow, faceP(outside + 2 b + z g q) from the solve's own q and g,
+over the whole cycle (a shut valve: the pipe's pressure at rest) and over the open samples; beside it the at-rest
+reading as before. Five turbo builds floored at 0.85 of the redline, 4 s settled, 1 s counted; valveSolve 0 (as
+shipped: the passes) and 1 (converged). Per build the worst cylinder's lowest over its mean.
+Prediction: converged, whole cycle, the port's lowest over its mean on my form 0.50 to 0.80 (N4: 0.52 to 0.77) and on
+pristine 0.70 to 0.90 (N4: 0.73 to 0.89); the at-rest reading far lower (0.003 to 0.42, as before and as N4 reads it
+converged); the passes' figures with the flow near the converged ones (within 0.05).
+
+Read (04:41:01Z), the port's pressure (probes/g-port-pressure.txt); per build the worst cylinder's lowest over its mean:
+| build (0.85 redline) | my form at rest | my form with the flow, passes / converged | pristine with the flow, passes / converged |
+| four | 0.004 | 0.425 / 0.452 | 0.730 / 0.735 |
+| six | 0.152 | 0.631 / 0.653 | 0.891 / 0.893 |
+| five | 0.035 | 0.587 / 0.661 | 0.830 / 0.830 |
+| flat-plane | 0.135 | 0.570 / 0.596 | 0.807 / 0.808 |
+| vee | 0.004 | 0.338 / 0.424 | 0.807 / 0.808 |
+  (whole cycle and open the same: the lowest is always with the valve open.)
+  N4's point 1 CONFIRMED BY MY HAND: the port's pressure with the flow is far above what I read (0.42 to 0.66 of its
+  mean on my form, converged, where at rest I had 0.004 to 0.24). But NOT to N4's figures: N4 gives 0.52 to 0.77 on my
+  form; my four (0.45) and vee (0.42) are under that, and under N3's measured troughs (0.58 to 0.82). Pristine 0.73 to
+  0.91, inside or just over N3's range.
+  My prediction: my form 0.50 to 0.80: MISSED low on the four and the vee; pristine 0.70 to 0.90: HELD but the six
+  (0.89 to 0.91); the passes near the converged within 0.05: MISSED on the five (0.07) and the vee (0.09).
+  WHAT X-051 AND THE GUARD SHOULD READ: the valve's root, faceP(pl + z g q), is what the solve's psi sees. A root in the
+  tail or at the 1000 Pa guard is "the clamp's, not the gas's"; the pipe's pressure at rest is only where the solve
+  starts. So the count X-051 means to make is of the ROOT in the tail, not of the start: X's row; X must agree.

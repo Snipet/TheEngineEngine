@@ -88,4 +88,8 @@ So the night gains **some 100 s, 11 to 14 %**. The bypass row's 12 runs are 250 
 
 ## 7. The whole default tier
 
-`ctest -LE nightly` on 22c1b6ed with the patch: see §7a, filled when read.
+`ctest -LE nightly` on 22c1b6ed with the patch (wtWIN, its whole release build; the scratch hook taken out first, the tree the window's head and the patch alone, checked): **1151 passed, 1 failed, 0 skipped of 1152**, 1600 s.
+- The red is `host.sim.bakes`, the window's known one: the program-keyed knock table goes stale with any change to the simulator until the keys' bake.
+- The patch changes one nightly test file and cannot reach that entry. As predicted.
+
+**VER-S: GO (04:20Z, page 850b351d).** On its own seeds 1000 to 1047, 0 of 320 night readings fall out of the filed lines. It also found a break of its own that the 30 % line alone catches: `Duct::pack()` keeping its first figures, with every flag right. One LOW note, for the next time the file is opened: the comment's "VER-S's 1.000 (0.069) and 1.015 (0.096)" are seeds 0 to 23, my own draws.
