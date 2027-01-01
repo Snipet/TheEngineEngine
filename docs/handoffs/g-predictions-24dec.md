@@ -3652,3 +3652,7 @@ Sixteen copies (dT -0.4 to +0.4), the events over the whole pull from the drive'
 valve+boost+ecu, on (B), v2, v2 with no steepening behind a turbine, and v2 with none before a turbine (the lead's (a)).
 Predictions: (a), none before a turbine: every event's median within 15 % of (B)'s or under it, on both rows. The first
 form: at least one event more than 15 % over (B)'s, as on eight copies.
+
+Reads (09:40:41Z), g-converter-stated (its page section 5): the null 305 of 305 to the bit: AS PREDICTED. The stated case
+green: AS PREDICTED. At work, pConv's rise by R Q within 15 %: MISSED (0.82 or 0.53 of R Q by two reads of the flow that
+disagree by 40 %); the case restated to the rise's order, R Q said.
