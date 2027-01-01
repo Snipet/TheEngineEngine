@@ -1,0 +1,368 @@
+From 577cfddeb7af4c4cbb4722a75ffb3b4b9869ba28 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Fri, 1 Jan 2027 08:00:05 +0000
+Subject: [PATCH] n4: the probes since stand 16 (a stand, not for landing)
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgP54mXF3QfFQFKQhdz
+---
+ docs/handoffs/n4-stand17/cells           |   5 +
+ docs/handoffs/n4-stand17/go.sh           |   3 +
+ docs/handoffs/n4-stand17/held51.cpp      |  47 +++++++
+ docs/handoffs/n4-stand17/owner-rows.txt  |  70 ++++++++++
+ docs/handoffs/n4-stand17/predictions.txt | 171 +++++++++++++++++++++++
+ docs/handoffs/n4-stand17/t.py            |  11 ++
+ 6 files changed, 307 insertions(+)
+ create mode 100644 docs/handoffs/n4-stand17/cells
+ create mode 100644 docs/handoffs/n4-stand17/go.sh
+ create mode 100644 docs/handoffs/n4-stand17/held51.cpp
+ create mode 100644 docs/handoffs/n4-stand17/owner-rows.txt
+ create mode 100644 docs/handoffs/n4-stand17/predictions.txt
+ create mode 100644 docs/handoffs/n4-stand17/t.py
+
+diff --git a/docs/handoffs/n4-stand17/cells b/docs/handoffs/n4-stand17/cells
+new file mode 100644
+index 00000000..8e1c410c
+--- /dev/null
++++ b/docs/handoffs/n4-stand17/cells
+@@ -0,0 +1,5 @@
++twin-turbo-hot-vee-v8-40 0.80 6800
++twin-turbo-hot-vee-v8-40 0.75 6800
++twin-turbo-hot-vee-v8-40 0.70 6800
++flat-plane-v8-39-twin-turbo 1.0 8000
++flat-plane-v8-39-twin-turbo 0.95 8000
+diff --git a/docs/handoffs/n4-stand17/go.sh b/docs/handoffs/n4-stand17/go.sh
+new file mode 100644
+index 00000000..09b77c84
+--- /dev/null
++++ b/docs/handoffs/n4-stand17/go.sh
+@@ -0,0 +1,3 @@
++S=/tmp/claude-0/s/034454112059/scratchpad; cd $S/ow
++while read b s r; do for k in WJ GJ; do for w in 0 3 6; do echo "$b $s $r $k pull$w"; done; for c in 2000 2500 3000; do echo "$b $s $r $k cr$c"; done; echo "$b $s $r $k held"; echo "$b $s $r $k edge"; done; done < cells | xargs -P4 -n5 bash -c 'b=$0 s=$1 r=$2 k=$3 m=$4; S=/tmp/claude-0/s/034454112059/scratchpad; P=$S/probe; F=$S/cases/content/builds/archetypes/$b.json; O=$b.$s.$k.$m; [ -s $O ] && exit
++case $m in pull*) WAIT=${m#pull} FREE=1 $P/held23 $F $S/cv/$k 1500 6 0 0 0 car.gearbox=0 car.clutchTorque=5000 boost.size=$s;; cr*) $P/held23 $F $S/cv/$k ${m#cr} 0 0 0 0 boost.size=$s;; held) $P/held49 $F $S/cv/$k $r F x x x boost.size=$s;; edge) a=2390; [ $r = 8000 ] && a=2580; $P/held50 $F $S/cv/$k $r F $a 75 x boost.size=$s;; esac > $O 2>&1' ; date -u; echo OWDONE
+diff --git a/docs/handoffs/n4-stand17/held51.cpp b/docs/handoffs/n4-stand17/held51.cpp
+new file mode 100644
+index 00000000..d4b6d8f1
+--- /dev/null
++++ b/docs/handoffs/n4-stand17/held51.cpp
+@@ -0,0 +1,47 @@
++// N4's held probe (local, never filed): one build on the engine dyno, full or part pedal, warm; each speed in turn held and
++// read in windows. held BUILD SIMDIR rpm[,rpm..] hold_s window_s pedal nudge(shaft rad/s) [path=value ...]
++#include "tee/Build.h"
++#include "tee/Fields.h"
++#include "tee/Sim.h"
++#include "tee/SimHost.h"
++#include "tee/Telemetry.h"
++#include "tee/Warm.h"
++#include <cstdio>
++#include <cstdlib>
++#include <sstream>
++#include <string>
++#include <vector>
++#include <cmath>
++#include <algorithm>
++int main(int argc, char** argv)
++{
++    if (argc < 8) return 2;
++    std::string err;
++    tee::Sim::Options opt;
++    if (std::getenv("INNER48")) opt.defines["TEE_ENGINE_RATE_48000"] = "1";
++    auto sim = tee::Sim::compile(argv[2], opt, err);
++    if (!sim) { std::fprintf(stderr, "%s\n", err.c_str()); return 1; }
++    const tee::Fields& f = sim->fields();
++    tee::SimHost host;
++    tee::LoadOptions load;
++    load.sim = sim->options();
++    const double SR = std::getenv("RATE") ? std::atof(std::getenv("RATE")) : 48000.0; load.sampleRate = SR; load.maxBlock = 512; load.worker = false;
++    if (!std::getenv("FREE")) load.hold = tee::warmEngine(); load.initial = tee::warmEngine(); if (const char* q0 = std::getenv("LATE")) load.initial.push_back({"lateSeed", 1.0 + 1000003.0 * std::atof(q0)}); if (const char* q1 = std::getenv("RS")) load.initial.push_back({"noise.rs", std::atof(q1)}); if (const char* q2 = std::getenv("EXRS")) load.initial.push_back({"ex.noise.rs", std::atof(q2)}); if (const char* sd = std::getenv("SEED")) { const double q = 1.0 + 1000003.0 * std::atoi(sd); load.initial.push_back({"noise.rs", q}); load.initial.push_back({"ex.noise.rs", q}); std::printf("seed %s: %.0f\n", sd, q); }
++    if (!host.attach(sim, load, err)) { std::fprintf(stderr, "%s\n", err.c_str()); return 1; }
++    tee::Build b(f);
++    std::vector<std::string> w;
++    if (!b.loadFile(argv[1], tee::BuildPart::Whole, w, err)) { std::fprintf(stderr, "%s\n", err.c_str()); return 1; }
++    for (int i = 8; i < argc; ++i)
++    {
++        std::string s = argv[i]; auto e = s.find('=');
++        if (!b.set(s.substr(0, e), std::atof(s.c_str() + e + 1))) { std::fprintf(stderr, "cannot set %s\n", argv[i]); return 1; }
++    }
++    b.attach(&host); std::printf("inner define %s\n", std::getenv("INNER48") ? "48000" : "none");
++    auto T = [&](const char* n) { auto* p = f.find(std::string("tel.") + n); if (!p) { std::fprintf(stderr, "no %s\n", n); std::exit(1); } return p; };
++    // held51 BUILD KSIM rpm x x x x: held 24 s floored, then 2 s read each 64 samples: the compressor's flow over its knee (T0), the ratio, the shaft, the turbine's inlet: mean, sd, least, most
++    const double R = 0.10471976; std::vector<float> l(512), r(512); tee::SimControls c; tee::TelemetryFrame q; const char* N[] = {"boost.efficiency", "boost.ratio", "boost.flow", "boost.shaftSpeed", "boost.turbineIn", "boost.gate", "engine.torque"};
++    auto play = [&](double s, auto&& each) { long k = long(s * SR / 64 + .5); for (long j = 0; j < k; ++j) { host.setControls(c); host.process(l.data(), r.data(), 64); host.service(); if (host.telemetry(q)) each(); } }; auto no = [] {};
++    c.mode = 2; c.dynoSpeed = float(std::atof(argv[3]) * R); play(.25, no); c.ignition = 2; play(1.75, no); c.ignition = 1; play(1, no); c.throttle = 1; play(24, no);
++    std::vector<std::vector<double>> v(7); play(2, [&] { for (int k = 0; k < 7; ++k) v[k].push_back(q.get(*T(N[k]))); }); std::printf("TR %s", argv[3]);
++    for (auto& x : v) { double m = 0, s = 0; for (double y : x) m += y; m /= x.size(); for (double y : x) s += (y - m) * (y - m); std::printf(" | %.4g sd %.3g [%.4g %.4g]", m, std::sqrt(s / x.size()), *std::min_element(x.begin(), x.end()), *std::max_element(x.begin(), x.end())); } std::printf("\n");
++}
+diff --git a/docs/handoffs/n4-stand17/owner-rows.txt b/docs/handoffs/n4-stand17/owner-rows.txt
+new file mode 100644
+index 00000000..7586ef71
+--- /dev/null
++++ b/docs/handoffs/n4-stand17/owner-rows.txt
+@@ -0,0 +1,70 @@
++
++ twin-turbo 0.80 WJ PULL 2000:460[459-461]b28 2250:566[563-568]b8 2500:690[690-691]b18 3000:717[717-718]b0 3500:708[708-709]b0 4000:695[695-696]b0 s 13.23
++   floored from cruise 2000 1s:396 2s:461 5s:570 10s:588 30s:588 60s:599 settled ('600', '34', '5.7')
++   floored from cruise 2500 1s:480 2s:674 5s:708 10s:705 30s:707 60s:706 settled ('707', '15', '1.8')
++   floored from cruise 3000 1s:651 2s:726 5s:722 10s:722 30s:722 60s:723 settled ('723', '0', '0.9')
++   held 1496:389 1768:485 2040:618 2312:683 2584:717 2856:723 3128:727 3400:723 3672:712 3944:710 4216:712 4488:708 4760:704 5032:702 5304:694 5576:674 5848:658 6120:647 6392:632 6664:621 | kW 433
++   edge 2390:38 2465:39 2540:3 2615:3 2690:3 2765:3 2840:2 2915:2
++
++ twin-turbo 0.80 GJ PULL 2000:461[460-462]b29 2250:561[560-561]b15 2500:660[653-669]b25 3000:708[707-709]b0 3500:701[701-701]b0 4000:693[693-694]b0 s 13.40
++   floored from cruise 2000 1s:394 2s:462 5s:548 10s:553 30s:558 60s:564 settled ('587', '33', '-1.0')
++   floored from cruise 2500 1s:477 2s:652 5s:677 10s:678 30s:680 60s:680 settled ('681', '27', '1.8')
++   floored from cruise 3000 1s:647 2s:719 5s:714 10s:714 30s:713 60s:714 settled ('715', '0', '0.9')
++   held 1496:391 1768:486 2040:595 2312:659 2584:683 2856:712 3128:719 3400:716 3672:707 3944:708 4216:711 4488:706 4760:702 5032:700 5304:692 5576:671 5848:654 6120:642 6392:628 6664:615 | kW 429
++   edge 2390:40 2465:40 2540:39 2615:40 2690:38 2765:13 2840:3 2915:3
++
++ twin-turbo 0.75 WJ PULL 2000:484[483-485]b14 2250:618[617-619]b0 2500:698[695-699]b0 3000:707[707-707]b0 3500:701[700-701]b0 4000:688[687-689]b0 s 13.04
++   floored from cruise 2000 1s:407 2s:488 5s:633 10s:627 30s:632 60s:644 settled ('647', '36', '9.4')
++   floored from cruise 2500 1s:508 2s:711 5s:716 10s:715 30s:717 60s:715 settled ('717', '0', '1.5')
++   floored from cruise 3000 1s:679 2s:720 5s:716 10s:717 30s:715 60s:720 settled ('718', '0', '0.8')
++   held 1496:404 1768:540 2040:655 2312:689 2584:712 2856:716 3128:722 3400:717 3672:705 3944:702 4216:705 4488:701 4760:696 5032:695 5304:686 5576:665 5848:649 6120:638 6392:625 6664:612 | kW 427
++   edge 2390:38 2465:3 2540:2 2615:3 2690:3 2765:2 2840:2 2915:3
++
++ twin-turbo 0.75 GJ PULL 2000:485[484-486]b12 2250:604[603-607]b14 2500:656[652-658]b26 3000:694[693-695]b0 3500:694[693-695]b0 4000:688[688-689]b0 s 13.23
++   floored from cruise 2000 1s:406 2s:488 5s:597 10s:598 30s:605 60s:610 settled ('619', '40', '5.8')
++   floored from cruise 2500 1s:506 2s:672 5s:679 10s:678 30s:680 60s:678 settled ('680', '22', '1.5')
++   floored from cruise 3000 1s:669 2s:712 5s:708 10s:707 30s:709 60s:708 settled ('709', '0', '0.8')
++   held 1496:405 1768:528 2040:627 2312:663 2584:682 2856:707 3128:714 3400:711 3672:702 3944:701 4216:704 4488:699 4760:694 5032:691 5304:683 5576:662 5848:645 6120:634 6392:620 6664:604 | kW 422
++   edge 2390:39 2465:38 2540:37 2615:13 2690:3 2765:3 2840:3 2915:3
++
++ twin-turbo 0.70 WJ PULL 2000:517[514-520]b10 2250:674[671-677]b13 2500:682[679-685]b0 3000:696[693-698]b0 3500:694[692-695]b0 4000:680[679-681]b0 s 12.91
++   floored from cruise 2000 1s:422 2s:526 5s:645 10s:646 30s:647 60s:646 settled ('648', '35', '3.3')
++   floored from cruise 2500 1s:547 2s:710 5s:709 10s:709 30s:709 60s:710 settled ('711', '0', '1.2')
++   floored from cruise 3000 1s:691 2s:714 5s:712 10s:712 30s:710 60s:711 settled ('712', '0', '0.7')
++   held 1496:425 1768:566 2040:651 2312:715 2584:706 2856:709 3128:716 3400:710 3672:697 3944:693 4216:696 4488:693 4760:688 5032:686 5304:676 5576:656 5848:640 6120:627 6392:607 6664:587 | kW 410
++   edge 2390:3 2465:3 2540:3 2615:2 2690:3 2765:3 2840:2 2915:3
++
++ twin-turbo 0.70 GJ PULL 2000:515[514-517]b13 2250:633[632-635]b25 2500:646[645-646]b17 3000:685[684-685]b0 3500:688[687-690]b0 4000:679[678-680]b0 s 13.13
++   floored from cruise 2000 1s:420 2s:524 5s:622 10s:626 30s:626 60s:625 settled ('628', '36', '3.1')
++   floored from cruise 2500 1s:542 2s:682 5s:683 10s:681 30s:681 60s:680 settled ('683', '14', '1.2')
++   floored from cruise 3000 1s:684 2s:703 5s:701 10s:700 30s:701 60s:704 settled ('703', '0', '0.7')
++   held 1496:425 1768:545 2040:629 2312:668 2584:691 2856:700 3128:707 3400:704 3672:695 3944:693 4216:695 4488:690 4760:685 5032:682 5304:673 5576:653 5848:637 6120:622 6392:600 6664:579 | kW 404
++   edge 2390:38 2465:37 2540:4 2615:3 2690:3 2765:3 2840:3 2915:3
++
++ flat-plane 1.0 WJ PULL 2000:419[419-420]b0 2250:442[442-442]b0 2500:462[461-463]b0 3000:516[516-517]b0 3500:670[669-671]b0 4000:770[768-772]b0 s 8.03
++   floored from cruise 2000 1s:401 2s:437 5s:459 10s:461 30s:463 60s:465 settled ('469', '0', '4.7')
++   floored from cruise 2500 1s:412 2s:472 5s:543 10s:571 30s:607 60s:682 settled ('639', '36', '32.7')
++   floored from cruise 3000 1s:430 2s:546 5s:791 10s:791 30s:791 60s:792 settled ('792', '0', '3.3')
++   held 1760:434 2080:479 2400:572 2720:708 3040:792 3360:789 3680:787 4000:777 4320:763 4640:744 4960:741 5280:739 5600:718 5920:706 6240:703 6560:695 6880:689 7200:685 7520:683 7840:676 | kW 555
++   edge 2580:14 2655:37 2730:40 2805:45 2880:1 2955:2 3030:2 3105:2
++
++ flat-plane 1.0 GJ PULL 2000:423[423-423]b0 2250:452[451-453]b0 2500:479[479-480]b0 3000:543[542-545]b0 3500:706[705-708]b0 4000:761[759-764]b0 s 7.81
++   floored from cruise 2000 1s:405 2s:445 5s:473 10s:478 30s:479 60s:483 settled ('487', '0', '6.1')
++   floored from cruise 2500 1s:422 2s:494 5s:579 10s:617 30s:705 60s:649 settled ('671', '36', '16.1')
++   floored from cruise 3000 1s:442 2s:573 5s:790 10s:788 30s:788 60s:789 settled ('790', '0', '3.0')
++   held 1760:443 2080:500 2400:630 2720:727 3040:789 3360:788 3680:786 4000:771 4320:757 4640:741 4960:745 5280:749 5600:735 5920:725 6240:718 6560:701 6880:687 7200:680 7520:676 7840:667 | kW 548
++   edge 2580:32 2655:37 2730:45 2805:46 2880:46 2955:2 3030:2 3105:1
++
++ flat-plane 0.95 WJ PULL 2000:421[421-422]b0 2250:446[445-447]b0 2500:467[467-468]b0 3000:539[539-540]b0 3500:738[735-739]b0 4000:766[765-767]b0 s 7.83
++   floored from cruise 2000 1s:401 2s:440 5s:465 10s:467 30s:470 60s:472 settled ('477', '0', '5.4')
++   floored from cruise 2500 1s:411 2s:480 5s:592 10s:689 30s:672 60s:703 settled ('689', '34', '8.9')
++   floored from cruise 3000 1s:440 2s:586 5s:789 10s:791 30s:788 60s:790 settled ('791', '0', '2.7')
++   held 1760:439 2080:489 2399:689 2720:733 3040:791 3360:788 3680:784 4000:772 4320:758 4640:737 4960:736 5280:733 5600:711 5920:700 6240:694 6560:688 6880:683 7200:679 7520:677 7840:670 | kW 550
++   edge 2580:37 2655:45 2730:2 2805:2 2880:1 2955:2 3030:2 3105:2
++
++ flat-plane 0.95 GJ PULL 2000:427[426-429]b0 2250:458[457-459]b0 2500:486[486-486]b0 3000:567[566-568]b0 3500:769[768-769]b0 4000:754[753-755]b0 s 7.63
++   floored from cruise 2000 1s:406 2s:452 5s:483 10s:486 30s:490 60s:493 settled ('499', '0', '8.1')
++   floored from cruise 2500 1s:425 2s:503 5s:636 10s:668 30s:708 60s:695 settled ('675', '34', '5.6')
++   floored from cruise 3000 1s:451 2s:611 5s:789 10s:789 30s:787 60s:788 settled ('788', '0', '2.5')
++   held 1760:448 2080:518 2400:636 2720:794 3040:789 3360:786 3680:783 4000:767 4320:752 4640:734 4960:738 5280:742 5600:727 5920:717 6240:711 6560:694 6880:681 7200:674 7520:670 7840:661 | kW 543
++   edge 2580:44 2655:45 2730:46 2805:2 2880:1 2955:2 3030:2 3105:1
+diff --git a/docs/handoffs/n4-stand17/predictions.txt b/docs/handoffs/n4-stand17/predictions.txt
+new file mode 100644
+index 00000000..b9d63201
+--- /dev/null
++++ b/docs/handoffs/n4-stand17/predictions.txt
+@@ -0,0 +1,171 @@
++Wed Dec 30 15:19:27 UTC 2026, before the long holds (240 s, heat pressed) and the hot vee's sizes at 2000 with the heat pressed.
++Boxer 3000, all: does NOT reach 100 kPa in 240 s; settles 325-335 N m both ways. zc alone the same within its seed (petrol: the other three patches do not touch it).
++Three 2500: ship climbs on, 175-185 on every seed; all stays 144-151.
++Four 1786: both trees reach 120 kPa on every seed; all later than ship by 20-40 s.
++Six 1800: ship and all each to one state both ways within 5 N m.
++Hot vee at 2000, pressed: 0.95 585, 0.9 625, 0.85 640, 0.8 656; all surging; the gain of 0.8 over 1.0 about 22 %, not a third.
++Wed Dec 30 15:20:13 UTC 2026, the three diesels WITHOUT the housing's give (R + 1750 + the vanes' loop): torque within 1 % of the four together at every point; the 2.0 at 1750 surges a little more or less, 305-315; pickup 1300 910-920.
++Wed Dec 30 15:20:57 UTC 2026, the rate test (whole engine at 96 and 192 kHz, seed 1, from below, 160 s, heat pressed). If the sag is what held the boost up:
++boxer 3000 ship 398 at 48k (gate) -> under 370 at 96 -> under 345 at 192; zc 325 at 48k, 96 and 192 within 10 N m. Three 2500 ship 163+ -> 154 -> 149; zc 145 +-4.
++If instead both trees move together with the rate, something else in the engine is rate-bound and this test settles nothing.
++Wed Dec 30 15:39:40 UTC 2026, the hot vee's sizes at 2500, 3000 and 6000 with the heat pressed: within 1 % of the 14:01 table; at 2500 0.8 reversed 0.00 on all, 0.85 above 0.02 on one or two seeds of three; at 3000 0.85 and 0.8 reversed 0.00; 6000 none reversed, 0.8 -6 to -7 %.
++Wed Dec 30 15:40:53 UTC 2026: THE RATE TEST ABOVE WAS WRONGLY SET and is struck before it ran: the engine runs at 96 kHz inside whatever the host's rate; every run of N4's was at 96. Now by the INNER rate: 48 (TEE_ENGINE_RATE_48000, the application's Economy), 96 (its Full), 192 (a scratch copy). 3 seeds, from below, 160 s.
++Boxer 3000: ship 48 on the gate, 398-405; ship 96 400 (known); ship 192 330-365; zc 48 and 192 within 10 of 326.
++Three 2500: ship 48 on the gate or near, 185-200; ship 96 173 (known); ship 192 153-163; zc 48 and 192 within 5 of 147.
++The survey, seed 1, 48 against 96, 39 points: ship differs by over 3 % at 5 to 9 points, all petrol and below the gate; zc at no more than 3.
++Wed Dec 30 15:48:04 UTC 2026, READ of 48/192: three as predicted for ship (180, 173, 151), zc 163/147/144 (48 MISSED: moves 11 %); boxer ship 398/400/347,400,402 (192 MISSED on two seeds of three), zc 344/326/321 (48 MISSED).
++Before 384 (3 seeds, 240 s): boxer ship 325-350 on ALL three, zc 316-323; three ship 145-150, zc 141-146. If any boxer seed still reaches the gate at 384 the sag is not the whole of what holds the shipped one up.
++Wed Dec 30 15:56:57 UTC 2026, WHO IS RIGHT ON THE BOXER at 3000 shipped, VER-F 300 (own heat, 300 s) or N4 400 (pressed at 3 and 5 s)? Seed 1, 900 s: own heat; pressed twice; pressed 12 times; the intake pressed too. Prediction: all four end within 5 N m of each other by 900 s, nearer 400; if own heat ends flat at 300 and pressed flat at 400, the engine has two states there and the press chooses.
++Wed Dec 30 16:21:32 UTC 2026. FOUND: a seed at load redraws each cylinder's fixed bias, so a seed is another engine; the application always plays the default draw. Before the table on that draw (seed 0): torque within 2 % of the seeds' mean at every point NOT on a spool knee; boxer 3000 332, three 2500 151, four 1786 below 330; hot vee sizes within 3 %.
++Overshoot, the three against shipped, kPa over target: 2.0 +8 to +20 at 2200 and 3000, settled sooner; pickup and tractor +2 to +8.
++Economy (48 inside) against Full, shipped draw: petrol short of target up to +20 % (boxer to its gate), on target and diesels within 1.5 %.
++Wed Dec 30 16:28:45 UTC 2026. FOUND: the probe HELD tCool, tOil, tSurf at the warm start's; the application does not. Free, the boxer at 3000 is 300 (VER-F's), held 332. Queue restarted free (out11). Before it: free against held: petrol on target -1 to -3 %, short of target -5 to -10 %; diesels -1 to -2 %; the three's gains stand (the 2.0 at 1750 +20 % or more, at 2000 no surge).
++Wed Dec 30 16:29:27 UTC 2026, the rate test FREE, before it: the default boxer shipped 48 >340, 96 300, 192 288-294; the give 48 290-300, 96 285, 192 280-284. The three shipped 160+ / 147 / 141, the give 142-150 / 137 / 134-137. Off the line, free: the boxer spreads 285 to 400, fewer than half on the gate.
++THE BAR (the lead's, 16:28, before the runs): peak no more than 16 % over the settled boost, floored at a held speed, within 5 % in 3 s, the default engine, each vaned build. N4 reads "in 3 s" as from the boost's first reaching 90 % of where it settles.
++Wed Dec 30 16:38:09 UTC 2026, the loop with a base position (open by the speed's share of the design speed), its integral from 0 as a correction (scratch F). 2.0 floored: 2200 peak +8 to +12 %, 3000 +10 to +16 %, 1800 as now; 90 % no later than 0.3 s after the three's.
++Wed Dec 30 16:46:26 UTC 2026, G (wastegate's rule): peaks +1 to +12 % but the 2.0 at 1800 stuck at 122. H: the gain on the measured boost (e - 1), the integral alone carrying the target. Prediction: 2.0 2200 +4 to +10, 3000 +8 to +15, 1800 reaches 140; 90 % up to 0.5 s later.
++Wed Dec 30 16:48:13 UTC 2026, H FAILED (2.0 +22/+23 %). K: G's drain only while the error has more than halved over the loop's integral time. Prediction: as G at 2200 and 3000 within 4 points, 1800 reaches 140 (90 % by 5.5 s), pickup and tractor as G.
++Wed Dec 30 16:51:53 UTC 2026, K FAILED (1800 surges, 3000 +21 %). L: G's drain only within a spool; a spool ends inside 10 % or when the boost has stopped coming for one integral time. Prediction: as G at all but 1800; 1800 reaches 140, 90 % by 6.5 s, peak under +8 %.
++Wed Dec 30 16:53:26 UTC 2026, L good on the 2.0, no trigger on the pickup and tractor (their error stands at 1, pedal shut). M: a spool starts too when the error FALLS by more than the band within the integral's time. Prediction: as G at pickup and tractor within 3 points; the 2.0 as L.
++Wed Dec 30 16:54:58 UTC 2026, M meets the peak everywhere; 1800 slow (90 % at 9.35 s). N: coming = the error fallen by the band within the integral's time, the one test for start and end. Prediction: 1800 90 % by 6.5 s, the rest as M.
++Wed Dec 30 17:06:33 UTC 2026, the case's bounds, before its run: 2.0 2200 and 3000 the lead's bar; pickup 2200 the peak 16 %, its dip no deeper than 9 % (shipped 7.2 to 7.4 at four moments, a 1.5-point margin).
++Wed Dec 30 17:13:05 UTC 2026, the truck's brake at 1500, engaged at 8 moments (4.0 to 6.1 s after the press, 0.3 apart), three loops: prediction: each loop's most shaft spreads 0.95 to 1.01 with the hunt's phase, the mended no higher than the shipped by more than 0.01 in the mean.
++Wed Dec 30 17:19:14 UTC 2026, P: the plenum (0.8 of the displacement, engine.fm's) counted in the loop's delay. Prediction: the truck's gain 0.98 -> 0.4 to 0.5, its brake at 1500 under 0.97 at all 8 moments, no hunt; the seven floored points inside the bar still, 2.0 at 3000 the nearest (+12 to +15 %); 90 % later by up to 0.5 s.
++Wed Dec 30 17:39:22 UTC 2026, X's mild six (boost.model 1, ecu.model 1, sound.model 1), held 4268 rpm full, free, 13 of X's engines and the default. Prediction: ONE spread of settled boost, no gap wider than a third of it: X's two clusters are the lift's sound crossing a line, not two states of the boost.
++Wed Dec 30 19:28 UTC 2026, before the three on N2's five (default, free, 80 s; tips 40 s). The loop's patch needs one hunk's context moved, no line changed. Prediction: with N2's stage law the gains stand: 2.0 at 1750 within 5 % of the three's 310, 1800 and 2000 at 320 with no surge; pickup 1300 still surging, within 3 % of 903; tractor within 1 %; floored peaks inside the bar at the six points that met it, the 2.0 at 3000 nearest it; the pickup's dip at 2200 under 9 %.
++Census, the three against shipped: only diesels with vanes (and any governed diesel the margin touches) move; every petrol the same hash.
++Wed Dec 30 19:33 UTC 2026, FOUND: free, the coolant runs to 420 K at full pedal on the petrols. Before the held runs: hot vee sizes held read 3 to 6 % over the free, the order of the sizes the same, surge no less: 0.8 quiet at 2500, none quiet at 2000. The three held: diesels within 2 % of free, no surge at 1800 and 2000. Economy with the three within 2 % of Full.
++Wed Dec 30 19:45 UTC 2026, the 23 (sim 42261eba; petrols with P's bake), before its runs: free and held within 1 % on every petrol row but the boxer at 3000 (within 4 %); coolant free under 374 K everywhere. The hot vee's sizes within 3 % of main's free plus 3 to 6 %: 0.8 quiet at 2500, no size quiet at 2000. The three on the 23: the diesels' rows within 1 % of main's; overshoot inside the bar as on main, the pickup at 2200 missing in time as on main.
++Wed Dec 30 20:30 UTC 2026, before the hot vee felt as a person feels it (each size on its own tables, the 23; the heat free from the warm start; the pipes settled at the cruise, not at full pedal). (a) held, cruise pedal 0.2 for 40 s, floored: 2000 rpm at 10 s: 1.0 420-450, 0.85 460-520, 0.8 480-540, none at 90 % of its settled boost inside 10 s; 2500: 0.85 and 0.8 at 90 % inside 10 s, 1.0 later. (b) the pull in sixth, the gearbox set to manual so that it holds the gear: at 2000 the three within 10 %; at 2500 0.8 over 1.0 by 10 to 25 %; at 3500 within 5 %.
++Own tables: 1.0's equal P's bake to the digit; 0.85 and 0.8 on their own within 3 % of on 1.0's.
++Wed Dec 30 21:26 UTC 2026, the four on N2's tree (the 23 with N2's five), each on its own tables. one = the shipped file fed as one; match = N2's 3l and 3p.
++Census of N2's five: every turbine build moves (the stage law), no natural or supercharged one; between 40 and 70 of 305.
++Settled: vee one 410-430 at 2000, 540-600 at 2500, 740-770 at 3000; vee match 455-475, 570-620, 730-760. Six one = six match within 1 % but for turbEta; at 1800 both 400-430 (S1's cam in, no misfire). Flat match 760-790 at 3000 for 688 shipped. Four match 240-255 at 1500, 365-380 at 2000.
++Felt: vee match in sixth at 2000 within 5 % of shipped's 410, at 2500 within 10 % of 523. Four match at 2000 from the cruise: 90 % in 5-10 s.
++Gauges: shipped's turbine inlet temperature some 670 K on the vee, some 1050 on N2's tree.
++Wed Dec 30 22:02 UTC 2026, the other nine and first.json, the 23 against the 23 with N2's five, heat held. By N2's 3k and 3p: the kei up at 3000 (75 to 90 on the old base), the same from 3500. Boxer and three DOWN or UP at the boost's coming-in by 5 to 15 % (no sign claimed), all others within 3 % in the middle. The diesels with the three on N2's: 2.0 at 1800 still 320 within 1 %, no air back; 1750 within 5 %; pickup and tractor within 2 %. first.json at 2000 as the four fed as one, down by 25 % or more; at 3500 within 5 %.
++Wed Dec 30 22:46 UTC 2026, smaller housings on N2's tree with their own tables: six 0.40 at 1800 440-460, 2500 575-583, 4500 505-515; vee 0.40 and 0.45 at 2000 445-470, 2500 645-690 (0.45 the more), 3000 700-720, 6000 640-665.
++The header's heat transfer at a third (HEAT's trial, no proposal), settled on the matched builds: vee 2000 510-540, 2500 700-740; six 1800 430-460; four 1500 270-290; flat 2310 650-700. In the pull less: vee 2500 +5 to +10 %.
++Wed Dec 30 23:23 UTC 2026, the page of pulls, today against N2's five and the matches, each on its own bake, at 2000 / 2500 / 3000: boxer +2 / +5 / +12 %; five +2 / +3 / +8; kei 0 / +2 / +4; three +4 / +8 / +12; rotary within 3; V6 +5 / +15 / 0; first.json as the four, +10 / -8 / -8; diesels with the three as in section 28, 0 from N2's.
++Wed Dec 30 23:35 UTC 2026, PROVISIONAL, HEAT's lengths (primLen 0.16 four and vee, 0.13 six; colLen 0.06) under N2's five, the SHIPPED housing (run as one scroll), own tables: held: six 1800 430-480; vee 2000 450-480, 2500 730-760; four 1500 215-235, 2000 300-390. So: not the source's yet on any of the three low down; a housing still to be asked of the four.
++Wed Dec 30 23:39 UTC 2026: the lengths moved before a row was read (HEAT, VER-E's geometry): primLen vee 0.20, six 0.17, four 0.14, colLen 0.06; the predictions above stand for these.
++Wed Dec 30 23:43 UTC 2026, the diesels on short pipes, PROVISIONAL lengths of my own by HEAT's rule (primLen 2.0 0.20, pickup 0.27, tractor 0.36; colLen 0.06), the 23 without and with the three: held with the three 2.0 1500 +3 to +8 %, 1750 317-320, 1800 and 2000 320 the same; shipped 1800 +2 to +8 %, still fluttering; pickup 1300 +2 to +4 %; tractor within 1 %. Floored: peaks up by 0 to 4 points, no hunt, 2.0 at 3000 inside 16 %; 90 % sooner by 0.3 to 1 s at 1800.
++Wed Dec 30 23:50 UTC 2026: the diesels' lengths are HEAT's (pickup 0.32, tractor 0.42 + 0.07), set before a row was read; the predictions stand.
++Wed Dec 30 23:52 UTC 2026, the match, once, on the short pipes (0.75, own bakes): four at 2000: 0.40 372, 0.45 385, 0.50 330; at 1500 240 / 225 / 215; six at 1800: 0.40 520, 0.45 450; vee divided at 2000 490, at 2500 660.
++Wed Dec 30 23:53 UTC 2026, THE CRITERION FOR THE MATCH ON THE SHORT PIPES (the lead's, before its runs): the four: the pull at 2000 and 2500 not under today's (271, 391), no flutter where today has none; of those that pass the one that gives up least at 4500 held; if none passes, say so. The six: no flutter where today has none (1800 held: today none from below). The vee: no flutter at 3000 held.
++Wed Dec 30 23:54 UTC 2026: the clutch held (5000 N m, scratch): the six's seconds to 4000 today 19.4 (slips little), on the lengths 18.0; the rotary reads for the first time. The vee on the lengths at size 0.9: 3000 quiet; 0.8: 2500 quiet too; 2000 flutters on all.
++Thu Dec 31 00:33 UTC 2026, the vee on its lengths, N2's five, shipped scroll as one, own tables: size 0.8: within 2 % of on 1.0's (601 / 710 / 733 / 650), 3000 quiet; 0.75: 2500 quiet, 2000 still flutters, 6000 -2 %; 0.7: 2500 and 3000 quiet, 6000 -4 %. CRITERION, written before: no flutter where today has none; the pull not under today's (410 / 520 / 712 / 706 / 695) by more than 1 % at any speed; of those the least flutter low down; then the least given up at 6000 held (today 657).
++Thu Dec 31 00:36 UTC 2026: the flutter in the pull at four more moments: six today flutters in 1 to 3 of 4 below 2500 (two states), six on the lengths and 0.45 the same; the kei's 2250 and 2500 on the lengths flutter in all 4, today's in none.
++Thu Dec 31 00:56 UTC 2026, the long end of VER-E's ranges (primLen V6 0.22, kei 0.16, three 0.14, six 0.21, colLen 0.06), own tables: the flutter does not go by it on any of the four (a step of 0.02 to 0.04 m is small), the gain stays within 3 %. And N2's five on today's pipes: the V6 from above at 2000 flutters there too (it is the boost that brings it, not the pipe); the kei's 2500 does not.
++Thu Dec 31 01:20 UTC 2026, the loop on short pipes, first a reading: where the vanes hold at the seven points on both pipes against their first place by the match. Prediction: 0.05 to 0.12 more open than the first place on the short pipes at 2200 and 3000, within 0.04 on the long, on the 2.0 alone.
++Thu Dec 31 01:24 UTC 2026: MISSED: the first place is off at 3000 by 0.17 on BOTH pipes (0.75 for 0.92), not by the gas's heat. Three scratch forms, no new law: A the same rule's gains at the engine's speed now (the volumes fill faster), D the rule's PID form (the volumes' lag as the derivative), AD both. Prediction at 2.0 3000 short: A 19 %, 4 s; D 12 %, 2 s; AD the same as D. On the long pipes no worse than 14 % and 2.6 s; the risk in D is the pulses: a ring at 1800, the tractor's brake.
++Thu Dec 31 01:27 UTC 2026: D and AD FAIL (ring on the pickup and the tractor, the 2.0 at 1800). C: AD with one engine cycle in the delay (the charge burns and leaves a cycle on); E: the filed gains at the speed now, with the volumes' lag as the derivative. Prediction: C holds the pickup, still rings the tractor at 1300; E holds all, the 2.0 at 3000 short 17 to 19 %: misses.
++Thu Dec 31 01:30 UTC 2026: C and E as predicted but C holds the tractor too; both 20.7 % at 3000 short. F, G: the same two with the rate taken over the whole delay (the volumes' lag and the dead time: the boost as it will be when the vanes' move arrives). Prediction: 3000 short 15 to 18 %; no ring in F; G safest.
++Thu Dec 31 01:35 UTC 2026: F and G no better at 3000 (20.5): the rate is not the cure. THE CAUSE is the first place. By the shaft's balance (compressor's work at the target over both efficiencies now, the gas's heat, the pressure behind the wheel, the nozzle's own flow law) the vanes' holding place comes out within 0.015 at six of six points, 1800 to 3000, three engines, no number fitted. H: that as the first place, the filed gains; HA with A's gains. Prediction: 3000 short 8 to 13 %, in 2.5 s; 1800 90 % sooner; the bar met at all but the pickup's 2200.
++Thu Dec 31 01:38 UTC 2026: H, HA FAIL (swings of 100 to 180 kPa): the flow now goes with the boost: a second gain. J, JA: the flow the engine would have at the target. Prediction: no ring; 3000 short 8 to 13 %.
++Thu Dec 31 01:42 UTC 2026: J rings too (the efficiencies move with the boost). M, MA: the same balance worked out once at apply, speed by speed, on the build's own maps at the match's own 900 K, only the pressure behind the wheel live. Prediction: the place within 0.05 on the 2.0, 0.10 too open on the pickup (its gas is 817 K); no ring; 3000 short 10 to 15 %.
++Thu Dec 31 01:44 UTC 2026: M is off by 0.05 to 0.32: no a-priori place. AND MY 01:35 'six of six within 0.015' IS WORTH NOTHING: at a steady state the balance restates the measured opening. C2: C with half a cycle, from the inlet's closing to the exhaust's opening, for a whole one. Prediction: 3000 short 16 to 18 %, no ring.
++Thu Dec 31 01:47 UTC 2026: C2 17.1 %, 3.01 s at 3000 short: a hair out; the pickup at 1700 short 3.7 s: out; the long pipes all inside, the pickup at 2200 (2.4 s) for the first time. C3: the derivative's filter a tenth of its time (the usual N = 10) for a fifth. Prediction: 15 to 16.5 %; more ripple in the vanes.
++Thu Dec 31 01:50 UTC 2026: MY 'FROM ABOVE' IS A STEP: 4500 to the speed at once, the pedal floored. Prediction: ramped over 3 and 20 s, and lifted, coasted and floored again, the six, the V6 and the kei stay quiet in most of three moments each; the step's entry is what starts it.
++Thu Dec 31 02:42 UTC 2026, the vee at 2000: the mean point 1.45 of the knee, the two turbos taking turns. Predictions: calm: held quiet by a heavy duct and let go, it falls back into the swing (one state here, unlike the six at 1800); one (both compressors as one): quiet; avg (speeds shared): still swings; the volume small: quiet or nearly, large: worse; a recirculation valve 6 to 10 % open: quiet, for 5 to 10 % of torque; a flatter line left of the knee: less, not gone.
++(stamp corrected: written 02:42, not 02:48) the pair's rule (the faster one's gate by the speeds' difference, SIMC's gain by the plant): prediction: today's vee at 2000 quiet, 485 to 494 N m; 0.80 quiet, 680 to 709; the six at 1800 by a step quiet; ripple opens the gate by 2 to 5 % on the mean; at twice the gain a buzz; with a hair of 0.5 % the same quiet for less.
++Thu Dec 31 02:44:31 UTC 2026 the same rule reading the parting's mean over two turns: prediction: the mean gate 1 % not 5, today 480 to 494 quiet, 0.80 up to 700 if it holds the swing with its longer delay (0.072 s against a swing of 0.2 s: I doubt it at gain 1, 30 % for 0.80).
++Thu Dec 31 02:45:37 UTC 2026 the parting less its learned ripple (no delay): prediction: today 485 to 494 quiet at gain 1; 0.80 quiet near 700 at gain 2, breaks at gain 1.
++Thu Dec 31 02:46:25 UTC 2026 sweep of the raw rule, gain 1, 2, 4 by hair 0.15, 0.3 %: prediction: some pair (2, 0.15) keeps today's quiet above 470; none reaches 650 quiet on 0.80.
++Thu Dec 31 02:47:39 UTC 2026 the raw rule, gain 1 with a hair of 0.15 %, elsewhere: prediction: 0.80 at 2500 quiet at a loss of 40; 6000 within 1 % of as is; the six quiet at a loss of a fifth.
++Thu Dec 31 02:49:59 UTC 2026 the published low-speed line (A: choke's flow alone; B: the knee's share too): prediction: A quiets today's at 2000, B too; 0.80 (tip 293 m/s) as it is at 2000 and 2500; the six at 1800 by a step quiet under B.
++Thu Dec 31 02:52:35 UTC 2026 the boost capped at low speed so the gates stand open, the rule two-sided round it: prediction: with the cap alone it still turns; cap and rule quiet; 0.80 at 2000 at 70 kPa 570 to 600 N m.
++Thu Dec 31 02:54:19 UTC 2026 the ideal cure (one speed) by size: prediction: at 2500 0.75 720, 0.80 725, 1.0 715, all quiet; at 2000 1.0 on its lengths 500.
++Thu Dec 31 02:55:38 UTC 2026 the ceiling elsewhere: prediction: 0.80 at 2500, 110 kPa quiet from 1800 and from 3500 too; 0.75 at 2000 quiet at 90; today's at 2500 quiet nowhere above 60.
++Thu Dec 31 02:57:09 UTC 2026 the pull in sixth from 1500: prediction: the gate rule slows it by a third; the ceiling of 110 kPa on 0.80 costs 0.1 s to 4000 and takes the back away at 2500.
++Thu Dec 31 03:07:03 UTC 2026 CARD 18, the line bent below 309 m/s (g and K held under 161): predictions, before any run: the six quiet at 1800 from every entry; the V6 and the kei quiet too; the vee's 0.80 as it was; every petrol 2 to 10 % MORE torque at its lowest held speeds where it flutters and within 1 % where it does not and is over 300 m/s; from 3000 up within 0.5 %; the pull's time within 3 %, sooner; the diesels' wheels unmoved (their sizing point lies over Mach 0.9), the 2.0 at 1500 moved by under 3 %, the tractor's 900 without back; the loop's peak within 1 point.
++Thu Dec 31 03:54:23 UTC 2026 the tips again: prediction: 2.0 at 3000 breaks on the pushed tree with and without the five (its content or idle changes), not on the 23.
++Thu Dec 31 03:56:41 UTC 2026 the bar by moments: prediction: 2.0 at 3000 on the five breaks in half the moments (a late poke of the ripple over 5 %), the pickup at 1600 in all; today's loop is worse at both.
++Thu Dec 31 04:04:49 UTC 2026 the line AND its efficiency (0.60 at tip Mach 0.47 as drawn, ours 0.71): prediction: the gain of 6 to 15 % off boost is mostly the efficiency my bend gave for nothing: left 0 to 4 %; the six's flutter at 1800 gone from three entries of four still; pulls within 2 % of today.
++Thu Dec 31 04:26:56 UTC 2026 the stack by the other order, sim 5cba88a8, the same tree: prediction: every point the 23's to the last figure (section 39).
++Thu Dec 31 04:54:10 UTC 2026 the four held between 1500 and 2000, 60 s: prediction: new below today from 1650 to 1900 by up to a quarter, above it nowhere there.
++Thu Dec 31 04:59:45 UTC 2026 the four held on A/R 0.40, 0.45: prediction: 0.45 holds 1800 on its gate (over 370) and gives 340 or more at 1750; 0.40 holds from 1700.
++Thu Dec 31 05:40:42 UTC 2026 every petrol held, today and then: prediction: the vee, the V6, the rotary, the flat-plane under today nowhere by over 5 % but the vee at 6000 (1 %); the six at 1800 under today's upper state by 12 %; the five and the boxer level.
++Thu Dec 31 05:59:36 UTC 2026 THE THREE's ONE TRIAL, its threshold the lead's: no cell held 1500 to 3000 with more air back than today, the pull at 2000 and 2500 not under today's. Tried: turbo size 0.70 (both wheels), on the short manifold: the band where it flutters is where the boost is between some 20 and 70 kPa; at 0.70 I expect the gate from 1750 to 1850 rpm, so the band falls to 1500, where today flutters 29 %; and the real engine makes its 170 N m from 1400 to 1500, so a small turbo is its own. Predictions: 2000 and over clean; 1750 a coin, over 11 % if it fails; 6000 3 to 5 % under. Today's pipes with N2's five, read beside: 2250 about 11 % back, so THAT breaks the rule too.
++Thu Dec 31 06:01:49 UTC 2026 the three kept as today's by a line of its build: its turbine stated at A/R 0.41, 1.15 of the matched 0.358, on today's pipes: prediction: today's air back to 3 points, its torque to 4 %, and 1 % under at 5000 or none.
++Thu Dec 31 06:06:32 UTC 2026 the four's length: 0.20 and 0.26 beside 0.14, A/R 0.45, own bakes; the threshold the lead's: held 3000 at 340 or more, the pull at 2000 and 2500 not over 3 % under 0.14's. Prediction: 0.20 makes 329, 0.26 335 at 3000: none; the pull at 2000 5 and 9 % under.
++Thu Dec 31 06:13:41 UTC 2026 the lobes: prediction: on today's long pipes they cross near 3300; with the change at 3600 and its own bake the four makes 370 at 3000 and 355 at 3500 held, from below and from above; between 3300 and 3600 the lobe hangs on the way it came.
++Thu Dec 31 06:18:46 UTC 2026 (A) the phase right for the lobe in use, the change at 3100: the threshold the lead's: no cell over 3 % under today's, by the same way. Prediction: 3000 from above 345 for 350, 1.5 % under; from below 376; 3125 to 3500 2 to 3 % under: it holds, by a hair.
++Thu Dec 31 06:28:54 UTC 2026 the six's 0.40: its threshold the lead's: no cell settled over 5 % under today's, the pull at 2000 and 2500 not over 3 % under 0.45's, no flutter where 0.45 has none. Prediction: 1775 550, 1800 555: it holds the settled, the pull +5 % at 2000 and -1 at 2500, and flutters at 1500 to 1600, where 0.45 has none: fails there.
++Thu Dec 31 06:30:12 UTC 2026 the three at 0.70 on the bent map: prediction: back 25, 30, 22, 15 % at 1500, 1625, 1750, 1875 for 27, 37, 30, 25.
++Thu Dec 31 07:00:51 UTC 2026 the four at 0.46 and 0.47, inside the back pressure's bound (1.69, 1.68 of 1.7): prediction: 0.46 on its gate at 1800 settled and by 15 s from a cruise; 0.47 at 1825; pulls between 0.45's and 0.50's.
++Thu Dec 31 07:43:47 UTC 2026 the pull at 2500, three moments each: prediction: today 388 to 393, 0.47 386 to 390: no difference.
++Thu Dec 31 08:16:19 UTC 2026 the over-boost case's gate: 10, 12, 13, 14, 15, 16 mm on 0.47 and 0.50, cut off and at 150 kPa: prediction: 12 mm 245 and 225 kPa off; 14 mm 215 and 195: 0.50 falls short at 14; 12 passes on both with 10 % of room.
++Thu Dec 31 08:39:38 UTC 2026 the Economy player's case alone, five times on 14384999: prediction: alone's 99.9th 2.8 to 4.5 ms, beside 3.5 to 5.5: green five of five, the least room 0.7 ms. On 1d41b0ad the player alone the same to 0.5 ms.
++Thu Dec 31 08:41:14 UTC 2026 the Economy player before and after, one probe: prediction: alone the same within 0.5 ms; beside: 1d41b0ad's 99.9th 4 ms, the round's 4.5; no block late on either; the round's bake three times longer.
++Thu Dec 31 09:10:31 UTC 2026 THE PREDICTOR's settled, (a) its size: every shipped boosted build, its default curve against a 90 s hold with no settle at five of the curve's own speeds (4th, 7th, 10th, 13th, last), today's tree and the stack: prediction: today a quarter of the points over 1.5 %, none over 6 %, both signs but more over than under; the diesels under 1 % above 1500 and the worst at low speed, where the turbo is slowest; the blower and the rotary under 1 %; the stack the same count within three. The cause: every test in it is a cycle's (1 % a cycle at 6000 rpm is 50 % a second), so it passes at once on any shaft.
++Thu Dec 31 09:11:39 UTC 2026 the five [!mayfail] cases, today and the stack (0.47, 0.80, 0.41, trial bake), each by its own checks: prediction: LayoutTest and RedlineTest pass on both (a mark that can go); H6 and H7 fail on both with the same figures, there is no turbo in them; the gate's passes today and fails on the stack.
++Thu Dec 31 10:09:18 UTC 2026 the gate run again (the first gave no line at all: 34 empty results, the probe's headers were the round's and its libraries the stack's; to be confirmed): same prediction. The twin-scroll case: two builds found, no bit; the flat-plane put back: red.
++Thu Dec 31 11:10:07 UTC 2026 every unsettled point of both trees held 90 s too: prediction: half of them over 1.5 %, the worst 20 to 30 % under (the V6, the three or the pickup on the edge of boost).
++Thu Dec 31 11:10:24 UTC 2026 THE THRESHOLD FOR THE CHOICES ON G's PIPES (the lead's, 11:10, before any run): a choice stands if all of: no held cell, no pull and no boost at the table's speeds more than 5 % either way from what the owner was shown; the order among the sizes shown side by side unchanged (the four's neighbours 0.45 and 0.50 run too, the vee's 0.75 and 1.0, the six's 0.40); spool no later than a tenth; no flutter where that table had none; the tests' bounds unmoved.
++Thu Dec 31 11:12:29 UTC 2026 THE MEND's trial: settled also asks that the mean boost of the last W s stands within X of the absolute pressure of the W before: (0.25 s, 0.3 %), (0.5, 0.3), (0.25, 0.15); prediction: at 0.25 and 0.3 the tops (rotary, four 6700, pickup 2774) come inside 1.5 %, the settled ones over 1.5 % from 8 to 2 or 3; engine time +15 %; the edge points (vee 2100, flat-plane 2340) not helped: they stop at their 8 s with a drift a tenth of what any such rule asks.
++Thu Dec 31 11:44:27 UTC 2026 the 12 and 16 s limits: prediction: of the 27 unsettled points 3 % or more from the hold at 8 s, at least 20 stand nearer it at 16 s; half of all unsettled settle by 16; the curve 25 % longer at 12, 45 % at 16.
++Thu Dec 31 14:06:14 UTC 2026 a still-moving boost given the knock's time (up to 8 s and the settling) under forms 0.5 and 0.25: prediction: unsettled back to some 50 of 320, over 1.5 % at five speeds as without or one less, engine time +8 % over the form alone.
++Thu Dec 31 14:24:22 UTC 2026 the mend at 0.5 s, 0.3 %, a drifting boost held on: EngineTest:1019 and :731 on the stack: prediction: both green, 1019 within 1 %, 731 within 1.5 % of the peak.
++Thu Dec 31 14:32:09 UTC 2026 the mend's prices: prediction: the first curve (6 points) of a turbo petrol 0.3 to 0.8 s later of some 3; refined +20 %; the bake: under 5 % of the boosted petrols' knock cells move, by a step or two of half a degree, the cam's rows none or one; no diesel, no unblown cell. The rotary's row red without the mend and green with.
++Thu Dec 31 14:53:48 UTC 2026 the form in the windows' rule too (0.3 % of the absolute pressure between the two 1 s windows) with 12 s: prediction: today's four at 1733 stays marked or comes within 5 %; no settled point over 5 % on either tree but that one; unsettled 15 to 25; engine time +30 % over as it is.
++Thu Dec 31 16:44:56 UTC 2026 the four at 1733, today and the stack, 240 s unpressed, from below and from above: prediction: today the two do not meet in 240 s (from above holds 380, from below 262): two states kept by the gas's heat; the stack: they meet within 60 s near 292. The two nightlies at 0.25 s: 1019 green, 731 green, by less.
++Thu Dec 31 16:54:38 UTC 2026 the four at 1733 met from both sides near 277 (today) and 307 (the stack) in 240 s: MY PREDICTION MISSED (two states today). Now with the walls fully hot at 2467 first, and the heat pressed at once on arrival as the ribbon does: prediction: pressed at once it stays up near 120 kPa for a minute or more today: a second state held by the hot walls; unpressed it falls within 20 s; the stack falls in both.
++Thu Dec 31 17:05:16 UTC 2026 the gate's hunt, every shipped turbo build at every speed of its curve, floored, pressed at 5 and 7 s, 25 s read: prediction: today 12 points over 10 kPa, the window 6: the four's top gone with its 22 mm gate, the rotary's kept, the flat-plane's at 2787 less; periods 0.3 to 0.6 s; every one with a gate that swings by more than 0.3.
++Thu Dec 31 18:32:02 UTC 2026 CENSUS: prediction half met (today 13 over 10, but only 3 are the gate's; the window 11, the gate's ONE, and that one NEW: the hot vee at 6500, 41 kPa every 0.42 s, today 5). Now the vee 5500 to 6800 at sizes 0.75, 0.80, 1.0, a second moment (LATE): prediction: 0.80 hunts from 6300 up, 0.75 from 6000, 1.0 nowhere.
++Thu Dec 31 18:34:57 UTC 2026 the gate's stroke 40, 45, 60 kPa for 30: prediction: at 45 the vee's 0.80 quiet at 6500, 0.75 half quiet; today's four at 6500 to 6700 under 10 kPa; the rotary halved; at 60 all quiet; the mean boost the same (the loop's integral).
++Thu Dec 31 18:35:37 UTC 2026 X-097's 72 plays at 45 kPa: prediction: B30 14 of 72 to the digit; B45 5 or fewer; the stack at 30 about as B30, at 45 3 or fewer. The whole census at 45: the gate swings at 1 point or none; no point worse by over 3 kPa; torque and held boost within 1 %, but the spring-only diesels' held boost 5 to 10 kPa higher (a wider stroke opens less at the same boost); t90 within 0.1 s.
++Thu Dec 31 18:58:43 UTC 2026 the boost, its calibration and the diesels' cases with the stroke at 45: prediction: calibration.boost.rest (1.70) RED: the four at 6500 holds 86 kPa for 75 with less gate: the ratio 1.68 falls rather, for boost is up more than p3? I say 1.66, green; the over-boost case green, its uncut 246 within 5; gate cases that read a lift at a pressure red if any.
++Thu Dec 31 19:06:14 UTC 2026 the mild six held, spring alone, size 0.5 as X's build has it: prediction: size 0.5 hunts at every stroke to 60, quiet at 90; 0.7 quiet at 45; 1.0 quiet at 30; the lag at 10 ms quiets 0.5 at 30 (the lag is what rings), at 80 ms worse.
++Thu Dec 31 19:08:32 UTC 2026 the lag at 20 and 10 ms for 40, X-097's 72 plays on the window: prediction: 20 ms with 45 kPa: 3 or fewer; 10 ms with 45: 1 or none; 20 ms alone 5; the vee quiet at 20 ms alone.
++Thu Dec 31 19:55:54 UTC 2026 n4-gate-stroke's whole default tier: prediction: all green but G's lengths (EngineTest 867, 934).
++Thu Dec 31 19:57:34 UTC 2026 card 25's two cases: prediction: the cut in after 1.0 s, held 0.1 s under 85 %, 3 or more cycles in 14 s; flat-plane's pairs 360 apart; breaks: never lets go: releases 0; 3 s for 1: latest 3; pairs 1-2, 3-4: 180, red.
++Thu Dec 31 20:17:55 UTC 2026 the control: the 17 without the stroke, unbaked: prediction: the same three reds; the stroke on its own bake: host.sim.bakes and ui.build green.
++Thu Dec 31 20:54:06 UTC 2026 the flat-plane's and the vee's nudges, six a tree: prediction: the flat-plane's 5786 at the top overlaps (a tie); the vee's top row real by its load axis, its cam at 6500 a tie.
++Thu Dec 31 21:12:38 UTC 2026 the four's spring under the 45 kPa stroke: 50 for 60 kPa: prediction: 75 at 6500 and 73 at 6700 as at 30, duty over 0 there, no hunt (under 3 kPa), 2000 and 4000 the same; the kei's 10 for 0: 20 at the top for 26.
++Thu Dec 31 21:36:59 UTC 2026 n4-four-spring-45's whole tier over the stroke: prediction: the three known reds and no other.
++Thu Dec 31 21:54:30 UTC 2026 the 2.0 diesel's relief from 1.2 x target over the 45 kPa stroke, for shut below and wide open above: prediction: at 3940 the swing 22 to under 3 kPa, boost 169 to 172, torque the same (the fuel's own limit, 320), gate 0.03 to 0.1; the other diesels to the bit (never over 1.2).
++Thu Dec 31 22:52:57 UTC 2026 THE 2.0's BOOST OVER ITS TARGET: my guess: it is fuelled for 320 N m to 3800 (127 kW) where the real one has 110 kW: with ecu.powerMax 110000 the boost at 3392 to 3986 falls to 140 to 150 of 161 to 169, torque 300 at 3500, 263 at 4000; below 3280 the same to the bit.
++Thu Dec 31 22:53:58 UTC 2026 the 2.0's nozzle 1.15, 1.3, 1.5 times the matched (its shut stop the same metal), with 110 kW: prediction: 1.3 holds 140 to 3940 with vanes at 0.9; 1500 to 2000 within 2 % (the loop shuts them as far as before).
++Thu Dec 31 23:05:34 UTC 2026 the 2.0 as content: AR 0.68 (matched 0.590; 1.15), vaneMin 0.17 (0.195 of the matched area, the same metal), powerMax 110 kW; BOUNDS written now: held torque from 1500 to 3000 not over 2 % under today's; boost 2000 to 3950 within 3 kPa of 140; swing no larger than today's by over 2 kPa; time to 90 % of the boost no later than a tenth; idle within 5 rpm. Prediction: all hold but the time at 1750, 5 to 15 % later.
++Thu Dec 31 23:25:27 UTC 2026 n4-diesel-110-kw's whole tier: prediction: the three known reds; a case that reads the 2.0's torque or power over 3000 rpm may be red.
++Thu Dec 31 23:43:37 UTC 2026 the vanes' stop's case at 1250: prediction: with 0.17 188 to 193 N m, with 0.30 160 to 168; nudged by the rod within 3 N m.
++Thu Dec 31 23:47:01 UTC 2026 v2's whole tier: the known three.
++Thu Dec 31 23:55:23 UTC 2026 the slow pull (VER-G's: floored 6 s at 1200, 150 rpm/s), nine nudges of the bore: prediction: two ways in the new one at 1400 to 1600: surging as today's or past it, the boost 20 kPa apart; the stop nearer 0.195 gives one way with less boost.
++Fri Jan  1 00:12:34 UTC 2027 today's tree at 180 to 270 rpm/s: prediction: touchy at one or two of them.
++Fri Jan  1 00:27:01 UTC 2027 the five places: prediction: 45 parts and first.json agree; each of three files put back to 60: red.
++Fri Jan  1 00:27:25 UTC 2027 the grid of stops by rates: prediction: 0.22 or 0.23 gives 9 of 9 from 300 up and costs 1250 15 to 20 N m; 0.195 to 0.21 stay coins.
++Fri Jan  1 00:58:59 UTC 2027 the outlet's cure: prediction: held boost and torque of the flat-plane and the rotary within 0.3 %, idle's sound on the flat-plane softer by 0.5 LU or so, its sharpest step less by a third; form B the same within that.
++Fri Jan  1 01:06:48 UTC 2027 the cure's tier, the parts' case on it: prediction: the known three; a flat-plane bound in a listening case may move.
++Fri Jan  1 02:13:40 UTC 2027 THE TURBINE's LOSS BY TERM (the window, the outlet's cure): prediction: base 11 to 15 on the seven; linear theory from each one's own state within 1.5 dB; with the pipes' z at their own pressure the theory gives 7 to 11; the housing's volume to a quarter: under 0.5 dB; the stage's share out: under 1.5; a nozzle 1.3 times: 2 dB less, and its boost late.
++Fri Jan  1 02:42:54 UTC 2027 THE VALVE's FACE on the rough form, floored at 0.85 of the redline, the five (four, six, five, flat-plane, vee); forms: P the window; Z the pipes before the turbine at the collectors' mean; ZG and the valve's gain at it (G's whole before the turbine); B ZG with the face held at 0.28 of the mean; S ZG, the mean over 1 s for 0.2; M ZG, under the mean the face by the gas's law p = P (1 + 0.1296 d / P)^7.71 in place of the line; R the pipe's waves taken as the gas's Riemann variable: no gain, the same law on both sides of the mean. PREDICTION: lowest over mean: P 0.55 to 0.7; Z, ZG under 0.1 on three of five; S the same as ZG; B 0.28 by construction, acting on over 5 %; M 0.2 to 0.35; R 0.35 to 0.5, for without the gain a blowdown's own echo is a third smaller. The chain: a blowdown's compression comes back from the collector's wider end as a rarefaction of the same height, some 180 to 250 degrees after the opening. The loss and the gain in the band: M and R within 1 dB of Z.
++Fri Jan  1 02:52:15 UTC 2027 THE FACE, three ways of reading it: G's probe and X-051's nFloor read the arriving wave's pressure WITH NOTHING FLOWING, outside + 2 b; mine the face with the flow through the valve. Both, and the port's over the whole cycle (shut: the two are one; what a transducer in the port reads). Prediction: 'still' P 0.55 to 0.73 as G's; Z and ZG under 0.1 on four, five, vee, as G's; the whole cycle's lowest: P 0.5 to 0.6; ZG 0.2 to 0.4 (a shut valve sees the same rarefactions doubled); R 0.35 to 0.5.
++Fri Jan  1 03:00:51 UTC 2027 READ: G's reading reproduced (P still 0.62 to 0.75; Z, ZG under nothing on four of five): the floor is the STILL pressure, b's alone, not the port's. And my builds run the PASSES (valveSolve 0): B, M, R's law never reached: void as forms of the law. Again with the converged solve: Pc ZGc Bc Mc Rc. Prediction: ZGc as ZG (still at the 1 kPa floor on five, six, vee); Bc 0.28 acting on 10 to 25 % of open samples; Mc still 0.1 to 0.3, never the floor; Rc 0.38 to 0.5 still, the port's whole cycle 0.58 to 0.8; heard gain and torque of Mc, Rc within 1 dB and 2 % of ZGc.
++Fri Jan  1 03:09:15 UTC 2027 the flat-plane's gain by speed, floored, 3000 to 7600, P, ZG, R (the passes): prediction: between -4 and +6 dB by speed, the mean +2, under the other builds' +3 to +6; no speed-free reason: its pipes' echo lands on its bank's order.
++Fri Jan  1 03:18:06 UTC 2027 READ converged: M (the gas's law under the mean) keeps the still pressure at 0.34 or over and the port at 0.60 or over at all fifteen points, its gain in the band ZG's to 0.1 dB. Now X-051 itself (the three drives) on ZG, M, R; the mean over 1 s (Sc) and each primary's and valve's mean its own port's (Ic); the flat-plane and the vee over nine speeds, converged. Prediction: X-051 ZG red by floors on four, five, flat, vee; M and R floored 0 everywhere, chatter 0 but the kei; Sc, Ic within 0.05 of ZGc: no cure; the flat-plane +1 to +4 by speed.
++Fri Jan  1 03:36:27 UTC 2027 the turbine's loss on Pc, ZGc, Mc at the ten loaded points: prediction: Pc 10 to 14, ZGc 7 to 11, Mc within 0.2 of ZGc.
++Fri Jan  1 03:41:07 UTC 2027 VOID: X-051's case compiles its own tree's sim: my three runs were the window's. Again with the folder bound over (mount, private). Prediction: gF (G's scratch form) red as G read; ZG red on the five's, flat's, vee's pulls; M and gFM floors 0 everywhere, no chatter, no unfinished solve.
++Fri Jan  1 03:42:15 UTC 2027 G's own form (gFc) and the same with the gas's law under the mean (gFMc), converged, my probes: prediction: still at the floor on gF, port 0.5 to 0.75; gFM 0.34 or over, port 0.6.
++Fri Jan  1 03:48:45 UTC 2027 the brakes' cases ([brake]) on g0c, gFc, gFMc (converged) and gF (the passes as shipped): prediction: g0c green; gF as G read it; gFMc no worse than gFc.
++Fri Jan  1 03:55:05 UTC 2027 VER-F's two LOWs held in the outlet's own case: prediction: the outlet 8 to 20 K under 873 by the wheel's work; '- w' out: red; dpMass over the outflow alone: red; the old form still red.
++Fri Jan  1 03:56:14 UTC 2027 THE 13 BOOSTED BUILDS ON G's FORM WITH THE LAW (GL: the window's sim with it, converged where there is a mean) against the window (W), and the window with another seed (N): prediction: held boost within 1 kPa where a gate or vanes work; torque -5 to +4 %; the low speeds before boost -3 to +3 %; drive up 3 to 6 % at the top; the four's 1.70 over (1.76 or so); part pedal and idle within twice the seed's scatter but where there is boost; diesels move least.
++Fri Jan  1 04:22:50 UTC 2027 the points that moved most, held 60 s (six 1750, flat 2400 half pedal, v6 1800 half, vee 2040 half, four 1700): prediction: they come nearer: the law's tree spools sooner, and the settled boost differs by under 5 kPa.
++Fri Jan  1 04:26:19 UTC 2027 what brings the four back: A/R 0.47 to 0.49, 0.51, 0.53: prediction: 1.75 falls 0.03 a step: 0.51 gives 1.69; 1700 rpm loses 5 kPa a step (from 60 to 50: the window's 51).
++Fri Jan  1 04:35:18 UTC 2027 the four, its turbo as it is, the tail at 65 mm, and main and tail at 65: prediction: 1.75 falls to 1.70 with the tail alone, 1.66 with both; 1700 rpm gains 2 to 5 kPa.
++Fri Jan  1 04:44:56 UTC 2027 the flat-plane near 7000: G's form gains +3.8 at 6800 where my rough one gains 1: GL, GLA (its steepening kept), GLB (the pipes after the turbine at the outside's): prediction: the pipes after the turbine are the difference: GLB falls to the rough form's +1; the steepening under 0.5 dB.
++Fri Jan  1 04:46:17 UTC 2027 MISSED: it is the steepening (GLA falls to the rough form's figure, GLB keeps +3.3 or over). The window and the rough form with no steepening (P0, M0): prediction: M0 over P0 is +3.5 to +5 at every speed; P0 over P under 1 dB. NA engines passes against converged (four without its turbo, flat-plane 4.5, economy four, V12; full at 0.85 redline, half): prediction: torque within 0.3 %, every third-octave within 0.5 dB.
++Fri Jan  1 05:06:00 UTC 2027 two reds of GL are G's switch that turns the steepening off (passive housing 1.298; the pump's 760 Hz). GLA keeps the steepening: prediction: X-051 green still; its gain 1 to 3 dB less than GL at 0.85 redline on all five, 0.5 at half speed.
++Fri Jan  1 05:25:36 UTC 2027 the 13 held at full pedal with the steepening kept (GLA): prediction: within 1 % and 2 kPa of GL.
++Fri Jan  1 05:39:42 UTC 2027 G's clean form (C0) and the same with the steepening kept (CK): prediction: C0 red on the two, CK green on all; held points within 1 % of the scratch form's.
++Fri Jan  1 05:45:40 UTC 2027 the 2.0's map, start 1000 to 1600 by 25, five rates, seven bores, today against v3: prediction: today surges always from 1000 to 1600 at 150, coins at 300 and up under 1250; v3 never up to 1225 at every rate, a coin 1237 to 1262 at 150, always above at 150 and 225; at 300 and over hardly anywhere: the region shrinks at the low rates from below and wholly at the high.
++Fri Jan  1 05:58:01 UTC 2027 the four with N3's real pipe, 62 mm inside, main and tail, on the final form: prediction: 1.63 to 1.66 at 6500; its boost over the taper at 6500 by 5 to 10 kPa (at 65: 94 for 76 at 6460): the taper's case red: the gate must be matched with it.
++Fri Jan  1 06:26:39 UTC 2027 the four's exhaust as a whole: pipe 62 / 62, converter 2.7 times, gate 22.3 / 24.5 / 27; on W and on G's form: prediction: at the turbine's outlet 56 to 62 kPa at 6200; the gate 22.3 at 0.9 on W, 0.95 on G's; the ratio at 6500 1.68 on W, 1.75 on G's: so G's stays over 1.7 with the real exhaust; 1700 settled near today's 51 kPa on W, 60 on G's.
++Fri Jan  1 06:33:39 UTC 2027 S1's climb, the four at 1786 and the rotary at 1957, floored, 120 s, as shipped, without the table, without knock control: prediction: the gate shut throughout: under the boost threshold, the target never reached until the end; with the table the climb is there too but its retard small; without control (no retard) the boost stays near 1.4 atm: the loop is retard, T3, boost; gain under 1 at each but long.
++Fri Jan  1 06:36:04 UTC 2027 the rotary's pulls at 250, 500, 1000 rpm/s as it is (x0), pre-spool from 3000 (x1), the wait 0.2 s for 1 (x2), both (x3), both and the transfer half open (x4): prediction: x0 joins at 4900, 5000, 5500; x1 brings the second to 40 to 60 thousand by 4500 and joins at 4700 at 1000; x2 joins at 4700 with a dip of 30 kPa; x3 the least dip.
++Fri Jan  1 06:54:58 UTC 2027 the rotary's wait as a file, its case: prediction: share 0.55 to 0.6 at 5200, over 0.85 at 5300; retard under 1.5; falling: out once or never; held at 4550: in once; with 1 s back: share under 0.2 and 4 to 5.5 degrees: red.
++Fri Jan  1 07:16:49 UTC 2027 the 13 over the whole range, 20 held speeds, W against G's physics (steepening on): prediction: the flat-plane +5 % near 5900, +3 to 4 near 5000, -2 near 4000; the six +3.5 near 5600, +8 at 1750; the others inside 3 %; where the gate works the boost the same.
++Fri Jan  1 07:26:40 UTC 2027 the feet settled 60 s, with a seed beside: prediction: only the six's move stays over the seed's; the hot vee at 2584 comes back to within 1 %.
++Fri Jan  1 07:30:12 UTC 2027 the surge's edge by 50 rpm: prediction: with G's form 50 to 150 rpm higher on the vee and the flat-plane, the six none; the boxer and V6 none.
++Fri Jan  1 07:32:37 UTC 2027 the vee's size on G's form, 0.70, 0.75, 0.85 for 0.80; the flat-plane's 0.95, 0.90 for 1.0: prediction: each 0.05 smaller moves the edge 100 to 150 rpm down; 0.70 brings the vee to W's 2540; top boost held.
++Fri Jan  1 07:39:13 UTC 2027 the vee's compressor, quiet points 2580 (W) and 2900, 3100 (both): prediction: the mean flow over the knee the same within 2 %, its ripple half as large again with G's form, and its least nearer the knee: the pulse crosses, not the mean.
++Fri Jan  1 07:40:19 UTC 2027 the owner's rows, vee 0.80 0.75 0.70, flat-plane 1.0 0.95, W and G: prediction: in the pull G gives the vee -2 to -4 % at 2000 to 2500 and the same at 3000 up; 0.75 and 0.70 faster to 4000; the flat-plane 0.95 +5 to 10 % at 2000 to 2500.
+diff --git a/docs/handoffs/n4-stand17/t.py b/docs/handoffs/n4-stand17/t.py
+new file mode 100644
+index 00000000..aec23d00
+--- /dev/null
++++ b/docs/handoffs/n4-stand17/t.py
+@@ -0,0 +1,11 @@
++import re,numpy as np
++pt=lambda f:[[float(x) for x in l.split()[1:]] for l in open(f) if l.startswith('PT')]
++for l in open('cells'):
++    b,s,r=l.split()
++    for k in('WJ','GJ'):
++        P=[{int(m[0]):(float(m[1]),float(m[2]),float(m[3])) for m in re.findall(r'(\d+) rpm at\s+([\d.]+) s: (\d+) N m [\d.-]+ kPa back (\d+)',open(f'{b}.{s}.{k}.pull{w}').read())} for w in(0,3,6)]
++        try: print('\n',b[:10],s,k,'PULL',' '.join(f'{g}:{np.mean([p[g][1] for p in P]):.0f}[{min(p[g][1] for p in P):.0f}-{max(p[g][1] for p in P):.0f}]b{np.mean([p[g][2] for p in P]):.0f}' for g in(2000,2250,2500,3000,3500,4000)),'s %.2f'%np.mean([p[4000][0] for p in P]))
++        except Exception as e: print(b,s,k,'pull',e,P)
++        for c in(2000,2500,3000):
++            t=open(f'{b}.{s}.{k}.cr{c}').read(); a=re.findall(r'(\d+) s: (\d+) N m',t); z=re.search(r'settled (\d+) N m [\d.]+ kPa back (\d+) %.*?at ([\d.-]+) s',t); print('   floored from cruise',c,' '.join(f'{x}s:{y}' for x,y in a if x in('1','2','5','10','30','60')),'settled',z and z.groups())
++        H=pt(f'{b}.{s}.{k}.held'); print('   held',' '.join(f'{h[9]:.0f}:{h[3]:.0f}' for h in H),'| kW %.0f'%max(h[3]*h[9]/9549.3 for h in H)); print('   edge',' '.join(f'{h[9]:.0f}:{h[11]:.0f}' for h in pt(f'{b}.{s}.{k}.edge')))
+-- 
+2.43.0
+
