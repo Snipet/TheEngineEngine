@@ -1,4 +1,4 @@
-From b2ed2396e18b6bdc4789a67ec030d4207b53f422 Mon Sep 17 00:00:00 2001
+From 43cc326b6da1861dbc99f94da7e5f485892b209b Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 31 Dec 2026 15:34:25 +0000
 Subject: [PATCH] ecu: the rotaries of three and four rotors hold their idle
@@ -37,7 +37,7 @@ Claude-Session: https://claude.ai/code/session_01LFAGgPeYuNm1DBm6zZhAPk
  4 files changed, 125 insertions(+), 11 deletions(-)
 
 diff --git a/sim/ecu/ecu.fm b/sim/ecu/ecu.fm
-index 543004e4..7315547b 100644
+index 88d33bf2..58e3cac5 100644
 --- a/sim/ecu/ecu.fm
 +++ b/sim/ecu/ecu.fm
 @@ -40,10 +40,23 @@ const float OWN_QUICK_FROM = 0.08f;
@@ -75,7 +75,7 @@ index 543004e4..7315547b 100644
      float fireGap;      // and the longest gap between two of its firings, crank degrees
      float blow[2];      // each bank's blowdown gas, K (Combustion writes it at each exhaust valve's opening)
      float vSlip;        // the vehicle's values (vehicle()), and whether it has given them
-@@ -313,7 +327,8 @@ module Ecu
+@@ -344,7 +358,8 @@ module Ecu
              // (0.15: the reference's before a first start)
              // (as the Maps ECU's: what waited while the dyno held the speed is given as it lets go)
              const int held = state == 0 ? IDLE_FREE : heldBy(drive, gear, clutch);
@@ -85,7 +85,7 @@ index 543004e4..7315547b 100644
              if (held == IDLE_DYNO)
                  idleHeld = idleWaits(gain, idleHeld, idleInt, ie, d16);
              else
-@@ -328,12 +343,12 @@ module Ecu
+@@ -359,12 +374,12 @@ module Ecu
          }
          else if (rpmAvg < idleRpm + 500.0f)
              idleInt = fminf(fmaxf(idleInt + 0.5f * ie * d16, 0.0f), 1.0f);
@@ -100,7 +100,7 @@ index 543004e4..7315547b 100644
                        + OWN_CATCH_GAIN * fmaxf(iep - OWN_CATCH_FROM * idleRpm * 0.001f, 0.0f);
          }
          bypass = fminf(fmaxf(bypass, 0.0f), 1.0f);
-@@ -341,7 +356,8 @@ module Ecu
+@@ -372,7 +387,8 @@ module Ecu
          if (airConWait > 0.0f)
              bypass = fminf(bypass + airConAir, 1.0f);
          // and the spark, which acts at once: more torque when the speed sags, less when it runs up
@@ -110,7 +110,7 @@ index 543004e4..7315547b 100644
          // driven, it is an ECU's idle spark: with the throttle shut it takes the torque down as far as idling needs, without
          // the step back to full at idle + 450 (an engine whose cam and boost give more than its friction there, the
          // throttle shut, would run up into the overrun cut and out again, over and over); with the throttle open it only
-@@ -351,8 +367,7 @@ module Ecu
+@@ -382,8 +398,7 @@ module Ecu
          // its blips
          if (drive != 0 || (own && pedal < 0.02f && keyCount == 0))
          {
@@ -121,10 +121,10 @@ index 543004e4..7315547b 100644
          // holding a key's speed, the ECU trims the same way (as a drive-by-wire car holds revs in neutral)
          if (keyCount > 0 && state == 2 && drive == 0 && target > idleRpm + 120.0f && rpmAvg > target - 400.0f)
 diff --git a/sim/engine.fm b/sim/engine.fm
-index 156d6a8e..6c3cd4cd 100644
+index d415dec7..4ba5bfb8 100644
 --- a/sim/engine.fm
 +++ b/sim/engine.fm
-@@ -469,6 +469,7 @@ module Engine
+@@ -501,6 +501,7 @@ module Engine
          ecu.ownGeometry = 0;
          ecu.ownCrank = 0;
          ecu.fireGap = 0.0f;
@@ -132,7 +132,7 @@ index 156d6a8e..6c3cd4cd 100644
          cycleRefused = 0;
          tsSig = 0.0f;
          quiet = 1.0e9f;
-@@ -799,6 +800,7 @@ module Engine
+@@ -836,6 +837,7 @@ module Engine
          ecu.ownGeometry = customUse != 0 && cycleUse == 0 ? 1 : 0;   // (a two-stroke idles by its slide)
          ecu.ownCrank = customUse;
          ecu.fireGap = longestGap();
@@ -161,10 +161,10 @@ index b1f51a63..f72c724e 100644
    list(GET _tee_idle 0 _tee_tag)
    list(GET _tee_idle 1 _tee_limit)
 diff --git a/tests/sim/core/OwnIdleTest.cpp b/tests/sim/core/OwnIdleTest.cpp
-index 6723c315..2481c43e 100644
+index 9e4920a2..55318938 100644
 --- a/tests/sim/core/OwnIdleTest.cpp
 +++ b/tests/sim/core/OwnIdleTest.cpp
-@@ -1059,3 +1059,100 @@ TEST_CASE("the air conditioner stops no engine that has room for it, whenever it
+@@ -1087,3 +1087,100 @@ TEST_CASE("the air conditioner stops no engine that has room for it, whenever it
          CHECK(std::fabs(sum / n - asked) < 25.0);
      }
  }

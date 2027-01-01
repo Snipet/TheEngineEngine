@@ -1,0 +1,125 @@
+From 2090cdf6963551baf57785ca8f600c50ae190ded Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Fri, 1 Jan 2027 05:24:09 +0000
+Subject: [PATCH] tests: the core bench refuses a second one alive on its one
+ kept player, in words that say what to do
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgS18iAMhTAJ6tm4wT6
+---
+ tests/sim/core/BenchGuardTest.cpp | 31 +++++++++++++++++++++++++++++++
+ tests/sim/core/Engine.h           | 28 +++++++++++++++++++++++++++-
+ 2 files changed, 58 insertions(+), 1 deletion(-)
+ create mode 100644 tests/sim/core/BenchGuardTest.cpp
+
+diff --git a/tests/sim/core/BenchGuardTest.cpp b/tests/sim/core/BenchGuardTest.cpp
+new file mode 100644
+index 00000000..9189d1e0
+--- /dev/null
++++ b/tests/sim/core/BenchGuardTest.cpp
+@@ -0,0 +1,31 @@
++// tests/sim/core/BenchGuardTest.cpp: the bench's own rule (Engine.h): one alive at a time on the kept player.
++#include "Engine.h"
++
++#include <catch2/catch_test_macros.hpp>
++#include <catch2/matchers/catch_matchers.hpp>
++#include <catch2/matchers/catch_matchers_string.hpp>
++
++#include <type_traits>
++
++using tee::test::core::Bench;
++
++static_assert(!std::is_copy_constructible_v<Bench> && !std::is_copy_assignable_v<Bench>, "a copy would be a second bench");
++
++TEST_CASE("a second bench on the kept player is refused while the first is alive, and the first runs on", "[core][engine][bench]")
++{
++    const auto words = Catch::Matchers::ContainsSubstring("end the first bench before making the second");
++    {
++        Bench first("default");
++        first.start(0.5);
++        const double speed = first.tel("engine.speed");
++        CHECK(speed > 0.0);
++        CHECK_THROWS_WITH(Bench("default"), words);
++        CHECK_THROWS_WITH(Bench("default"), words);     // (a refused one is not counted, nor does it end the first)
++        CHECK(first.tel("engine.speed") == speed);      // (refused before the player is reset)
++        first.play(0.1);
++        CHECK(first.tel("engine.state") == 2.0);
++    }
++    Bench second("default");    // the first ended: made
++    second.start(0.5);
++    CHECK(second.tel("engine.state") == 2.0);
++}
+diff --git a/tests/sim/core/Engine.h b/tests/sim/core/Engine.h
+index 3a62889a..dd8a590d 100644
+--- a/tests/sim/core/Engine.h
++++ b/tests/sim/core/Engine.h
+@@ -12,6 +12,7 @@
+ #include <filesystem>
+ #include <map>
+ #include <memory>
++#include <stdexcept>
+ #include <string>
+ #include <vector>
+ 
+@@ -26,9 +27,13 @@ namespace tee::test::core
+         // One compiled player for the whole process (some 6.6 CPU-s a compile), never destroyed (01-rules.md section 4:
+         // a static that owns a compiled program must not be destroyed at exit), reset for each Bench: every Spec and
+         // Controls field at its default and Engine::init run again, as a new player's (EngineTest's "a kept player
+-        // reset" proves it to the bit against a fresh one). One Bench at a time.
++        // reset" proves it to the bit against a fresh one). One Bench at a time: a second would reset the first's engine under
++        // it, so it is refused (BenchGuardTest.cpp); a fresh one has a player of its own and is not counted. What this does
++        // not watch: a bare pointer to a kept player, as this function gives its caller and test::keptPlayer() gives its own.
+         static EnginePlayer* shared(bool fresh = false)
+         {
++            if (!fresh && live() > 0)
++                throw std::logic_error("two benches alive on the one kept player: end the first bench before making the second");
+             static EnginePlayer* kept = nullptr;
+             if (kept != nullptr && !fresh)
+             {
+@@ -53,6 +58,7 @@ namespace tee::test::core
+ 
+         // The build with some of its Spec fields set first (by Spec path, "ecu.highIdle"), as its file would state them
+         Bench(const std::string& build, const std::map<std::string, double>& set, bool fresh = false)
++            : counted_(!fresh)
+         {
+             std::string errors;
+             player_ = shared(fresh);
+@@ -67,8 +73,20 @@ namespace tee::test::core
+             for (const auto& [path, value] : set)
+                 b.values[path] = {value};
+             applyBuild(*player_, b);
++            // (last: a constructor that throws runs no destructor, and would leave the count up for every later case)
++            if (counted_)
++                ++live();
+         }
+ 
++        ~Bench()
++        {
++            if (counted_)
++                --live();
++        }
++
++        Bench(const Bench&) = delete;
++        Bench& operator=(const Bench&) = delete;
++
+         EnginePlayer& player() { return *player_; }
+         EnginePlayer::Controls& ctl() { return player_->controls(); }
+ 
+@@ -138,6 +156,14 @@ namespace tee::test::core
+         double load() const { return busy_ / played_; }
+ 
+     private:
++        // the benches alive on the kept player: 0 or 1
++        static int& live()
++        {
++            static int n = 0;
++            return n;
++        }
++
++        bool counted_;
+         EnginePlayer* player_;      // (the kept one; a fresh one is leaked on purpose, as the kept one is)
+         std::vector<float> left_ = std::vector<float>(kBlock), right_ = std::vector<float>(kBlock);
+         double busy_ = 0.0, played_ = 0.0;
+-- 
+2.43.0
+

@@ -97,6 +97,7 @@ Linux container, 4 cores, dev build. No window, no macOS, no Windows.*
 | `n4-outlet-heat.patch` (`bccda863…`) and `n4-parts-agree.patch` (`c202155e…`), over the 17, the stroke and the four's spring | **GO** each (section 99) |
 | `n4-diesel-110-kw-v2.patch` (`3fec63d8…`), for the window after the turbo's | **GO WITH** its words on the pull narrowed to what holds, and the coin near 1250 rpm a Known (section 101) |
 | `b-garage-unsettled-v2.patch` (`f3c6da96…`), over `n4-predict-settled` | **GO**; its cases hold less than they say (section 97) |
+| `b-garage-unsettled-v3.patch` (`3e8c76d9…`), in its place | **GO**: section 97's MEDIUM is closed (section 102) |
 
 **Across all of them: a golden here does not see colour** (MEASURED). `funkgui::fingerprint` hashes the geometry and the glyphs and leaves every colour out. So what these
 drawings say by ink alone (strong for stated and faint for derived, amber for a doubt) is held by no golden. It needs a check of its own.
@@ -2601,3 +2602,15 @@ Breaks made again on v3: the first's name alone lost with the second past the ed
 | The vanes gone | `:616`, `:664` |
 | The stop another in the engine's or the turbo's part | `PartsTest:38` |
 | The power another in its tune part; 300 N m for 320 (v1) | **NO TEST FAILS,** each: LOW |
+
+## 102. `b-garage-unsettled-v3` (`3e8c76d9…`), in the place of section 97's: GO
+
+*1 January 2027, 05:12 to 05:14 UTC. Against v2 it changes one file of tests, read whole; B's tree to the hash (`c01e6081`). The application's tests built, its seven cases run. Not the whole tier (B's: 1121 of 1122, the bake's key; 43 of 43).*
+
+| Break | v2 | **Now** (`GarageUnsettledTest`) |
+|---|---|---|
+| The words not drawn; both lines at one height | nothing | **`:325`**, each |
+| The ring on the power curve; at the next point | nothing | **`:352`; `:396`** |
+| The cursor's reach three steps for 0.6 | nothing | **`:392`, `:396`** |
+| A limiter's point marked | nothing | **`:404`, `:406`** |
+| The phrase cut and not the name; a forced point marked too | nothing | **NO TEST FAILS,** each: LOW |

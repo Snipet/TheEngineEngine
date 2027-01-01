@@ -1,4 +1,4 @@
-From 718ce358f0afad65f5482b1bd2c3a3b8a150403e Mon Sep 17 00:00:00 2001
+From f50a47f65ce2c91484267804a4946348b8ab313a Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 24 Dec 2026 23:36:12 +0000
 Subject: [PATCH] engine: the air conditioner is a torque, sized to its engine,
@@ -19,6 +19,10 @@ A motorcycle has none (car.kind), whatever its file asks for, nor has a
 two-stroke, whose slide nothing opens for it; the panel does not show the
 switch there, and says why.
 
+The ECU's model flipped (Ecu::handOver) hands over the idle's air without the
+compressor's, which whoever holds the idle adds of itself: counted twice, the
+idle flared by 57 to 90 rpm at the flip.
+
 Known: engines/rotary-4, whose idle is barely steady, still stops with it.
 
 Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
@@ -28,18 +32,18 @@ Claude-Session: https://claude.ai/code/session_01LFAGgPeYuNm1DBm6zZhAPk
  docs/manual/parameters.md             |   2 +-
  docs/models/mechanics.md              |   6 +-
  docs/parameters.md                    |   2 +-
- sim/core/friction.fm                  |  25 ++++--
- sim/ecu/ecu.fm                        |  18 +++-
- sim/engine.fm                         |   5 ++
+ sim/core/friction.fm                  |  25 ++++-
+ sim/ecu/ecu.fm                        |  24 ++++-
+ sim/engine.fm                         |   5 +
  sim/intake/intake.fm                  |  17 ++++
  sim/spec/engine.fm                    |   2 +-
  tests/sim/core/CMakeLists.txt         |   4 +-
- tests/sim/core/OwnIdleTest.cpp        | 113 ++++++++++++++++++++++++--
+ tests/sim/core/OwnIdleTest.cpp        | 141 +++++++++++++++++++++++++-
  tests/ui/build/EnginePagesTests.cpp   |   9 +-
  tests/ui/build/EngineSidebarTests.cpp |   7 +-
  tests/ui/build/OutlineTests.cpp       |   6 +-
  ui/views/engine/EngineSidebar.cpp     |   9 +-
- 15 files changed, 197 insertions(+), 30 deletions(-)
+ 15 files changed, 229 insertions(+), 32 deletions(-)
 
 diff --git a/docs/manual/help.tsv b/docs/manual/help.tsv
 index 6681bb41..ffa31c70 100644
@@ -170,7 +174,7 @@ index 49c5bb04..bf339b4d 100644
          fmep = rings + bearings + valves + constant + accessories;
          // (it holds the crank, it never turns it: none at rest, as the reference's fades in over the first 5 rad/s)
 diff --git a/sim/ecu/ecu.fm b/sim/ecu/ecu.fm
-index 71eb18fc..543004e4 100644
+index 38444aab..88d33bf2 100644
 --- a/sim/ecu/ecu.fm
 +++ b/sim/ecu/ecu.fm
 @@ -41,6 +41,13 @@ const float OWN_QUICK_FROM = 0.08f;
@@ -198,7 +202,29 @@ index 71eb18fc..543004e4 100644
      float lastFuel;     // the fuel of the last firing, kg (the injectors' duty)
      int cylinders;
      int ownCrank;       // 1: an engine on its own geometry, two-stroke or four (spec.engine.custom; Engine sets it): the starter's help
-@@ -326,6 +337,9 @@ module Ecu
+@@ -157,9 +168,11 @@ module Ecu
+     // and the default V8 given to it fell to 244 rpm
+     void handOver()
+     {
++        // (without the air opened for the air conditioner: both add it of themselves)
++        const float held = fmaxf(bypass - (airConWait > 0.0f ? airConAir : 0.0f), 0.0f);
+         if (spec->model == 0)
+         {
+-            idleInt = bypass;
++            idleInt = held;
+             idleHeld = 0.0f;
+             trimInt = 0.0f;
+         }
+@@ -169,7 +182,7 @@ module Ecu
+             one.speed.avg = rpmAvg;
+             one.speed.last = rpmAvg;
+             one.speed.rate = 0.0f;
+-            one.idle.integral = bypass;
++            one.idle.integral = held;
+             one.idle.slow = rpmAvg;
+             one.idle.startAir = 0.0f;
+             one.idle.trimInt = 0.0f;
+@@ -355,6 +368,9 @@ module Ecu
                        + OWN_CATCH_GAIN * fmaxf(iep - OWN_CATCH_FROM * idleRpm * 0.001f, 0.0f);
          }
          bypass = fminf(fmaxf(bypass, 0.0f), 1.0f);
@@ -208,7 +234,7 @@ index 71eb18fc..543004e4 100644
          // and the spark, which acts at once: more torque when the speed sags, less when it runs up
          trim = rpmAvg < idleRpm + 450.0f ? fminf(fmaxf(1.0f + 1.6f * (idleRpm - rpmAvg - 0.08f * rpmRate) * 0.001f, 0.55f), 1.35f) : 1.0f;
          // driven, it is an ECU's idle spark: with the throttle shut it takes the torque down as far as idling needs, without
-@@ -431,6 +445,8 @@ module Ecu
+@@ -460,6 +476,8 @@ module Ecu
                   bool shiftCut, int gear, float clutch, float omega, float manifold, float carSpeed, float gasT)
      {
          const float plateWas = throttle;
@@ -217,7 +243,7 @@ index 71eb18fc..543004e4 100644
          const bool rest = control0(d16, pedIn, drive, modwheel, pressure, rpm, fuelUse, warm, shiftCut, gear, clutch, omega);
          if (model1())
              control1(d16, drive, fuelUse, warm, gear, clutch, omega, manifold, carSpeed, gasT, plateWas);
-@@ -501,7 +517,7 @@ module Ecu
+@@ -530,7 +548,7 @@ module Ecu
              bypass = one.bypass;           // a diesel's idle governor: its fuel (Combustion::chargeDiesel)
          if (fuelUse == 0)
          {
@@ -227,10 +253,10 @@ index 71eb18fc..543004e4 100644
              limiting = one.limiter.active;
              dfco = one.overrun.on;
 diff --git a/sim/engine.fm b/sim/engine.fm
-index 0e2d3443..156d6a8e 100644
+index 3e394bb9..d415dec7 100644
 --- a/sim/engine.fm
 +++ b/sim/engine.fm
-@@ -1786,6 +1786,9 @@ module Engine
+@@ -1824,6 +1824,9 @@ module Engine
              car.lastDrive = 0;
          ecu.fillShare = intk.itbs != 0 ? 0.0f : intk.vPlenum / fmaxf(vTotal, 1.0e-5f);   // (N1, for card H: the idle spark's look-ahead)
          ecu.ownClutch = car.ownClutch() ? 1 : 0;
@@ -240,7 +266,7 @@ index 0e2d3443..156d6a8e 100644
          if (ecu.control(d16, ped, set.drive, set.modwheel, set.pressure, crank.rpm, fuelUse, heat.warm, car.shiftCut, car.gear,
                          set.clutch, crank.omega, intk.pPlenum, set.drive != 0 ? fabsf((float)car.v) : 0.0f, exh.gasTemperature(0)))
              crank.omega = 0.0f;
-@@ -2041,6 +2044,7 @@ module Engine
+@@ -2079,6 +2082,7 @@ module Engine
          intk.qThr = two.mIn / (1.18f * (spec.env.pressure / 101325.0f));     // (the carburettors' volume at the stated air: item 15)
          mech.torques(crank.rpm, crank.omega, strokeK, heat.viscK, fuelUse, smCR, vTotal, set.load, ecu.redRef, heat.tAmb, ecu.starterOn,
                       two.vd);
@@ -248,7 +274,7 @@ index 0e2d3443..156d6a8e 100644
          const float tf = fric.torque(&spec.engine, crank.omega, fmaxf(two.peak, 3.0e6f), oilK);
          heat.fricJ += tf * crank.omega * dt;
          tqAbs = dynoOn != 0 ? dyno.step(crank.omega, ctl.dynoSpeed, ctl.dynoRate, dt) : 0.0f;
-@@ -2292,6 +2296,7 @@ module Engine
+@@ -2332,6 +2336,7 @@ module Engine
          mech.torques(crank.rpm, crank.omega, strokeK, heat.viscK, fuelUse, smCR, vTotal, set.load, ecu.redRef, heat.tAmb, ecu.starterOn,
                       cyl[0].vd);
          // (a custom engine's friction by part: core/friction.fm, on the last cycle's peak pressure)
@@ -257,7 +283,7 @@ index 0e2d3443..156d6a8e 100644
          heat.fricJ += tf * crank.omega * dt;
          // (boost.model 1: the boost machinery's own step, and the torque it takes from the crank; card F)
 diff --git a/sim/intake/intake.fm b/sim/intake/intake.fm
-index bd2fd084..3e1722b0 100644
+index 17b65e7e..db109f2d 100644
 --- a/sim/intake/intake.fm
 +++ b/sim/intake/intake.fm
 @@ -39,6 +39,12 @@
@@ -273,7 +299,7 @@ index bd2fd084..3e1722b0 100644
  float statedBore(float d, float floor)
  {
      return d > 0.0f && d < floor ? floor : d;
-@@ -288,6 +294,17 @@ module Intake
+@@ -311,6 +317,17 @@ module Intake
          return qa - sMean[i];
      }
  
@@ -325,7 +351,7 @@ index 483b97b9..b1f51a63 100644
    list(GET _tee_idle 0 _tee_tag)
    list(GET _tee_idle 1 _tee_limit)
 diff --git a/tests/sim/core/OwnIdleTest.cpp b/tests/sim/core/OwnIdleTest.cpp
-index 649ff64a..6723c315 100644
+index 649ff64a..9e4920a2 100644
 --- a/tests/sim/core/OwnIdleTest.cpp
 +++ b/tests/sim/core/OwnIdleTest.cpp
 @@ -4,6 +4,8 @@
@@ -371,10 +397,38 @@ index 649ff64a..6723c315 100644
  }
  
  TEST_CASE("a foot rested on the pedal and lifted stops no archetype", "[core][engine][idle][nightly][feet]")
-@@ -956,3 +960,102 @@ TEST_CASE("at a stand the idle valve's integral goes back to its start's value",
+@@ -956,3 +960,130 @@ TEST_CASE("at a stand the idle valve's integral goes back to its start's value",
          CHECK(std::fabs(b.field(s.field) - s.value) < 1.0e-6);
      }
  }
++
++// The ECU's model flipped with the air conditioner on: the one that takes over is handed the other's air without the compressor's, which
++// it adds of itself. Counted twice it flared by 57 to 90 rpm
++TEST_CASE("the ECU's model flipped with the air conditioner on does not flare the idle", "[core][engine][idle]")
++{
++    for (const char* build : {"archetypes/twin-cam-roadster-18", "archetypes/hot-hatch-16-16v"})
++        for (const double to : {0.0, 1.0})
++        {
++            INFO(build << ", ecu.model to " << to);
++            Bench b(build);
++            std::string error;
++            b.warm();
++            REQUIRE(b.player().setSpec("ecu.model", 1.0 - to, error));
++            REQUIRE(b.player().setSpec("engine.airCon", 1.0, error));
++            b.start(10.0);
++            CHECK(b.field("ecu.airConOn") == 1.0);
++            const double was = b.field("ecu.rpmAvg");
++            REQUIRE(b.player().setSpec("ecu.model", to, error));
++            double most = 0.0, least = 1.0e9;
++            b.play(4.0, [&] {
++                most = std::max(most, b.field("ecu.rpmAvg"));
++                least = std::min(least, b.field("ecu.rpmAvg"));
++            });
++            std::printf("%s, air conditioner on, ecu.model to %.0f: %.0f rpm, then %.0f to %.0f\n", build, to, was, least, most);
++            CHECK(most < was + 50.0);
++            CHECK(least > was - 60.0);
++        }
++}
 +
 +// It was 2500 W at any speed: more torque the slower the engine turned, and nothing told the ECU: 18 of 46 stopped (N3)
 +TEST_CASE("the air conditioner's valve opens before its clutch closes, and neither stays when it is switched off", "[core][engine][idle]")
