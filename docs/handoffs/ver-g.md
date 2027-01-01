@@ -2510,7 +2510,7 @@ Not run: the nights, P's tree, a live device, the gas during a step, the glide u
 | turbo six, 0.15: today; the bound | 79; **134** | -26.1; -25.7 | 9; 5 | -32; -35 |
 | turbo four, 0.15: today; the bound | 79; **111** | -32.9; -34.3 | 5; 3 | -47; -50 |
 
-- **A FAULT, on the V12 today (judgement):** the lump comes some 15 times a second at the tailpipe and the crank hunts by 80 rpm with it. Held at 0.25 or 0.35 there is nothing of it. In the slow pull at 0.15 it is gone by some 1200 rpm.
+- **A FAULT, on the V12 today (judgement):** the lump comes some 15 times a second at the tailpipe and the crank hunts by 80 rpm with it. Held at 0.25 or 0.35 there is nothing of it. In the slow pull at 0.15 the knocks end between 1100 and 1240 rpm.
 - **The six and the four at 0.15: no fault a person would name.** A slow wander of 8 % and 4 % in a second on the two, gone with the bound.
 - **The next window alone steadies the V12's sound, without S1's bound, and not its knock:** there every charge lights before the spark, evenly, 100 a second (55 today). What is even is not heard as lumpy. So the ear is no judge of that fault; the torque is.
 - **The bound, for the ear:** at 0.15 the six and the four pull 40 to 70 % harder and are heard **within 1.5 LU** of before, the four the softer. *So nobody will hear the change; a driver will feel it,* and it is the right way: a light pedal that pulls. At 0.25 within 0.5 LU; at 0.35 the same.
