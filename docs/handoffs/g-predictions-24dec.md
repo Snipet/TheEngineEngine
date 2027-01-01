@@ -2986,3 +2986,23 @@ first, exhaust.bypass 0 to 1, 2.5 s on: the sharpest step typed over built 0.693
       the built run's step over its own mean across seeds is 1.3 or more;
   (c) at the built run's sharpest sample the turbine outlet (boost.mach.dpTemp) stands at its 2500 K ceiling.
   faccf7a1 is not in my clone: that reading waits on its commit from IE-C.
+
+Read (01:21Z, 1 Jan), the red night row on ce7e9cf2's sim (d872f13f; the gate tree's release build with a scratch copy of
+the row, put back after; builtSo's own runs, four seeds by themselves, the sharpest step 2.5 to 3 s after the write):
+  | seed | built | typed | typed / built | the outlet (dpTemp) at the built run's sharpest; the window's hottest, built / typed |
+  | 0 | 9.64e-5 | 9.73e-5 | 1.009 | 612 K; 2500 / 2311 K |
+  | 1 | 1.314e-4 | 8.53e-5 | 0.650 | 600 K; 1444 / 626 K |
+  | 2 | 1.078e-4 | 7.99e-5 | 0.741 | 254 K; 1158 / 616 K |
+  | 3 | 1.517e-4 | 9.22e-5 | 0.608 | 2500 K (the ceiling); 2500 / 617 K |
+  The mean typed over built 0.752: IN its hold (0.70 to 1.30) on ce7e9cf2, near; the window's night reads 0.693.
+  (a) under 0.8 here too: HELD (0.752).
+  (b) the BUILT run moved, not the typed: HELD as a direction: the typed run's sharpest steady at 8.0 to 9.7e-5, the
+      built run's 9.6e-5 to 1.52e-4. My figure (the built over its own seeds' mean 1.3 or more in the low seeds): MISSED
+      (1.08 to 1.25).
+  (c) the outlet at its 2500 K ceiling at the built run's sharpest sample: in ONE of the three low seeds (3); not in
+      1 (600 K) or 2 (254 K): MISSED as a rule. But the built runs' window runs the outlet far hotter (1158 to 2500 K)
+      than the typed runs' (616 to 2311 K, three of four near 620).
+  So: the built engine (first with bypass 1 from the start, the load path) carries a sharper step 2.5 s on than the
+  typed one, on 1d41b0ad's ancestor's sim already, the hot outlet in its window; the 2500 K moment is the sharpest in
+  one seed of four. My v4 is not in d872f13f and cannot act on first. The window's 0.693 against d872f13f's 0.752 is a
+  move of 0.06, about one of IE-C's 0.05 for the mean: not read here which of the window's files makes it.
