@@ -1,4 +1,4 @@
-From 1c7ef52c89eca0a8a91a441a7d22ccb6e7fa3fb2 Mon Sep 17 00:00:00 2001
+From d1396b95fc8c149195b8a3c7f616f8f592cb6d00 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 31 Dec 2026 20:30:37 +0000
 Subject: [PATCH] tests: core: a rotary's shared ports are never solved
@@ -14,10 +14,10 @@ Claude-Session: https://claude.ai/code/session_01LFAGgS18iAMhTAJ6tm4wT6
  1 file changed, 27 insertions(+)
 
 diff --git a/tests/sim/core/SharedPortTest.cpp b/tests/sim/core/SharedPortTest.cpp
-index 54eb853b..65eb50b8 100644
+index 56042c5d..801cf7cf 100644
 --- a/tests/sim/core/SharedPortTest.cpp
 +++ b/tests/sim/core/SharedPortTest.cpp
-@@ -154,3 +154,30 @@ TEST_CASE("shared ports: the faces of one port do not rob each other on little a
+@@ -156,3 +156,30 @@ TEST_CASE("shared ports: the faces of one port do not rob each other on little a
      CHECK(plenum < 30000.0);
      CHECK(most < 1.25 * least);
  }
@@ -26,7 +26,7 @@ index 54eb853b..65eb50b8 100644
 +// minute from 5 s after the key on each shipped rotary, the walls off and on: 0 solves. It wants the rotaries' idle law
 +// (H2's): without it a bare one's hunt empties the plenum. On the reference's intake the solve is never made at all, so
 +// those rows are short
-+TEST_CASE("shared ports: a minute of warm idle on every shipped rotary, never solved together", "[core][engine][ports][nightly]")
++TEST_CASE("shared ports: a minute of warm idle on every shipped rotary, never solved together", "[core][engine][ports][nightly][rotaries]")
 +{
 +    for (const char* build : {"archetypes/rotary-twin-13", "archetypes/rotary-twin-na-side-port", "engines/ref-16-rotary-2", "engines/rotary-3", "engines/rotary-4"})
 +        for (const double intake : {0.0, 1.0})
