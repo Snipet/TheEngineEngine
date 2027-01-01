@@ -3767,3 +3767,14 @@ bangs. No tuned constant: the cycle is the gas's own period, so a steady engine'
 followed within one cycle. Predictions, sixteen copies, valve+intake+boost and valve+boost+ecu: every shift and cut
 within 15 % of (B)'s or under, the 1-2 shift included; the key-off census 255 of 255 to the bit; [pipe-mean], [wall],
 X-051 green; the ten cars held 10 s within 1 dB of v2's in rms and 2 dB in any octave; torque within 0.5 %.
+
+Read (11:22:31Z), the cycle mean published once a cycle: MISSED on every count.
+- X's rows, sixteen copies: every event 2.0 to 5.4 (valve+intake+boost 1-2 4.87, 2-3 4.65, late cut 2.02; valve+boost+ecu
+  1-2 5.39, 2-3 3.51), against (B)'s 1.3 to 2.5 and v2's 1.2 to 3.6. The flap case red (the tractor 136.9 for 123.6,
+  +10.8 %).
+- Why: the hot vee's pre-turbine mean at full load varies from cycle to cycle, 226 to 287 kPa, where the 0.2 s meter
+  read 248 to 266. Published once a cycle, every pipe's z steps by up to 12 % at each publish, and each step is a click.
+  So the mean must move smoothly as well as quickly.
+## 11:22:31Z: a one-pole over one cycle (time constant 120 / rpm s, updated every 4th sample), before it runs
+The same members, the mean now pm += k (p - pm), k = 1 - exp(-4 / (rate x cycle)). Predictions: X's rows within 15 % of
+(B)'s or under on every shift and cut; the flap case green; the port row as v2's within 0.05.

@@ -22,7 +22,7 @@ TEST_CASE("vg pull", "[.vgpull]")
         {
             const double t = k * .001; if (k == 250) c.ignition = 2; if (k == 1250) c.ignition = 1; if (k == 3000) { c.shiftUp++; if (lever) c.lever = 1; } if (k == 6500 + int(dT * 1000)) c.shiftUp++; if (k == 8500 + int(dT * 1000)) c.shiftUp++; if (k == 11000) c.shiftDown++;
             c.throttle = float(t < 3.3 ? 0 : t < 3.5 ? .5 * (t - 3.3) / .2 : t < 4.5 ? .5 : t < 4.6 ? .5 + .5 * (t - 4.5) / .1 : t < 10.5 ? 1 : t < 10.55 ? 1 - (t - 10.5) / .05 : 0); c.brake = float(t < 12 ? 0 : t < 12.2 ? .6 * (t - 12) / .2 : .6); if (t > 13.5) c.clutch = float(std::min(1.0, (t - 13.5) / .2));
-            p->process(l, r, 48); std::fwrite(l, 4, 48, f); std::fwrite(r, 4, 48, f); if (k % 10 == 0) std::fprintf(g, "%.0f %.0f %.0f\n", rd("crank.omega") * 9.5493, rd("tel.boost.pressure"), rd("tel.car.gear"));
+            p->process(l, r, 48); std::fwrite(l, 4, 48, f); std::fwrite(r, 4, 48, f); if (k % 10 == 0) std::fprintf(g, "%.0f %.0f %.0f %.4f\n", rd("crank.omega") * 9.5493, rd("tel.boost.pressure"), rd("tel.car.gear"), rd("tel.boost.flow[0]"));
         }
         std::fclose(f); std::fclose(g); std::printf("J %s %s\n", name.c_str(), w.c_str()); std::fflush(stdout); w.clear();
     }

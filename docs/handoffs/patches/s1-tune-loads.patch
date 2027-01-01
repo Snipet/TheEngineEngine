@@ -1,4 +1,4 @@
-From e4c46771a83a79ec21ecd2ee96c8c85f463c8ff7 Mon Sep 17 00:00:00 2001
+From a049de620f5c1ec222330eefe0f3d379910129bc Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Fri, 1 Jan 2027 10:48:52 +0000
 Subject: [PATCH] telemetry, tune: the live point of each ECU map at the load
@@ -14,6 +14,7 @@ Claude-Session: https://claude.ai/code/session_01LFAGgRFLCqUWR2wQGFuR6o
 ---
  docs/models/ecu.md              |  5 ++-
  docs/ui/tune.md                 |  3 +-
+ scripts/lint-air.allow          |  2 +-
  sim/combustion/combustion.fm    |  3 +-
  sim/ecu/ecu.fm                  |  6 +++
  sim/ecu/ecu1.fm                 |  9 ++++-
@@ -22,7 +23,7 @@ Claude-Session: https://claude.ai/code/session_01LFAGgRFLCqUWR2wQGFuR6o
  tests/ui/views/TuneTests.cpp    | 37 +++++++++++++++++++
  ui/views/tune/TuneDemo.cpp      | 10 ++++-
  ui/views/tune/TuneWorkspace.cpp | 11 +++++-
- 10 files changed, 145 insertions(+), 8 deletions(-)
+ 11 files changed, 146 insertions(+), 9 deletions(-)
  create mode 100644 tests/sim/core/MapLoadsTest.cpp
 
 diff --git a/docs/models/ecu.md b/docs/models/ecu.md
@@ -55,6 +56,19 @@ index d851930f3..084134ff4 100644
  `ctl.bakeMaps`) and, when the Scope's `bakeCount` moves, copies `scope.baked*` into the table and turns the formula
  off, one step of undo; with no way to ask it copies the newest bake there is. Nothing else is computed here.
  
+diff --git a/scripts/lint-air.allow b/scripts/lint-air.allow
+index 9b3f457ed..819223e3b 100644
+--- a/scripts/lint-air.allow
++++ b/scripts/lint-air.allow
+@@ -64,7 +64,7 @@ sim/combustion/combustion.fm	cy->burnDur = (44.0f + 11.0f * fmaxf(0.8f - pPlenum
+ sim/combustion/combustion.fm	const float pc = cy->p * expf(1.35f * lr) / 101325.0f;
+ sim/combustion/combustion.fm	const float pTop = cy->p * expf(1.35f * lrT) / 101325.0f;
+ sim/combustion/combustion.fm	const float burnBase = (44.0f + 11.0f * fmaxf(0.8f - pPlenum / 101325.0f, 0.0f)) * (1.0f + 2.5f * dx) * burnK * bySpeed
+-sim/combustion/combustion.fm	adv -= fmaxf(ecu->spec->maps.knockLimit.at(rpm * 0.10471976f, pPlenum / 101325.0f), 0.0f);
++sim/combustion/combustion.fm	ecu->knockLoad = pPlenum / 101325.0f;
+ sim/combustion/combustion.fm	adv = 12.0f + 22.0f * sqrtf(fminf(rpm / ecu->redRpm, 1.2f)) - 8.0f * (pPlenum / 101325.0f - 0.4f)
+ sim/combustion/combustion.fm	cy->burnDur = (44.0f + 11.0f * fmaxf(0.8f - pPlenum / 101325.0f, 0.0f)) * (1.0f + 0.08f * rough * nz->gauss())
+ sim/combustion/combustion.fm	const float mapB = pPlenum / 101325.0f;
 diff --git a/sim/combustion/combustion.fm b/sim/combustion/combustion.fm
 index 079ea00b4..c0517c702 100644
 --- a/sim/combustion/combustion.fm

@@ -41,9 +41,24 @@ Ten of the eleven alike (at 64 and 480 all of them); `engine.cycle` never, for i
 
 **A load split between two blocks of 480,** its fields sent a quarter, a half or three quarters, one block, the rest; NO silence over it (as a tune's or a car's load is): 102 shipped builds, each over the one before it in the list, 306 splits: **0 stop, 0 lose a switch.** One reading. VER3's pair (`parts/cars/tractor` over `cams/continuous-lift`, 8 of 8) is not among them. So prediction 3's first half stands (few), its second is wrong at this block: 10 ms is longer than the fade.
 
-**How long a load's pushes take,** seen from a thread in the audio's place: a file 0.9 ms, an undo across it 0.8 ms, a tune 0.1 ms by the middle of 41: some 9, 8 and 1 in 100 would be met by a block of 10 ms. The machine was loaded, and of two runs only the second could be read: to be measured again.
+**How long a load's pushes take** (measured again, the machine quiet, 41 of each, four runs; seen from a thread in the audio's place, no silence over them), and with the mend:
+
+| | fields | span, the middle | a 10 ms block falls inside | with the mend |
+|---|---|---|---|---|
+| a file opened | 82 | 0.83 to 1.03 ms | 8 to 10 in 100 | one block, every time |
+| undone, redone across it | 82 | 0.65 to 0.85 ms | 7 to 9 | the same |
+| a tune | 10 | 0.08 to 0.10 ms | 1 | the same |
+| a car | 16 | 0.08 to 0.10 ms | 1 | the same |
+
+Prediction 1 stands for a file (2 to 10 in 100). Over an engine that runs, the silence already makes a whole build whole.
+
+**What it costs the audio thread:** nothing that can be told: blocks of 64 of an idling VR6, a field written before each, in four sections, the largest copied 9.6 KB: 188 to 189 us by the middle against 187 to 188 with no edit, in the one run the machine's clock held still; in the others the clock moves every row by a third, edit or none.
 
 **The mend, written (host and two lines of `engine.fm`), three cases, each red with its part out:**
 - *Whole:* the queue's producer holds its head back while one call writes (a load, a new document, undo, redo, an attach, a retry), and publishes once. The audio thread waits for nothing and does nothing more.
 - *Never lost:* the host keeps the Spec as asked beside the instance's, and lays a written section in whole; the engine knows a switch that waits already, and does not take it for another engine's making.
 - *Not covered:* picks that the interface writes field by field inside a gesture (the layout's, some modes'). A gesture can be a drag and stay open for seconds, so it must not hold the queue; such a pick would take the pair by name. To be listed for the lead.
+
+**STILL OPEN, and it is the road VER3's fault came by: a PART picked in GARAGE.** `shell/files/BuildFiles.cpp`, `applyFields()`, copies a part's fields one by one inside a gesture of its own, and does not go through `Build::load`. One line there would close it. Asked of the lead (1 Jan). The interface's other picks: the engine's choice, and a listed engine made one's own, come under the silence; the sizes said the other way, TUNE's table with its switch and the inspector's actions write two to a handful of fields at once and have neither.
+
+**The whole default tier on the tree of the mend as it is** (68c50066, over one-road v4): 1188 passed, 1 failed, 0 skipped of 1189, `host.sim.bakes`, the stale keys; 10:50 to 11:18 UTC.
