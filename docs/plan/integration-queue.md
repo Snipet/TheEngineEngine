@@ -3093,6 +3093,52 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**1 Jan 2027, 04:46 UTC (the lead, by `date -u`). A HAZARD OF ORDER IS NAMED ON `main` (tests only) AND THE WINDOW NOW
+WAITS FOR C's SMALL FILE, WHICH MENDS IT. THE WINDOW's 32 READ FILES: TREE 9870ef29 OVER 0e841ee6.**
+
+- **THE HAZARD (C, from the nightly's durations four abreast; named 04:42, before any CI run has shown it):**
+  `host.sim.nightly` 26 of 27 once in four runs: `tests/host/EngineTest.cpp:3974`, `CHECK(bake(0.1) == 1)` 0 == 1.
+  Catch2 orders the cases at random; three cases let an Economy compile go still running (the saturation report, the
+  ten toggles, the drop section); a case that COUNTS compiles straight after one of them finds that compile in
+  `FullRateProgram`'s register and starts none. The same at :3406 (the drop section's `== 1`, in the DAY's
+  `host.sim.bakes`), :3509, :3750, :3773. ON `main` (0e841ee6) TODAY. **A RED AT ONE OF THOSE FIVE LINES WITH A COUNT
+  OF COMPILES OFF BY ONE IS THIS; IT IS NOT RUN AGAIN; its run's random seed is said with it.** THE MEND:
+  `FullRateProgram::finishAll()` before each count and at the saturation report's start, in C's small tests file (m2:
+  with `c-drop-backstop` at 1.0 s and the printed compile's true end). C shows the red by a chosen order and a planted
+  break, then 50 runs under load and its tier; VER3 reads; IE-C lays it last (the 33) and runs `tee-host-tests`'
+  entries with FIVE SEEDS CHOSEN TO MEET THE HAZARD (20270121, 20270112, 20270128, 20270167, 20270192: written down
+  before the file came; `--list-tests` prints a seed's order) and a sixth run as the control (the 32's program with
+  20270121: red expected; if green the seeds say less).
+- **ONE THING ABOUT SHIPPED CODE IN THE SAME RUN, NOT YET DECIDED:** the saturation report four abreast: with the bake
+  and a compile: 233 of 2855 blocks late on 0429792f, 1500 of 2699 on the mended tree; its "alone" phase already 1
+  late at 22.5 ms on the mended tree: C reads the same leak (a compile let go by the case before, running beside it).
+  C runs the report again on both trees with `finishAll` at its start. If it is the file and not the leak: the lever
+  (`clamp(usableCores() - 2, 1, 6)` while a device plays) goes ahead of the window.
+- **THE WINDOW's FILES, ALL READ (32):** the 30; `b-bake-lowered-early` 18fccce5 (VER-S: GO); `g-rebuild-row-hold`
+  7e563dd4 at 13a (VER-S: GO against seeds G never saw: 0 of 320 night readings out; its condition, for the TURBO
+  window: `g-wall-design-check` stands before `s1-wall-carry` lands). TREE 9870ef29a877f240cc3f380d86ef2d31069f663a
+  over 0e841ee6 (IE-C and P to the hash); `sim` faccf7a1, `content/builds` 8b7ab8f3. IE-C's SIDE IS DONE
+  (`iec-window-map.md` says which run stood on which tree; no one tree ran everything; the three trees differ in three
+  test files): the day tier 1171 of 1171, the application's window tests 31 of 31, asan 508 of 508, both looks clean
+  (236 read, 0 found); the night's part A: 170 green on 5f447ae6 and 184364ca, and the one red row REPLACED by G's
+  restated case, green on 9870ef29 (648 s): a changed case, not a red that turned green. STILL OWED: C's file
+  (REQUIRED); X's `combo` (60 of 150 at 03:43; due 09:00 to 11:00); K's `k-host-night-split-v2` 2364ca0b (VER3: GO)
+  WITH the lists as one step: (A) two parts whole: 161 + 161: 231.4 min on tonight's class, 269.0 on the slowest seen,
+  of 350; (B) three parts: 163.1 / 182.7.
+- **THE TURBO WINDOW's FIRST LAY BY TRIAL (IE-C, over 9870ef29):** 30 files, 28 plain; B's GARAGE file meets B's own
+  wheel probe (`tests/shell/CMakeLists.txt`: B re-files as v4); HEAT's form A meets `s1-high-band-day`
+  (`GeometryInPlaceTest.cpp:596`: HEAT re-lays and answers whether a kept player's reset takes `line` back). THE
+  COUNTERS on the lay: knock 7 to 8 and cam 5 to 9 by `n4-predict-settled`; C's knock rule takes knock 9, the cam band
+  cam 10. `n4-three-breaks` 412c2335 and `n4-inlet-pulse` b975b915 are IN (VER-F GO on both; the lead's list was
+  short). ITS CONDITION IS MET: `n4-outlet-heat` (VER-G GO by sound; VER-F GO on its own bake).
+- **WAITS FOR THE OWNER (no word since 31 Dec 17:58 UTC):** three jobs for the long run ((A) is the default if none);
+  THE INTAKE's SIGN (N1, `n1-intake-sign.md`: the air box at `airbox.fm:128` and the boost machine's inlet at
+  `boost/sound.fm:182` radiate their flow IN; the reference has the same sign; the flip moves the Driver's level +6.8
+  to −4.3 LU on 33 builds, touches 117 of 305 builds' sound, stales the keys; clips in N1's session): in NO window
+  until they say yes; its order when it comes: after `n4-inlet-pulse`, before L's intake voice. RULED TONIGHT:
+  `n4-diesel-110-kw` goes as a v3 whose words claim only what holds (one way floored from 1200 rpm and below; the coin
+  near 1250 a named Known): VER-F and VER-G GO.
+
 **1 Jan 2027, 03:46 UTC (the lead, by `date -u`). `main`'s OWN RUN ON 0e841ee6 IS GREEN IN ALL FIVE (53078644581). THE
 WINDOW OVER `main`'s HEAD IS TREE 184364ca; ITS NIGHT: IE-C's PART A 170 OF 171.**
 

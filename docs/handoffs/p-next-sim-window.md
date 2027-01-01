@@ -1373,3 +1373,57 @@ stand as filed.)
 - **It touches what N1's sign flip feeds.** `outPulse = snd.inLp2`, and `inLp2` is the inlet duct's filtered flow rate
   computed at `sim/boost/sound.fm`:182 to 184. So **N1's two lines are laid AFTER `n4-inlet-pulse`**, and N1 says
   whether its flip is to turn `outPulse` (and so L's intake voice) too, or only `inlet`. N1 is told.
+- **N1 (04:42): the sign flip is NOT in the turbo window.** There is no file, and the owner has not said yes: it leaves
+  the reference's sound, so it is theirs to decide. The lead wrote to N1 at 04:09: "a file for the window after the
+  turbo's at the soonest". P's words above ("laid AFTER") give its place for whenever it comes, not a window.
+  - The flip turns BOTH `inlet` and `outPulse`, and so L's intake voice. That is meant: it is at the source,
+    `sound.fm:182`, with `(q - qPrev)` becoming `(qPrev - q)`.
+  - Its second line is `airbox.fm:128`. The two lines go together, never one alone.
+  - There is no clash with `n4-inlet-pulse`, which touches `machine.fm` only.
+  - If the owner says yes, N1 files both lines as one patch over `n4-inlet-pulse`. It makes the baked tables stale by
+    their stamp, so it goes before a bake.
+
+### WAITS FOR THE OWNER (not in the turbo window, nor in any window)
+
+- **N1's inlet sign flip** (`sim/boost/sound.fm:182` with `airbox.fm:128`, always together; no file yet).
+  - It leaves the reference's sound, and the owner has not answered (nothing from them since 31 Dec 17:58 UTC).
+  - **Its order, for the day it comes (the lead, 04:41):** after `n4-inlet-pulse`, BEFORE L's `l-one-intake-voice`.
+  - L's intake voice is itself HELD until the turbo window's physics has landed.
+  - P's line "N1's two lines are laid AFTER `n4-inlet-pulse`" in the turbo-window section above gives this order only.
+    It puts nothing in that window. P never asked N1 to file the flip for the turbo window; N1 has filed nothing, and is
+    told the same.
+
+**Row 33, C's small tests file (`c-drop-backstop`, m2): REQUIRED, and the window waits for it (the lead, 04:42).**
+- **Why:** C's night durations found a red of its own, by ORDER, in `host.sim.nightly`: once in four runs four abreast,
+  `EngineTest.cpp:3974`, a count of compiles 0 for 1.
+  - Catch2 orders the cases at random, and three cases let an Economy compile go on running.
+  - A case that counts compiles straight after one of them finds that compile in the register and starts none.
+  - The same hazard stands at `:3406` (the day's `host.sim.bakes`), `:3509`, `:3750` and `:3773`. It is tests only, and it
+    is on `main` today.
+- **The mend:** `FullRateProgram::finishAll()` before each count and at the saturation report's start. It rides the small
+  file, with the backstop at 1.0 s and the printed compile's end.
+  - C shows the red by a chosen order and a planted break, then 50 runs and its tier. VER3 reads.
+  - IE-C lays it last, as the 33rd file, and runs `tee-host-tests`' entries and the night entry five times with five
+    written seeds.
+- It has no `sim` and no `content`, so the keys stand.
+
+### KNOWN ON `main` (named 1 Jan 04:42)
+
+- **A red at `EngineTest.cpp:3406`, `:3509`, `:3750`, `:3773` or `:3974` with a count of compiles off by one is this
+  hazard.** It was named 1 Jan 04:42 and has not been run again. The window mends it, with C's row 33.
+
+**The turbo window's order, three lines (the lead, 04:46, from IE-C's trial lay, now 31 files, tree 2f130ae5, `sim`
+ddd36321, building again):**
+1. **A dependency nobody had written.** S1's wall (`s1-wall-carry`, v3 today, v4 coming) calls `test::keptPlayer()`,
+   which only `s1-one-player-v2` brings.
+   - **`s1-one-player-v2` 7baec63e (VER-E: GO) is in the turbo window, BEFORE the wall.**
+   - N1's `n1-one-bench` 9aa5e7fb rides straight before it. It is tests only (two benches on one player, ended by
+     braces), and VER-E reads it. S1's hunk in `EngineTest.cpp` lies clean over it.
+2. **HEAT's form A is re-laid over 9870ef29 as a v4** (its sum follows).
+   - It answers IE-C's question with a case: a kept player's reset takes `line` back, so no seed leaks.
+   - It carries `line` for two of N1's new writes in `RadiateTest.cpp`, which its own lint rule caught.
+   - S1's wall v4 writes its one seed (`WallRemakeTest.cpp:77`) through the same helper, so it is clean before or after
+     form A.
+3. **For the window AFTER** (with the duck and the glide): HEAT's `heat-duck-click`, tests and words, over the glide.
+   C's read of the duck's v2 found that the pick case's window began two samples late, so a fall made a step was not
+   heard. It is mended: the step reads red at up to 13.6 of an idle, and the duck as it is reads 0.59 at most.
