@@ -3797,3 +3797,5 @@ Read (11:42:45Z), the v3 candidate (one-pole over a cycle) against 11:00:45Z's p
   the hot vee -4.07 dB at 500 Hz, the flat-plane -2.69 dB at 31.5 Hz; the rest within 1.6.
 - [pipe-mean] (D's block and switch cases among them) 9 of 9, [wall] 3 of 3, X-051 6 of 6. AS PREDICTED.
 - Its tier over (B): starting now.
+Prediction (11:43:05Z), the v3 candidate's default tier over (B) (00d4a5c8 in my tree): the same three reds as v2's
+(host.sim.bakes; calibration.boost.rest; host.sim.cases at first's 1503 rpm, N1's pin), no more.
