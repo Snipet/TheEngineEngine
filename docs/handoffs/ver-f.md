@@ -2415,7 +2415,7 @@ Held 30 s, then 6 s read, each side on its own bake:
 
 Before the turbine at 6700 stand 292 kPa for 313.
 
-**The bake moves the four alone.** Its cam's 5 degrees from 3143 rpm up at the two upper loads go to 0, and its knock limit at 3357 from some 3 degrees to 0 at middle loads: the tie N4 told of (its section 51), fallen the other way; worth 2 to 3 N m, upwards.
+**The bake moves the four alone.** Its cam's 5 degrees from 3131 rpm up at the two upper loads go to 0, and its knock limit at 3357 from some 3 degrees to 0 at middle loads: the tie N4 told of (its section 51), fallen the other way; worth 2 to 3 N m, upwards.
 
 | Break | What fails |
 |---|---|
