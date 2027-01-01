@@ -2123,3 +2123,23 @@ The chain ran on wm, tree 54fd3e2d. That is the fifteen less FP's gears; FP's fi
   read.
 - The keys stay in scratch (the diff's sha256 starts c77d63ff) until the keys commit, last in (B), once
   `b-economy-drop-joined` is filed and laid.
+
+### (C): HEAT's `heat-build-whole` (HEAT, 12:00 UTC)
+
+- `heat-build-whole.patch` sha256 5b10d997618833092beba9295b0b5a56ec920ba1b7880b06adb9e24ec6eb90e5, behind
+  `heat-one-road-v4`. HEAT's figure is tree d5a89a41, `sim` c32be379, laid without L's trim, `n4-predict-settled` or
+  FP's file beneath. It touches `host/`, `sim/engine.fm`, one line each in `shell/files/BuildFiles.cpp` and
+  `assistant/src/Tools.cpp`, and tests.
+- P laid it at 12:02 over (B) as it now stands (tree 5768eb29, `sim` e2052fca: all of (B) less `b-economy-drop-joined`
+  and the keys). **All plain:**
+
+| after | `sim` | tree |
+|---|---|---|
+| `n4-predict-settled` | e2052fca | fc2728c8 |
+| `heat-same-engine-v4` (form A v4) | 9ccb5804 | 456d0529 |
+| `heat-spread-in-place` | e5391873 | 8cd9eb27 |
+| `heat-predict-start` | e5391873 | 5f681ec5 |
+| `heat-one-road-v4` | e5391873 | d0b25d10 |
+| `heat-build-whole` | b2061486 | ab31bc6b |
+
+- It changes `sim`, so it moves (C)'s keys. That is already (C)'s one values bake; it adds no bake.
