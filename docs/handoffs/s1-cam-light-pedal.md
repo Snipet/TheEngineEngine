@@ -155,3 +155,14 @@ by the plate), a pedal of 0.1:
 At 0.15 and 0.2 too the plate gives back what no line makes, to 0.1 N m (16 of 16 points). **No shipped figure moves:** 252 rows
 (held, idle, away in first, 14 builds) are the same to the last digit by the pedal and by the plate, so the night entries and
 the readers' figures stand. The ECU's case has the steep map; the pedal put back for the plate turns it red.
+
+## Where it stands at the pause (1 Jan, 12:02)
+
+`s1-cam-light-pedal` 7a7b59e4: filed. Its full day tier ran as 68009054 (1170 of 1171); since then one check, then the bound by the
+plate (252 rows the same to the last digit on shipped builds; the ECU's cases green). THE TIER ON 7a7b59e4 ITSELF IS OWED, with
+`s1-tune-loads` over it (that page's last section). H2: "aircon" green, every row the same to the digit (on 68009054). VER-G: GO
+(on e59c91df). N1: no pin. VER-F: reading. It lands with C's version 10 or not at all (the lead, 11:32); C has my three asks.
+
+**For the later card, a knock's ring:** N3's `n3-knock-sound.md` (44506538): keep the pitch and the length, let the ring out; to be
+checked at a full pedal: the bay's knocking cycle 10 to 17 dB over a clean one in the combustion's own sound, the seat hardly moved.
+Not begun.
