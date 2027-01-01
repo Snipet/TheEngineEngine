@@ -1215,3 +1215,30 @@ What the cells' scatter would be after (1) to (3) is a prediction: the read's ow
 0.1 on the NA builds. It is untested, since each needs C's code. **(2) of the lead's ask, "the loop held open at the
 bake's point", is NOT tried.** It needs a hook in the predictor, and the cliffs already account for the 3 degrees.
 Data: `docs/handoffs/probes/p-t4-spark/`.
+
+## The order of pushes, ruled (the lead, 02:45; recorded 02:46)
+
+**C takes the finding (C is the bake's author).** C's form:
+- the cell rule `limit = (read + margin) × s`, where s is a smoothstep from 0 at a read of 0.25 to 1 at 1.5;
+- the cascade's bar moves with it to 0.25;
+- a cell's load is the mean over its windows;
+- `kKnockBakeVersion` 9;
+- P's nudge becomes a night case, red today.
+
+Reads of 1.5 or more write exactly what they do today.
+
+**The turbo window's values bake is held for both of C's bake versions: the knock rule first (not before about 09:00
+UTC), then the cam stage band (`kCamBakeVersion` 10).** One values bake goes on top of both, not two.
+
+**The order of pushes:**
+1. C's mend. It is out; `main` waits on Windows and C's pinned measure.
+2. This window: the 30 files on 5f447ae6, then G's `g-rebuild-row-hold` (13a) and C's small tests file.
+3. The turbo window:
+   - N4's files, with `n4-outlet-heat` as its condition;
+   - C's two bake versions;
+   - P's values bake;
+   - S1's `s1-wall-carry-v3`, behind the outlet's cure;
+   - HEAT's form A.
+
+In that bake, the owner's table of moved cells reads each boosted build against the NEW scatter. P's prediction is
+some 0.2 deg on the turbo four; the night case measures it.
