@@ -536,7 +536,7 @@ baked cell.** P's keys commit closes it, after stage 1 of the chain.
 | 3 | `d-truck-sounds-v4` | 2ddec866 | plain; only with 5 | c32df4bc |
 | 4 | `d-reverse-stays` | cb741302 | plain | 4eb22308 |
 | 5 | `d-window-cases` | 70d8deae | plain, tests only | 4eb22308 |
-| 5a | `d-truck-sounds-words` (D, being filed) | — | words only, straight behind 5 | 4eb22308 |
+| 5a | `d-truck-sounds-words` (D, filed 23:33; VER-E GO 23:51, its LOW closed) | fdbd7a77 | plain, one comment | 4eb22308 |
 | **H2's starter** | | | | |
 | 6 | `h2-starter-back-v3` (OWED; v2 1fc8ac2c by three-way) | — | refused plain at `sim/ecu/ecu.fm:361` | 05293e93 if v3 is the merge |
 | 7 | `h2-starter-back-cases` | 5aa3ce4b | plain behind 6 | 4f71e0e4 |
@@ -740,3 +740,26 @@ For the bake:
 - VER-G walked it by the keys over a V6, a two-stroke, a rotary and a listed V8, folded and open.
 - Not run by VER-G: the nights (IE-3's are 9 of 30 at 23:09, none red), macOS and Windows.
 - It joins on that night's green.
+
+**`ui.build`'s growth on the 22 is the stale keys (P, measured, 23:29).** IE-C asked: on its 22 (tree 94fc8413) the day tier
+was 1149 of 1150 (`host.sim.bakes` alone red), and `ui.build` took 191.6 s against 28.8. P's test was on round A's
+tree with P's keys commit (7086a10b), the same build, `ctest -R '^ui\.build$'`:
+- with the keys matching `sim`: 38.2 s (real 40.7 s, user 36.8 s);
+- with `content/builds` alone set back to the commit before it (193b31fe: the same tables, the keys of 1d41b0ad's
+  `sim`, 58 files), nothing rebuilt: **159.8 s (real 2 min 40 s, user 5 min 23 s)**, and still green.
+So with keys that do not match `sim`, the application's bake service bakes the tables live in `ui.build`, on its
+threads. The growth goes when P's keys commit closes the window. It is not a cost of any of the 22.
+
+`d-truck-sounds-words` FILED (D, 23:33): fdbd7a77, commit 33c87aaf, one comment. P laid it at 23:35 over ce7e9cf2
+after 1 to 5: it goes on plain, `sim` 4eb22308 (`tests` d2cc999c on this base). The rest of the order goes on plain over
+it, with `ie3-layout-6` at 20a and `d-signed-speed` at 21a, ending at `sim` a4aa026b, tree 9f26fb6e. D's tier was 1131
+of 1132 (the keys). It needs no reader beyond VER-E's line closing its LOW.
+
+**VER-E's FINAL WORD (23:48, `ver-e.md` section 62): `d-window-cases` 70d8deae GO; `d-signed-speed` c3b26c83 GO.**
+- VER-E read and ran both on 185d5759 with light v4, the starter, sounds v4 and reverse: all plain, `sim` 4eb22308,
+  then c9aec5a3.
+- The tier was 1136 of 1137, with `host.sim.bakes` alone red, waiting on P's bake.
+- VER-E did not lay the wall over them. In this order the wall goes on plain over 21a (P, 23:35): `sim` a4aa026b.
+- **So `d-signed-speed` is at 21a, and the window's final `sim` is a4aa026b.** Before VER-E's GO it was 0f9dbafd without
+  it, and becomes a different hash when 21b, H2's `h2-opened-parts`, is filed. What lands is the lead's.
+(Recorded 23:50.)

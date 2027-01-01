@@ -26,7 +26,18 @@ P's 22 files lie by plain `git am` in the page's order, but for `h2-starter-back
 | ref.null: a car switched off in gear and started again, on the paddles and by the shifter |  | 22.9 | new |
 | ui.build.car.slip |  | 20.1 | new |
 
-That the keys bring `ui.build` back is judged from its log, not yet timed with the keys in.
+P measured the same on round A's tree: `ui.build` 38.2 s with keys that match, 159.8 s with stale ones (P's page, b3fdb065). On this window's own tree it is timed when P's keys are baked.
+
+## With `ie3-layout-6` (the 23, tree `310381b6`)
+
+- Build exit 0, no warning. Lint ok, 799 sources. Night: the same 322 names.
+- `ui.` day entries: 506 of 506 in 190 s. The rest of the day tier was not run again (`sim` is the same).
+- Windows look from `ce7e9cf2`: 221 sources read, 0 found, 2 passed over (Linux's by their own word), 0 not read. Not seen: Microsoft's headers, clang-cl's flags, the link, the running.
+- Mac look: 221 read, 0 found, 0 not read; `tests/host/EngineTest.cpp` read but for its `__APPLE__` branch. Not seen: Apple's SDK and clang, arm64, Objective-C++, the link, the running.
+
+## With `d-truck-sounds-words` too (the 24, tree `0c8c40ac`)
+
+fdbd7a77, plain at P's 5a; `sim` the same as without it at each of the 19 commits after it. It differs from the 23 in a comment of `TruckSoundsTest.cpp`. Not built yet: with the next file that joins.
 
 ### The night's 33 new entries, for K's deal (names as ctest prints them; no weights yet)
 

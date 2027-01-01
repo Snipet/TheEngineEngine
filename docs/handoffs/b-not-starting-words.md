@@ -17,7 +17,19 @@ the two are never both said.
 | START held on past `crankMax`, turning, with air, and it never fires (`engine.imep` nil), none of the above | **the engine is not starting: it turns but does not fire** | nowhere (nothing can say why today) | B |
 | START pressed and the engine does not turn | **the engine is not starting: the starter does not turn it: a lighter build, or the starter's dial** | the build, or the starter | B |
 | a gear in, the clutch up, START held | **No start with a gear in** / **Hold Left Shift, or N** | the clutch or neutral | IE-1 |
-| the engine stopped by its own faults | the stop's reason, then **press start** or **restart the application** | START, or a restart | already in the application |
+| the engine stopped by its own faults (a value out of bounds, say) | the stop's reason, then **press start** | START, once the value is put right | already in the application; true as of HEAT's `heat-one-road` refile ** |
+| a program that cannot start even on its own defaults (a broken `sim` folder, no memory; only with `--checks`) | the reason, then **restart the application** | a restart | already in the application |
+
+\*\* **HEAT's refile (00:09 UTC, 1 Jan, by the lead)**, about a value that failed the bounds check:
+- START with the value still in place: it is tried, stopped again, and the window says why and "press start".
+- START with the value put right: it runs, over half its idle within 3 s.
+- Writing the case found that, before the refile, START with the bad value left ended 6 times of 8 in "a fresh
+  instance failed too ... restart the application", and then nothing started again. The cause: the bounds check's flag
+  belongs to the program, not to an instance. Mended: a fresh instance is tried eight times, a quarter of a second
+  apart.
+- So this row is true as of HEAT's refile (for the values bake's push) and NOT before it.
+- "restart the application" stays only for a program whose start fails eight times on its own defaults, which no
+  value of a document can cause, and only in a build with checks.
 
 **H2's answer (23:18 UTC)**, on what a frame can read of *why*:
 - The simulator has no empty tank, no dead pump and no failed coil. So "no fuel" or "no spark" is never the cause,

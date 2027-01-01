@@ -1,0 +1,607 @@
+From 718ce358f0afad65f5482b1bd2c3a3b8a150403e Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 24 Dec 2026 23:36:12 +0000
+Subject: [PATCH] engine: the air conditioner is a torque, sized to its engine,
+ and the idle valve opens for it before its clutch closes
+
+It was 2500 W at any speed and on any engine: more torque the slower the
+crank turned, 18 to 20 N m on a 0.4 litre motorcycle, and nothing told the
+ECU. It stopped 18 of 46 engines at their idle (N3).
+
+A compressor takes nearly the same torque at every speed (Sanden's charts),
+so it is a torque, by the compressor the engine is fitted with (the owner's
+word: sized to the engine): 125 cc on a compact car, 164 on a 5.7 litre, a
+power law through the two: 11 N m on 0.4 litres, 15 on 2, 18 on 5.7. The
+idle valve opens by the air that torque needs, 0.2 s before the clutch
+closes; not in the first 3 s after a start, nor at a stand.
+
+A motorcycle has none (car.kind), whatever its file asks for, nor has a
+two-stroke, whose slide nothing opens for it; the panel does not show the
+switch there, and says why.
+
+Known: engines/rotary-4, whose idle is barely steady, still stops with it.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgPeYuNm1DBm6zZhAPk
+---
+ docs/manual/help.tsv                  |   2 +-
+ docs/manual/parameters.md             |   2 +-
+ docs/models/mechanics.md              |   6 +-
+ docs/parameters.md                    |   2 +-
+ sim/core/friction.fm                  |  25 ++++--
+ sim/ecu/ecu.fm                        |  18 +++-
+ sim/engine.fm                         |   5 ++
+ sim/intake/intake.fm                  |  17 ++++
+ sim/spec/engine.fm                    |   2 +-
+ tests/sim/core/CMakeLists.txt         |   4 +-
+ tests/sim/core/OwnIdleTest.cpp        | 113 ++++++++++++++++++++++++--
+ tests/ui/build/EnginePagesTests.cpp   |   9 +-
+ tests/ui/build/EngineSidebarTests.cpp |   7 +-
+ tests/ui/build/OutlineTests.cpp       |   6 +-
+ ui/views/engine/EngineSidebar.cpp     |   9 +-
+ 15 files changed, 197 insertions(+), 30 deletions(-)
+
+diff --git a/docs/manual/help.tsv b/docs/manual/help.tsv
+index 6681bb41..ffa31c70 100644
+--- a/docs/manual/help.tsv
++++ b/docs/manual/help.tsv
+@@ -10,7 +10,7 @@ spec.engine.fricSpeed	Rings' and skirts' friction, growing with the mean piston
+ spec.engine.fricSpeed2	Friction growing with the square of piston speed: the oil's shear and the pumping of the crankcase
+ spec.engine.fricBearing	The bearings' friction for each 1000 rpm
+ spec.engine.alternator	The electrical load the alternator takes off the crank
+-spec.engine.airCon	On, the air conditioner's compressor takes its load off the crank and the idle rises to carry it
++spec.engine.airCon	On, the idle valve opens, and 0.2 s later the air conditioner's compressor takes a steady torque off the crank: 11 N m on a 0.4 litre engine, 15 on 2, 18 on 5.7. A motorcycle and a two-stroke have none
+ spec.engine.portExDur	A rotary's exhaust port: how long it is open, in degrees of the eccentric shaft
+ spec.engine.portInOpen	A rotary's intake port: where it opens, in degrees of the eccentric shaft
+ spec.engine.portInDur	A rotary's intake port: how long it is open, in degrees of the eccentric shaft; bridge and peripheral ports are longer
+diff --git a/docs/manual/parameters.md b/docs/manual/parameters.md
+index 269386c8..fa335bf1 100644
+--- a/docs/manual/parameters.md
++++ b/docs/manual/parameters.md
+@@ -39,7 +39,7 @@
+ | `fricBearing` | Friction: bearings, per 1000 rpm | number | 0 to 20000 | 3500 | Pa | The bearings' friction for each 1000 rpm |
+ | `frictionValvetrain` | Friction: valvetrain | choice: Flat tappet, Roller, Finger follower, None | 0 to 3 | Flat tappet |  | Until card E's valvetrain kind. |
+ | `alternator` | Alternator load | number | 0 to 5000 | 300 | power | The electrical load the alternator takes off the crank |
+-| `airCon` | Air conditioner | switch |  | 0 |  | On, the air conditioner's compressor takes its load off the crank and the idle rises to carry it |
++| `airCon` | Air conditioner | switch |  | 0 |  | On, the idle valve opens, and 0.2 s later the air conditioner's compressor takes a steady torque off the crank: 11 N m on a 0.4 litre engine, 15 on 2, 18 on 5.7. A motorcycle and a two-stroke have none |
+ | `redlineSpeed` | Redline | number | 0 to 2500 | 0 | rotation | 0: by piston speed (25 m/s; a diesel's 13.5). |
+ | `portExOpen` | Rotary: exhaust port opens | number | 0 to 1080 | 0 | deg | Degrees of the eccentric shaft; 0: the reference's peripheral port, by the cam dial. |
+ | `portExDur` | Rotary: exhaust port open for | number | 0 to 720 | 0 | deg | A rotary's exhaust port: how long it is open, in degrees of the eccentric shaft |
+diff --git a/docs/models/mechanics.md b/docs/models/mechanics.md
+index e60abf9c..33d642bc 100644
+--- a/docs/models/mechanics.md
++++ b/docs/models/mechanics.md
+@@ -82,13 +82,13 @@ By bore at three piston speeds (`WorkFrictionTest`, 60 bar peak, warm): 60 mm 1.
+ m/s, 86 mm 1.44 / 1.99 / 2.74, 104 mm 1.39 / 1.94 / 2.68.
+ 
+ Chen and Flynn (SAE 650733, 1965): FMEP = A + B p_max + C S_p + D S_p², split by part: rings and skirts (the p_max,
+-S_p and S_p² terms), bearings (by speed), valvetrain (by kind), a constant, and the accessories (alternator and air
+-conditioner, as power). The oil-thickness factor multiplies all but the accessories, as the reference's one curve.
++S_p and S_p² terms), bearings (by speed), valvetrain (by kind), a constant, and the accessories (the alternator, as
++power; the air conditioner's compressor, a constant torque). The oil-thickness factor multiplies all but the accessories, as the reference's one curve.
+ 
+ The coefficients are **judgement**: fitted so that the reference's V8 at 60 bar peak follows the reference's own
+ friction curve (1 + 0.10 N + 0.02 N² bar) to within 30 %: 0.95 bar at 700 rpm, 1.12 at 2000, 1.58 at 4000, 2.35 at
+ 6500 (the reference's 1.08, 1.28, 1.72, 2.50). The split between parts follows the usual shares of motored friction;
+-roller followers at half a flat tappet's; alternator efficiency 0.6; an air conditioner 2.5 kW. None of these was
++roller followers at half a flat tappet's; alternator efficiency 0.6; an air conditioner 13.3 L^0.184 N m, L the engine's litres (18.4 on 5.7; near a car's measured 16; none on a motorcycle). None of these was
+ measured here.
+ 
+ ## Work
+diff --git a/docs/parameters.md b/docs/parameters.md
+index 269386c8..fa335bf1 100644
+--- a/docs/parameters.md
++++ b/docs/parameters.md
+@@ -39,7 +39,7 @@
+ | `fricBearing` | Friction: bearings, per 1000 rpm | number | 0 to 20000 | 3500 | Pa | The bearings' friction for each 1000 rpm |
+ | `frictionValvetrain` | Friction: valvetrain | choice: Flat tappet, Roller, Finger follower, None | 0 to 3 | Flat tappet |  | Until card E's valvetrain kind. |
+ | `alternator` | Alternator load | number | 0 to 5000 | 300 | power | The electrical load the alternator takes off the crank |
+-| `airCon` | Air conditioner | switch |  | 0 |  | On, the air conditioner's compressor takes its load off the crank and the idle rises to carry it |
++| `airCon` | Air conditioner | switch |  | 0 |  | On, the idle valve opens, and 0.2 s later the air conditioner's compressor takes a steady torque off the crank: 11 N m on a 0.4 litre engine, 15 on 2, 18 on 5.7. A motorcycle and a two-stroke have none |
+ | `redlineSpeed` | Redline | number | 0 to 2500 | 0 | rotation | 0: by piston speed (25 m/s; a diesel's 13.5). |
+ | `portExOpen` | Rotary: exhaust port opens | number | 0 to 1080 | 0 | deg | Degrees of the eccentric shaft; 0: the reference's peripheral port, by the cam dial. |
+ | `portExDur` | Rotary: exhaust port open for | number | 0 to 720 | 0 | deg | A rotary's exhaust port: how long it is open, in degrees of the eccentric shaft |
+diff --git a/sim/core/friction.fm b/sim/core/friction.fm
+index 49c5bb04..bf339b4d 100644
+--- a/sim/core/friction.fm
++++ b/sim/core/friction.fm
+@@ -8,7 +8,7 @@
+ //     bearings           fricBearing per 1000 rpm (the main and rod bearings' shear)
+ //     valvetrain         by its kind: flat tappets 20 kPa, rollers 10, finger followers 12, none 0
+ //     constant           fricConst (seals, the oil and water pumps' base load)
+-//     accessories        the alternator's load and the air conditioner's, as power taken from the crank
++//     accessories        the alternator's load, as power taken from the crank; the air conditioner's, as a torque
+ //
+ // with S_p = 2 stroke rpm / 60. Everything but the accessories is multiplied by the oil's thickness factor (the
+ // reference's: the thickness's 0.15th power over a warm engine's, at most 3), as the reference does with its one curve.
+@@ -19,13 +19,25 @@
+ // 6800), itself set below the older Chen-Flynn-type correlation that counted the pumping too (sim/ref/engine.fm). The
+ // split between the parts follows the usual shares of motored friction (rings and skirts the largest, then bearings,
+ // then the valvetrain; roller followers about half of flat tappets'), also judgement. The alternator's efficiency is
+-// taken as 0.6, an air conditioner's compressor as 2.5 kW at speed (judgement: a car's 1.5 to 4).
++// taken as 0.6. An air conditioner's compressor takes nearly the same torque at every speed: Sanden's charts give 12 to
++// 16 N m at the compressor from 1000 rpm up, within a tenth (N3, 24 Dec: docs/handoffs/n3-air-conditioner.md), and 16 N m
++// was measured at a car's crank at idle (Bemporad et al., IEEE Trans. Control Systems Technology 20(1), 2012). It was 2500 W
++// at any speed: a load that grew as the engine slowed, and stopped 18 of 46.
+ //
+ // What it leaves out: the oil's shear heating, the rings' tension as a field, the boundary-lubrication rise at very
+ // low speeds, a dry sump's lower churning.
+ #pragma once
+ #include "../spec/engine.fm"
+ 
++// The air conditioner's torque at the crank, by the engine it is fitted to (the owner: sized to the engine). The compressor:
++// 125 cc is the least of Toyota Industries' fixed swash plates, which it fits to compact cars (taken as 1.3 litres); a Suburban
++// of 5.7 litres has 164 cc (the Harrison R4, 10.0 cubic inches): so cc = 119 L^0.184 through the two, the same rule beyond them
++// (judgement; under 1 litre no size was found). The torque: Sanden's 14.5 N m of 155 cc at the compressor, 1.2 times that at the
++// crank by the pulleys (judgement: two owners give 1.27 and 1.9): 0.112 N m a cc
++const float AIR_CON_CC = 119.0f;
++const float AIR_CON_BY_SIZE = 0.184f;
++const float AIR_CON_PER_CC = 0.112f;
++
+ module FrictionModel
+ {
+     float vTotal;       // displacement, m^3
+@@ -39,11 +51,14 @@ module FrictionModel
+     float accessories;
+     float fmep;
+     float torqueNow;
++    float airCon;       // the air conditioner's torque with its clutch closed, N m
++    int airConOn;       // 1: closed (the ECU's: Ecu::airConOn)
+     float pistonSpeed;  // mean, m/s
+ 
+     void setup(const EngineSpec* s, float displacement, float strokeM, int rotary)
+     {
+         vTotal = displacement;
++        airCon = AIR_CON_PER_CC * AIR_CON_CC * expf(AIR_CON_BY_SIZE * logf(fmaxf(displacement * 1000.0f, 0.02f)));
+         stroke = rotary > 0 ? 0.07f : strokeM;
+         const float vk[4] = {20000.0f, 10000.0f, 12000.0f, 0.0f};
+         int k = s->frictionValvetrain < 0 ? 0 : (s->frictionValvetrain > 3 ? 3 : s->frictionValvetrain);
+@@ -64,9 +79,9 @@ module FrictionModel
+         bearings = s->fricBearing * rpm * 0.001f * thick;
+         valves = kValve * thick;
+         constant = s->fricConst * thick;
+-        // the accessories: power over the speed (held below 50 rad/s, where a belt's loads fall away with it)
+-        const float pAcc = s->alternator / 0.6f + (s->airCon ? 2500.0f : 0.0f);
+-        const float tAcc = pAcc / fmaxf(w, 50.0f);
++        // the accessories: the alternator's power over the speed (held below 50 rad/s, where a belt's loads fall away with
++        // it), and the compressor's torque
++        const float tAcc = s->alternator / 0.6f / fmaxf(w, 50.0f) + (airConOn != 0 ? airCon : 0.0f);
+         accessories = tAcc * 12.566371f / vTotal;
+         fmep = rings + bearings + valves + constant + accessories;
+         // (it holds the crank, it never turns it: none at rest, as the reference's fades in over the first 5 rad/s)
+diff --git a/sim/ecu/ecu.fm b/sim/ecu/ecu.fm
+index 71eb18fc..543004e4 100644
+--- a/sim/ecu/ecu.fm
++++ b/sim/ecu/ecu.fm
+@@ -41,6 +41,13 @@ const float OWN_QUICK_FROM = 0.08f;
+ const float OWN_CATCH_GAIN = 0.6f;
+ const float OWN_CATCH_FROM = 0.3f;
+ 
++// The air conditioner: its idle valve opens this long before its clutch closes, s, while the manifold fills (N3's one trial:
++// stepped together four engines still stopped, 0.2 s before none of 18). Feed-forward for it is ordinary practice (US patent
++// 4,724,810)
++const float AIR_CON_LEAD = 0.2f;
++// and neither in the first seconds after a start, whose flare falls fast enough by itself (as idle.fm's start phase: judgement)
++const float AIR_CON_AFTER = 3.0f;
++
+ module Ecu
+ {
+     // The outside air's pressure (Pa), as Engine hands it from spec.env.pressure (item 15); 0, never handed (a rig that
+@@ -111,6 +118,10 @@ module Ecu
+     float camIn;
+     int lastGear;
+     int bakeSeen;
++    int airCon;         // 1: the air conditioner is asked for (Engine sets these two)
++    float airConAir;    // the share of the idle valve that carries its compressor at the idle asked
++    int airConOn;       // 1: its clutch is closed: on a running engine, AIR_CON_AFTER from its start, AIR_CON_LEAD after the valve opened for it
++    float airConWait;   // s since it opened
+     float lastFuel;     // the fuel of the last firing, kg (the injectors' duty)
+     int cylinders;
+     int ownCrank;       // 1: an engine on its own geometry, two-stroke or four (spec.engine.custom; Engine sets it): the starter's help
+@@ -326,6 +337,9 @@ module Ecu
+                       + OWN_CATCH_GAIN * fmaxf(iep - OWN_CATCH_FROM * idleRpm * 0.001f, 0.0f);
+         }
+         bypass = fminf(fmaxf(bypass, 0.0f), 1.0f);
++        // (over it, what carries the air conditioner's compressor)
++        if (airConWait > 0.0f)
++            bypass = fminf(bypass + airConAir, 1.0f);
+         // and the spark, which acts at once: more torque when the speed sags, less when it runs up
+         trim = rpmAvg < idleRpm + 450.0f ? fminf(fmaxf(1.0f + 1.6f * (idleRpm - rpmAvg - 0.08f * rpmRate) * 0.001f, 0.55f), 1.35f) : 1.0f;
+         // driven, it is an ECU's idle spark: with the throttle shut it takes the torque down as far as idling needs, without
+@@ -431,6 +445,8 @@ module Ecu
+                  bool shiftCut, int gear, float clutch, float omega, float manifold, float carSpeed, float gasT)
+     {
+         const float plateWas = throttle;
++        airConWait = airCon != 0 && state == 2 && sinceStart >= AIR_CON_AFTER ? fminf(airConWait + d16, 1.0f) : 0.0f;
++        airConOn = airConWait >= AIR_CON_LEAD ? 1 : 0;
+         const bool rest = control0(d16, pedIn, drive, modwheel, pressure, rpm, fuelUse, warm, shiftCut, gear, clutch, omega);
+         if (model1())
+             control1(d16, drive, fuelUse, warm, gear, clutch, omega, manifold, carSpeed, gasT, plateWas);
+@@ -501,7 +517,7 @@ module Ecu
+             bypass = one.bypass;           // a diesel's idle governor: its fuel (Combustion::chargeDiesel)
+         if (fuelUse == 0)
+         {
+-            bypass = one.bypass;
++            bypass = airConWait > 0.0f ? fminf(one.bypass + airConAir, 1.0f) : one.bypass;
+             trim = one.trim;
+             limiting = one.limiter.active;
+             dfco = one.overrun.on;
+diff --git a/sim/engine.fm b/sim/engine.fm
+index 0e2d3443..156d6a8e 100644
+--- a/sim/engine.fm
++++ b/sim/engine.fm
+@@ -1786,6 +1786,9 @@ module Engine
+             car.lastDrive = 0;
+         ecu.fillShare = intk.itbs != 0 ? 0.0f : intk.vPlenum / fmaxf(vTotal, 1.0e-5f);   // (N1, for card H: the idle spark's look-ahead)
+         ecu.ownClutch = car.ownClutch() ? 1 : 0;
++        // (a motorcycle has none, whatever its file asks for; nor a two-stroke, whose slide nothing opens for it: three small ones stopped)
++        ecu.airCon = spec.engine.airCon && spec.car.kind != 2 && cycleUse == 0 && physicalFriction() ? 1 : 0;
++        ecu.airConAir = ecu.airCon != 0 && fuelUse == 0 ? intk.idleShare(fric.airCon, ecu.idleRpm * 0.10471976f, vTotal) : 0.0f;
+         if (ecu.control(d16, ped, set.drive, set.modwheel, set.pressure, crank.rpm, fuelUse, heat.warm, car.shiftCut, car.gear,
+                         set.clutch, crank.omega, intk.pPlenum, set.drive != 0 ? fabsf((float)car.v) : 0.0f, exh.gasTemperature(0)))
+             crank.omega = 0.0f;
+@@ -2041,6 +2044,7 @@ module Engine
+         intk.qThr = two.mIn / (1.18f * (spec.env.pressure / 101325.0f));     // (the carburettors' volume at the stated air: item 15)
+         mech.torques(crank.rpm, crank.omega, strokeK, heat.viscK, fuelUse, smCR, vTotal, set.load, ecu.redRef, heat.tAmb, ecu.starterOn,
+                      two.vd);
++        fric.airConOn = ecu.airConOn;
+         const float tf = fric.torque(&spec.engine, crank.omega, fmaxf(two.peak, 3.0e6f), oilK);
+         heat.fricJ += tf * crank.omega * dt;
+         tqAbs = dynoOn != 0 ? dyno.step(crank.omega, ctl.dynoSpeed, ctl.dynoRate, dt) : 0.0f;
+@@ -2292,6 +2296,7 @@ module Engine
+         mech.torques(crank.rpm, crank.omega, strokeK, heat.viscK, fuelUse, smCR, vTotal, set.load, ecu.redRef, heat.tAmb, ecu.starterOn,
+                      cyl[0].vd);
+         // (a custom engine's friction by part: core/friction.fm, on the last cycle's peak pressure)
++        fric.airConOn = ecu.airConOn;
+         const float tf = physicalFriction() ? fric.torque(&spec.engine, crank.omega, fmaxf(work.peakMax, 3.0e6f), oilK) : mech.tf;
+         heat.fricJ += tf * crank.omega * dt;
+         // (boost.model 1: the boost machinery's own step, and the torque it takes from the crank; card F)
+diff --git a/sim/intake/intake.fm b/sim/intake/intake.fm
+index bd2fd084..3e1722b0 100644
+--- a/sim/intake/intake.fm
++++ b/sim/intake/intake.fm
+@@ -39,6 +39,12 @@
+ const float kRunnerBoreFloor = 0.008f;
+ const float kSnorkelBoreFloor = 0.010f;
+ 
++// What a kilogram of air more makes at the crank at an idle, J (this simulator's own: the valve's steady opening under a
++// compressor on an eight, a twelve, a sixteen and a four, 1.1 to 1.35e6), and the mean effective pressure of the full
++// manifold there, Pa (the valve's reserve of eleven motorcycle engines, 3.8 to 4.7e5: N3's table)
++const float IDLE_AIR_WORK = 1.15e6f;
++const float IDLE_FULL_BMEP = 4.1e5f;
++
+ float statedBore(float d, float floor)
+ {
+     return d > 0.0f && d < floor ? floor : d;
+@@ -288,6 +294,17 @@ module Intake
+         return qa - sMean[i];
+     }
+ 
++    // The share of the idle valve that carries a torque (N m) more at a speed (rad/s): the air for its power over the
++    // valve's choked flow (as plenum()'s), and more of it where so much torque fills the manifold (vTotal: the engine's
++    // displacement) until the flow is no longer choked, the whole valve where it cannot carry it
++    float idleShare(float torque, float omega, float vTotal)
++    {
++        const float all = aBypass * 0.676f * pBox / sqrtf(287.0f * tAir) * IDLE_AIR_WORK;
++        const float fill = 0.35f + 0.65f * torque * 12.566371f / (IDLE_FULL_BMEP * vTotal);
++        const float through = fmaxf(fminf(sqrtf(2.0f * fmaxf(1.0f - fill, 0.0f)) / 0.676f, 1.0f), 0.05f);
++        return fminf(torque * omega / fmaxf(all * through, 1.0f), 1.0f);
++    }
++
+     void plenum(int np, float* rNear, int fuelUse, float throttle, float bypass, float dt)
+     {
+         if (model == 1)
+diff --git a/sim/spec/engine.fm b/sim/spec/engine.fm
+index 706ed6e4..ccfa7c5b 100644
+--- a/sim/spec/engine.fm
++++ b/sim/spec/engine.fm
+@@ -117,7 +117,7 @@ module EngineSpec
+         [[ui::help("The electrical load the alternator takes off the crank")]]
+         [[ui::quantity("power")]];
+     bool airCon [[fminus::default(0)]] [[ui::label("Air conditioner")]]
+-        [[ui::help("On, the air conditioner's compressor takes its load off the crank and the idle rises to carry it")]]
++        [[ui::help("On, the idle valve opens, and 0.2 s later the air conditioner's compressor takes a steady torque off the crank: 11 N m on a 0.4 litre engine, 15 on 2, 18 on 5.7. A motorcycle and a two-stroke have none")]]
+         ;
+     float redlineSpeed [[fminus::range(0, 2500)]] [[fminus::default(0)]] [[ui::label("Redline")]] [[ui::quantity("rotation")]]
+         [[ui::help("0: by piston speed (25 m/s; a diesel's 13.5).")]];
+diff --git a/tests/sim/core/CMakeLists.txt b/tests/sim/core/CMakeLists.txt
+index 483b97b9..b1f51a63 100644
+--- a/tests/sim/core/CMakeLists.txt
++++ b/tests/sim/core/CMakeLists.txt
+@@ -29,13 +29,13 @@ set_tests_properties("core: engines opened live, one process" PROPERTIES TIMEOUT
+ # one row of each kind, the sentinels, a full 15 s: in feet the V12 at 0.05, in heldtwin the V12 100 rpm under, in jolts the twin
+ # 180's cam, the W12's air conditioner, the V10 90's key off 0.5 s and the V-twin 90's cam step; a braked car's all do, in moves)
+ add_test(NAME "core: the engine's cases' full forms, one process"
+-         COMMAND tee-tests-core "[engine][nightly]~[cold]~[feet]~[held]~[heldtwin]~[jolts]~[moves]~[restarts]" --durations yes)
++         COMMAND tee-tests-core "[engine][nightly]~[aircon]~[cold]~[feet]~[held]~[heldtwin]~[jolts]~[moves]~[restarts]" --durations yes)
+ set_tests_properties("core: the engine's cases' full forms, one process" PROPERTIES TIMEOUT 1800 LABELS "core;engine;nightly")
+ # Each TIMEOUT: over one and a half times what CI's slowest class would take, by the full forms' entry, 230 s here and 528 there (K):
+ # and a fifth more, this machine's own spread; quiet, here, 30 Dec: feet 492 s, held 497, heldtwin 233, jolts 323, moves 341,
+ # restarts 525. COST: ctest starts the dearest
+ # first, on a fresh runner too, so that these do not make the job's tail
+-foreach(_tee_idle "feet 2400" "held 2400" "restarts 2400" "jolts 1500" "moves 1500" "heldtwin 1200" "cold 1800")
++foreach(_tee_idle "feet 2400" "held 2400" "restarts 2400" "jolts 1500" "moves 1500" "heldtwin 1200" "cold 1800" "aircon 1500")
+   separate_arguments(_tee_idle)
+   list(GET _tee_idle 0 _tee_tag)
+   list(GET _tee_idle 1 _tee_limit)
+diff --git a/tests/sim/core/OwnIdleTest.cpp b/tests/sim/core/OwnIdleTest.cpp
+index 649ff64a..6723c315 100644
+--- a/tests/sim/core/OwnIdleTest.cpp
++++ b/tests/sim/core/OwnIdleTest.cpp
+@@ -4,6 +4,8 @@
+ #include "Engine.h"
+ #include "tee/Warm.h"
+ 
++#include <catch2/generators/catch_generators.hpp>
++
+ #include <algorithm>
+ #include <cmath>
+ #include <filesystem>
+@@ -355,18 +357,20 @@ void camDragged(const std::string& build, double listen = 0.0)
+     }, listen);
+ }
+ 
+-void airConditioner(const std::string& build, double listen = kAirConLate)
++// Switched on `later` s after 10 s of idle: its compressor's torque, the valve opened for it 0.2 s before
++void airConditioner(const std::string& build, double later = 0.0, double back = 6.0, double listen = kAirConLate)
+ {
+-    comesBack(build, "the air conditioner on", 0.25, 6.0, [&](Bench& b, double) {
++    comesBack(build, "the air conditioner on", 0.6, back, [&](Bench& b, double) {
+         std::string error;
++        b.play(later);
+         REQUIRE(b.player().setSpec("engine.airCon", 1.0, error));
+     }, listen);
+ }
+ }
+ 
+ // (VER-F's and N3's rows, 24 Dec: a gentle gain alone let 16 of 44 die of the drag, 4 before it. Not here, for they are a
+-// coin by the turn the row begins at: the V10 90 and the T-plane triple under the drag, W16 and V16 under the air conditioner,
+-// and one time in ten the bike V-twin 45 and the cruiser, which the tip never lost)
++// coin by the turn the row begins at: a cam put from 0.35 to 0.9 in one write stops the V10 90, V16, W12 and W16, before the law
++// too; moved there by hand, in a second, it stops none of them)
+ TEST_CASE("a load the idle feels at once stalls no engine that its firings let answer it", "[core][engine][idle]")
+ {
+     camDragged("engines/inline-8");
+@@ -380,7 +384,7 @@ TEST_CASE("a cam dragged, an air conditioner: the engines that must live do", "[
+                               "engines/v4-90", "engines/v6-90-split", "engines/twin-180", "engines/vtwin-90"})
+         camDragged(build, std::string(build) == "engines/twin-180" ? kFull : 0.0);       // (the sentinels: this, and the W12 below)
+     for (const char* build : {"engines/bike-v4-screamer", "engines/ref-10-inline-6", "engines/v10-90", "engines/w12"})
+-        airConditioner(build, std::string(build) == "engines/w12" ? kFull : kAirConLate);
++        airConditioner(build, 0.0, 6.0, std::string(build) == "engines/w12" ? kFull : kAirConLate);
+ }
+ 
+ TEST_CASE("a foot rested on the pedal and lifted stops no archetype", "[core][engine][idle][nightly][feet]")
+@@ -956,3 +960,102 @@ TEST_CASE("at a stand the idle valve's integral goes back to its start's value",
+         CHECK(std::fabs(b.field(s.field) - s.value) < 1.0e-6);
+     }
+ }
++
++// It was 2500 W at any speed: more torque the slower the engine turned, and nothing told the ECU: 18 of 46 stopped (N3)
++TEST_CASE("the air conditioner's valve opens before its clutch closes, and neither stays when it is switched off", "[core][engine][idle]")
++{
++    // (the reference's ECU on its own geometry, and the Maps ECU)
++    using Row = std::pair<std::string, double>;
++    const auto [build, torque] = GENERATE(values<Row>({{"engines/ref-12-v8-cross", 18.4}, {"archetypes/economy-four-15", 14.4}}));
++    INFO(build);
++    Bench b(build);
++    std::string error;
++    for (const tee::HeldValue& h : tee::warmEngine())
++        b.player().instance().write(b.player().schema(), h.path, h.value, error);
++    REQUIRE(b.player().setSpec("engine.airCon", 1.0, error));
++    b.play(0.5);
++    CHECK(b.field("ecu.airConOn") == 0.0);                      // (a stopped engine's clutch is open)
++    b.start(1.5);
++    CHECK(b.field("ecu.airConOn") == 0.0);                      // (nor just after a start)
++    b.play(3.0);
++    CHECK(b.field("ecu.airConOn") == 1.0);
++    REQUIRE(b.player().setSpec("engine.airCon", 0.0, error));
++    b.play(6.0);
++    const double valve = b.field("ecu.bypass"), load = b.field("fric.torqueNow");
++    REQUIRE(b.player().setSpec("engine.airCon", 1.0, error));
++    b.play(0.1);
++    CHECK(b.field("ecu.bypass") > valve + 0.8 * b.field("ecu.airConAir"));
++    CHECK(b.field("ecu.airConAir") > 0.015);
++    CHECK(b.field("ecu.airConOn") == 0.0);
++    CHECK(std::fabs(b.field("fric.torqueNow") - load) < 3.0);
++    b.play(0.2);
++    CHECK(b.field("ecu.airConOn") == 1.0);
++    CHECK(std::fabs(b.field("fric.torqueNow") - load - torque) < 1.5);
++    b.play(6.0);
++    CHECK(std::fabs(b.field("ecu.bypass") - valve - b.field("ecu.airConAir")) < 0.01);   // (the step is the load's: the integral has little left)
++    REQUIRE(b.player().setSpec("engine.airCon", 0.0, error));
++    b.play(0.05);
++    CHECK(b.field("ecu.airConOn") == 0.0);
++    CHECK(std::fabs(b.field("fric.torqueNow") - load) < 3.0);
++    CHECK(b.field("ecu.bypass") < valve + 0.01);
++}
++
++// Sized to the engine (the owner): 11 N m on a 373 cc single, whose idle valve carries 14; 18 on 5.76 litres. A motorcycle and a two-stroke have none
++TEST_CASE("the air conditioner is sized to its engine, and a motorcycle and a two-stroke have none", "[core][engine][idle]")
++{
++    for (const auto& [build, torque] : {std::pair<std::string, double>{"engines/bike-single", 11.1}, {"engines/bike-i4-600", 12.1},
++                                       {"archetypes/turbo-four-20-gdi", 15.1}, {"engines/ref-12-v8-cross", 18.4}, {"bike-small-single", 0.0},
++                                       {"engines/two-stroke-road-twin", 0.0}})
++    {
++        INFO(build);
++        Bench b(build);
++        std::string error;
++        for (const tee::HeldValue& h : tee::warmEngine())
++            b.player().instance().write(b.player().schema(), h.path, h.value, error);
++        REQUIRE(b.player().setSpec("engine.airCon", 1.0, error));
++        b.ctl().mode = 0;
++        b.start(4.0);
++        CHECK(b.field("ecu.airConOn") == (torque > 0.0 ? 1.0 : 0.0));
++        CHECK((b.field("ecu.airConAir") > 0.0) == (torque > 0.0));
++        if (torque > 0.0)
++            CHECK(std::fabs(b.field("fric.airCon") - torque) < 0.1);
++    }
++}
++
++TEST_CASE("the air conditioner stops no engine that has room for it, whenever it comes", "[core][engine][idle][nightly][aircon]")
++{
++    // (every one that stopped before: VER-F's and N3's rows)
++    for (const char* build : {"engines/bike-boxer-twin", "engines/bike-i4-600", "engines/bike-i4-crossplane", "engines/bike-i4-screamer",
++                              "engines/bike-triple", "engines/bike-twin-180", "engines/bike-twin-270",
++                              "engines/bike-twin-360", "engines/bike-v4-bigbang", "engines/bike-v4-screamer", "engines/bike-vtwin-45",
++                              "engines/bike-vtwin-90", "engines/v10-90", "engines/v16-45", "engines/w12", "engines/w16"})
++        for (const double later : {0.0, 0.07, 0.31})
++            airConditioner(build, later);
++    // The 373 cc single swings some 75 rpm to either side of its idle under it (35 without), and past 100 now and then: held by its
++    // mean from 10 s on, which one size for every engine left 30 to 100 rpm low, its valve wide open
++    for (const double later : {0.0, 0.07, 0.31})
++    {
++        INFO("engines/bike-single, " << later << " s later");
++        Bench b("engines/bike-single");
++        std::string error;
++        REQUIRE(b.player().setSpec("env.temperature", 288.15, error));
++        for (const tee::HeldValue& h : tee::warmEngine())
++            b.player().instance().write(b.player().schema(), h.path, h.value, error);
++        b.start(8.0 + later);
++        const double asked = b.field("ecu.idleRpm");
++        REQUIRE(b.player().setSpec("engine.airCon", 1.0, error));
++        double least = 1.0e9, sum = 0.0;
++        int n = 0;
++        b.play(10.0, [&] { least = std::min(least, b.field("ecu.rpmAvg")); });
++        b.play(5.0, [&] {
++            least = std::min(least, b.field("ecu.rpmAvg"));
++            sum += b.field("ecu.rpmAvg");
++            ++n;
++        });
++        std::printf("engines/bike-single, asked %.0f: the air conditioner on: least %.0f, its mean from 10 s on %.0f, the valve at %.2f\n", asked,
++                    least, sum / n, b.field("ecu.bypass"));
++        CHECK(b.tel("engine.state") == 2.0);
++        CHECK(least > 0.8 * asked);
++        CHECK(std::fabs(sum / n - asked) < 25.0);
++    }
++}
+diff --git a/tests/ui/build/EnginePagesTests.cpp b/tests/ui/build/EnginePagesTests.cpp
+index 01e7025c..d68ecc00 100644
+--- a/tests/ui/build/EnginePagesTests.cpp
++++ b/tests/ui/build/EnginePagesTests.cpp
+@@ -75,7 +75,8 @@ namespace
+         const std::string runs = "THE ENGINE: =Runs", ownRuns = runs + " cycle", refusedRuns = runs + " =Layout cycle";
+         const std::string listedHand = "BY HAND: >toCustom layout", twoHand = "BY HAND: layout rotors", rotaryHand = "BY HAND: layout rotors bankAngle[0] [pin] [place]";
+         const std::string parts = "MOVING PARTS: pistonMass rodMass rodRecip balance1 balance2";
+-        const std::string friction = " fricConst fricPeak fricSpeed fricSpeed2 fricBearing frictionValvetrain alternator airCon";
++        // (a two-stroke has no air conditioner)
++        const std::string twoFriction = " fricConst fricPeak fricSpeed fricSpeed2 fricBearing frictionValvetrain alternator", friction = twoFriction + " airCon";
+         const std::string running = "RUNNING: flywheel idleTrim redlineTrim rough benchLoad wallHeat", redline = " =Redline =words";
+ 
+         // an engine of the layout list; its friction by part once the burn is the physical one
+@@ -114,7 +115,7 @@ namespace
+         const std::string twos = "THE ENGINE: =Runs =words cycle tsCylinders tsFiring", tsSize = "SIZE: =words bore stroke =Displacement =The cylinder";
+         const auto twoStroke = [&](const std::string& sized) {
+             return Lines{ twos, twoHand, sized, rod,
+-                          ownRunning, parts, "FRICTION BY PART:" + friction,
++                          ownRunning, parts, "FRICTION BY PART:" + twoFriction,
+                           "PORTS: tsExhaustDur tsExhaustWidth tsExhaustRadius tsTransferDur tsTransferWidth tsTransferRadius tsPortCd",
+                           "POWER VALVE: tsValveDur tsValveFrom tsValveTo",
+                           "CRANKCASE: tsCrankcaseRatio tsInletKind tsInletArea tsReedFull tsReedHz tsReedDamping tsDiscOpen tsDiscDur tsPistonDur tsCarbArea",
+@@ -127,13 +128,13 @@ namespace
+         holds("a two-stroke", "engine.bore", { tsSize, rod });
+         holds("a two-stroke", "engine.cylinder[0]", { "CYLINDER 1: =words" });
+         everyField("a two-stroke");
+-        // one with no bore and stroke set has 71 fields: seven more than a page of text had room for
++        // one with no bore and stroke set has 70 fields: six more than a page of text had room for
+         set({ { "engine.bore", 0.0 }, { "engine.stroke", 0.0 } });
+         Lines unset = twoStroke("SIZE: =words displacement boreStroke bore stroke =Runs as =The cylinder =Bore x stroke");
+         unset.insert(unset.begin() + 3, "'A TWO-STROKE NEEDS ITS BORE AND STROKE SET'");
+         holds("a two-stroke with no bore and stroke", "", unset);
+         everyField("a two-stroke with no bore and stroke");
+-        CHECK_MSG(fieldsOf(outlineOfPage("")).size() == 71, std::to_string(fieldsOf(outlineOfPage("")).size()) + " fields");
++        CHECK_MSG(fieldsOf(outlineOfPage("")).size() == 70, std::to_string(fieldsOf(outlineOfPage("")).size()) + " fields");
+         set({ { "engine.cycle", 0.0 } });
+ 
+         // a rotary: one's own, then the list's
+diff --git a/tests/ui/build/EngineSidebarTests.cpp b/tests/ui/build/EngineSidebarTests.cpp
+index ae7a0ce1..98a9b314 100644
+--- a/tests/ui/build/EngineSidebarTests.cpp
++++ b/tests/ui/build/EngineSidebarTests.cpp
+@@ -283,14 +283,17 @@ namespace
+                               "engine.fricConst" },
+               { "engine.displacement", "engine.boreStroke", "engine.pin[4]", "engine.tsCylinders", "engine.portExOpen",
+                 "engine.redlineSpeed", "engine.redlineTrim" } },
+-            { "engines/ref-12-v8-cross.json", { "engine.displacement", "engine.boreStroke", "engine.cylinders", "engine.pin[7]" },
++            { "engines/ref-12-v8-cross.json", { "engine.displacement", "engine.boreStroke", "engine.cylinders", "engine.pin[7]",
++                                               "engine.airCon" },
+               { "engine.bore", "engine.stroke" } },
++            // (a motorcycle has no air conditioner)
++            { "bike-small-single.json", { "engine.alternator" }, { "engine.airCon" } },
+             { "archetypes/rotary-twin-13.json", { "engine.rotors", "engine.pin[1]", "engine.displacement", "engine.portExOpen" },
+               { "engine.bore", "engine.stroke", "engine.boreStroke", "engine.cylinders", "engine.rodLength", "engine.cycle",
+                 "engine.pin[2]" } },
+             { "engines/two-stroke-road-twin.json", { "engine.tsCylinders", "engine.tsFiring", "engine.bore", "engine.stroke",
+                                                      "engine.tsExhaustDur", "engine.cycle" },
+-              { "engine.cylinders", "engine.pin[0]", "engine.bankAngle[0]", "engine.portExOpen" } },
++              { "engine.cylinders", "engine.pin[0]", "engine.bankAngle[0]", "engine.portExOpen", "engine.airCon" } },
+         };
+         for (const Case& c : cases)
+         {
+diff --git a/tests/ui/build/OutlineTests.cpp b/tests/ui/build/OutlineTests.cpp
+index 192714c4..4bb24328 100644
+--- a/tests/ui/build/OutlineTests.cpp
++++ b/tests/ui/build/OutlineTests.cpp
+@@ -283,7 +283,7 @@ namespace
+         return 0;
+     }
+ 
+-    // ENGINE's page of a two-stroke has 69 fields. Read back from its text it had room for 64, and the five at the Spec's end
++    // ENGINE's page of a two-stroke has 68 fields. Read back from its text it had room for 64, and the five at the Spec's end
+     // had no row and no answer from the search, on each of the five shipped two-strokes (docs/handoffs/insp1.md, ruling 1).
+     // Every field the page names has its row, the five come into view and take a value, and the search finds them.
+     // Fails under: the 64 kept (each of the five without a row).
+@@ -311,7 +311,7 @@ namespace
+             const std::vector<int> shown = rows->fields();
+             for (const int i : named)
+                 CHECK_MSG(std::find(shown.begin(), shown.end(), i) != shown.end(), file + ": " + rig.doc->info(i).path + " has no row");
+-            CHECK_MSG(named.size() == 69, file + ": " + std::to_string(named.size()) + " fields named");
++            CHECK_MSG(named.size() == 68, file + ": " + std::to_string(named.size()) + " fields named");
+             for (const std::string& path : five)
+             {
+                 const tee::ui::AppFrame::Opened opened = f.openInspectorValue(path);
+@@ -328,7 +328,7 @@ namespace
+                 rig.host->tick(5);
+             }
+         }
+-        std::printf("  five two-strokes: 69 fields named, 69 with a row; the five in view, taken and found\n");
++        std::printf("  five two-strokes: 68 fields named, 68 with a row; the five in view, taken and found\n");
+         return 0;
+     }
+ 
+diff --git a/ui/views/engine/EngineSidebar.cpp b/ui/views/engine/EngineSidebar.cpp
+index a1abdf52..4c5fd0e5 100644
+--- a/ui/views/engine/EngineSidebar.cpp
++++ b/ui/views/engine/EngineSidebar.cpp
+@@ -23,6 +23,8 @@ namespace tee::ui::engine
+             return i < 0 ? kNaN : doc.get(i);
+         }
+         bool has(const FieldDoc& doc, const std::string& path) { return doc.find(path) >= 0; }
++        // (choice 2 of car.kind: the simulator gives it no air conditioner either, Engine::control16)
++        bool motorcycle(const FieldDoc& doc) { return get(doc, "car.kind") == 2.0; }
+         std::string at(const char* base, int i) { return std::string(base) + "[" + std::to_string(i) + "]"; }
+ 
+         // The state the sidebar is drawn for.
+@@ -189,7 +191,8 @@ namespace tee::ui::engine
+         }
+         if (s.physicalFriction)
+             for (const char* p : kFriction)
+-                add(p);
++                if (!((motorcycle(doc) || s.two) && std::string(p) == "engine.airCon"))
++                    add(p);
+         // card T's own (its ports, crankcase, burn, chamber, silencer): every engine.ts* field
+         if (s.two)
+             for (int i = 0; i < doc.count(); ++i)
+@@ -221,6 +224,10 @@ namespace tee::ui::engine
+                               "this is not used.", r.base);
+                 return b;
+             }
++        if (path == "engine.airCon" && motorcycle(doc))
++            return "A motorcycle has no air conditioner: CAR's Vehicle is Motorcycle.";
++        if (path == "engine.airCon" && s.two)
++            return "A two-stroke has no air conditioner: it idles by its slide, which nothing opens to carry one.";
+         if (path == "engine.custom")
+             return "Set by the layout chosen at the top: the engine is this build's own once another is.";
+         if (path.rfind("engine.ts", 0) == 0)
+-- 
+2.43.0
+
