@@ -2,29 +2,68 @@
 
 *The lead's question of 19:34 UTC, from [HEAT's glide](heat-open-duck.md), 13. Sections 1 to 4 are the page as proposed, before the code. **Worked out** below is arithmetic on the shipped cranks by the simulator's own rule; **read** is read. Nothing here was heard or run in the simulator by me.*
 
-## 0. Written and filed: `patches/ie3-bank-drag.patch` `75d89375` (31 Dec, 22:00 UTC)
+## 0. Written: two files over `ie3-layout-6` (1 Jan 2027)
 
-**Lay it after `ie3-layout-5`** and what that lies on. It is (a) of section 3, as the lead granted it.
+| File (`patches/`), in this order | What |
+|---|---|
+| **`ie3-bank-drag-2.patch` `9ef4ccc1`** | a row moved by hand carries the revolution |
+| **`ie3-pin-table-carry.patch` `bbd9a367`** | the same for a pin in the CRANK PIN table |
+| `ie3-bank-drag.patch` `75d89375` | v1, over `ie3-layout-5`: kept to compare |
+
+Both are `git am` files, touch no `sim`, and lie at 20b and 20c of [P's order](p-next-sim-window.md).
 
 **What a person gets**
-- A bank's angle or a pin **moved** (dragged, wheeled, stepped by the keys or a controller) takes its cylinders' revolutions along, in one undo step.
-- One **stated** (typed, or set to its default) means what it says: nothing else is written. This is narrower than section 3's table, which had typing in it.
+- A bank's angle or a pin moved on its row (dragged, wheeled, **typed**, stepped by the keys, a controller or the accessibility) takes its cylinders' revolutions along, in one undo step.
+- A V8's bank dragged from 45 to 30 and 45 typed back is the V8 again: the saved bytes, and the simulator's own firing, 90 apart.
+- Three things state both fields as they are written: a value set to its default, a file opened, the assistant.
 - Under "By hand": "Fires: 85, 90 and 95 deg apart". In amber under 20 degrees: "CYLINDERS 1 AND 6 FIRE 5 DEG APART". Never a refusal.
 
-**Lines outside my paths, each granted:** `ui/kit/inspect/FieldInspector.h`, `.cpp`, `RowsPage.h` (a call after a value is moved); `ui/app/Workspace.h`, `AppFrame.cpp` (it reaches the page); `tests/ui/InspectTests.inc`, `tests/ui/CMakeLists.txt`, `tests/ui/build/PageStandsTests.cpp`.
+**The cost, accepted:** someone who types a revolution first, and then an angle that crosses the turn, finds the revolution flipped; the "Fires" line shows it.
 
-**A test's law changed, by ruling:** `stands.roll` held that a wheel's notch writes one field. It now holds: that field, and exactly what the page says goes along with it (`goesAlong`); any other write is red.
+**KNOWN, with the first file alone:** a pin moved in the CRANK PIN **table** carries nothing. The second file mends it.
+
+**KNOWN, in both:** "Fires" and the amber show when the hand lets go, not during the drag (the page is made again then); the FIRING drawing follows all along. The assistant's edits are not carried; the amber covers them.
+
+### Lines outside my paths, each granted
+
+| File | What | Patch |
+|---|---|---|
+| `ui/kit/inspect/FieldInspector.h`, `.cpp`, `RowsPage.h` | a value moved on a row is told, with the value it had | first |
+| `ui/app/Workspace.h`, `AppFrame.cpp` (2 lines) | it reaches the page | first |
+| `tests/ui/InspectTests.inc`, `CMakeLists.txt`, `build/PageStandsTests.cpp` | the cases; the law of `stands.roll` | first |
+| `ui/kit/bind/Binding.h`, `.cpp` | a cell written is told, with the value it had | second |
+| `ui/app/AppFrame.cpp` (1 line) | the frame gives the table the page's word | second |
+| `tests/ui/BindTests.inc`, `CMakeLists.txt` | the kit's case | second |
+
+**The kit's public shape (`Binding.h`), READ:** `fieldWidget()` has one new argument, last and with a default. It is called in five places (`Binding.cpp`, `AppFrame.cpp`, `RowsTests.cpp` twice, `BoreFloorTests.cpp`), each by its five arguments as before but the frame's. `GuiPanel::Options` has no new member. `ArraySource` is private to `Binding.cpp` and made in one place. So no initialiser shifts.
+
+**The law of `stands.roll`, by ruling:** that field, and exactly what the page says goes along with it (`goesAlong`); any other write is red. It holds a typed number too now.
+
+### The cases
 
 | Case | Holds |
 |---|---|
-| `build.bank.turn` | the rule over the choices, every bank and pin, there and back; the simulator's own precision at the turn |
-| `build.bank.drag` | a drag through the page: the firing moves by the drag and no more; one undo step; a revolution set by a person stays; a typed value carries nothing |
-| `build.bank.says` | the words, plain and amber |
-| `inspect.moved` | the kit: told once a move, inside its gesture, with the value before; not for a value typed or set to its default |
+| `build.bank.turn` | the rule over the 18 layouts, every bank and pin, there and back; the simulator's own precision at the turn |
+| `build.bank.drag` | through the page: wheeled, dragged, typed; one undo step; 45 to 30 and 45 typed back; a revolution set by a person stays |
+| `build.bank.typed` | every bank and pin of the 18, both ways, dragged by the pointer, then the first number typed back: the revolutions as before (332 drags, 60 over the turn) |
+| `build.bank.card` | the card over the drawing: its pin carries |
+| `build.bank.says` | the words; the amber at 19 and not at 21; the last to fire and the first |
+| `inspect.moved` | the kit's rows: told once a move, inside its gesture; not for a default, nor a move that moved nothing |
+| `build.bank.table` (second file) | the table's pin dragged, typed, stepped by a controller |
+| `page.array.moved` (second file) | the kit's table: told once a cell, in its one undo step; not for a cell that did not change; the same hand leaves the same values with no word given |
 
-**Measured, on the tip with H2's six and `ie3-layout-5` under it:** `ui`'s day tier 505 of 505, lint 0; its night 30 of 30, alone (21:10 to 21:28 UTC). No golden moved. Broken on purpose: 12 of 13 red; the thirteenth changed no behaviour. The new law of `stands.roll` broken five ways: 5 red, "a companion moved unasked" among them.
+### Measured (1 Jan, 00:21 to 01:02 UTC, Linux; on the window without the wall and with `ie3-layout-6`, `sim` `9ed65767`)
 
-**Not in it:** the case over HEAT's glide (no engine made again by such a drag). It is red without the glide, so it goes in a file of its own beside it. The assistant's edits are not carried; the amber word covers them.
+| | The first file alone | Both |
+|---|---|---|
+| `ui`'s day tier | 507 of 507 | 508 of 508 |
+| Lint | 0 | 0 |
+| After one case was mended (`build.bank.card`), its entry and six near it | 7 of 7 | 8 of 8 |
+| Tree, as filed | `4a390381` | `102f1dec` |
+
+No golden moved. The simulator's and the host's own tests were not run: no line of theirs is touched. **The night: to come, over both.**
+
+**Broken on purpose, 18: 17 red.** In the first file: a typed number not told; the move without its gesture; a default told; a move of nothing told; the accessibility not told; the drag not told; the card not wired; the rows not wired; the amber at 10; the amber blind to the last and the first; a pin carrying nothing; the revolution never carried; a companion too many. In the second: the frame giving the table no word; the table not telling; telling before it writes; telling every cell. Green, with no behaviour changed that a case could find: the angle and the pin taken from each other in double and then made a float. The card not wired was green at first: its case stood on a cylinder whose pin crossed no turn; the case was mended and it is red.
 
 ## In short
 
