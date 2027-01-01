@@ -528,3 +528,40 @@ v2 is one commit over `g-wall-design-check` (86471205, on `g-rebuild-row-hold` 6
 - The intake under boost (section 0, item 5): unchanged, as before.
 - VER-F measures the wall by ear. I have not measured it by ear.
 - **The readers' reads wait for v2's sha:** X's night, N4's 13 held points, VER-G's ear, VER-F's code read, and D on its lend (D's own form is taken as written).
+
+### 12e. v2 over window (B) (the lead's rulings at 07:06Z and 07:36Z; D's `d-switch-blocks.md`)
+
+v2's filed sum is cut over (B), not over the window's head.
+- **The lay:** the window plus the row hold; then (B)'s `h2-opened-parts-v2`, `heat-switch-keeps-v2`, `heat-open-duck-v2` and `heat-angle-glide`, whose `sim` hashes come out 15af241d, 283084f0 and b4435b58, as in P's table; then `g-wall-design-check` with VER-S's two mends; then v2.
+- **The valve key:** v2 takes D's `d-valve-laws-b` form, so `valveLaws()` is also `remodel()`'s last line. HEAT's road makes a switch without `configure()`.
+- **The new case** (part-1): `boost.model` and `exhaust.model` turned on at 2.048 s in a running truck-15l-six and diesel-v8-truck, played in calls of 64 and of 4096. The same to the bit; RED with two calls (0.131 and 0.168 apart from 2.065 s), as D found.
+- **The key-off census over (B):** 255 of 255 the same to the bit against b4435b58.
+- **The tier on the window's head** (before the (B) lay): 1148 of 1152, 0 skipped. The reds:
+  - `host.sim.bakes`: known.
+  - `calibration.boost.rest`: known.
+  - `host.sim.cases`: **new**. `first` held at 1503 rpm reads 229.5 N m against N1's 224.7 ± 2 %. It is the torque move at the foot of the boost, N1's pin, not loosened.
+  - `exhaust.engine-all`: mine, v2's untagged cases; tagged on the (B) lay.
+- **The tier over (B):** running.
+
+### 12f. Open on v2 (owed before it is filed)
+
+- **X's red (the turbo-six-mild pull, shift 2-3's click, +50 % on X's 40 copies).** Reproduced on (B), eight copies: the median excess is 2.41 on (B)'s sim and 2.85 on v2, and the worst step moves from 8.561 to 8.584 s.
+  - With the valves on the passes it reads 2.16; with no pipe's mean, 2.61. So it takes both together.
+  - It is not the wall's remake by the mean (3.41 without it), nor z's unramped moves (3.58 ramped, the step still at 8.585 s).
+  - One copy's trace shows one isolated sample step, 13.6 times its local level, on a signal quieter than (B)'s.
+  - **Cause not yet found.** Next: the valve's own counts (ran out, floored, held) at the step.
+- **The torque claim "within 1.5 %" DOES NOT HOLD** (VER-F's section 105 and N4's section 67): it was read at one speed, 0.85 of the redline.
+  - The flat-plane, floored: +4.6 % at 5000 rpm, +5.8 % at 5900, +2.3 % at 6800, at the same boost.
+  - Ten of N4's 13 builds move over 2 % somewhere, mostly at the foot of the boost.
+  - `first` at 1503 rpm: +2.1 % (the host case above).
+  - **Owed:** the table by build over the whole range, N4's twenty speeds for the 13; and the flat-plane's +5.8 % in a paragraph of its own, with a trace of the port's pressure over the overlap and the trapped residual. True gas, or a second thing counted twice.
+- **The surge edge (N4, the lead at 07:38Z): the form moves two builds' surge edges up.** The hot vee goes to 2840 rpm from 2540, and from 2040 to 2584 rpm loses 3.5 to 4.7 %. The flat-plane goes to about 2910 from 2850.
+  - Owed with N4: the compressor's flow and pressure ratio over a cycle on the vee at 2600 rpm, with and without the form. Does the mean point move toward the line (through the shaft's speed, or the air the cylinders ask), or does a deeper pulse cross it at the same mean?
+  - The owner is asked about the two builds' turbo sizes only after the edge is read again on v2's sum.
+- **Sound, by what measure (the lead at 07:33Z).** The form against none (+4.7 to +10.5 dB at 60 to 250 Hz) stands on the one-second window, because it is far over that window's spread.
+  - Any move of 1 to 4 dB is claimed only from a window of ten seconds or more held, or from eight starts' mean with the spread beside it.
+  - 12c's one-second table claims nothing under about 2 dB.
+- **KNOWN, and not mended by the form (VER-F's question, 07:43Z).** The network's joints carry the volume flow on (linear acoustics), not the mass.
+  - Where a joint's two pipes differ in density, the mass is not conserved across it. That was already so at every temperature step, and the pipes' means make it so at the pressure steps too.
+  - VER-F's figures on the turbo four at full load at 6000 rpm: 0.290 m³/s in the main pipe at 1027 K and 1.38 bar, and 0.290 m³/s in the tail at 727 K and the outside's. That is 0.136 and 0.141 kg/s where the compressor draws 0.185.
+  - So a tail's K ½ ρ u² has its right density on a flow about a quarter short: about half the loss. On the window's sim the shape is the same (0.28 and 0.28).
