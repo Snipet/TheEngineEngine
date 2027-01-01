@@ -128,3 +128,4 @@ Case scripts: /tmp/claude-0/s/754125156528/scratchpad/w/case.sh, mk_refusal.py, 
 (31 Dec 23:35) d-truck-sounds-words fdbd7a77 laid at 5a plain (4eb22308); whole order to a4aa026b tree 9f26fb6e (with layout-6, signed-speed). Chain on IE-C's 22 (94fc8413) running from 23:30.
 (31 Dec 23:50) VER-E final: d-window-cases GO, d-signed-speed GO (section 62). Window's sim with 21a: a4aa026b (before 21b).
 (31 Dec 23:56) VER-E: truck-sounds-words GO, LOW closed (section 62, bb1e8d81).
+(1 Jan 00:18) starter v3 91c3d28d plain 05293e93; wall leaves (IE-3's thump); window ends 9ed65767 / faccf7a1 (tree 97dc4133); stage 1 bisect: doors to 15d37ce2 all ce7e9cf2's to the bit; rest running. Night step added.
