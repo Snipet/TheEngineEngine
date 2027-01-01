@@ -3326,3 +3326,11 @@ Read (05:05:52Z), on the WINDOW's sim (probes/g-pipe-mean-window-reads.txt):
   (the floored count by construction, as said). ON THE PASSES (as shipped, printed not judged): chatter 1 to 184 on
   fourteen of 27 drives (the six's lug 184, the three's pull 80, the four's lug 68, the flat-plane's pull 61) and
   floored up to 122352. SO THE FORM NEEDS THE CONVERGED SOLVE WHERE ITS KEY IS ON (N4's condition).
+
+(05:08:02Z) The scratch route for option (a) (law/wcleanC: the clean form, and the exhaust's valves converged where a
+turbine stands in the builder's exhaust; the key read from shape(), so the first block of a run is on the passes: a
+scratch, not the lent line): its sound at the shipped default is the converged one's within 0.2 dB on all five builds.
+Prediction, before the run: the whole default tier (ctest -LE nightly) on the window's head with its sim/ swapped to
+wcleanC: every entry passes but host.sim.bakes (the knock table, stale on any sim change) and the cases that hold a
+turbo build's exhaust sound or pressure to today's figures, which move: I expect 2 to 8 such, named when read. Each red
+is read and said, not loosened; the ones a mean of the pipes' is meant to move are the file's to restate with a reason.
