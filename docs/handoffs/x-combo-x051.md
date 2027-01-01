@@ -84,6 +84,27 @@ Each build's worst cylinder, lowest over mean with the flow. Under 0.58 would be
   Those are G's lines. Without the law the floored count is red on 6 drives, again by the count at rest's own
   reading.
 
+## 3a. N3's troughs by layout (docs/handoffs/n3-port-troughs.md section 4; N3's word at 05:58), and the row's lines now
+
+- **Measured for one kind only:** three cylinders into one turbine entry, 0.67 to 0.82, with a sensor uncertainty of
+  0.1. That kind's line is measurement: **red under 0.55** (0.67 less 0.1).
+  - The straight six reads 0.678 with the law: inside.
+- **Every other kind has no trace, only N3's gas model.** By my rule in section 2 these lines are SAID, never red:
+  - four, one entry: doubtful under 0.6. The turbo four reads 0.515: outside, **said**.
+  - flat-plane bank, one entry: doubtful under 0.6. The flat-plane reads 0.628: at the edge, said.
+  - five, one entry: doubtful under 0.6. The five reads 0.653: inside.
+  - cross-plane bank, one entry (the hot vee): doubtful under 0.4. The vee reads 0.480: inside.
+- **So the restated row, with N4's law, is red on no build.** The only red line, the six's, holds. The four is the
+  one outside its said line.
+- **Before the four is read at all:** N4 reads 0.78 and G reads 0.515 on the same form, with the law, at nearly the
+  same speed (N3, section 5). One instrument or one run is wrong. The split comes first, by N4 and G, and the four's
+  line is said only after it.
+- **N3's tripwire, taken beside the row:** the turbine outlet's pressure over the port's mean. Where the gap between
+  pulses is long, the trough comes down to about that and hardly goes under. A reading well under it is said as
+  doubtful on any layout. It is a said line until a build is read on it.
+- **On my transducer caution:** N3 says it is right for the cooled kind behind a passage, and that an optical sensor
+  errs the other way. The 0.1 stands as the measured kind's uncertainty either way.
+
 ## 4. Whether combo's judge leans on the at-rest reading anywhere
 
 **No.** combo's judge reads the sound (the step, the clicks, dc, idle, revs, core). It reads no valve telemetry:
