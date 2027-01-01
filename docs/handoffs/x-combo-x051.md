@@ -143,8 +143,22 @@ Each build's worst cylinder, lowest over mean with the flow. Under 0.58 would be
       ran it, not a result.
     - The line bites only if the form without the law crosses it at the lug and the law's form does not. If nothing
       crosses there, N3 agrees: said, not red.
-  - **The four's split:** G has taken it with N4. G's two ways agree on G's tree, the trees differ, and it is with
-    N4 now.
+  - **G's lug read (06:10:08; probes/g-pipe-mean-lug-n4values.txt).** The five builds at 1500 rpm, full pedal, 10 s
+    settled. Figures are over the trough cylinder's own mean, with the law / without it.
+    - Troughs: four 0.831 / 0.823, six 0.833 / 0.825, five 0.869 / 0.864, flat-plane 0.886 / 0.888, vee 0.840 / 0.838.
+    - Outlet at the trough: four 0.778 / 0.778; six 0.772 and 0.760 / 0.771 and 0.758; five 0.873 / 0.874;
+      flat-plane 0.881 and 0.899 / 0.882 and 0.900; vee 0.854 and 0.799 / 0.853 and 0.799.
+    - Every trough sits on its outlet, and none is more than 0.05 under it (the five is 0.004 under). The two forms
+      agree within 0.008, because at 6 to 22 kPa of boost the law hardly acts.
+  - **RULED: the outlet tripwire stays SAID, not red.** The form without the law crosses it nowhere, at full load or
+    at the lug, so the line cannot be shown to bite. The row prints each build's margin, and its one red line is the
+    six's measured 0.55. N3 agreed to this branch at 06:09.
+  - **The four's split, found by G (06:10):** a difference of build values, not of the form. At N4's values
+    (62/62 mm pipes, gate 24.5) the final form reads 0.671; at G's the same form reads 0.515 to 0.537. The gate and
+    the pipe together make the difference; the pipe alone gives 0.525.
+    - By N3's said band for a four into one entry (0.6), 0.671 is inside and 0.537 is outside. Neither is red.
+    - Which values the shipped build carries decides which figure the row prints. That is G's and N4's to name, from
+      the build file.
 - **The row prints, for every build:** the build, its kind, its reading, and N3's band for that kind. A build outside
   its band is a line in the night's summary (the lead's ruling).
 - **Not yet, the turbo four:** G reads 0.515 to 0.533 and N4 reads 0.78 on what should be the same form. G splits it,
