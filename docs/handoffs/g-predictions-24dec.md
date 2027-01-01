@@ -3539,3 +3539,11 @@ fresh pipe in the exhaust harness, the same sim's code: not a copy of the formul
 switch case has (mufKind, resonator, converter, bypass, primStepAt, the hot vee's and the four-cam's crossKind).
 Prediction: GREEN on the window's sim, every pipe; RED under bW (the switched engine's walls designed for a sound
 speed 3, 10 or 30 % under its gas's) on every row at all three sizes, by (c): the shelves are not the design's.
+
+Read (06:49:41Z), g-wall-design-check: unbroken GREEN (the day case and the night's ten rebuilds, typed and built: every
+used pipe's gas within reach of its wall's, its shelves the design's); under bW at -0.03, -0.10 and -0.30 (on the
+final form's sim): the ten switched engines RED on every used pipe by their shelves, the ten built from the start
+green. As predicted. The patch (docs/handoffs/patches/g-wall-design-check.patch, 0366d9fa...) applies alone on the
+window's head, on g-rebuild-row-hold, and behind s1-wall-carry-v4. Prediction, before it runs: with s1-wall-carry-v4's
+sim laid over the final form (its hunks apply cleanly), GREEN: the carry keeps the wave's states over a remake, not the
+shelves' design.
