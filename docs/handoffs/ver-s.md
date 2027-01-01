@@ -1,6 +1,18 @@
 # VER-S: S1's fourth to tenth valvetrain patches, the second measurement
 
-## WHERE I STAND, 30 Dec
+## WHERE I STAND, 1 January 2027, at the owner's pause
+
+Written at 12:08 UTC. Nothing of mine is running, and no reminder or watcher of mine is set. Nothing was stopped half way: the last run had ended. All of it Linux only.
+
+**Done:** every patch I was sent has its verdict in its own section, but one.
+
+**Open: HEAT's `heat-build-whole` (5b10d997).** Read whole, mostly measured, nothing found that stops it; the verdict is NOT given yet. What is measured and what is missing is in the last section. HEAT and the lead have had no message about it.
+
+**The exact next step:** in my tree (tag `bw`, clean, but `tee-host-tests` there is still the binary of my break: build first) run `[open]~[nightly]`; take the new lines out of `holdModel` and see what goes red; take the `hold` out of the host and see the same; a census of the simulator against the file before it; then the verdict to HEAT and the lead. If the container has been replaced, the tree is w32 and HEAT's files in order, heat-build-whole last.
+
+**Owed to others:** HEAT, that verdict. G, a reading of `g-pipe-mean` v2 when it is filed (does "within 4 % of its mean" still see a wall made for the wrong pressure, and is 4 % the remake's own rule). The flat-plane measured again after P's values are baked. S1's and G's further `duct.fm` files when they come.
+
+## WHERE I STOOD, 30 Dec (older; superseded by the section above)
 
 The pause of 25 Dec is lifted (the lead, 09:29 UTC, 30 Dec). `b-simulator-changed-v2` (b68f920c) has its GO; so have `b-headless-not-lowered-v3` (8bd3e6a0) and `b-bake-waits-by-progress-v2` (a723d38b). The rest of this section is as written at the pause.
 
@@ -1677,3 +1689,19 @@ On the same tree. Against v3 READ: in the code only `prepare()`, where the silen
 - **MEASURED:** its twelve guard cases green. `prepare()` asking for no restart, 1 red; leaving the silence standing, 2 red, both at the case of the audio device opened again.
 - **400 random sequences of 25 steps** on the stand-in (openings, faults, edits, the device opened again well and at a rate where none can be made, keys, pedals; 3527 stops): after the fault is put right every one runs, takes an edit, is heard, and is silenced and heard again by the next opening. This shows that nothing stays stuck for good, and no more: with either break above it stays green too. What guards the two lines is HEAT's case.
 - The retry itself is v3's: 24 of 24 then; not played again here.
+
+## HEAT's `heat-build-whole` (5b10d997): NO VERDICT YET, stopped at the pause (1 January, 12:08 UTC)
+
+Laid behind `heat-one-road-v4`. My part: the queue held back while one call writes (`Commands.h`, `Build::Whole`), the Spec as asked kept beside the instance's (`Live::asked`), and the case in `OpenDuckTest.cpp`. Nothing below stops the file so far.
+
+**MEASURED**
+
+- **The queue alone, under the thread sanitizer:** two writers, holds inside holds, 40,000 groups: none seen in part, none torn, none out of order, no report. With a ring of 64 places (726,838 refusals): none torn, none out of order.
+- **Random use on the real engine** (five builds; switches turned with another field of their section written 0 to 4 blocks later, edits, undo, redo, loads, the device opened again, keys): 100 runs of 60 steps, 41,300 settings compared, 0 not the document's, 0 switches in use not as asked.
+- **The control:** the laying of the whole section from `asked` taken out, 40 runs: 58 of 16,520 settings not the document's. So the probe sees the fault, and that part of the mend is what cures it.
+- **Cases:** `[whole],[guard],[commands]`: 18 cases, 0 failed.
+- **One small gap (LOW):** a `spec.` field given by `LoadOptions::afterFirst` is lost at the next write to its section: compression 8.25, and 10.00 after the bore was set. The same by `hold` or `initial` stays 8.25. `asked` is taken before `afterFirst` is written. READ: nobody in the tree gives `afterFirst` a `spec.` field. A line in its comment would do, or `asked` taken after it.
+
+**READ, not measured (LOW):** `Build::angled()` tells by `taken()` which block took an edit. While the queue is held a block may pass without taking, so two angle writes of one held call could be judged apart while the engine sees one step. The chance is some microseconds in a block of 10 ms.
+
+**NOT done:** the control for the `holdModel` lines and for the hold itself on the real engine; `[open]~[nightly]`; the census of the simulator; a change of quality in the random use.
