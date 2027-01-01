@@ -323,7 +323,7 @@ READ off the figures by eye, good to some 0.03 bar.
 - The diesel's manifold reading is from the main manifold, not a port; a port before the same turbine was not read there. Full load of Raimbault's point is my reading of his text (the model is checked on the full-load curve); the figure's own caption gives the speed alone.
 - Not read: "Simulation of turbocharged SI-engines" (KTH, DiVA diva2:7928) has measured pressures at the turbine's inlet by a search's extract; that archive refuses automated downloads, so a person would have to open it.
 
-## 12. What a real turbine takes from an engine's noise, against VER-G's 13 to 21 (asked by the lead, 1 Jan 2027, 01:44 to 01:58 UTC)
+## 12. What a real turbine takes from an engine's noise, against VER-G's 13 to 21 (asked by the lead, 1 Jan 2027, 01:44 to 01:54 UTC)
 **A real turbo takes some 3 to 10 dB(A) off the exhaust; ours takes 12 to 20 at the turbine's outlet. And no real pair of cars found is quieter inside at full throttle by more than about 1 dB with the turbo; three of the four are louder. So most of our fall is a fault in the physics, in two parts: the pipes before the turbine, then the turbine.**
 
 ### The sources
@@ -374,7 +374,7 @@ Floored on the dyno at 0.85 of the redline, warm, 12 s and more, then 1 s at 96 
 ### Section 10 against VER-G's table
 - **Floored they agree:** the four's air over its engine, mine +9.0, +9.8, +10.8 dB(A) at 3000, 5000 and 6000; VER-G's +7 at 3178, +12 at 5087, +11 at 5780 LU. VER-G's +5 near the redline (6600) I have not read.
 - **At a light pedal they seemed to differ, and it is the ear's weighting:** at pedal 0.3, 2500 rpm, mine says the air is 4.6 OVER, VER-G's 8 UNDER. The same takes of mine read K-weighted, with the cabin's boom counted to the engine as VER-G does, give **9.9 under**. dB(A) all but drops the firing tone at 83 Hz; LU keeps it. Neither is wrong; say which when a target is set.
-- **What section 10 adds:** the air's own faults are real (the pulsing played twice, the inlet past no box) and worth 3 to 10 dB(A) floored, but VER-G is right that the air is no louder than the unblown engine's: mending the air alone leaves a quiet car.
+- **What section 10 adds:** the air's own faults are real (the pulsing played twice, the inlet past no box) and worth 5 to 10 dB(A) floored, but VER-G is right that the air is no louder than the unblown engine's: mending the air alone leaves a quiet car.
 
 ### For the owner's choice (judgement)
 1. The turbo's engine should be quieter than its unblown twin, by some 3 to 10 dB. Bringing it all the way back would be wrong too.
@@ -382,6 +382,6 @@ Floored on the dyno at 0.85 of the redline, warm, 12 s and more, then 1 s at 96 
 3. The seat is the place to fit it, by LU.
 
 **Not found:** a petrol engine measured with and without its turbo at the exhaust; one turbo against two; any band figures but section 3's pair. All the with-and-without figures are of truck diesels. **Not opened:** the EPA's documents (its site denied the automated reader) and Edmunds' pages; a person could open both.
-**The predictions (written first, `T1` to `T3`):** the loss 12 to 18: right but for the kei's 11.4. The wave -4 to +2: right but for the kei's -4.6. The tail's tone 13 to 20 down, K-weighted less: right.
+**The predictions (written first, `T1` to `T3`):** the loss 12 to 18: right but for the kei's 11.4. The wave -4 to +2: right but for the kei (-4.6) and the hot vee, whose firing tone alone reads +9.6, for it cancels in the unblown engine. The tail's tone 13 to 20 down: right but for that same tone (-4.2); K-weighted less: right but for the six.
 
 Sources of this section: ELAB/SINTEF https://nonoise.org/epa%20index/roll11/roll11doc3.pdf ; EPA 1976 https://nepis.epa.gov/Exe/ZyPURL.cgi?Dockey=9101ZYU1.TXT and 9101TT4R ; Edmunds https://www.edmunds.com/car-reviews/track-tests/track-tested-bmw-528i-six-vs-four.html , .../track-tested-bmw-328i-six-vs-four.html , .../track-tested-2010-bmw-328i-sedan.html ; forums: https://www.e90post.com/forums/showthread.php?t=55119 , https://f10.5post.com/forums/showthread.php?t=423590 , https://5series.net/forums/f10-discussion-33/f10-535i-track-times-103167/
