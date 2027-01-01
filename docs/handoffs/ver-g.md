@@ -107,6 +107,7 @@ not list. MEASURED: run here. READ: in the code. JUDGEMENT: mine. Linux containe
 | `n4-rotary-join.patch` `27165a82` | By its sound: **GO**; a jolt at the other end is older (section 76) |
 | `n4-diesel-110-kw-v3.patch` `48ff01bb` | By its sound: **GO**; its "new" brief surge is there today too, lower down (section 77) |
 | `g-pipe-mean-v2-DRAFT.patch` `fb28c71d` | **An early reading, no verdict:** v2 is coming (section 78) |
+| `g-pipe-mean-v2` `515d674e`, cut and not filed | **Measures, no verdict** (section 82): the click is heard and is not the output's ceiling; one shipped build snaps that did not, the 2.0 diesel, by a SURGE, and the flat-plane a little; ten cars' levels |
 | `h2-size-alone.patch` `09c7f21a` | By its sound and by the page: **GO**; section 79's four-rotor is cured (section 81) |
 | `l-firing-trim-v2.patch` `21214092` | The difference alone: **GO** (section 81, its end) |
 | The V12's knock at a light pedal, today and with S1's trial bound (no patch) | What is heard (section 80): **light knocks make no sound at all**, by a fault of ours |
@@ -2553,7 +2554,78 @@ Not run: switched off within 5 s of the pick (H2: 24 of 64 do not start; its nex
 
 **`l-firing-trim-v2` `21214092`, the difference alone: GO.** READ: the test file's scratch name from `std::random_device`, once a process, and the whole path in place of a relative one; the simulator's lines are ea37104c's. MEASURED: its two day cases green here (927 checks). Windows not run.
 
-## 82. Not shown
+## 82. G's v2 as it was cut (`515d674e`): the click, the thirteen, the levels
+
+**No verdict: it is not filed. Four answers, asked by the lead (09:38 to 10:07 UTC).** MEASURED, 1 Jan, Linux, no ear: `sim` 6e46e0ad over (B) b4435b58, both hashes as on G's page; cold start as X's judge has it (293 K), its pull (`Kind::Pull`), the shifts later by 11 ms a copy; level -24 unless said.
+
+*The measure:* the loudest 2 ms in any third-octave from 1 kHz up, over the loudest 2 ms in the 70 ms either side; the most of it from 0.1 s before the gear changes to 0.5 s after. Bands under a thousandth of the whole are left out. **Over some 6 dB a person picks it out: my judgement, no source's.** A pull with no shift reads 3 to 5.
+
+**(a) X's fixture, the mild six with its models on** (bare pipe; the application's list leaves `combo/` out): the middle of the copies, (B) then v2.
+
+| | shift 1-2 | shift 2-3 | the peak near 2-3 |
+|---|---|---|---|
+| seat, level 0 | 8.9, 10.2 | **3.0, 10.9** | 0.31, **0.70** (the newer listener's limit) |
+| seat, -12 | 7.4, 10.1 | 2.6, 11.9 | 0.11, 0.47 |
+| seat, -24 | 6.8, 9.0 | 2.6, 10.5 | **0.03, 0.15** |
+| tailpipe, 0; -12; -24 | 7.7, 10.6; 8.6, 11.5; 8.6, 11.6 | 4.8, 10.1; 4.8, 11.6; 4.8, 11.7 | to 0.70; 0.70; **0.13, 0.38** |
+| the older listener as X hears it, 0; -12; -24 | 4.0, 6.1; 7.5, 9.1; 10.0, 11.6 | 4.1, 6.2; 4.0, 9.5; 3.9, 11.4 | 0.88, 0.86; 0.85; 0.49, 0.85 |
+
+- **IT IS NOT THE CEILING.** With the sound a fifth of the newer listener's limit the click stands the same. **The ceiling HIDES it:** on the older listener the louder the level the less it stands out (11.4 at -24, 6.2 at 0), for the sound round it is pressed up against the limit too. A one-sample step at 0.83 is what the ceiling does to a front that is there without it.
+- **On `main`** (`sim` d872f13f, 5 copies) the fixture as its file has it, every newer model off: 1-2 3.2 at the seat and 4.7 at the tailpipe; 2-3 4.3 and 5.6, single copies to 8.9. With the boost model alone 2-3 6.3 and 6.9. With all its models 1-2 6.9 and 9.2. So the snap at 1-2 is on `main` too, on a build no list offers.
+
+**(b) The shipped turbo builds.** All thirteen carry a standard catalyst and the silencer as the program sets it. Twelve pulled; the tractor's eighteen-speed takes no shift by a press. The middle of 3 to 8 copies (the automatics do not move with the nudge: one reading), (B) then v2:
+
+| | seat 1-2 | seat 2-3 | tailpipe 1-2 | tailpipe 2-3 | the peak at level 0, v2: seat, tailpipe |
+|---|---|---|---|---|---|
+| **2.0 diesel** | 3.9, 3.7 | **3.5, 12.8** | **3.3, 7.3** | **3.6, 6.6** | 0.44, 0.15 |
+| **flat-plane V8 3.9** | 3.3, 6.4 | **3.4, 8.1** | 3.9, 6.6 | **2.9, 8.3** | 0.70, 0.70: at the limit |
+| rally five | 6.4, **4.0** | 6.0, 5.4 | 8.4, 7.0 | 6.1, 5.2 | 0.70, 0.70: at it before too |
+| turbo rotary | 4.8, 5.1 | 3.3, 3.0 | 5.4, 4.1 | **8.9, 3.7** | 0.32, 0.69 |
+| boxer four | 3.0, 2.7 | 3.3, 3.9 | 4.9, 3.7 | 3.7, 3.8 | 0.40, 0.70 |
+| kei three | 1.9, 3.4 | 3.3, 3.6 | 3.2, 2.6 | 5.4, 4.2 | 0.14, 0.21 |
+| three 1.0 | 2.7, 3.0 | 2.6, 3.7 | 4.4, 4.5 | 3.1, 4.9 | 0.18, 0.30 |
+| turbo four | 3.9, 3.4 | 3.0, 3.0 | 3.2, 3.1 | 3.8, 3.2 | 0.11, 0.21 |
+| twin-turbo six | 3.9, 3.3 | 3.5, 3.7 | 2.9, 2.9 | 3.6, 2.7 | 0.34, 0.38 |
+| hot vee; V6 pickup | 3.8, 2.2; 2.2, 2.4 | 3.0, 4.2; 3.6, 2.3 | 4.8, 2.3; 3.4, 2.8 | 1.9, 3.4; 3.5, 3.9 | 0.21; 0.15. 0.29; 0.30 |
+| pickup diesel | 2.9, 3.8 | no third under power | 4.5, 3.5 | | 0.11, 0.14 |
+
+- **YES, ONE SHIPPED BUILD SNAPS UNDER v2 THAT DID NOT: THE 2.0 DIESEL, and it is not the exhaust's front.** Source by source: at the seat the compressor's pulsing at its inlet jumps 28 dB over what it was, and nothing else moves. **IT IS A SURGE AT THE SHIFT:** the boost falls from 161 to 100 kPa in 50 ms and comes back; on (B) it slides from 169 to 139. Seven of eight copies. That is the surge edge moved up (G's 12g), met by a driver on an ordinary 2-3 shift. N4's diesel file (110 kW, its own turbine) is not under it and would be to read.
+- **The flat-plane V8: a little, and that one is the exhaust's.** Its 2-3 goes from 3 to 8 at both places, by the tailpipe's own front (16 dB over what was before it); the whole pull with no shift in it is rougher too (4 to 5 at the seat, 4 to 6 at the tailpipe). It is loud enough to sit on the limiter in v2 at the seat, where it did not. *Judgement:* a dual-clutch flat-plane that cracks on an upshift is no fault in itself; it is a change a person hears.
+- **Two get better:** the rotary's 2-3 at the tailpipe, the rally five's 1-2.
+
+**(c) The silencer taken off by the dial** (`exhaust.muffler` 0; the catalyst stays; four copies), (B) then v2:
+
+| | seat 1-2; 2-3 | tailpipe 1-2; 2-3 |
+|---|---|---|
+| turbo four | 5.9, 8.4; 2.6, 1.5 | **7.9, 8.3**; 4.5, 3.8 |
+| twin-turbo six | 4.8, 3.2; 2.8, 3.5 | 6.7, 4.1; 3.3, 4.3 |
+| three 1.0 | 2.6, 3.8; 2.8, 4.8 | 4.9, 4.5; 4.9, 4.3 |
+| 2.0 diesel | 4.2, 4.9; 3.7, 4.7 | 4.5, 7.2; 4.9, 9.6 |
+
+The turbo four's 1-2 snaps without its silencer on (B) already and no more on v2. So v2 does not make a shipped petrol car crack for want of a silencer.
+
+**(d) The ten cars' levels, the baseline for what comes** (section 78's way; each source apart, the parts add to the whole within 89 dB; level -50). Floored over 3400 rpm; engine, air, the difference; the whole. (B) reads as the window to the digit on the one I tried.
+
+| | seat, the window | seat, v2 | engine bay, (B) | engine bay, v2 | tailpipe, the window's engine | v2's |
+|---|---|---|---|---|---|---|
+| turbo four | -38.1, -29.8: +8; -29.4 | -30.7, -30.3: **+0**; -27.7 | -30.9, -22.7: +8 | -24.3, -23.1: +1 | -21.0 | -19.6 |
+| boxer four | -34.8, -27.4: +7; -25.9 | -29.0, -27.6: **+1**; -24.1 | -31.2, -23.7: +8 | -27.0, -23.7: +3 | -15.6 | -15.2 |
+| kei | -40.3, -32.3: +8; -32.8 | -37.0, -32.4: **+5**; -32.5 | -31.4, -27.2: +4 | -28.4, -27.3: +1 | -30.2 | -27.0 |
+| three 1.0 | -42.2, -31.1: +11; -32.1 | -35.5, -31.1: **+4**; -33.0 | -30.3, -23.0: +7 | -24.1, -23.0: +1 | -23.2 | -22.7 |
+| turbo rotary | -40.3, -32.0: +8; -32.3 | -33.7, -31.6: **+2**; -30.2 | -20.7, -23.2: -2 | -15.5, -22.6: -7 | -24.5 | -20.0 |
+| twin-turbo six | -32.4, -38.0: -6; -31.8 | -24.8, -38.8: -14; -25.0 | -31.5, -26.2: +5 | -25.4, -26.2: -1 | -21.6 | -14.8 |
+| hot vee | -32.9, -39.4: -7; -32.3 | -24.7, -39.4: -15; -24.4 | -32.1, -25.9: +6 | -27.4, -25.9: +2 | -17.0 | -12.2 |
+| V6 pickup | -31.9, -39.8: -8; -32.2 | -23.6, -39.6: -16; -23.9 | -28.3, -26.3: +2 | -24.5, -26.4: -2 | -12.6 | -11.7 |
+| flat-plane V8 | -12.5, -27.8: -15; -12.4 | -4.8, -28.8: -24; -4.8 | -12.6, -24.7: -12 | -5.1, -25.2: -20 | 1.5 | 9.9 |
+| rally five | -13.4, -34.0: -21; -13.1 | -6.0, -33.6: -28; -5.9 | -19.7, -25.8: -6 | -12.3, -25.8: -14 | -4.2 | 3.3 |
+
+- **As the draft to within 0.6 LU everywhere.** Section 78's words stand: the engine 3 to 8 LU up from the seat, the roar still level or ahead on the five small ones, the hiss 11 LU under or more.
+- **New, the engine bay:** the engine comes up 3 to 8 LU. The hiss there stood over the engine on six of the ten in some eighth of the pull, by up to 8; with v2 on three, by 2 at the most.
+- **The flat-plane and the rally five come out 8 LU louder at the tailpipe,** and they were the loudest: for the owner's question of the loudest builds.
+
+Probes: `verg-shift-snap.cpp.txt`; section 65's for (d).
+
+## 83. Not shown
 
 macOS and Windows; a hand's own pointer (`shell.window.edit` sends SDL's events to a real window); a person's eye or ear; the bore, the stroke or the rod dragged with the engine running; each patch without the others.
 

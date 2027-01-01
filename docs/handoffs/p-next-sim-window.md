@@ -1891,3 +1891,76 @@ db6e8b5f, `sim` faccf7a1). On it, all plain, in order: `n1-one-bench`, `n1-bench
 `heat-open-duck-v2`, `l-firing-trim-v2`, `l-firing-trim-first-level`, `heat-angle-glide-v2`, `ie3-bank-glide`.
 **Tree `df9179242b9fc45e1fc71664dd95ff07426730d3`, `sim` 44b9681d**, without the shared port. HEAT's small duck file, K's
 listen shards and H2's optional `h2-rotary-key` are not in it yet.
+
+**(B): HEAT's `heat-duck-stopped` FILED (09:55): e8a40b6a**, right behind the glide v2. It changes `sim`. HEAT's figure,
+laid without L's trim, is `sim` 92ebd8ef, tree c5f4a329. HEAT's tier was 1181 of 1182 (the stale keys). P laid (B) over
+the branch's 6fd0c711 with it at 09:56: all plain, **`sim` 4719dd24, tree `e215639d3729b1973a455d4e458102cb62cffa3b`**,
+without the shared port. This supersedes df917924, the tree sent to X at 09:54, which is one file short.
+
+**THE ONE TREE FOR (B)'s NIGHTS (the lead, 09:57): e215639d** (`e215639d3729b1973a455d4e458102cb62cffa3b`, `sim` 4719dd24,
+`content/builds` 8b7ab8f3). It is (B) over 6fd0c711 with `heat-duck-stopped`, without the port. P's and IE-C's lays
+agree to the hash. X's `combo` night, IE-C's night part A and IE-3's last count all run on it.
+**The `sim` 4719dd24 is the line unless H2 moves it.** What may still change it:
+1. `h2-size-alone`'s NIGHT CASE. VER3 found it at 09:56: green on the shipped seed, red on 2 of 4 other moments on the
+   bench (207 and 218 under a bound of 90). H2 says whether it is a bound too tight or a real dip. A mend of the case
+   moves tests only; a mend of the engine moves `sim` and the nights with it.
+2. `h2-rotary-key`: one line of `sim`, if it is filed in time and read.
+3. K's four shards for `listen.sim` and IE-C's `iec-look-slash`: no `sim`.
+
+**(B) BECOMES FIFTEEN (the lead, 10:10): H2's `h2-rotary-key` is now REQUIRED.**
+- **Why:** VER3 found `h2-size-alone`'s night case ("a four-rotor stays close to its idle", bound 90 rpm) red on 2 of 4
+  other moments of the noise. H2 traced it to A REAL DIP on `engines/rotary-4` on the bench. With a light pedal let go,
+  some turns misfire, some 200 rpm under its idle, and it is back within half a second. It is not the pick and not the
+  key. No shipped build has it, and in the car it is 0 of 48 seeds.
+- **A KNOWN, with its figures. No bound is widened over it.** The case is made anew over seeds and stands in
+  `h2-rotary-key`.
+- **`h2-rotary-key`'s `sim`:** one line for the key, and a comment. A four-rotor picked live and switched off within
+  some 5 s did not start again 40 times of 96; with it, 0 of 96.
+- Its tier and nights run from 10:10; it is to be filed about 11:10. Readers: VER3 and VER-G.
+- **The nights on e215639d (`sim` 4719dd24) go on as they are.** With its filing, H2 gives a census of which shipped
+  builds and night entries are bit for bit the same with and without its line. Only what the line moves is run again on
+  the final tree.
+- **(B)'s list then:** the fifteen, with FP's `fp-gears-redrawn-sure` at the head (asked 10:03, for the Windows red),
+  K's four shards and `iec-look-slash-v2`. P gives the final tree and `sim` when H2 and FP have filed. K's lists go by
+  name on the final tree, where the case's name may be new or renamed (H2 says).
+
+**H2's census for `h2-rotary-key` (the lead, 10:29; `h2.md` item 29), ahead of its filing about 11:10:**
+- (B) with `h2-rotary-key` behind all fourteen, plain: **tree fc2edd1a, `sim` e2052fca**, tests 5a6230a1. H2 matched
+  e215639d itself first.
+- **What the line moves:** what it writes is read in one place only, while the engine cranks. So it reaches only an
+  engine of two rotors or more, on the Maps ECU, opened or picked live, AND started again by the key within seconds.
+- **Measured, every sample of both channels:**
+  - 301 builds of 301 the same to the bit (start, idle, a pedal, stop, start again);
+  - opened live, 32 pairs with all the rotaries: 32 of 32 the same until the key is turned again. After it, 4 differ:
+    the two shipped rotary twins, by some 20 rpm.
+- **So the three nights on e215639d STAND.** Run again on the final tree only:
+  - IE-C: the night entry "core: the idle's rotaries, one process", alone (its case is made anew; 5 to 7 minutes), and
+    `host.sim.nightly`'s one case that could reach the line;
+  - IE-3: the rotaries' picks with the key turned again within seconds, on both ECUs.
+- For K: no new night entry and no renamed case. By day, two new cases in "core: engines opened live, one process".
+- The files still to come (FP's gears case at the head, K's shards, `iec-look-slash-v2`) move no `sim`. **So `sim`
+  e2052fca is (B)'s line from H2's filing on.**
+- P lays it when H2 files, and says whether it matches fc2edd1a and e2052fca.
+- **P's note for (B)'s KEYS:** any `sim` line moves every table's key, so (B)'s keys chain and commit run on e2052fca,
+  not 4d6d8533. Stage 1's trial on 4d6d8533 was keys only. The line acts only while an engine cranks, and the bake's rigs
+  start fresh engines, so P expects keys only again. The chain on the final tree shows it.
+
+**(B)'s keys chain, ruled (the lead, 10:30):** P runs it as soon as H2 has filed `h2-rotary-key` and P has laid it and
+matched `sim` e2052fca (tree fc2edd1a over 6fd0c711). It does not wait for the files still to come, which move no `sim`.
+- **P's expectation, written first: keys only again.** The line acts only while an engine cranks, and the rigs start
+  fresh engines.
+- If any table's VALUE moves, P says so at once: it is then not a keys commit, and it goes to the lead.
+- If a reader (VER3, VER-G) sends H2's file back for a change to its `sim` line, the chain is run again on the new `sim`.
+
+**(B)'s order of laying** (so that K's dry run and the pins' script meet no surprise):
+1. the head's tests-only files: `n1-one-bench`, `n1-bench-guard`, `s1-one-player-v2`, then FP's `fp-gears-redrawn-sure`
+   when filed and read;
+2. the fourteen as they lie;
+3. `h2-rotary-key`;
+4. `ie3-bank-glide`;
+5. K's shards;
+6. `iec-look-slash-v2`;
+7. the keys commit, last.
+
+IE-3's last count on e215639d is in: 1800 picks on ten engines, with the air conditioner off and on: 0 stop, 0 not
+silenced.

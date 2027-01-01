@@ -1,0 +1,248 @@
+From c93e3ba869a8ec53946ced276ab8c86df23790d2 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Fri, 1 Jan 2027 10:20:25 +0000
+Subject: [PATCH] tests: ui: CAR's late answer is late by the case's hand, not
+ by the machine's
+
+build.gears.redrawn counted the answers that came after the call that asked, and wanted two of four: on a slow Windows
+runner one did, and nothing it judges was wrong. The service now waits and its answer stands behind a gate the case opens:
+all four are late on every machine, the car before is seen to stand, the one answer draws the page once, and an answer in at
+once draws nothing again. The same shape in two more of the file: build.gears.late asked for 150 late calls of 200 and under
+100 probes, build.gears.program for 20 changes of 40: each now holds what is true at any speed.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgSJQmderVEccUviyW4
+---
+ tests/ui/build/GearsTests.cpp | 141 +++++++++++++++++++++-------------
+ 1 file changed, 87 insertions(+), 54 deletions(-)
+
+diff --git a/tests/ui/build/GearsTests.cpp b/tests/ui/build/GearsTests.cpp
+index dc38780c..9b51eb6a 100644
+--- a/tests/ui/build/GearsTests.cpp
++++ b/tests/ui/build/GearsTests.cpp
+@@ -98,6 +98,24 @@ namespace
+         return {};
+     }
+ 
++    // A late service asked until its answer is of the build as it is, `seen` shown every car on the way; false: none in a minute,
++    // which is a fault on any machine (an answer takes 3 to 15 ms) and no measure of one.
++    constexpr std::chrono::seconds kPatience{ 60 };
++    template <class Seen>
++    bool answered(tee::ui::ServiceCar& service, const std::shared_ptr<tee::Sim>& sim, const tee::Build& build, Seen&& seen)
++    {
++        for (const auto end = std::chrono::steady_clock::now() + kPatience; !service.current() && std::chrono::steady_clock::now() < end;)
++        {
++            seen(service.of(sim, build));
++            std::this_thread::sleep_for(std::chrono::microseconds(200));
++        }
++        return service.current();
++    }
++    bool answered(tee::ui::ServiceCar& service, const std::shared_ptr<tee::Sim>& sim, const tee::Build& build)
++    {
++        return answered(service, sim, build, [](const PlayedCar&) {});
++    }
++
+     struct Shown
+     {
+         tee::Build build;
+@@ -416,8 +434,11 @@ namespace
+ 
+     // A drag of the final drive with CAR open: the frame's thread asks nothing and waits for nothing. Of the drag's many builds
+     // the newest is asked, on another thread; the chart keeps its last car until then, and ends at the drag's end.
+-    // Fails under: of() asking itself, or waiting for the answer; the last build of a drag never asked; an answer of the program
+-    // before drawn for this one.
++    // How many of the drag's calls find the answer behind is the machine's to say, and none is asked for: one is enough to show
++    // that of() does not wait. How many builds of it were asked too; but once the last is put, no more than the one being asked and
++    // the last are, on any machine.
++    // Fails under: of() asking itself, or waiting for the answer; the last build of a drag never asked; each of its builds asked in
++    // turn; an answer of the program before drawn for this one.
+     BUILD_TEST(gearsLate, "build.gears.late")
+     {
+         tee::ui::ServiceCar service;
+@@ -425,19 +446,12 @@ namespace
+         std::string error;
+         CHECK_MSG(rig.build->loadFile(shipped("archetypes/flat-plane-v8-45"), tee::BuildPart::Whole, notes, error), error);
+         CHECK(!service.of(rig.sim, *rig.build).known() || service.current());   // (the first: none yet, or already in)
+-        const auto settle = [&] {
+-            for (int i = 0; i < 4000 && !service.current(); ++i)
+-            {
+-                std::this_thread::sleep_for(std::chrono::milliseconds(1));
+-                service.of(rig.sim, *rig.build);
+-            }
+-            CHECK(service.current());
+-        };
++        const auto settle = [&] { CHECK(answered(service, rig.sim, *rig.build)); };
+         settle();
+         const PlayedCar first = service.of(rig.sim, *rig.build);
+         CHECK(first.known());
+         CHECK(service.askedOn() != std::this_thread::get_id());
+-        const int before = service.asked(), fd = rig.doc->find("car.finalDrive");
++        const int fd = rig.doc->find("car.finalDrive");
+         int behind = 0;
+         rig.doc->beginGesture();
+         for (int i = 0; i < 200; ++i)
+@@ -448,10 +462,11 @@ namespace
+             CHECK_MSG(car.current == service.current(), "the car says it is of the build as it is, and is not");   // (CAR's press writes by it)
+             behind += service.current() ? 0 : 1;
+         }
++        const int atTheLast = service.asked();
+         rig.doc->endGesture();
+-        CHECK_MSG(behind > 150, "the drag's builds were answered in the call: " + std::to_string(200 - behind) + " of 200");
++        CHECK_MSG(behind > 0, "each of the drag's builds was answered in the call");
+         settle();
+-        CHECK_MSG(service.asked() - before < 100, std::to_string(service.asked() - before) + " probes for one drag");
++        CHECK_MSG(service.asked() - atTheLast <= 2, std::to_string(service.asked() - atTheLast) + " probes after the drag's last build was put");
+         const PlayedCar last = service.of(rig.sim, *rig.build);
+         CHECK(last.answer > first.answer);
+         CHECK_MSG(std::fabs(last.overall[0] / first.overall[0] / (rig.doc->get(fd) / 4.44) - 1.0) < 1e-4, std::to_string(last.overall[0]));
+@@ -463,56 +478,76 @@ namespace
+ 
+     // The page follows the late answer: the edit's frame keeps the car before it, and the page is drawn again when the answer is
+     // in, by nothing but that answer. MEASURED (VER-E): one frame at 60 Hz, two on the marine V12.
+-    // Fails under: the answer left out of CarWorkspace::drawKey (the old gears would stand until something else moved).
++    // The lateness is this case's to give, not the machine's (on a slow runner three answers of four were in before the call came
++    // back): the service waits, so its answer is always ready, and what the frame is given stands behind a gate, as ServiceCar
++    // leaves it, the last car with `current` false, until the gate is opened.
++    // Fails under: the answer left out of CarWorkspace::drawKey (the old gears would stand until something else moved); the page
++    // drawn again for an answer that has not moved.
+     BUILD_TEST(gearsRedrawn, "build.gears.redrawn")
+     {
+-        tee::ui::ServiceCar service;
++        tee::ui::ServiceCar service{ tee::ui::ServiceCar::Answers::waited };
+         std::vector<std::string> notes;
+         std::string error;
+         CHECK_MSG(rig.build->loadFile(shipped("archetypes/flat-plane-v8-45"), tee::BuildPart::Whole, notes, error), error);
++        bool shut = false;
++        PlayedCar given;
+         tee::ui::FrameServices services = tee::ui::buildServices(*rig.build, TEE_UI_BUILDS_DIR, rig.user, {});
+-        services.playedCar = [&]() -> const PlayedCar& { return service.of(rig.sim, *rig.build); };
++        services.playedCar = [&]() -> const PlayedCar& {
++            const PlayedCar& ready = service.of(rig.sim, *rig.build);
++            if (!shut)
++                given = ready;
++            else
++                given.current = given.answer == ready.answer;
++            return given;
++        };
+         tee::ui::AppFrame frame(*rig.doc, rig.units, rig.telemetry, services);
+         funkgui::HeadlessHost host(frame, 0, 1.0f);
+         host.resize(1440, 900);
+         frame.show(frame.find("car"));
+-        const auto rest = [&] {
+-            for (int i = 0; i < 4000 && !service.current(); ++i)
+-            {
+-                std::this_thread::sleep_for(std::chrono::milliseconds(1));
+-                service.of(rig.sim, *rig.build);
+-            }
+-            CHECK(service.current());
+-        };
+-        rest();
+         host.tick(30);
+         TEE_DRAW(host);
++        const auto key = [&] { return frame.current().drawKey(); };
++        // The top speed the chart writes, by `car`; is it written in the frame as drawn now?
++        const auto topOf = [&](const PlayedCar& car) {
++            return "7 " + std::to_string(std::lround(car.speedAt(tee::ui::engine::revLimitOf(*rig.doc).rpm * tee::ui::chart::kRpm, 6) * 3.6)) + " km/h";
++        };
++        const auto written = [&](const std::string& top) {
++            host.tick(2);
++            const std::vector<tee::test::InkWord> words = tee::test::inkWords(TEE_DRAW(host));
++            return std::any_of(words.begin(), words.end(), [&](const tee::test::InkWord& w) { return w.text == top; });
++        };
+         const int fd = rig.doc->find("car.finalDrive");
+-        int followed = 0;
+         for (const double v : { 5.5, 3.0, 5.0, 2.8 })
+         {
++            const std::string was = topOf(service.of(rig.sim, *rig.build));
++            shut = true;
+             rig.doc->set(fd, v);
+-            const std::uint64_t asked = service.questions();
+-            const std::uint64_t before = frame.current().drawKey();   // (asks: the document's revision is in it already)
+-            if (service.current() || service.questions() == asked)
+-                continue;                                             // (the answer was in before the call came back: nothing to see)
+-            rest();
+-            CHECK_MSG(frame.current().drawKey() != before, "the late answer does not draw the page again");
+-            ++followed;
+-            host.tick(2);
+-            const std::string top = "7 " + std::to_string(std::lround(service.of(rig.sim, *rig.build).speedAt(tee::ui::engine::revLimitOf(*rig.doc).rpm * tee::ui::chart::kRpm, 6) * 3.6)) + " km/h";
+-            bool said = false;
+-            for (const tee::test::InkWord& w : tee::test::inkWords(TEE_DRAW(host)))
+-                said = said || w.text == top;
+-            CHECK_MSG(said, "not written: " + top);
++            const std::uint64_t before = key();     // (the document's revision is in it already)
++            const std::string is = topOf(service.of(rig.sim, *rig.build));
++            CHECK_MSG(is != was && !given.current, "the edit moves no gear, or its answer is not late: " + is);
++            CHECK_MSG(written(was) && !written(is), "before the answer the car before is not what stands: " + was + ", " + is);
++            CHECK_MSG(key() == before, "drawn again with no answer in");
++            shut = false;
++            const std::uint64_t after = key();
++            CHECK_MSG(after != before, "the late answer does not draw the page again");
++            CHECK_MSG(written(is) && !written(was), "not written: " + is);
++            CHECK_MSG(key() == after, "one answer draws the page twice");
++        }
++        // An answer that is in at once: written with the edit's own frame, and nothing is drawn again after it.
++        for (const double v : { 4.0, 3.2 })
++        {
++            rig.doc->set(fd, v);
++            const std::uint64_t at = key();
++            CHECK_MSG(given.current && written(topOf(given)), "an answer in at once is not written: " + topOf(given));
++            CHECK_MSG(key() == at, "an answer in at once draws the page again");
+         }
+-        CHECK_MSG(followed >= 2, std::to_string(followed));
+         // (an answer that moves no gear moves the page too: the drag area is in the top speed)
++        shut = true;
+         rig.doc->set(rig.doc->find("car.cdA"), 1.4);
+-        const std::uint64_t before = frame.current().drawKey();
+-        const bool late = !service.current();
+-        rest();
+-        CHECK_MSG(!late || frame.current().drawKey() != before, "an answer with the same gears does not draw the page again");
++        const std::uint64_t before = key();
++        CHECK(!given.current);
++        shut = false;
++        CHECK_MSG(key() != before, "an answer with the same gears does not draw the page again");
+         return 0;
+     }
+ 
+@@ -530,31 +565,29 @@ namespace
+             return 0;
+         tee::ui::ServiceCar service;
+         const int mass = rig.doc->find("car.mass");
++        // (a change is a trial only where the answer to the one before is on its way, or in and not yet taken: one taken in the very
++        // call that asked says nothing. Twenty trials, or what 200 changes give; and one is made on any machine, unless of() waits)
+         int crossed = 0;
+-        for (int i = 0; i < 40; ++i)
++        for (int i = 0; i < 2000 && crossed < (i < 200 ? 20 : 1); ++i)
+         {
+             const std::shared_ptr<tee::Sim>& now = i % 2 == 0 ? rig.sim : other;
+             const std::shared_ptr<tee::Sim>& next = i % 2 == 0 ? other : rig.sim;
+-            rig.doc->set(mass, 1200.0 + i);
++            rig.doc->set(mass, 1200.0 + 0.5 * i);
+             service.of(now, *rig.build);                       // asked, and
+             std::this_thread::sleep_for(std::chrono::milliseconds(1));   // begun
+             crossed += service.current() ? 0 : 1;
+             CHECK(!service.of(next, *rig.build).known() || service.current());
+             const std::uint64_t first = service.questions();
+-            for (int k = 0; k < 4000 && !service.current(); ++k)
+-            {
+-                const PlayedCar& car = service.of(next, *rig.build);
++            CHECK(answered(service, next, *rig.build, [&](const PlayedCar& car) {
+                 CHECK_MSG(!car.known() || car.answer >= first, "an answer of the program before is drawn");
+-                std::this_thread::sleep_for(std::chrono::microseconds(200));
+-            }
+-            CHECK(service.current());
++            }));
+         }
+-        CHECK_MSG(crossed > 20, std::to_string(crossed) + " of 40 were on their way at the change");
++        CHECK_MSG(crossed > 0, "no answer was on its way at any of 2000 changes");
+         service.of(other, *rig.build);
+         const std::weak_ptr<tee::Sim> held = other;
+         other.reset();
+         service.follow(rig.sim);
+-        for (int k = 0; k < 2000 && !held.expired(); ++k)
++        for (const auto end = std::chrono::steady_clock::now() + kPatience; !held.expired() && std::chrono::steady_clock::now() < end;)
+             std::this_thread::sleep_for(std::chrono::milliseconds(1));
+         CHECK_MSG(held.expired(), "the program let go by the player is held");
+         CHECK(!service.of(nullptr, *rig.build).known());
+-- 
+2.43.0
+
