@@ -607,3 +607,35 @@ v2's filed sum is cut over (B), not over the window's head.
   - Our steepest 15 degrees rise 0.33 bar where Ford's rise 0.76.
   - So the form is on the right side and not yet there. This is not for v3; it is for the card after it.
 - **D's look is asked** (through the lead): the block-size and switch cases are the same to the bit at 64, 512 and 4096 calls under v3, whose meter's time moves with rpm.
+
+## 13. PAUSED (12:12:30Z, 1 Jan, by the owner's word through the lead at 12:02): where G stands
+
+**Done and measured (pushed):**
+- g-converter-stated v2, the brick's own a and b: `patches/g-converter-stated-v2.patch`, c4e1a0d9. Its null is 305 of 305, and its cases and docs.parameters are green. Its tier is NOT run. v1 (413e5d48) is superseded.
+- g-wall-design-check v2: `patches/g-wall-design-check-v2.patch`, e0bf0a53. VER-S: GO.
+- g-pipe-mean v2 over (B): `patches/g-pipe-mean-v2.patch`, 515d674e. It is the record, NOT filed; its tier was 1155 of 1158.
+- v3's candidate: the pipes' mean by a one-pole over one engine cycle, `probes/g-pipe-mean-v3-cycle-mean.diff.txt`; in my tree at wtB, branch v2cyc, commit 00d4a5c8.
+  - Its reads are in `g-predictions-24dec.md`, 11:22Z to 11:43Z.
+  - N4: the diesel's shift is mended outright and its lift by half.
+  - D: no route that hangs on the block size.
+
+**Stopped, not ended:**
+- v3's default tier over (B): stopped at 112 of 1158 on the owner's word.
+  - Reds so far: calibration.boost.rest, host.sim.cases and host.sim.bakes (the three known), **listen.sim (NEW, not yet read)** and ui.build (a timeout before, under load).
+  - The partial log is kept in my scratch (law/tierV3-partial.txt).
+
+**Written, not built or run:** v3's vacuum case (`PipeMeanTest.cpp` in wtB v2cyc, uncommitted). It floors the rally five and first onto their limiters and holds every collector at or over nought. Predicted at 12:02:32Z: red on v2 and on the candidate, green on (B).
+
+**The exact next step:**
+1. Build wtB; run the vacuum case on v2, on the candidate and on (B).
+2. Read listen.sim's red on the candidate.
+3. Seek the vacuum's cure in the form, not by a clamp.
+4. Then the two-cycle meter (predicted at 11:43:58Z), the candidate's tier again, and the converter v2's tier.
+
+**Owed to others:**
+- N4: an answer on the told gas temperature (773 to 783 K 160 ms after the fuel stops: read heat.tUse and its smoothing), and v3's sum when it is cut.
+- D: the LOW in engine.fm: the "Spec into the Dials" comment now stands over valveLaws(); to move back over readSpec() in v3.
+- X: one night on v3's sum.
+- VER-G: the thirteen on v3 (the lead passed the diff).
+- L: the four builds on v3 when cut.
+- N3: a run at its exact Ford point (section 8 of its page).
