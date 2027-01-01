@@ -1,0 +1,7 @@
+import json,sys
+b,cam,red,out=sys.argv[1],int(sys.argv[2]),float(sys.argv[3]),sys.argv[4]
+ev=[{"t":0,"spec":{"env.temperature":300,"sound.camera":cam,"sound.autoLevel":0},"ctl":{"mode":0,"throttle":0,"ignition":1}},
+ {"t":0.25,"ctl":{"ignition":2}},{"t":1.5,"ctl":{"ignition":1}},
+ {"t":3.0,"ctl":{"mode":2,"dynoSpeed":.3*red,"dynoRate":0,"throttle":1.0},"ramp":0.3},
+ {"t":8.0,"ctl":{"dynoSpeed":.55*red}},{"t":13.0,"ctl":{"dynoSpeed":.8*red}}]
+json.dump({"format":"tee-scenario","version":1,"name":"n1-sign","seconds":18.0,"warm":True,"events":ev},open(out,'w'))

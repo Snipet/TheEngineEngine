@@ -1,0 +1,24 @@
+diff -ru sim/boost/sound.fm flip/boost/sound.fm
+--- sim/boost/sound.fm	2026-12-24 16:08:58.325401820 +0000
++++ flip/boost/sound.fm	2027-01-01 03:25:20.019267287 +0000
+@@ -179,7 +179,7 @@
+         // (the rate of change through the inlet's duct and filter box, an acoustic low-pass: two one-pole stages at
+         // 1 kHz, judgement. Bare, a kink in the duct's flow, as where the compressor's map changes branch on a surge,
+         // was a step in the sound: a click, the tractor's 0.4 of full scale at idle with its vanes shut)
+-        inLp1 += ((q - qPrev) * rate * 0.02f - inLp1) * kInLp;
++        inLp1 += ((qPrev - q) * rate * 0.02f - inLp1) * kInLp;
+         inLp2 += (inLp1 - inLp2) * kInLp;
+         inlet = inLp2;
+         qPrev = q;
+diff -ru sim/intake/airbox.fm flip/intake/airbox.fm
+--- sim/intake/airbox.fm	2026-12-24 16:08:58.328862032 +0000
++++ flip/intake/airbox.fm	2027-01-01 03:25:20.017842277 +0000
+@@ -125,7 +125,7 @@
+         p = pn;
+         qn = qnn;
+         qtPrev = qt;
+-        sound = (qn - qnPrev) * rate * 0.02f;
++        sound = (qnPrev - qn) * rate * 0.02f;
+         qnPrev = qn;
+     }
+ };

@@ -95,6 +95,7 @@ Linux container, 4 cores, dev build. No window, no macOS, no Windows.*
 | `iex-near-on-map-v2.patch` (`b18a860d…`), in its place | **GO**: that LOW is cured; another, a false red no shipped drive meets (section 98) |
 | `iex-near-on-map-v3.patch` (`42b1a3fa…`), in its place | **GO**, nothing open (section 100) |
 | `n4-outlet-heat.patch` (`bccda863…`) and `n4-parts-agree.patch` (`c202155e…`), over the 17, the stroke and the four's spring | **GO** each (section 99) |
+| `n4-diesel-110-kw-v2.patch` (`3fec63d8…`), for the window after the turbo's | **GO WITH** its words on the pull narrowed to what holds, and the coin near 1250 rpm a Known (section 101) |
 | `b-garage-unsettled-v2.patch` (`f3c6da96…`), over `n4-predict-settled` | **GO**; its cases hold less than they say (section 97) |
 
 **Across all of them: a golden here does not see colour** (MEASURED). `funkgui::fingerprint` hashes the geometry and the glyphs and leaves every colour out. So what these
@@ -2563,3 +2564,40 @@ Section 93's two LOWs (the part card, a pin moved through a page) have their cas
 **The line taken out, `nameless == 0`: rightly.** Each point's own line says more, but for a ratio from 0.9 to 1, just under the map's foot, where a name may go.
 
 Breaks made again on v3: the first's name alone lost with the second past the edge `:727`; the second's with the first `:727`, `:845`; the names changed over `:838`, `:845`, `:849`; none in the top third `:706`, `:727`; none within 12 px of the right edge `:706`, `:727`, `:845`.
+
+## 101. `n4-diesel-110-kw-v2` (`3fec63d8…`): the 2.0 diesel at its maker's power: GO WITH its words on the pull narrowed
+
+*1 January 2027, 03:40 to 04:29 UTC; the first form read and run before it (`4e7e2013…`, tier 1103 of 1104). Over the 17, the stroke, the four's spring, `n4-outlet-heat` and `n4-parts-agree`, on my bake of those. Every line read. The whole default tier: **1103 of 1105**: G's stated lengths and the old `ui.build.overprint` coin, as without it. Lint 0; both generators write the files as they stand. NOT run on the second form: the nightlies (the first's: the diesel's nine and the boost calibration's green). NOT listened to.*
+
+**The one thing. MEDIUM, MEASURED: the pull is still a coin, from another start.** `generate.py` says that at a stop of 0.225 to 0.235 "it goes one way at every rate from 150 to 800", and the case is named "pulls the same way every time". That holds floored at 1200 and below. Floored 12 s, drawn up at 150 rpm a second, seven strokes within 5e-5; boost and torque at 1400 to 1600, and how many surge there:
+
+| Floored at | Today | **With it** |
+|---|---|---|
+| 1200 | 56.1 to 57.5 kPa; 7 of 7 | **59.0 to 59.2; 0** |
+| 1225 | 60.4 to 62.1; 7 | **62.8 to 63.2; 0** |
+| 1240 | 60.8 to 61.7; 7 | **58.2 to 64.3, 195 to 202 N m; 2** |
+| 1250 | 59.2 to 60.0; 7 | **56.3 to 62.9, 197 to 205 N m; 3** |
+| 1260 | 60.2 to 60.8; 7 | **57.3 to 64.2, 194 to 202 N m; 5** |
+| 1275, 1300, 1350 | 58.4 to 60.2; 7 | **56.6 to 59.6; 7** |
+
+- The stop moves the surge's edge from under 1200 to some 1250 rpm. It does not take it away, and the case stands on one side of it.
+- Today's has coins as wide, elsewhere: from 1240 at 225 rpm a second, from 1200 at 300 and 450 (floored 30 s). With it I found none from 1200 and below (150 to 600; from 1000 too; floored 4, 12 and 30 s), nor at 225 and over from any start: **better than today where it was mended for, not free.** VER-G's LOW is then mended for that pull and could come back from 1250.
+- So: the words say from where; the coin a Known. The root is the map left of its knee (N4's third road). I would not hold the power for it.
+
+**What it is for, it does**
+
+- **The source, read by me:** Volkswagen's SSP 820433, page 3: 110 kW from 3500 to 4000 rpm, 320 N m from 1750 to 3000, 1968 cc, 81.0 by 95.5.
+- **Held:** 110.0 kW at 3500, 3750 and 3950; 140.5 to 141.9 kPa from 2000 to 3950 for 140 asked (168.9 at 3950 before).
+- **The cost low down, held:** 138 N m for 146 at 1000 (-6 %), 178 for 184 at 1250 (-3 %), the same from 1500.
+- **The drag run, by me:** from the green to 100 km/h 8.12 to 8.33 s, the quarter 15.62 to 15.77, each on its own best shifts within 0.07. The run that shipped for the old engine was 0.6 s slow of its best; the new one is not.
+
+| Break | What fails |
+|---|---|
+| No A/R nor stop (v1's case) | `GateTest:616`, three times |
+| 107 kW for 110 (v1's case) | `:617`, three times |
+| The stop at 0.20; at 0.25 | `:666`; `:664`, twice |
+| The A/R at 0.62; at 0.72 | `:663`, `:666`; `:664`, twice |
+| The target at 136 | `:616` |
+| The vanes gone | `:616`, `:664` |
+| The stop another in the engine's or the turbo's part | `PartsTest:38` |
+| The power another in its tune part; 300 N m for 320 (v1) | **NO TEST FAILS,** each: LOW |

@@ -1313,3 +1313,31 @@ chain.
 - **P's lay gives IE-C's hashes exactly: 184364ca and c18bad7a.**
 - IE-C's day tier on 184364ca: 1171 of 1171; the keys' red is gone, with no warning.
 - **The tree to be matched at the push is c18bad7a** (with 13a and C's tests file still to come).
+
+**13a FILED (G, via IE-C 04:05): `g-rebuild-row-hold` 7e563dd4**, behind `g-stated-lengths-v4` and before `c-lobe-mean-v2`.
+P laid it at 04:06 over 0e841ee6. Everything behind it goes on plain: **the 31 without B's last file give 90a4662e; the 32
+give `9870ef29a877f240cc3f380d86ef2d31069f663a`**, IE-C's to the hash. `sim` is faccf7a1 and `content/builds` 8b7ab8f3,
+so the keys stand. VER-S's word on it is still to come, so c18bad7a stays the read tree until then. C's small tests file
+is still to come.
+
+**13a: VER-S GO (through the lead, 04:20; VER-S's page 850b351d).** The window's read files are now 32, **tree
+`9870ef29a877f240cc3f380d86ef2d31069f663a` over 0e841ee6** (P's and IE-C's to the hash). K's split v2 goes with the lists
+as one step.
+- Still to come: C's small tests file and X's `combo`.
+- IE-C's runs on the 30 over `main`'s head are all green: 1171 of 1171, the window tests 31 of 31, asan 508 of 508, both
+  looks clean.
+
+**FOR THE TURBO WINDOW (VER-S's condition, recorded 04:21):**
+- G's `g-wall-design-check`, a field check of each used pipe's shelves against what its own gas gives, STANDS BEFORE
+  `s1-wall-carry` LANDS.
+- `s1-wall-carry` comes as a **v4**: S1 re-makes it with `sim/` the same to the byte, and the bypass row taken back to
+  its one plain reading, as G's comment says it must be when the wall lands.
+- VER-S's note for the order: G's case seeds by `noise.rs` alone. Under HEAT's form A it needs `line` beside it, and
+  HEAT re-lays.
+- (HEAT, 04:25) Row 5 of the window after: `heat-open-duck-v2` 60d38334. It is tree 0273d02b over 88ff5605 + 2f828e73 +
+  94c04a54, with no `sim/` (it stays 283084f0). Its tier was 1157 passed, 2 failed, 0 skipped of 1159; P has asked which
+  two. The glide's sum follows, and it changes `sim`. (Recorded 04:26.)
+- (HEAT, 04:26) The duck's two reds are the stale keys' pair and nothing else: `host.sim.bakes` (its five
+  `knockLimitCurrent` cases) and `ui.build`. **`heat-switch-keeps-v2` (row 2) does not land without `heat-angle-glide`
+  (row 6)** (the lead, 04:25): VER3's two LOWs on it are mended there. HEAT lays its three again over 0e841ee6 (read tree
+  9870ef29) when the glide is filed.
