@@ -1018,3 +1018,9 @@ P laid both over 5501c828 at 01:52: plain. The tree is **91b169cbf2177c9e0bc727c
   `content/builds` 8b7ab8f3. Without 20b and 20c, the tree is IE-C's 91b169cb.
 - The push: C's mend went out at 01:54 (head 0e841ee6). The window is laid over the mended head once `main` has moved to
   it. Its `sim` and `content` are ce7e9cf2's, so the hashes stand.
+
+**THE DAY TIER ON 90d2c8d6 (P, a clean build, 01:41:40 to 02:11:36): 1152 OF 1152, rc 0.** The build had 0 warnings
+and lint was ok (798). The worktree was clean before and after. Free bytes went from 24,922,521,600 to 15,406,432,256.
+`host.sim.bakes` passed with the keys. (The lead expected 1151; the count is 1152.) This is the second reading of
+everything but `ui`'s and the shell's entries on the window's tree 5f447ae6, which IE-C runs whole. IE-C confirms the
+tree 5f447ae6 to the hash.

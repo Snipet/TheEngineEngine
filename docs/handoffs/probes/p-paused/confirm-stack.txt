@@ -139,3 +139,4 @@ Case scripts: /tmp/claude-0/s/754125156528/scratchpad/w/case.sh, mk_refusal.py, 
 (1 Jan 01:21) Card: round the knock axis at the bake (S1's thought), for C with the tie rule; cost one bake version, a values bake.
 (1 Jan 01:37) cam-rest out (G's RebuildKind:202 door). Day tier on 90d2c8d6 stopped at 310/1152. Without cam-rest: all plain, sim c8de3a3d, tree 97318104 (chain started 01:36). v-cam-write & clock rest on cam-rest: alt tree 2c5353a8 sim 2f165341. Lead rules.
 (1 Jan 01:41) REVERSED: cam-rest stays; tree 90d2c8d6 with keys 5501c828. 97318104 / 2c5353a8 put aside. g-rebuild-row-hold at 13a when filed. Day tier on 90d2c8d6 restarted 01:41 clean.
+(1 Jan 02:12) Day tier 90d2c8d6 clean build: 1152/1152 rc 0 (01:41:40-02:11:36), lint ok, free 24.92G->15.41G. IE-C's window tree 5f447ae6 matched.
