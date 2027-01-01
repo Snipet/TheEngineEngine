@@ -3732,3 +3732,16 @@ under 2.5 on both.
 Read (10:42:09Z), g-converter-stated's tier over (B): 1156 of 1158, 0 skipped: host.sim.bakes (known) and docs.parameters (the
 new field's line in the two generated lists, outside my paths). Predicted "the same reds as the window's": MISSED by
 docs.parameters, which I did not foresee.
+
+Read (10:54:02Z), the level test's second half:
+- At -24 dB on the mild six: (B)'s heard peaks fall to 0.27 to 0.68; v2's stay at 0.84 to 0.85 at the 1-2 and 2-3 shifts
+  and the late cut. The trace of one copy at -24: v2's surroundings peak 0.06 to 0.19 and one 2 ms cell at 8.582 s
+  reaches 0.833 (some 18 dB over them); (B)'s reaches 0.348 there. So the click is a transient in the signal itself,
+  far over its surroundings, and NOT made by the output's ceiling: the excess at -24 is v2's own (3.18 at 1-2, 3.06 at
+  the late cut). MISSED: "v2's peak under 0.7 at -24". (The 2-3 shift's excess fell to 2.08 there: within its spread.)
+- The shipped builds through this probe gave no events (their pulls are driven otherwise): not read; VER-G reads them.
+## 10:54:02Z: the next, before it runs
+A cause the figures point at: the pipes' mean (pTurb, pConv, pMuf) follows the gas over 0.2 s (kMean, slots.fm:273),
+longer than a shift's cut, in which the housing empties (N4: to 1 kPa). The first pulse after it is then born on a z
+and a face law set for the pressure before the cut. Scratch: the same with the meters at 30 ms. Prediction: the late
+cut's and the shifts' excess on v2 fall to within 20 % of (B)'s, the 18 dB transient with them.
