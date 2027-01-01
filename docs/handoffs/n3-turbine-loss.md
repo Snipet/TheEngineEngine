@@ -378,10 +378,30 @@ Floored on the dyno at 0.85 of the redline, warm, 12 s and more, then 1 s at 96 
 
 ### For the owner's choice (judgement)
 1. The turbo's engine should be quieter than its unblown twin, by some 3 to 10 dB. Bringing it all the way back would be wrong too.
-2. A make-up in the listener is a mask over two faults that have owners. If it goes in first, make it one figure that can be taken out again as G's and N4's mends land, or the engine will come up twice. About 4 to 12 dB is what is ours to give back; the middle, 8, is no more than the middle.
+2. (Corrected in section 13: no listener figure is offered any more.) A make-up in the listener is a mask over two faults that have owners. If it goes in first, make it one figure that can be taken out again as G's and N4's mends land, or the engine will come up twice. About 4 to 12 dB is what is ours to give back; the middle, 8, is no more than the middle.
 3. The seat is the place to fit it, by LU.
 
 **Not found:** a petrol engine measured with and without its turbo at the exhaust; one turbo against two; any band figures but section 3's pair. All the with-and-without figures are of truck diesels. **Not opened:** the EPA's documents (its site denied the automated reader) and Edmunds' pages; a person could open both.
 **The predictions (written first, `T1` to `T3`):** the loss 12 to 18: right but for the kei's 11.4. The wave -4 to +2: right but for the kei (-4.6) and the hot vee, whose firing tone alone reads +9.6, for it cancels in the unblown engine. The tail's tone 13 to 20 down: right but for that same tone (-4.2); K-weighted less: right but for the six.
 
 Sources of this section: ELAB/SINTEF https://nonoise.org/epa%20index/roll11/roll11doc3.pdf ; EPA 1976 https://nepis.epa.gov/Exe/ZyPURL.cgi?Dockey=9101ZYU1.TXT and 9101TT4R ; Edmunds https://www.edmunds.com/car-reviews/track-tests/track-tested-bmw-528i-six-vs-four.html , .../track-tested-bmw-328i-six-vs-four.html , .../track-tested-2010-bmw-328i-sedan.html ; forums: https://www.e90post.com/forums/showthread.php?t=55119 , https://f10.5post.com/forums/showthread.php?t=423590 , https://5series.net/forums/f10-discussion-33/f10-535i-track-times-103167/
+
+## 13. The firing orders against the highs: the answer to L's band (1 Jan 2027, 01:55 to 01:58 UTC)
+L (`l-turbo-level.md`) measured the tailpipes alone, the turbo four at 4000 rpm on the turbo window's tree: the turbo takes 10 to 12 dB from 63 to 250 Hz and ADDS 7 to 12 above 1 kHz.
+
+| | 60 to 250 Hz | above 1 kHz |
+|---|---|---|
+| **real, the turbine alone** (section 2, read) | **5 to 13 dB:** 5 to 7.5 with the vanes open, 7 to 9 with the gate open, 11 to 13 with the vanes or the gate nearly shut | **MORE:** flat to some 500 Hz, then a peak of 20 to 35 near 1 kHz |
+| **real, one pair with and without** (section 3, read; truck diesels) | **1 to 4, 2 in the firing's band** | **2 to 6.5 less** |
+| ours, the turbine alone: the stack at 3000 / 4000 / 6000 rpm (section 6) | 12.8 / 14.8 / 12.6 | 5.5 to 16 from 1 to 4 kHz |
+| ours, the turbine alone, VER-G's tree, 0.85 of the redline, by octaves (the takes of section 12, seven builds) | 10 to 20; the boxer's 125 and 63 Hz bands more, where its two collectors meet | 10 to 22 |
+| ours, with and without, at the tail | 10 to 12 (L), 9 to 15 (section 6), 3 to 21 (section 12) | **7 to 12 MORE** (L; the boxer and the three 4 to 8 on VER-G's tree) |
+
+- **L's figure and mine are one.** At 4000 on the stack the turbine takes 14.8 of the tone, the wave that reaches it is 2.3 over the unblown one, and 10.7 is missing where it leaves (section 6; an unblown pipe's own junction there takes some 1 to 2). L reads 11.6 at the tail.
+- **The firing orders: no clean answer "3 to 8".** A real turbine alone takes 5 to 13. Ours on the window's tree stands at the top of that or up to 2 over, and some 4 to 6 over its middle. What is far outside is the WITH-AND-WITHOUT figure: 11 where the one real pair has 2.
+  With a turbine at the middle of the real range, 2 missing would need a wave some 7 over the unblown at the turbine; ours is 2 over. **So at least half of the missing band is before the turbine (the pipes, G), and the rest the turbine's (N4).**
+- **The highs: ours has the wrong sign, and it is not the turbine.** It takes the highs as it should, if without the real one's peak near 1 kHz. The noise is made AFTER it: on VER-G's tree the wave leaving the turbine from 1 to 8 kHz is 11 to 29 dB under the unblown engine's on all seven, and on the boxer and the three it is over it again at the tail.
+  In the code that is the flow's noise at the junctions and the jet at the tail (READ, section 6; not split). Owner of those: G.
+- **Is a turbo car that much quieter at the seat? No source says so,** and no real pair of cars found does (section 12). But the one pair with bands is a diesel's.
+
+**Section 12's judgement on a make-up is corrected: L is right.** I offered one figure for the listener, to be fitted in the seat. It would want some +10 in the seat and +1 at the tailpipe on this build, for what is lost is a band. I no longer offer it: the mend belongs in the pipes, the turbine and the noise after it.
