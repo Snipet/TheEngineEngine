@@ -3676,3 +3676,17 @@ Predictions, over (B): the key-off census 255 of 255 to the bit; [pipe-mean], [w
 within the copies' spread (it is the same pipes, placed by the key); the ten cars held 10 s at 0.85 of the redline:
 rms within 1 dB of v2's on each, the 500 Hz octave as much as 4 dB under v2's on some (as the narrow form's); torque
 within 0.5 %; the default tier: the same three reds as v2's, no more.
+
+Reads (10:06:15Z), (a) as a form over (B), against 09:51:24Z:
+- The key-off census: 255 of 255 to the bit. AS PREDICTED.
+- The new day case (first's primaries and collectors: none steepen; the high-rev six's eight: all do; the main pipe keeps
+  its own): green. [wall] 3 of 3, X-051 6 of 6. AS PREDICTED.
+- [pipe-mean]: RED, one assertion: MISSED. The flap case's tractor reads 141.8 kPa before the flap for 123.6 with the key
+  off (+14.7 %, held at 10 %), braking -712 N m for -694; the pickup 125.2 for 120.0 (+4.3 %), -174 for -175. v2 read the
+  tractor 128.6. Not loosened.
+- The ten cars held 10 s at 0.85 of the redline, against v2: rms within 0.5 dB on nine; the rotary +1.76 dB: MISSED (within
+  1 predicted). The octaves: the 500 Hz band as much as 4 dB under predicted; the rally five -6.6 dB there: MISSED; the
+  rotary -4.2 at 63 Hz and +4.0 at 500; the boxer -3.3 and the four -1.8 at 250; the kei -3.2 and the six -2.1 at 1 kHz;
+  the hot vee -3.8 at 500.
+- Torque within 0.5 % on all eleven (first at 1503 rpm +0.46 %). AS PREDICTED.
+- X's rows and the tier: not yet run on this form.
