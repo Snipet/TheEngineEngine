@@ -1,0 +1,88 @@
+From a1a323590900b4da336d2c5d38fc2be1ce69a50f Mon Sep 17 00:00:00 2001
+From: TEE K <noreply@anthropic.com>
+Date: Fri, 1 Jan 2027 02:46:58 +0000
+Subject: [PATCH] tests: host.sim.nightly in two entries, and each night entry
+ of many cases prints its cases' seconds
+
+host.sim.nightly stood at 0.65 of its 3600 on the soak's runner (2335.69 s,
+1 Jan's part 2, run 53049823445), 0.73 on the slowest class. As the lead
+ruled (1 Jan 02:11), it is split by C's two new cases first:
+
+- host.sim.nightly: "[sim][nightly]~[economy-measure]" less the two by
+  name, 25 cases. TIMEOUT 3600 as before.
+- host.sim.nightly.workers: "an Economy bake's tables are the same to the
+  bit on one worker and on several" and "an Economy service keeps its
+  full-rate program a while after a bake, and lets it go after". TIMEOUT
+  1800.
+- 25 + 2 = 27, none twice, by tee-host-tests' own --list-tests.
+- Here, the two side by side: 1197.09 s and 221.30 s. On tonight's slow
+  runner, by the whole's share, some 1972 s (0.55) and 364 s (0.20).
+
+The night entries that run many cases under one tag filter and printed
+no case's seconds now pass -d yes, five with the new one: host.sim.nightly,
+host.sim.nightly.workers, host.sim.economy.measure, shell.sim.cases.nightly
+and vehicle.neutral's paddle entry. The other 317 of the 322 name one
+case, or pass -d already. A passing entry's output goes to LastTest.log, so
+the soak's kept log now says where each entry's time went: one line a
+case, no cost worth the name.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgPuDhrgAnggttDA8nH
+---
+ tests/host/CMakeLists.txt        | 10 ++++++++--
+ tests/shell/CMakeLists.txt       |  2 +-
+ tests/sim/vehicle/CMakeLists.txt |  2 +-
+ 3 files changed, 10 insertions(+), 4 deletions(-)
+
+diff --git a/tests/host/CMakeLists.txt b/tests/host/CMakeLists.txt
+index bc37ba926..519662917 100644
+--- a/tests/host/CMakeLists.txt
++++ b/tests/host/CMakeLists.txt
+@@ -18,11 +18,17 @@ add_test(NAME host.sim.bakes COMMAND tee-host-tests "[sim][bake]~[nightly]" WORK
+ set_tests_properties(host.sim.bakes PROPERTIES TIMEOUT 900 LABELS "host;sim")
+ add_test(NAME host.sim.cases COMMAND tee-host-tests "[sim]~[bake]~[nightly]" WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
+ set_tests_properties(host.sim.cases PROPERTIES TIMEOUT 900 LABELS "host;sim")
+-add_test(NAME host.sim.nightly COMMAND tee-host-tests "[sim][nightly]~[economy-measure]" WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
++# the [nightly] ones two (K, 1 Jan): the Economy bake's two cases on the predictor's workers (C's, 31 Dec) an entry of
++# their own, for the whole stood at 0.65 of its 3600 on the soak's runner (2336 s, 1 Jan's part 2). Each prints its
++# cases' seconds (-d yes), so that the night's kept log says where an entry's time went.
++set(_host_workers "\"an Economy bake's tables are the same to the bit on one worker and on several\",\"an Economy service keeps its full-rate program a while after a bake\\, and lets it go after\"")
++add_test(NAME host.sim.nightly COMMAND tee-host-tests "[sim][nightly]~[economy-measure]~\"an Economy bake's tables are the same to the bit on one worker and on several\"~\"an Economy service keeps its full-rate program a while after a bake\\, and lets it go after\"" -d yes WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
+ set_tests_properties(host.sim.nightly PROPERTIES TIMEOUT 3600 LABELS "host;sim;nightly")
++add_test(NAME host.sim.nightly.workers COMMAND tee-host-tests "${_host_workers}" -d yes WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
++set_tests_properties(host.sim.nightly.workers PROPERTIES TIMEOUT 1800 LABELS "host;sim;nightly")
+ # the Economy player measured beside the bake (EngineTest.cpp): a measure, printed, that nothing beside it may disturb:
+ # run by itself, and first (COST: ctest starts the dearest first), some 3.5 minutes
+-add_test(NAME host.sim.economy.measure COMMAND tee-host-tests "[economy-measure]" WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
++add_test(NAME host.sim.economy.measure COMMAND tee-host-tests "[economy-measure]" -d yes WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
+ set_tests_properties(host.sim.economy.measure PROPERTIES TIMEOUT 900 RUN_SERIAL TRUE COST 100000 LABELS "host;sim;nightly")
+ # a case tagged [timing] checks a wall-clock budget: alone, not beside a parallel run's load
+ add_test(NAME host.timing COMMAND tee-host-tests "[timing]~[sim]" WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
+diff --git a/tests/shell/CMakeLists.txt b/tests/shell/CMakeLists.txt
+index 3c4b13ed4..ef34a19b2 100644
+--- a/tests/shell/CMakeLists.txt
++++ b/tests/shell/CMakeLists.txt
+@@ -40,7 +40,7 @@ add_test(NAME shell.sim.cases COMMAND tee-shell-tests "[sharedsim]~[nightly]" WO
+ set_tests_properties(shell.sim.cases PROPERTIES TIMEOUT 600 LABELS shell ENVIRONMENT "SDL_AUDIODRIVER=dummy")
+ # (the cases that compile the program again, a QUALITY change's two: the soak tier's, one process of their own; the
+ # window's edits across a QUALITY change are shell.window.edits and shell.window.twostage, nightly too)
+-add_test(NAME shell.sim.cases.nightly COMMAND tee-shell-tests "[sharedsim][nightly]" WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
++add_test(NAME shell.sim.cases.nightly COMMAND tee-shell-tests "[sharedsim][nightly]" -d yes WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
+ set_tests_properties(shell.sim.cases.nightly PROPERTIES TIMEOUT 600 LABELS "shell;nightly" ENVIRONMENT "SDL_AUDIODRIVER=dummy")
+ catch_discover_tests(tee-shell-tests DISCOVERY_MODE PRE_TEST ADD_TAGS_AS_LABELS TEST_SPEC "~[sharedsim]"
+   PROPERTIES TIMEOUT 600 ENVIRONMENT "SDL_AUDIODRIVER=dummy")
+diff --git a/tests/sim/vehicle/CMakeLists.txt b/tests/sim/vehicle/CMakeLists.txt
+index 44d54d8b4..80ae806c7 100644
+--- a/tests/sim/vehicle/CMakeLists.txt
++++ b/tests/sim/vehicle/CMakeLists.txt
+@@ -50,6 +50,6 @@ set_tests_properties("vehicle.clutch.trucks.nightly" PROPERTIES TIMEOUT 900 LABE
+ # discovered name and labels, for its limit: some 359 s at -j4 on K's machine, 500 to 720 on the slowest runner class
+ # (K, 31 Dec): 900 was at two thirds of it
+ add_test(NAME "vehicle.neutral: a manual's paddle into neutral, standing, after a stop and at speed, leaves the engine running"
+-         COMMAND tee-tests-vehicle "[neutral][nightly]")
++         COMMAND tee-tests-vehicle "[neutral][nightly]" -d yes)
+ set_tests_properties("vehicle.neutral: a manual's paddle into neutral, standing, after a stop and at speed, leaves the engine running"
+                      PROPERTIES TIMEOUT 1500 LABELS "vehicle;neutral;nightly")
+-- 
+2.43.0
+
