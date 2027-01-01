@@ -76,6 +76,8 @@ The mild six's 11.9 at 1814 rpm, the cell that VER-F's nudge tossed, goes too.
 
 **What it does not do:** the V12's quarter pedal keeps a cell above full pedal's (its cam wants some 30 degrees and its knock control 13 even then), so that cell is not cured by this alone. At 1800 rpm, no table, the control's retard at a quarter pedal falls from 9.0 to 5.8 degrees and at 0.15 from 4.0 to 0: the need that VER-F found there is in good part the cam's too. It costs the high-rev six up to 8 % at the lightest pedals.
 
+**VER-F's, over this trial with C's form (`ver-f.md`, 110):** at 0.15 pedal the knocks of a slow pull go to none on the V12, the turbo four and the mild six, torque +21, +18, +34 %. **But at 0.25 and 0.35 the V12 knocks more** (66 to 75 and 61 to 66 light ones, for 19 to 26 and 10 to 11 without the bound), because the false cells at 1000 rpm covered the speeds above by accident. So the bound and C's row between 1000 and 2086 land together or not at all (the lead). **VER-G's (`ver-g.md`, 80):** today's V12 is lumpy there, with the trial even; "nobody hears your mend; the driver feels it".
+
 **Not run:** the idle, a launch, a fall to idle (at a shut pedal the trial reads the cams at 0.6 at every speed, wider than `s1-cam-rest`), the other builds, any tier, the sound. The two numbers are mine, chosen before the trial ran and not tuned since.
 
 **My predictions:** the first (the charge lights before the spark) right only past some 25 degrees of retard; the spark reaching the cylinder, right; the charge hotter by 10 to 30 K, far too small (90 to 190); a best retard, right. Of the trial: right at full and half pedal and on the gain at 0.15; wrong above 2500 rpm (the mild six moves at 2500 too) and on the V12's quarter pedal, which still knocks.
@@ -106,3 +108,40 @@ The lead: a file, `s1-cam-light-pedal`, for window (C), under the values bake an
 **The rule, fixed now:** the form is a line in the pedal, `a + b x pedal`, free at 0.35 and up. Of the lines on a grid of `a` (0.5 to 0.8) and the pedal where it lets go (0.25 to 0.35), I take the one that (1) loses no build more than 5 % of today's torque at any point of pedal 0.1 to 0.3, if there is one, else the least worst loss; and among those (2) has the least mean shortfall from each point's best advance. N3's ceiling on the burned share, when it comes, is a bar over both.
 
 **Predicted:** no line keeps the high-rev six within 5 %; the line chosen lets go near 0.3; the shortfall at 0.15 pedal falls from some 20 % in the mean over the blown builds to under 5; the unblown gain little, but for the V12.
+
+## The hump from 1600 to 2300 rpm at a quarter pedal (the lead, 09:39): prediction, written at 09:42:45 UTC
+
+Known to me: at 1800 rpm and a quarter pedal the V12 wants no retard at all with its cam held at 0, and 5 degrees with it at 20; the map has rows at 1000 (50 degrees) and 2086 (20) and nothing between. So: **the cam's map again, and its missing row.** At 1800 it asks some 28 degrees by the straight line between the two; at each speed from 1400 to 2400 the retard will follow the advance asked, and with the cam held at 0 there will be no knock and no dip in torque. A second build with a steep step between its first two rows (the high-rev six, 60 to 40) will show a smaller hump of the same kind. Not the runner's and not the exhaust's.
+
+**Read, 09:47 UTC.** A quarter pedal, no table, knock control on. Asked: what the map gives at that speed and load.
+
+| rpm | V12: asked, torque, retard | V12: best advance, torque, retard | high-rev six: asked, torque, retard | best |
+|---|---|---|---|---|
+| 1400 | 33 deg, 405, 8.1 | 20, 416, 4.0 | 52, 262, 4.1 | 40, 271, 3.9 |
+| 1600 | 30, 350, 8.2 | **10, 396, 0.2** | 47, 235, 1.5 | 30, 250, 1.1 |
+| 1800 | 27, 285, 9.0 | **0, 328, 0** | 41, 222, 0 | 20, 238, 0 |
+| 2000 | 19, 312, 3.1 | 30, 315, 6.3 | 38, 203, 0 | 10, 215, 0 |
+| 2400 | 13, 341, 0 | 10, 341, 0 | 35, 211, 0 | 40, 212, 0 |
+
+- **The knock there is the cam's, whole:** with the advance at 0 there is none at any of these speeds, and it grows with every ten degrees. The map has rows at 1000 (50 degrees) and 2086 (20) and asks the straight line between, where a quarter pedal wants 0 to 10.
+- **The dip in torque is not:** with the cam at 0 it still stands (379 at 1600, 296 at 2000, 331 at 2400), and at full pedal too (614 at 1400, 499 at 2000, 595 at 2400). The breathing tunes against the engine there. I did not look for which pipe. Real engines have such dips (judgement). It is why the overlap does its harm just there. So my "not the runner's" was wrong for the torque and right for the knock.
+- **At full pedal the same missing rows cost torque:** at 2200 rpm the V12's map asks 20 degrees, 535 N m; 30 gives 570, 50 gives 617, with 2 and 5 degrees of knock retard taken. The cam bake sets aside an advance that adds knock, so not all of that is free. For C's cam band.
+- With the bound chosen below: retard at 1800 from 9.0 to 5.8, at 1600 from 8.2 to 5.9.
+
+## The bound chosen
+
+3905 held points, 14 builds (every cell: `probes/s1-cam-light-pedal-grid.txt`); what a bound does is worked out between them by straight lines (today's map worked out so: within 0.6 % of as built on nine in ten, 3.3 % at worst). Points at pedal 0.1 to 0.3, 350 of them.
+
+| the cams' load at most | mean torque short of the best advance | worst loss of a build against today | points losing over 2 % | points over 30 % burned gas that a parked cam would hold under |
+|---|---|---|---|---|
+| today | 4.3 % | | | |
+| my trial, 0.60 + 1.2 p | 1.7 | -9 | 32 | 0 |
+| **0.65 + p** | **1.6** | **-6.8** | 22 | **0** |
+| 0.70 + 0.83 p | 1.8 | -4.8 | 9 | 2 (0.31 and 0.33) |
+| 0.75 + 0.8 p | 2.8 | -1.6 | 0 | 5 (to 0.41) |
+| **a number a build** | **1.2** | within -2 on every build | 0 | 0 |
+
+- **By the rule I wrote down before the figures, with N3's 30 % as a bar over it: 0.65 + pedal.** No line keeps every build within 5 % and under 30 % both; this is the least worst loss, and of two alike the lesser shortfall.
+- **Whom it costs, at the worst point:** the high-rev six 6.8 % (1000 rpm, pedal 0.1), and the three-cylinder turbo near it at 0.2. Both draw little exhaust back (at most 10 and 19 % burned gas today, for the V12's 49), so there the advance only traps more air. So the loss is right by the engine and wrong by the bound: one line cannot tell a cam with much overlap from one with little.
+- **Whom it serves at 0.1 and 0.15 pedal:** the mild six, the turbo four, the V12.
+- **The lead's own bar (no build losing over some 2 % where a person drives) no single line meets, unless it lets the V12 run at 41 % burned gas.** A number a build meets everything: the load at a shut pedal from which the line runs to 0.95 at 0.30 of pedal: 0.50 the V12, the mild six, the flat-plane turbo and the four-cam V8; 0.60 the turbo four and the hot vee; 0.65 the boxer, the flat-plane V8 and the V10; 0.70 the V6 and the turbo V6; 0.80 the high-rev six; 0.85 the economy four and the three-cylinder.

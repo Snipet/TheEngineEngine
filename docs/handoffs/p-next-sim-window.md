@@ -1829,3 +1829,80 @@ and K's listen shards.
 6. the cam band.
 
 C's file is measured once, over S1's. Its time estimate moves for that.
+
+**(B): `h2-size-alone` FILED (H2, 09:17; REQUIRED in (B)): 09c7f21a, patch-id ce4aa60f.** P laid it BOTH WAYS by git over
+the 33 with the head three (09:17). **BOTH PLACES LIE PLAIN and give the same tree**, so the EARLY place holds: right
+after `h2-rotary-idle`, as H2 filed it.
+
+| (B) | `sim` after size-alone (early) | after L's trim | at the end | tree (early = late) |
+|---|---|---|---|---|
+| WITHOUT the shared port (default) | f788f36e (H2's) | 2ad72ee1 | **44b9681d** | **3c134893** |
+| WITH `-4` and the count v2 | f788f36e | d31002f3 | 1f2c9bed | bb9a6a80 |
+
+H2's 3cfc1d47 (with the duck and the glide v2, without L's trim) is not this table's line.
+(B) still to come: HEAT's small duck file and K's listen shards.
+
+**CORRECTION (P, 09:22; IE-C found it): the TREES in P's 09:17 table for `h2-size-alone` were laid on a WRONG BASE.** P
+found "the 33" by searching the log of all refs for C's commit's subject. That picked a stray commit of the same
+subject (44f91e63, tree b6ab637d), not P's own 33 (tree 6819a64b). The `sim` hashes were right: the stray base's `sim`
+is the same. The trees were not. Laid again from 0e841ee6 with the 33 rebuilt and checked (6819a64b), now tagged
+`p-A33` in P's scratch so the base is named, not searched:
+
+| (B) with `h2-size-alone` right after `h2-rotary-idle` | `sim` at the end | tree |
+|---|---|---|
+| WITHOUT the shared port | 44b9681d | **fae0f03f** (IE-C's to the hash; was wrongly 3c134893) |
+| WITH `-4` and the count v2 | 1f2c9bed | **1234128d** (was wrongly bb9a6a80) |
+
+- Early and late places still give the same tree (fae0f03f both), so the early place holds.
+- P's 08:24 table (before `h2-size-alone`: 2ed57d4d, 0d515c66) was on the right base, and P checked it again:
+  2ed57d4d.
+- IE-C's other bases for the same order: over a2c92d63, 5a38f19c; over the branch's 6fd0c711, f02bf9cd (3db59575 with
+  L's `l-firing-trim-first-level` bb858421 behind the trim). **For the push the base is IE-C's line.**
+
+**(B): L's `l-firing-trim-v2` 21214092 (patch-id ee27e959) IN PLACE OF ea37104c, with `l-firing-trim-first-level` bb858421
+behind it (L, 09:21).** v2 changes only `FiringTrimTest.cpp`, for Windows. P laid (B) whole over `p-A33` (6819a64b) at
+09:23: all plain, and the `sim` is as before at every step.
+
+| (B) | `sim` at the end | tree |
+|---|---|---|
+| WITHOUT the shared port | 44b9681d | **74066d67** |
+| WITH `-4` and the count v2 | 1f2c9bed | 3e6c34e7 |
+
+The push's base is IE-C's line (the branch's 6fd0c711: 3db59575 with the first-level).
+
+**State at 09:26 (the lead):**
+- (B)'s corrected trees are taken. **IE-C's base, the branch's 6fd0c711, is the line for the push**: f02bf9cd without the
+  port, and 3db59575 with L's first-level case. `sim` 44b9681d.
+- `l-firing-trim-v2` 21214092 REPLACES ea37104c in (B). It mends two Windows faults in one test file (a POSIX call; a
+  relative path across two drives). The `sim` is unchanged, and the first-level case lies plain behind it.
+- **(C): `g-wall-design-check-v2` e0bf0a53: VER-S GO, nothing left over.** The wrong bore's wall, which was green on v1,
+  is red on 20 of 20 runs. So its condition on the rebuild's row hold is met, and **`s1-wall-carry-v4` 1c3fb4d9 may land
+  BEHIND it** in (C): the check before the carry, or with it. Its night case is a new name for K's lists.
+- H2's `h2-rotary-key` is one line behind `h2-size-alone`. A four-rotor picked live and switched off within some 5 s did
+  not start again 40 times of 96; with it, 0 of 96. It is NOT required. It will be filed in about an hour if its tier and
+  nights are green: with (B) if (B) is still open then, else the window after. (B) does not wait for it.
+- **G's `g-pipe-mean-v2.patch` (515d674e) is NOT FILED.** It stands only as the record of the lay over (B). X's shift
+  rows are red on it, and G, N4 and N3 work on the turbine's passing of a front. **It is not laid as a file of (C) until
+  G files it.**
+
+**(B)'s newest lay, sent to X for `combo`'s night (the lead's ask; P, 09:54).** The base is the branch's 6fd0c711 (tree
+db6e8b5f, `sim` faccf7a1). On it, all plain, in order: `n1-one-bench`, `n1-bench-guard`, `s1-one-player-v2`,
+`h2-opened-parts-v2`, `heat-switch-keeps-v2`, `h2-air-conditioner-v3`, `h2-rotary-idle`, `h2-size-alone`,
+`heat-open-duck-v2`, `l-firing-trim-v2`, `l-firing-trim-first-level`, `heat-angle-glide-v2`, `ie3-bank-glide`.
+**Tree `df9179242b9fc45e1fc71664dd95ff07426730d3`, `sim` 44b9681d**, without the shared port. HEAT's small duck file, K's
+listen shards and H2's optional `h2-rotary-key` are not in it yet.
+
+**(B): HEAT's `heat-duck-stopped` FILED (09:55): e8a40b6a**, right behind the glide v2. It changes `sim`. HEAT's figure,
+laid without L's trim, is `sim` 92ebd8ef, tree c5f4a329. HEAT's tier was 1181 of 1182 (the stale keys). P laid (B) over
+the branch's 6fd0c711 with it at 09:56: all plain, **`sim` 4719dd24, tree `e215639d3729b1973a455d4e458102cb62cffa3b`**,
+without the shared port. This supersedes df917924, the tree sent to X at 09:54, which is one file short.
+
+**THE ONE TREE FOR (B)'s NIGHTS (the lead, 09:57): e215639d** (`e215639d3729b1973a455d4e458102cb62cffa3b`, `sim` 4719dd24,
+`content/builds` 8b7ab8f3). It is (B) over 6fd0c711 with `heat-duck-stopped`, without the port. P's and IE-C's lays
+agree to the hash. X's `combo` night, IE-C's night part A and IE-3's last count all run on it.
+**The `sim` 4719dd24 is the line unless H2 moves it.** What may still change it:
+1. `h2-size-alone`'s NIGHT CASE. VER3 found it at 09:56: green on the shipped seed, red on 2 of 4 other moments on the
+   bench (207 and 218 under a bound of 90). H2 says whether it is a bound too tight or a real dip. A mend of the case
+   moves tests only; a mend of the engine moves `sim` and the nights with it.
+2. `h2-rotary-key`: one line of `sim`, if it is filed in time and read.
+3. K's four shards for `listen.sim` and IE-C's `iec-look-slash`: no `sim`.

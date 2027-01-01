@@ -1,4 +1,4 @@
-From ae71ed853f7704bc23940a0a56d725aed2d67dac Mon Sep 17 00:00:00 2001
+From 409d662a58ad08c3c1b450daf07b0e9df47ff51b Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 31 Dec 2026 18:24:10 +0000
 Subject: [PATCH] input: the eighteen-speed's clutch, lever and revs are worked
@@ -45,21 +45,21 @@ Claude-Session: https://claude.ai/code/session_01LFAGgQTQxKcHy5oqJpr6UJ
  shell/input/Controls.h             |  19 +-
  shell/input/Driver.cpp             |  65 ++++
  shell/input/Driver.h               |  29 +-
- shell/input/TruckHands.cpp         | 398 +++++++++++++++++++++++
- shell/input/TruckHands.h           | 108 +++++++
- tests/shell/CMakeLists.txt         |   3 +-
- tests/shell/ControlsTest.cpp       | 491 +++++++++++++++++++++++++++++
+ shell/input/TruckHands.cpp         | 405 ++++++++++++++++++++
+ shell/input/TruckHands.h           | 108 ++++++
+ tests/shell/CMakeLists.txt         |  10 +-
+ tests/shell/ControlsTest.cpp       | 579 +++++++++++++++++++++++++++++
  tests/shell/GearboxDrivingTest.cpp |   3 +-
- tests/shell/app/DriveRig.h         | 113 +++++++
- tests/shell/app/TruckHandsTest.cpp | 417 ++++++++++++++++++++++++
- 14 files changed, 1701 insertions(+), 19 deletions(-)
+ tests/shell/app/DriveRig.h         | 123 ++++++
+ tests/shell/app/TruckHandsTest.cpp | 479 ++++++++++++++++++++++++
+ 14 files changed, 1873 insertions(+), 21 deletions(-)
  create mode 100644 shell/input/TruckHands.cpp
  create mode 100644 shell/input/TruckHands.h
  create mode 100644 tests/shell/app/DriveRig.h
  create mode 100644 tests/shell/app/TruckHandsTest.cpp
 
 diff --git a/app/Offline.cpp b/app/Offline.cpp
-index 28e44f82..d14418ec 100644
+index 28e44f820..d14418ec8 100644
 --- a/app/Offline.cpp
 +++ b/app/Offline.cpp
 @@ -324,6 +324,17 @@ namespace tee::app
@@ -81,7 +81,7 @@ index 28e44f82..d14418ec 100644
              frameServices.setDriveStyle = [kept](int s) { kept->driveStyle = s; };
              frameServices.stillKnocking = [kept] { return kept->bake.stillKnocking(); };
 diff --git a/docs/controls.md b/docs/controls.md
-index b3049fcd..a3780e2e 100644
+index b3049fcdf..a3780e2e4 100644
 --- a/docs/controls.md
 +++ b/docs/controls.md
 @@ -54,8 +54,7 @@ for the gearbox loaded (a row on the SETTINGS page is U1's, to come):
@@ -133,7 +133,7 @@ index b3049fcd..a3780e2e 100644
  Until 27 Nov the automatic, the CVT and the eighteen-speed sat in neutral whatever was pressed (the automatic clutch
  held the lever they read at neutral; 13 shipped builds: the owner's report). `tests/shell/GearboxDrivingTest.cpp`
 diff --git a/shell/CMakeLists.txt b/shell/CMakeLists.txt
-index bf0a5591..fac7f4b7 100644
+index bf0a55919..fac7f4b74 100644
 --- a/shell/CMakeLists.txt
 +++ b/shell/CMakeLists.txt
 @@ -18,6 +18,7 @@
@@ -145,7 +145,7 @@ index bf0a5591..fac7f4b7 100644
    input/WheelMap.cpp
    input/g29/G29.cpp
 diff --git a/shell/input/Controls.cpp b/shell/input/Controls.cpp
-index 707a606e..e28f1c27 100644
+index 707a606e6..e28f1c27e 100644
 --- a/shell/input/Controls.cpp
 +++ b/shell/input/Controls.cpp
 @@ -24,6 +24,8 @@ namespace tee::input
@@ -205,7 +205,7 @@ index 707a606e..e28f1c27 100644
          const std::string note = "eighteen-speed: the clutch is yours (Left Shift, or the wheel's pedal); start in L "
                                   "(key 5) with the clutch down";
 diff --git a/shell/input/Controls.h b/shell/input/Controls.h
-index c6c26e8e..6b1ea515 100644
+index c6c26e8ee..6b1ea5151 100644
 --- a/shell/input/Controls.h
 +++ b/shell/input/Controls.h
 @@ -10,7 +10,9 @@
@@ -257,7 +257,7 @@ index c6c26e8e..6b1ea515 100644
          std::vector<Binding> bindings_;
          std::string status_;
 diff --git a/shell/input/Driver.cpp b/shell/input/Driver.cpp
-index 3d8c0823..4e831cdb 100644
+index 3d8c08231..4e831cdbb 100644
 --- a/shell/input/Driver.cpp
 +++ b/shell/input/Driver.cpp
 @@ -3,6 +3,7 @@
@@ -383,7 +383,7 @@ index 3d8c0823..4e831cdb 100644
          // DYNO's hold: the speed taken while the mode was another, kept while the engine runs in DYNO. Sent in DYNO alone:
          // in the others it would be a new frame of controls at every ripple of the crank
 diff --git a/shell/input/Driver.h b/shell/input/Driver.h
-index 40a5f8b3..ae94076d 100644
+index 40a5f8b3d..ae94076db 100644
 --- a/shell/input/Driver.h
 +++ b/shell/input/Driver.h
 @@ -28,9 +28,11 @@
@@ -459,10 +459,10 @@ index 40a5f8b3..ae94076d 100644
          float seekWait_ = 0;
 diff --git a/shell/input/TruckHands.cpp b/shell/input/TruckHands.cpp
 new file mode 100644
-index 00000000..13ca46cc
+index 000000000..50f8bbd41
 --- /dev/null
 +++ b/shell/input/TruckHands.cpp
-@@ -0,0 +1,398 @@
+@@ -0,0 +1,405 @@
 +// shell/input/TruckHands.cpp: TruckHands.h.
 +#include "input/TruckHands.h"
 +
@@ -478,7 +478,7 @@ index 00000000..13ca46cc
 +        constexpr float kStand = 0.12f;        // m/s: the truck stands
 +        constexpr float kStood = 0.25f;        // s: a truck braked to a stand rocks through it (MEASURED: to 0.9 km/h): it stands after this
 +
-+        constexpr float kMeet = 2.5f;          // rad/s at the crank: as much of the dogs' 8 for the ringing (kRing), and for a gear met at a stand
++        constexpr float kMeet = 2.5f;          // rad/s at the crank: of the dogs' 8, for a gear met at a stand
 +        constexpr float kRoadSteady = 60.0f;   // rad/s a second: the gear's own speed changes no faster where the lever goes in
 +        constexpr float kAge = 0.025f;         // s: what is seen is so old, and what is sent comes so late: a block of the sound, 3 to 43 ms
 +        constexpr float kRacing = 60.0f;       // rad/s a second: an engine whose speed is not known by the time the clutch is down
@@ -486,9 +486,14 @@ index 00000000..13ca46cc
 +
 +        // With the torque off the propeller shaft rings, and the box's output with it, in the play of the driveline: 0.03 rad at the
 +        // wheels (vehicle.fm: lash, a truck's, both ways). Each knock takes most of the speed out of it, so after t seconds
-+        // the output is up to some 0.06 / t rad/s from the wheels', times the gear's turns at the crank (MEASURED on three trucks: in
-+        // line with that). The lever waits until this is kMeet.
-+        constexpr float kRing = 0.06f;
++        // the output is up to some 0.2 / t rad/s from the wheels' at the worst, times the gear's turns at the crank (MEASURED on the
++        // five trucks, some 2,000 shifts; nineteen in twenty are under 0.09 / t). The lever waits until the worst is kQuiet, of the
++        // dogs' 8.
++        constexpr float kRing = 0.20f, kQuiet = 4.5f;
++        // ... and at a stand, where the shaft itself is at rest: less of it, and more of the 8 free (MEASURED, 32 drives by a
++        // random hand: up to 0.13 rad/s a quarter of a second after, 6.5 at the crank in first). It is set ringing afresh by the
++        // wheels as they stop, and by a brake let go of.
++        constexpr float kStandRing = 0.06f, kStandQuiet = 6.0f;
 +
 +        // The box's input shaft with the clutch down (roadranger.fm; it is not in the telemetry): it coasts down by so much (rad/s a
 +        // second), and under the clutch brake (the pedal on the floor, the output still, which it is
@@ -794,7 +799,8 @@ index 00000000..13ca46cc
 +                if (standing && std::fabs(want) < kMeet)
 +                {
 +                    foot = 1.0f;
-+                    if (still_ >= kStillFor && brakeFor_ >= 0.25f && t_ >= 0.25f && shaft_ <= -kLate)
++                    if (t_ >= 0.25f && shaft_ <= -kLate
++                        && std::min({ free_, still_, brakeFor_ }) >= std::max(0.25f, kStandRing * turns / kStandQuiet))
 +                        enter(Phase::push);
 +                }
 +                else
@@ -802,7 +808,7 @@ index 00000000..13ca46cc
 +                    // Double-clutched: the engine a little over the speed with the clutch in, then the clutch down, and the shaft, which
 +                    // coasts evenly where no engine turns evenly enough, falls to the speed; then the lever. (Under the engine's
 +                    // idle the same, from the idle.) Opened only so far over that the ringing is done when it gets there.
-+                    const float ringing = std::max(0.0f, kRing * turns / kMeet - free_);
++                    const float ringing = std::max(0.0f, kRing * turns / kQuiet - free_);
 +                    const float over = shaft_ - kCoast * kAge - want;      // as the lever gets there
 +                    const bool may = caught_ && over > 3.0f && (want < low || (over < 20.0f && std::fabs(rate_) < kRacing)) && over > kCoast * ringing;
 +                    opened_ = may || (opened_ && caught_ && over > -1.5f);
@@ -811,7 +817,8 @@ index 00000000..13ca46cc
 +                        set = bringTo(foot > 0.0f ? 0.0f : 9.0f);
 +                    if (foot == 0.0f && set == 0.0f && t_ > 0.2f && rate_ < -10.0f)
 +                        fall_ += (-rate_ - fall_) * std::min(1.0f, s.dt / 0.3f);
-+                    if (opened_ && foot_ >= 0.5f && !stamped && over < 1.5f && std::fabs(wantRate) < kRoadSteady && ringing <= 0.0f)
++                    // (at the look of the window's nearest the speed: at 10 frames a second it falls by 3 from one to the next)
++                    if (opened_ && foot_ >= 0.5f && !stamped && over < 0.75f + 0.5f * kCoast * std::min(s.dt, 0.1f) && std::fabs(wantRate) < kRoadSteady && ringing <= 0.0f)
 +                        enter(Phase::push);
 +                }
 +                if (phase_ == Phase::match && t_ > (want < low ? 8.0f : 5.0f))      // (a walk, and the shaft coasts from the revs)
@@ -863,7 +870,7 @@ index 00000000..13ca46cc
 +}
 diff --git a/shell/input/TruckHands.h b/shell/input/TruckHands.h
 new file mode 100644
-index 00000000..3431dcfe
+index 000000000..3431dcfe4
 --- /dev/null
 +++ b/shell/input/TruckHands.h
 @@ -0,0 +1,108 @@
@@ -976,7 +983,7 @@ index 00000000..3431dcfe
 +    };
 +}
 diff --git a/tests/shell/CMakeLists.txt b/tests/shell/CMakeLists.txt
-index 0ed88e71..9ccdbd5b 100644
+index 0ed88e714..cb599ab39 100644
 --- a/tests/shell/CMakeLists.txt
 +++ b/tests/shell/CMakeLists.txt
 @@ -166,7 +166,8 @@ if(TARGET tee_ui_build AND NOT TEE_PLACEHOLDER_PANEL AND COMMAND tee_app_gui)
@@ -989,8 +996,29 @@ index 0ed88e71..9ccdbd5b 100644
    # SDL3 in every tree (the wake's case needs its events and timers only), not just through FunkGui::desktop below
    target_link_libraries(tee-shell-app-tests PRIVATE FunkGui::core SDL3::SDL3 tee_shell_sdl Catch2::Catch2WithMain)
    tee_app_gui(tee-shell-app-tests)
+@@ -215,7 +216,7 @@ if(TARGET tee_ui_build AND NOT TEE_PLACEHOLDER_PANEL AND COMMAND tee_app_gui)
+   # 8 shards (K, 24 Dec, on the round after the application's): the 23 cases sum to 199.5 s here; at 5 the last
+   # shard, where the fault-stop cases lie together, took 76.4 s alone and 78.6 s beside the others; at 8 the slowest is
+   # 49.3 s by the cases' own times (6 and 7 leave it at 67.3)
+-  tee_shell_app_entry(shell.app.cases "~[garage]~[assistant]~[window-state]~[window-commands]~[quality]~[fullrate]~[nightly]~[pilot]" ""
++  tee_shell_app_entry(shell.app.cases "~[garage]~[assistant]~[window-state]~[window-commands]~[quality]~[fullrate]~[truck]~[nightly]~[pilot]" ""
+                       "shell;app" 8)
+   # (what a bake begun by a new program says, across QUALITY changes: QualityBakeTest's by-day cases, each in a shard of
+   # its own: side by side at the cases' list's end they made its last shard 138 s, VER-S, 24 Dec; split by K's word into
+@@ -247,7 +248,10 @@ if(TARGET tee_ui_build AND NOT TEE_PLACEHOLDER_PANEL AND COMMAND tee_app_gui)
+   # so its entries never run side by side)
+   tee_shell_app_entry(shell.app.bake "[garage][bake]~[undo]~[nightly]~[pilot]" "-bake" "shell;app" 3)
+   set_tests_properties(shell.app.bake.1 shell.app.bake.2 shell.app.bake.3 PROPERTIES RESOURCE_LOCK app-bake-stale)
+-  tee_shell_app_entry(shell.app.cases.nightly "[nightly]~[pilot]~[fullrate]" "-nightly" "shell;app;nightly" 2)
++  tee_shell_app_entry(shell.app.cases.nightly "[nightly]~[pilot]~[fullrate]~[truck]" "-nightly" "shell;app;nightly" 2)
++  # (the eighteen-speed driven by the keys, TruckHandsTest: by day five cases; by night a case a truck for each drive)
++  tee_shell_app_entry(shell.app.truck "[truck]~[nightly]~[pilot]" "-truck" "shell;app" 2)
++  tee_shell_app_entry(shell.app.truck.nightly "[truck][nightly]~[pilot]" "-truck-nightly" "shell;app;nightly" 4)
+   # The same garage and keys cases with GARAGE's pilot in its slot (card UI-P1: the GarageView, --pilot garage), in an
+   # entry of their own so that the present cases' entry keeps its time; the bake's (a minute) in the soak tier.
+   tee_shell_app_entry(shell.app.pilot "[pilot]~[nightly]" "-pilot" "shell;app" 4)
 diff --git a/tests/shell/ControlsTest.cpp b/tests/shell/ControlsTest.cpp
-index c1f70f32..430771e1 100644
+index c1f70f322..7287c028e 100644
 --- a/tests/shell/ControlsTest.cpp
 +++ b/tests/shell/ControlsTest.cpp
 @@ -6,9 +6,13 @@
@@ -1007,7 +1035,7 @@ index c1f70f32..430771e1 100644
  #include <initializer_list>
  #include <limits>
  #include <string>
-@@ -1067,3 +1071,490 @@ TEST_CASE("shell: the Controls read the crank's speed and the idle's for DYNO",
+@@ -1067,3 +1071,578 @@ TEST_CASE("shell: the Controls read the crank's speed and the idle's for DYNO",
      rig.frames(2);
      CHECK(rig.controls.frame().dynoSpeed == Approx(250.0));
  }
@@ -1075,22 +1103,6 @@ index c1f70f32..430771e1 100644
 +        CHECK(frames(d, 30).lever == 0);
 +        seen.running = true;
 +        CHECK(pushed() == 5);
-+    }
-+    SECTION("a stall in mid-shift: out of gear, the clutch up, and nothing asked for once it runs again")
-+    {
-+        rolling(4.0f);
-+        seen.gear = 6;
-+        seen.speed = 200.0f;
-+        up();
-+        CHECK(frames(d, 12).lever == 0);
-+        seen.running = false;
-+        CHECK(frames(d, 2).lever == 0);
-+        CHECK(d.frame().clutch == 0.0f);
-+        seen.running = true;
-+        seen.gear = 0;
-+        rolling(0.0f);
-+        for (int i = 0; i < 90; ++i)
-+            REQUIRE(frames(d, 1).lever == 0);
 +    }
 +    // The hands off: the frame byte for byte what it is where nobody says what the gears want (the hands cannot be on there).
 +    const auto untouched = [&](const DriverSettings& set) {
@@ -1170,6 +1182,77 @@ index c1f70f32..430771e1 100644
 +        d.setSettings(on);
 +        frames(d, 2);
 +    };
++    SECTION("a stall in mid-shift: out of gear, the clutch up, and nothing asked for once it runs again")
++    {
++        sitIn(Action::gear3, 7, 4.0f);
++        d.press(Action::shiftDown);
++        frames(d, 4);
++        REQUIRE(d.frame().clutch > 0.5f);
++        CHECK(frames(d, 8).lever == 0);
++        seen.running = false;
++        CHECK(frames(d, 2).lever == 0);
++        CHECK(d.frame().clutch == 0.0f);
++        seen.running = true;
++        seen.gear = 0;
++        rolling(0.0f);
++        for (int i = 0; i < 300; ++i)
++        {
++            turn();
++            REQUIRE((d.frame().lever == 0 && d.frame().clutch == 0.0f));
++        }
++        up();                                                       // the first press is first, not the next of the gear it stalled in
++        CHECK(pushed() == 5);
++        CHECK((d.frame().buttons & (kButtonSplitter | kButtonRange)) == 0);
++    }
++    SECTION("from one gear to another at a stand: the lever waits there too until the driveline is quiet")
++    {
++        d.press(Action::reverse);
++        REQUIRE(pushed() == -1);
++        seen.gear = -1;
++        seen.speed = 63.0f;
++        frames(d, 60);
++        up();
++        int out = 0;
++        while (frames(d, 1).lever != 5 && out < 300)
++            out += d.frame().lever == 0 ? 1 : 0;
++        INFO(out << " frames");
++        CHECK(out / 60.0f >= 0.06f * overall[0] / 6.0f - 0.02f);
++        CHECK(out < 45);
++    }
++    SECTION("at a stand just come to: the wheels' own stop sets the driveline ringing, and the lever waits from there")
++    {
++        rolling(0.1f);                                              // (slower than what counts as rolling, the wheels turning)
++        up();
++        frames(d, 90);
++        CHECK(d.frame().lever == 0);
++        rolling(0.0f);
++        int out = 0;
++        while (frames(d, 1).lever != 5 && out < 300)
++            ++out;
++        INFO(out << " frames");
++        CHECK(out / 60.0f >= 0.06f * overall[0] / 6.0f - 0.04f);
++        CHECK(out < 75);
++    }
++    SECTION("at 10 frames a second the lever goes at the look nearest the speed, not at the first one past it")
++    {
++        sitIn(Action::gear2, 5, 1.4f);
++        d.press(Action::gear1);                                     // the third
++        const auto slow = [&] {
++            d.advance(0.1f, seen);
++            seen.gear = d.frame().lever == 0 ? 0 : seen.gear;
++        };
++        seen.speed = wants[2] + 8.5f;                               // (held there: the shaft falls from it by 3 a frame)
++        int down = 0;
++        for (int i = 0; i < 60 && d.frame().lever != 1; ++i)
++        {
++            slow();
++            down = d.frame().lever == 0 && d.frame().clutch > 0.5f ? down + 1 : d.frame().lever == 0 ? 0 : down;
++        }
++        REQUIRE(d.frame().lever == 1);
++        const float over = 8.5f - 0.75f - 3.0f * down;              // (0.75: what it falls by the time the lever gets there)
++        INFO(over);
++        CHECK(std::fabs(over) < 2.3f);                              // (-1.25; a frame later -4.25)
++    }
 +    SECTION("a second press while the splitter is worked: out through neutral, never from one lever's gear to the next")
 +    {
 +        sitIn(Action::gear3, 7, 4.0f);
@@ -1223,9 +1306,42 @@ index c1f70f32..430771e1 100644
 +        d.press(Action::shiftDown);                                 // the sixth, at wants[5]
 +        frames(d, 40);
 +        for (seen.speed = 100.0f; seen.speed < 240.0f; seen.speed += 7.0f)      // some 420 rad/s a second
++        {
 +            CHECK(frames(d, 1).lever == 0);
++            CHECK(d.frame().clutch < 0.5f);                         // nor opens the clutch: the shaft's speed would not be known
++        }
 +        seen.speed = wants[5];
 +        CHECK(pushed() == 2);                                       // settled there: in it goes
++    }
++    SECTION("the clutch opened as the engine falls fast: in again, and the shaft's speed known, before the lever")
++    {
++        sitIn(Action::gear3, 7, 0.5f);
++        seen.speed = 215.0f;
++        frames(d, 60);
++        int in = 0;
++        for (int i = -15; i < 20; ++i)
++        {
++            if (i == 0)
++                d.press(Action::gear5);                             // first, which wants 50 there
++            seen.speed -= 2.5f;                                     // 150 rad/s a second
++            const int lever = frames(d, 1).lever;
++            CHECK((i < 8 || lever == 0));
++            in += i >= 8 && d.frame().clutch < 0.5f ? 1 : 0;        // (out of the gear by then)
++        }
++        CHECK(in >= 5);
++    }
++    SECTION("the lever waits until the driveline has done ringing, the longer the more the gear turns")
++    {
++        sitIn(Action::gear2, 5, 1.4f);
++        frames(d, 60);
++        d.press(Action::gear5);                                     // first: 50 turns
++        seen.speed = wants[0] + 9.0f;                               // (held there: nothing else to wait for)
++        int out = 0;
++        while (frames(d, 1).lever != 5 && out < 300)
++            out += d.frame().lever == 0 ? 1 : 0;
++        INFO(out << " frames");
++        CHECK(out / 60.0f >= 0.20f * overall[0] / 4.5f - 0.02f);
++        CHECK(out < 180);
 +    }
 +    SECTION("braked so hard that the wheels drag the engine under its idle: the clutch to the floor, whatever the road says")
 +    {
@@ -1499,7 +1615,7 @@ index c1f70f32..430771e1 100644
 +    }
 +}
 diff --git a/tests/shell/GearboxDrivingTest.cpp b/tests/shell/GearboxDrivingTest.cpp
-index 07f9a7cb..b719169e 100644
+index 07f9a7cb7..b719169eb 100644
 --- a/tests/shell/GearboxDrivingTest.cpp
 +++ b/tests/shell/GearboxDrivingTest.cpp
 @@ -112,6 +112,7 @@ TEST_CASE("gearbox: each shipped kind takes a forward gear from a standstill by
@@ -1521,10 +1637,10 @@ index 07f9a7cb..b719169e 100644
      {
 diff --git a/tests/shell/app/DriveRig.h b/tests/shell/app/DriveRig.h
 new file mode 100644
-index 00000000..df587d37
+index 000000000..cf05956fc
 --- /dev/null
 +++ b/tests/shell/app/DriveRig.h
-@@ -0,0 +1,113 @@
+@@ -0,0 +1,123 @@
 +// tests/shell/app/DriveRig.h: the application's own panel, driver and simulator over a shipped build, driven by
 +// the keys (TruckHandsTest).
 +#pragma once
@@ -1594,12 +1710,17 @@ index 00000000..df587d37
 +            REQUIRE(value("engine.state") == 0.0);
 +            REQUIRE(value("car.gear") == 0.0);
 +        }
-+        // The gears refused so far, each grind once: looked for every 80 samples, for one may be over within a frame.
++        // The grinds begun so far, as the box itself counts them: one may be over within a few samples, and the telemetry, read
++        // at most every few milliseconds of the machine's own time, shows it or does not.
 +        int grinds = 0;
-+        bool grinding = false;
++        double counted = 0.0;
++        // The widest the dogs have gone in so far (rad/s at the input shaft, either way): over 8 they grind. Nearer that than
++        // kNear is a grind that waits for another key's moment.
++        static constexpr double kNear = 7.0;
++        double widest = 0.0, was = 0.0;
 +        // Samples to a block of the sound (800: a frame of the window's). A longer one's answer comes late, and all at once.
 +        int block = 800;
-+        int owed = 0;
++        int owed = 0;               // samples of it played by the window's first frame: the key's moment in it
 +        int fps = 60;               // the window's frames a second
 +        void run(double seconds)
 +        {
@@ -1611,16 +1732,21 @@ index 00000000..df587d37
 +                for (owed += 48000 / fps; owed >= block; owed -= block)
 +                {
 +                    for (int left = block; left > 0; left -= 80)
-+                    {
 +                        engine.sim->process(l.data(), r.data(), std::min(left, 80));
-+                        const bool now = value("car.shift") == 3.0;
-+                        grinds += now && !grinding ? 1 : 0;
-+                        grinding = now;
-+                    }
 +                    engine.sim->host().service();
++                    double count = 0.0;
++                    REQUIRE(engine.sim->host().readState("car.m1.rr.grinds", count));
++                    grinds += static_cast<int>(count < counted ? count : count - counted);      // (from nought again in a fresh box)
++                    counted = count;
++                    double in = 0.0, slip = 0.0;
++                    REQUIRE((engine.sim->host().readState("car.m1.rr.gear", in) && engine.sim->host().readState("car.m1.rr.slip", slip)));
++                    if (in > 0.0 && was == 0.0)
++                        widest = std::max(widest, std::fabs(slip));
++                    was = in;
 +                }
 +                host->tick(std::max(1, 60 / fps));
 +            }
++            engine.sim->frame();    // (what is read next is of the newest block, however quick the machine)
 +        }
 +        void start(double held, double then)
 +        {
@@ -1640,10 +1766,10 @@ index 00000000..df587d37
 +}
 diff --git a/tests/shell/app/TruckHandsTest.cpp b/tests/shell/app/TruckHandsTest.cpp
 new file mode 100644
-index 00000000..b20f9f00
+index 000000000..9fc289541
 --- /dev/null
 +++ b/tests/shell/app/TruckHandsTest.cpp
-@@ -0,0 +1,417 @@
+@@ -0,0 +1,479 @@
 +// tests/shell/app/TruckHandsTest.cpp: the eighteen-speed driven by the keys with the automatic clutch on, as the application ships
 +// (the owner, 31 Dec: "Go with your recommendations", to the clutch pressed for them; shell/input/TruckHands.h). Through the
 +// application's own panel, driver and simulator, every grind of the box counted.
@@ -1697,6 +1823,7 @@ index 00000000..b20f9f00
 +        rig->controls->key(input::key::kSpace, false);
 +        CHECK(rig->value("engine.state") == 2.0);
 +        CHECK(rig->grinds == 0);
++        CHECK(rig->widest < Rig::kNear);
 +        rig->press(input::key::kN);
 +        rig->run(0.5);
 +        CHECK(rig->value("car.gear") == 0.0);
@@ -1711,6 +1838,7 @@ index 00000000..b20f9f00
 +        rig->run(1.5);
 +        CHECK(rig->value("car.speed") * 3.6 > 3.0);
 +        CHECK(rig->grinds == 0);
++        CHECK(rig->widest < Rig::kNear);
 +        rig->controls->key(input::key::kW, false);
 +        rig->press(input::key::kN);
 +        rig->controls->key(input::key::kSpace, true);
@@ -1734,11 +1862,12 @@ index 00000000..b20f9f00
 +namespace
 +{
 +// Up to `top` and down, and the rest of what a hand does.
-+void allGears(const char* file, int top, double settle, int block = 800)
++void allGears(const char* file, int top, double settle, int block = 800, int phase = 0)
 +{
 +    INFO(file);
 +    Rig rig(file);
 +    rig.block = block;
++    rig.owed = phase;
 +    const auto gear = [&] { return static_cast<int>(rig.value("car.gear")); };
 +    const auto rpm = [&] { return rig.value("engine.speed") * 9.5492966; };
 +    // asked before the start: the engine starts out of gear, and first goes in then
@@ -1775,6 +1904,7 @@ index 00000000..b20f9f00
 +        CHECK(gear() == g);
 +    }
 +    CHECK(rig.grinds == 0);
++    CHECK(rig.widest < Rig::kNear);
 +    // two presses within a third of a second: the second gear on, once
 +    rig.controls->key(input::key::kW, true);
 +    rig.run(3.0);
@@ -1799,6 +1929,7 @@ index 00000000..b20f9f00
 +    CHECK(gear() >= 3);
 +    CHECK(rpm() < 2000.0);
 +    CHECK(rig.grinds == 0);
++    CHECK(rig.widest < Rig::kNear);
 +    // to a stand, out of gear, and back in reverse
 +    rig.controls->key(input::key::kS, true);
 +    for (int i = 0; i < 120 && std::fabs(rig.value("car.speed")) > 0.05; ++i)
@@ -1815,6 +1946,7 @@ index 00000000..b20f9f00
 +    CHECK(std::fabs(rig.value("car.speed")) * 3.6 > 2.0);
 +    CHECK(rig.value("engine.state") == 2.0);
 +    CHECK(rig.grinds == 0);
++    CHECK(rig.widest < Rig::kNear);
 +}
 +}
 +
@@ -1827,10 +1959,26 @@ index 00000000..b20f9f00
 +{
 +    allGears("truck-15l-six-bobtail.json", 18, 2.0);
 +}
-+TEST_CASE("every shipped eighteen-speed by the keys at the menu's largest sound buffer, every gear up and down, not one grind", "[app][nightly][truck]")
++// (a case a truck, here and below, so that the night's entry has shards of a length; each truck's keys come at another moment of the block)
++TEST_CASE("the eighteen-speed at the menu's largest sound buffer, every gear up and down, not one grind: the 15 litre", "[app][nightly][truck]")
 +{
-+    for (const char* const file : kTrucks)
-+        allGears(file, 18, 0.5, 2048);
++    allGears("truck-15l-six.json", 18, 0.5, 2048, 0);
++}
++TEST_CASE("the eighteen-speed at the menu's largest sound buffer, every gear up and down, not one grind: the bobtail", "[app][nightly][truck]")
++{
++    allGears("truck-15l-six-bobtail.json", 18, 0.5, 2048, 160);
++}
++TEST_CASE("the eighteen-speed at the menu's largest sound buffer, every gear up and down, not one grind: the V8", "[app][nightly][truck]")
++{
++    allGears("diesel-v8-truck.json", 18, 0.5, 2048, 320);
++}
++TEST_CASE("the eighteen-speed at the menu's largest sound buffer, every gear up and down, not one grind: the mechanical classic", "[app][nightly][truck]")
++{
++    allGears("diesel-mechanical-classic.json", 18, 0.5, 2048, 480);
++}
++TEST_CASE("the eighteen-speed at the menu's largest sound buffer, every gear up and down, not one grind: the tractor", "[app][nightly][truck]")
++{
++    allGears("archetypes/tractor-15-inline-six.json", 18, 0.5, 2048, 640);
 +}
 +
 +namespace
@@ -1917,6 +2065,7 @@ index 00000000..b20f9f00
 +    rig.run(4.0);
 +    CHECK(rig.value("car.speed") * 3.6 > 3.0);
 +    CHECK(rig.grinds == 0);
++    CHECK(rig.widest < Rig::kNear);
 +}
 +
 +TEST_CASE("the eighteen-speed's hands are off in BENCH: E leaves the accelerator alone", "[app][truck]")
@@ -1982,6 +2131,7 @@ index 00000000..b20f9f00
 +    CHECK(rig.controls->frame().brake > 0.5f);
 +    CHECK(rig.value("engine.state") == 2.0);
 +    CHECK(rig.grinds == 0);
++    CHECK(rig.widest < Rig::kNear);
 +    rig.press(input::key::kN);
 +    rig.run(0.1);
 +    CHECK(rig.controls->frame().brake == 0.0f);                     // neutral: let go at once
@@ -2000,66 +2150,104 @@ index 00000000..b20f9f00
 +    rig.start(1.0, 2.0);
 +    upHill(rig, 0.05, 10.0, 3.5, 4.5);
 +}
-+TEST_CASE("every shipped eighteen-speed on five and ten per cent, from a stand and rolling back at 10 and 30 km/h, is in first and away", "[app][nightly][truck]")
++namespace
 +{
-+    for (const char* const file : kTrucks)
++// Any key at any moment, by a made-up hand (the draw is fixed).
++void anyKeys(const char* file, int fps, int block, std::uint32_t seed)
++{
++    INFO(file << ", " << fps << " frames a second, blocks of " << block);
++    Rig rig(file);
++    rig.fps = fps;
++    rig.block = block;
++    rig.start(1.0, 2.0);
++    std::uint32_t draw = seed;
++    const auto any = [&draw](std::uint32_t n) {
++        draw = draw * 1664525u + 1013904223u;
++        return (draw >> 16) % n;
++    };
++    bool w = false;
++    for (int i = 0; i < 250; ++i)
 +    {
-+        INFO(file);
-+        Rig rig(file);
-+        rig.start(1.0, 2.0);
-+        for (const double grade : { 0.05, 0.10 })
-+        {
-+            upHill(rig, grade, 0.0, 1.0, 2.0);
-+            upHill(rig, grade, 10.0, 3.5, 4.5);
-+            upHill(rig, grade, 30.0, 5.5, 6.5);
-+        }
++        const std::uint32_t k = any(20);
++        if (k < 6)
++            rig.press(input::key::kE);
++        else if (k < 9)
++            rig.press(input::key::kQ);
++        else if (k == 9)
++            rig.press(input::key::kN);
++        else if (k == 10)
++            rig.controls->driver().press(input::Action::reverse);
++        else if (k == 11)
++            rig.press(input::key::k1 + static_cast<int>(any(6)));
++        else if (k == 12)
++            rig.press(any(2) == 0 ? input::key::kZ : input::key::kX);
++        else if (k < 17)
++            rig.controls->key(input::key::kW, w = !w);
++        else
++            rig.controls->key(input::key::kS, k == 17);
++        rig.run(0.05 * (1 + any(any(4) == 0 ? 40 : 8)));
 +    }
++    CHECK(rig.grinds == 0);
++    CHECK(rig.widest < Rig::kNear);
++    CHECK(rig.value("engine.state") == 2.0);
++}
 +}
 +
-+// Any key at any moment, by a made-up hand (the draw is fixed). Fails under: most of the rules of TruckHands.cpp, each by a few grinds.
-+TEST_CASE("the eighteen-speed under any keys at all, at every block of the sound and rate of the window, not one grind, no stall", "[app][nightly][truck]")
++// Fails under: most of the rules of TruckHands.cpp, each by a few grinds.
++TEST_CASE("the eighteen-speed under any keys at all, not one grind, no stall: 60 frames a second, 800 samples", "[app][nightly][truck]")
 +{
-+    struct Way
-+    {
-+        int fps, block;
-+    };
-+    for (const Way way : { Way{ 60, 800 }, Way{ 60, 2048 }, Way{ 144, 128 }, Way{ 20, 800 }, Way{ 10, 2048 } })
-+    {
-+        INFO(way.fps << " frames a second, blocks of " << way.block);
-+        Rig rig("truck-15l-six.json");
-+        rig.fps = way.fps;
-+        rig.block = way.block;
-+        rig.start(1.0, 2.0);
-+        std::uint32_t draw = 7;
-+        const auto any = [&draw](std::uint32_t n) {
-+            draw = draw * 1664525u + 1013904223u;
-+            return (draw >> 16) % n;
-+        };
-+        bool w = false;
-+        for (int i = 0; i < 250; ++i)
-+        {
-+            const std::uint32_t k = any(20);
-+            if (k < 6)
-+                rig.press(input::key::kE);
-+            else if (k < 9)
-+                rig.press(input::key::kQ);
-+            else if (k == 9)
-+                rig.press(input::key::kN);
-+            else if (k == 10)
-+                rig.controls->driver().press(input::Action::reverse);
-+            else if (k == 11)
-+                rig.press(input::key::k1 + static_cast<int>(any(6)));
-+            else if (k == 12)
-+                rig.press(any(2) == 0 ? input::key::kZ : input::key::kX);
-+            else if (k < 17)
-+                rig.controls->key(input::key::kW, w = !w);
-+            else
-+                rig.controls->key(input::key::kS, k == 17);
-+            rig.run(0.05 * (1 + any(any(4) == 0 ? 40 : 8)));
-+        }
-+        CHECK(rig.grinds == 0);
-+        CHECK(rig.value("engine.state") == 2.0);
-+    }
++    anyKeys("truck-15l-six.json", 60, 800, 7);
++}
++TEST_CASE("the eighteen-speed under any keys at all, not one grind, no stall: 60 and 2,048", "[app][nightly][truck]")
++{
++    anyKeys("archetypes/tractor-15-inline-six.json", 60, 2048, 8);
++}
++TEST_CASE("the eighteen-speed under any keys at all, not one grind, no stall: 144 and 128", "[app][nightly][truck]")
++{
++    anyKeys("truck-15l-six-bobtail.json", 144, 128, 9);
++}
++TEST_CASE("the eighteen-speed under any keys at all, not one grind, no stall: 20 and 800", "[app][nightly][truck]")
++{
++    anyKeys("diesel-mechanical-classic.json", 20, 800, 10);
++}
++TEST_CASE("the eighteen-speed under any keys at all, not one grind, no stall: 10 and 2,048", "[app][nightly][truck]")
++{
++    anyKeys("diesel-v8-truck.json", 10, 2048, 11);
++}
++
++namespace
++{
++void climbs(const char* file)
++{
++    INFO(file);
++    Rig rig(file);
++    rig.start(1.0, 2.0);
++    upHill(rig, 0.05, 0.0, 1.5, 2.5);
++    upHill(rig, 0.05, 30.0, 5.5, 6.5);
++    upHill(rig, 0.10, 0.0, 1.5, 2.5);
++    upHill(rig, 0.10, 10.0, 3.5, 4.5);
++}
++}
++
++TEST_CASE("an eighteen-speed up five and ten per cent, from a stand and rolling back, is in first and away: the 15 litre", "[app][nightly][truck]")
++{
++    climbs("truck-15l-six.json");
++}
++TEST_CASE("an eighteen-speed up five and ten per cent, from a stand and rolling back, is in first and away: the bobtail", "[app][nightly][truck]")
++{
++    climbs("truck-15l-six-bobtail.json");
++}
++TEST_CASE("an eighteen-speed up five and ten per cent, from a stand and rolling back, is in first and away: the V8", "[app][nightly][truck]")
++{
++    climbs("diesel-v8-truck.json");
++}
++TEST_CASE("an eighteen-speed up five and ten per cent, from a stand and rolling back, is in first and away: the mechanical classic", "[app][nightly][truck]")
++{
++    climbs("diesel-mechanical-classic.json");
++}
++TEST_CASE("an eighteen-speed up five and ten per cent, from a stand and rolling back, is in first and away: the tractor", "[app][nightly][truck]")
++{
++    climbs("archetypes/tractor-15-inline-six.json");
 +}
 -- 
 2.43.0

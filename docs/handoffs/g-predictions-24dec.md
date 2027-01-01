@@ -3611,3 +3611,68 @@ v2 with D's d-valve-laws-b form (valveLaws() also remodel()'s last line). Read t
   together, and neither the wall nor z's bookkeeping. Cause not yet found.
 Prediction for (B)'s default tier: host.sim.bakes and calibration.boost.rest known; host.sim.cases red as on the
 window's head (first at 1503 rpm); no other red.
+
+Reads (09:23:17Z), X's click on v2 over (B), the turbo-six-mild pull, valve+intake+boost, shift 2-3, eight copies.
+**NO PREDICTION WAS WRITTEN BEFORE THESE PROBES: SAID, a breach of the rule.** The attribution runs (08:10 to 09:15Z)
+went straight from a question to a measure.
+- Median excess: (B) 2.41; v2 2.85; v2 with the builder's steepening off 1.67; (B) with it off 2.18; v2 with it off
+  before the turbine only 1.67; on the main pipe only 2.33.
+- The (B) tier on v2: 1155 of 1158, 0 skipped, the three predicted reds. AS PREDICTED (written at 08:37:42Z).
+- The first primary at full load: the wave in over its mean 140 against 68 kPa at 3000 rpm and 133 against 60 at 4500;
+  x at most 0.62 against 0.29 and 0.37 against 0.17.
+
+## 09:26:24Z, 1 Jan: the turbine's passing of a front (the lead's ruling at 09:22): a first form, before it runs
+
+What I read: the housing already holds a volume (turbine.fm, BoostHousing; machine.fm:618, 4 pi r_c A_noz), solved
+implicitly against its pipes. Its time constant V / (gamma p Y), about 0.2 ms at 2 bar on one pipe of 1.5e-3 m^2,
+spreads a front from the primaries over some ten samples before the wheel. With the main pipe's steepening off alone the
+click read 2.33 (about (B)'s 2.41); with the primaries' off, 1.67. So the one-sample front at the tail is mostly made
+again in the main pipe behind the turbine, from the pulse the housing lets through.
+The form tried (scratch, over v2 on (B)): the main pipe keeps no steepening where a turbine stands before it (its side's
+turbSide); the primaries, steps and collectors keep theirs; an engine with no turbine as today.
+Predictions: (i) the key-off census 255 of 255 to the bit; (ii) the mild six's shift 2-3 row, the same eight copies:
+median under 2.6 (between v2's main-off 2.33 and (B)'s 2.41, within the spread); (iii) the cut row
+(valve+boost+ecu): its median within 10 % of (B)'s; (iv) the ten cars' levels (the one-second window, held floored at
+0.85 of the redline, the engine's LU by the window's own measure): within 1 dB of v2's on each; (v) torque at the foot
+(first at 1503 rpm) within 0.5 % of v2's.
+
+Read (09:34:16Z), the first form (no steepening behind a turbine), against its prediction at 09:26:24Z:
+- (ii) the mild six's valve+intake+boost shift 2-3: 2.33 (1.55 to 2.81). AS PREDICTED (under 2.6).
+- (iii) valve+boost+ecu's cut: 2.30 against (B)'s 1.91 (+20 %): MISSED (within 10 % predicted). The same row's shift 2-3
+  rose to 3.08 (B 1.73, v2 2.08).
+- (iv) the ten cars' rms over a 10 s hold at 0.85 of the redline: within 0.8 dB of v2's (the flat-plane +0.79). AS
+  PREDICTED as a level (I had named LU; there is no LU measure in the host's library, so the rms is what was read:
+  said). Not predicted, the bands: the 500 Hz octave 1.0 to 3.9 dB under v2's on seven of ten (the six and the hot vee
+  -3.9); the kei -3.3 at 1 kHz.
+- (v) first at 1503 rpm: 235.86 against 235.86 N m. AS PREDICTED.
+- The eight copies' spread (1.2 to 3.6 on one row) is as wide as the moves; my events stopped at the drive's end, so X's
+  late cut cluster (13.3 to 13.7 s) was not in them.
+## 09:34:16Z: the next reads, before they run
+Sixteen copies (dT -0.4 to +0.4), the events over the whole pull from the drive's start, rows valve+intake+boost and
+valve+boost+ecu, on (B), v2, v2 with no steepening behind a turbine, and v2 with none before a turbine (the lead's (a)).
+Predictions: (a), none before a turbine: every event's median within 15 % of (B)'s or under it, on both rows. The first
+form: at least one event more than 15 % over (B)'s, as on eight copies.
+
+Reads (09:40:41Z), g-converter-stated (its page section 5): the null 305 of 305 to the bit: AS PREDICTED. The stated case
+green: AS PREDICTED. At work, pConv's rise by R Q within 15 %: MISSED (0.82 or 0.53 of R Q by two reads of the flow that
+disagree by 40 %); the case restated to the rise's order, R Q said.
+
+Reads (09:50:28Z), sixteen copies over the whole pull (medians; (B) / v2 / no steepening behind a turbine / none before it):
+valve+intake+boost: shift 1-2 1.75 / 3.10 / 2.44 / 1.55; shift 2-3 2.42 / 3.06 / 2.50 / 1.61; cut 10.6 s 1.57 / 1.42 /
+1.40 / 1.61; lift 10.6 s 1.57 / 1.65 / 1.68 / 1.64; shift 3-2 1.50 / 1.23 / 1.43 / 1.61; lift 11.2 s 1.30 / 1.27 / 1.43 /
+1.70; cut 11.3 s 1.68 / 3.25 / 3.15 / 1.81.
+valve+boost+ecu: shift 1-2 2.40 / 1.60 / 1.43 / 1.45; shift 2-3 1.66 / 1.94 / 2.63 / 1.58; cut 10.6 s 1.47 / 1.37 / 1.57 /
+1.64; lift 10.6 s 2.53 / 2.01 / 2.17 / 1.69; shift 3-2 1.84 / 1.35 / 1.57 / 1.67; lift 11.2 s 1.84 / 1.55 / 1.55 / 1.72;
+cut 11.3 s 1.71 / 3.60 / 3.41 / 1.74.
+- The first form (none behind a turbine): at least one event over (B) by more than 15 %: AS PREDICTED (the late cut 3.15
+  and 3.41; shift 2-3 2.63 on the second row). It does not mend the late cut: the front that reaches the tail there comes
+  through the turbine.
+- (a), none before a turbine: every event within 15 % of (B)'s or under it: MISSED on one of eighteen (valve+intake+
+  boost's lift at 11.2 s, 1.70 for 1.30: +31 %, a low excess); the rest within 12 % or under, the late cut 1.81 and 1.74.
+
+## 09:51:24Z, 1 Jan: (a) written as a form (no steepening on a chain whose collector feeds a turbine, under the key), before it runs
+Predictions, over (B): the key-off census 255 of 255 to the bit; [pipe-mean], [wall], X-051 green, and a new day case
+(first's primaries and collectors without steepening, an unblown build's with it) green; X's two rows as scratch (a)'s
+within the copies' spread (it is the same pipes, placed by the key); the ten cars held 10 s at 0.85 of the redline:
+rms within 1 dB of v2's on each, the 500 Hz octave as much as 4 dB under v2's on some (as the narrow form's); torque
+within 0.5 %; the default tier: the same three reds as v2's, no more.

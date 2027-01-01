@@ -1,10 +1,22 @@
 # The next two windows, tried early (IE-C)
 
-*1 Jan 2027, 08:29 UTC, at the lead's words of 04:36 and 05:56. TRIALS. Nothing here is laid for a push and nothing is decided by it; both trees will change. The pages of the files are P's ([p-next-sim-window.md](p-next-sim-window.md)). The window before them is in [iec-window-map.md](iec-window-map.md): tree `9870ef29`, and `6819a64b` with C's file, which came after these lays.*
+*1 Jan 2027, 09:20 UTC, at the lead's words of 04:36 and 05:56. TRIALS. Nothing here is laid for a push and nothing is decided by it; both trees will change. The pages of the files are P's ([p-next-sim-window.md](p-next-sim-window.md)). The window before them is in [iec-window-map.md](iec-window-map.md): tree `9870ef29`, and `6819a64b` with C's file, which came after these lays.*
 
 The order of the windows (the lead, 05:28): (A) the 32 and C's file; (B) H2's and HEAT's; (C) the turbo's.
 
-## (B) H2's and HEAT's, over `9870ef29`
+## (B) nearly whole, over `6819a64b`
+
+P's `2ed57d4d` to the hash (eleven files over the 33: the head three, H2's three, HEAT's `heat-switch-keeps-v2` and duck, L's `l-firing-trim`, the glide's v2 35c418d3, `ie3-bank-glide`), and behind the trim L's `l-firing-trim-first-level` (bb858421, tests only). **Tree `6d6c4d9edb1c6bc282699ee060e3a4eaf851a3a3`, `sim` `fae2e32f`**, twelve files, all plain.
+
+- **Day tier 1179 of 1180** in 1636 s; the one red `host.sim.bakes`, the keys'. So L's trim and the glide's v2 stand together by day.
+- Built, no warning; the application's window and probe entries 31 of 31; asan 508 of 508, no sanitizer line.
+- **Windows look from `6819a64b`: 1 FOUND of 218 read:** `tests/sim/listen/FiringTrimTest.cpp:20` (L's) includes `<unistd.h>` and calls `::getpid()`; Microsoft has neither, so it would not compile there. Mac look: 219 read, 0 found.
+- Grew: `ui.build` 32 to 200 s (the keys); engines opened live 28 to 71; the engine's cases 228 to 325. New over 20 s: HEAT's duck, 35.5, 27.5, 27.0.
+- Disk 26.5 to 26.3 GB. Not run: the night.
+- **Lint is RED, at the same line the Windows look found:** `FiringTrimTest.cpp:20`, "a POSIX-only call in a file with no _WIN32 branch". L's to mend.
+- Since then `h2-size-alone` (09c7f21a) is filed. By git alone, behind `h2-rotary-idle`, over the branch's 6fd0c711: all thirteen plain, tree `3db59575`, `sim` `44b9681d`, P's `sim`. Not built.
+
+## (B) as it stood first, over `9870ef29`
 
 Ten files, all plain: `n1-one-bench` 9aa5e7fb, `n1-bench-guard` 251072d5, `s1-one-player-v2` 7baec63e, `h2-opened-parts-v2` 2f828e73, `heat-switch-keeps-v2` 94c04a54, `h2-air-conditioner-v3` 486bb492, `h2-rotary-idle` 13979ab4, `heat-open-duck-v2` 60d38334, `heat-angle-glide` e0ea07d6, `ie3-bank-glide` 1ef8f363. Tree `ade9bfdf9fe6970618e770b500745a82672b5a1e`, `sim` `4d6d8533`. P's seven alone give P's `7fa9bcd8`.
 
