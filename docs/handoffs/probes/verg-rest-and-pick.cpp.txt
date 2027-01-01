@@ -1,0 +1,44 @@
+// tests/ui/build/VgRestTests.cpp (docs/handoffs/ver-g.md, section 78): (a) the idle at each angle a drag passes, each on a host of its own; (b) another layout picked while the engine plays: the exhaust's level against the sound's return
+// VG_P / VG_N: this part of so many; VG_WHAT: rest or pick
+#include "build/BuildKit.h"
+#include "tee/SimHost.h"
+#include "tee/Warm.h"
+#include "views/engine/EngineChoice.h"
+#include <cmath>
+#include <cstdio>
+#include <cstdlib>
+namespace
+{
+    using tee::test::build::Rig; namespace en = tee::ui::engine;
+    BUILD_TEST(vgRest, "build.vg.rest")
+    {
+        const int part = std::atoi(std::getenv("VG_P")), of = std::atoi(std::getenv("VG_N")); const std::string what = std::getenv("VG_WHAT"); std::vector<std::string> notes; std::string error; tee::ui::FieldDoc& doc = *rig.doc; int k = 0;
+        const auto play = [&](tee::SimHost& host, std::vector<float>& L, double s, std::vector<double>* lev) { tee::SimControls ctl; for (int i = 0; i < int(s * 60 + .5); ++i) { float l[800], r[800]; ctl.ignition = 1; host.setControls(ctl); host.process(l, r, 800); host.service(); L.insert(L.end(), l, l + 800); if (lev) { tee::TelemetryFrame t; std::string x; lev->push_back(host.telemetry(t) ? t.get(host.sim()->fields().ref("tel.sound.loudness", x)) : -99); } } };
+        const auto start = [&](tee::SimHost& host) { tee::LoadOptions o; o.sampleRate = 48000.0; o.maxBlock = 800; o.worker = false; o.initial = tee::warmEngine(); if (!host.attach(rig.sim, o, error)) return false; rig.build->attach(&host); tee::SimControls ctl; float l[800], r[800]; for (int i = 0; i < 522; ++i) { ctl.ignition = i >= 12 && i < 102 ? 2 : 1; host.setControls(ctl); host.process(l, r, 800); host.service(); } return true; };
+        const auto tick = [](const std::vector<float>& L) { double m = 0; for (std::size_t i = 2; i < L.size(); ++i) m = std::max(m, std::fabs(double(L[i]) - 2.0 * L[i - 1] + L[i - 2])); return m; };
+        const auto thump = [](const std::vector<float>& L) { double m = 0; for (std::size_t i = 0; i + 96 < L.size(); i += 7) m = std::max(m, std::fabs(double(L[i]) - 2.0 * L[i + 48] + L[i + 96])); return m; };
+        const auto load = [&](en::Shape s, int n, int kind) { if (!rig.build->loadFile(std::filesystem::path(TEE_UI_BUILDS_DIR) / "archetypes/v6-35-na.json", tee::BuildPart::Whole, notes, error)) return false; en::choose(doc, *en::kindsOf(s, n)[std::size_t(kind)]); return true; };
+        if (what == "rest")
+        {
+            struct C { en::Shape s; int n, kind; const char* field; double to; }; using E = en::Shape;
+            for (const C& c : { C{ E::row, 2, 2, "engine.pin[0]", 84 }, { E::row, 2, 2, "engine.pin[1]", 264 }, { E::vee, 4, 0, "engine.pin[0]", 129 }, { E::vee, 4, 1, "engine.pin[3]", 309 }, { E::row, 3, 0, "engine.pin[2]", 324 }, { E::flat, 4, 0, "engine.bankAngle[1]", -6 }, { E::vee, 6, 2, "engine.bankAngle[0]", 91 }, { E::flat, 2, 0, "engine.bankAngle[0]", 174 } })
+            {
+                if (k++ % of != part) continue; CHECK(load(c.s, c.n, c.kind)); const int f = doc.find(c.field); const double was = doc.get(f); double t0 = 0, h0 = 0; std::printf("R %s%d.%d %s from %.0f:", en::shapeName(c.s), c.n, c.kind, c.field, was);
+                for (int i = 0; i <= 10; ++i) { const double at = was + (c.to - was) * i / 10; doc.set(f, at); tee::SimHost host; if (!start(host)) { std::printf("attach\n"); return 1; } std::vector<float> L; play(host, L, 3, nullptr); rig.build->attach(nullptr); const double a = tick(L), b = thump(L); if (i == 0) { t0 = a; h0 = b; } std::printf(" %.0f: %.2f/%.2f", at, a / t0, b / h0); std::fflush(stdout); }
+                std::printf("\n");
+            }
+        }
+        if (what == "pick")
+        {
+            struct C { en::Shape a; int n, kind; en::Shape b; int m, mk; }; using E = en::Shape;
+            for (const C& c : { C{ E::vee, 16, 0, E::row, 2, 2 }, { E::row, 2, 2, E::vee, 16, 0 }, { E::vee, 16, 0, E::rotary, 1, 0 }, { E::rotary, 1, 0, E::vee, 16, 0 }, { E::vee, 16, 0, E::row, 1, 0 }, { E::row, 1, 0, E::vee, 16, 0 }, { E::vee, 16, 0, E::rotary, 2, 0 }, { E::w, 16, 0, E::row, 2, 2 } })
+            {
+                if (k++ % of != part) continue; CHECK(load(c.a, c.n, c.kind)); tee::SimHost host; if (!start(host)) return 1; std::vector<float> L; std::vector<double> lev; play(host, L, 1, &lev); en::choose(doc, *en::kindsOf(c.b, c.m)[std::size_t(c.mk)]); play(host, L, 4, &lev); rig.build->attach(nullptr);
+                if (en::kindsOf(c.b, c.m).empty()) std::printf("none ");
+                int lastQuiet = -1, settled = 0; for (std::size_t i = 48000; i < L.size(); ++i) if (L[i] == 0.f) lastQuiet = int(i); for (std::size_t i = 60; i < lev.size(); ++i) if (std::fabs(lev[i] - lev.back()) > 0.02) settled = int(i) + 1;
+                std::printf("P %s%d.%d to %s%d.%d: level %.2f to %.2f dB, there at %.3f s after the pick; the sound back at %.3f s\n", en::shapeName(c.a), c.n, c.kind, en::shapeName(c.b), c.m, c.mk, lev[50], lev.back(), (settled - 60) / 60.0, (lastQuiet - 48000) / 48000.0); { double m1 = 0, m2 = 0; for (int i = lastQuiet; i < lastQuiet + 4800; ++i) m1 += double(L[std::size_t(i)]) * L[std::size_t(i)]; for (std::size_t i = L.size() - 96000; i < L.size(); ++i) m2 += double(L[i]) * L[i]; std::printf("    the first 100 ms %+.1f dB over the last 2 s; the level as it comes back %.2f dB\n", 10 * std::log10(m1 / 4800 / (m2 / 96000)), lev[std::size_t(lastQuiet / 800)]); } std::fflush(stdout);
+            }
+        }
+        return 0;
+    }
+}
