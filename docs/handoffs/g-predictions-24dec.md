@@ -3547,3 +3547,4 @@ green. As predicted. The patch (docs/handoffs/patches/g-wall-design-check.patch,
 window's head, on g-rebuild-row-hold, and behind s1-wall-carry-v4. Prediction, before it runs: with s1-wall-carry-v4's
 sim laid over the final form (its hunks apply cleanly), GREEN: the carry keeps the wave's states over a remake, not the
 shelves' design.
+  Read: with s1-wall-carry-v4's sim laid over the final form, [wall] GREEN (2 of 2, 50 assertions). As predicted.
