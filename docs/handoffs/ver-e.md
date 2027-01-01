@@ -94,6 +94,7 @@
 | `d-truck-sounds-words.patch` | `fdbd7a77…` | **GO** (section 62) |
 | `s1-one-player-v2.patch` | `7baec63e…` (first `4567d697…`) | **GO** (section 63); the push after the window |
 | `n1-one-bench.patch` | `9aa5e7fb…` | **GO** (section 64); the push after the window |
+| `n1-bench-guard.patch` | `251072d5…` | **GO** (section 64); behind it |
 | `ie1-text-over.patch` | first `048d4926…` (section 9); refiled `353cfcd4…` | READ, right; not run by me; it waits for the open rows |
 
 ## 1. Today's cam stage: IE-C's three (verdict 12:24 UTC)
@@ -2170,3 +2171,14 @@ Laid over 185d5759 in P's order: `d-clutch-state-tel-v4`, `d-starter-own-clutch`
 - a static count of the live benches on the kept player (a fresh one is exempt); `REQUIRE((fresh || live() == 0))` first in the constructor; the count raised as its LAST line, for a constructor that throws runs no destructor; lowered in the destructor; the copy deleted.
 - **MEASURED:** the two cases as they stood before N1's file are both red by it. With N1's file, every entry of the four programs that use the bench (core, vehicle, listen, diesel), day and night: **179 of 179 passed.** So no other case breaks the rule, and the guard costs no case a change.
 - It does not watch `test::keptPlayer()`, which hands out a bare pointer: there the rule stays a reader's.
+
+### `n1-bench-guard`: GO (written 06:07 UTC, 1 Jan)
+
+**`251072d53419d0bd7e11ac8b7b5c455a9b38097efbadb00fa3e7f4c120bd9c1a`, tests only, behind `n1-one-bench` and before `s1-one-player-v2`: GO.** All three plain over the window's order 1 to 18 (`sim` 9ed65767); no warning, lint clean.
+
+- **It is the guard above, better placed:** the refusal stands in `Bench::shared()`, so a direct call of it (EnergyTest's) is watched too while a bench is alive; it throws, so a case can ask for the words. The count is raised as the constructor's last line, a fresh bench is left out, the copy is deleted.
+- **Its words say what to do:** "two benches alive on the one kept player: end the first bench before making the second". Its comment names what it does not watch, `test::keptPlayer()` among it.
+- **MEASURED:** the two cases as they stood before N1's braces are red by those words, and green with them. Core, vehicle, listen and diesel, day and night, all three files in: **179 of 179 passed.**
+- **Eight breaks:** five red (no guard; refused only after the player is reset; the count raised first; never lowered; a fresh bench refused), one does not compile (the copy allowed).
+- **LOW, two that fail no test:** a fresh bench counted; the count raised before the build is loaded, so that a build that does not load would leave it up. Either makes later cases red for nothing; neither hides a clash. Cure for the first, one line: a fresh bench alive while a kept one is made.
+- NOT RUN: a whole tier on the three, Windows, macOS.
