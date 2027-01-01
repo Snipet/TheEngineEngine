@@ -2143,3 +2143,25 @@ The chain ran on wm, tree 54fd3e2d. That is the fifteen less FP's gears; FP's fi
 | `heat-build-whole` | b2061486 | ab31bc6b |
 
 - It changes `sim`, so it moves (C)'s keys. That is already (C)'s one values bake; it adds no bake.
+
+### PAUSED on the owner's word (the lead, 12:02 UTC): where P stands
+
+- **Done and measured:**
+  - `h2-rotary-key` matches H2's tree fc2edd1a and `sim` e2052fca.
+  - The rest of (B) lays plain as far as it is filed: tree 5768eb29.
+  - (B)'s keys chain on e2052fca changed keys only (see above).
+  - `heat-build-whole` lays plain in (C): tree ab31bc6b.
+- **Running:** nothing. The keys chain ended at 11:59 UTC. P has no reminders or watchers left; the 11:46 one fired
+  and ended.
+- **Kept in scratch, not filed:**
+  - the keys diff `w/WBK/keys-e2052fca.diff` (sha256 starts c77d63ff);
+  - the wm worktree, at tree 54fd3e2d with the keys;
+  - wk2, where (B) and (C) are laid (branch `pc`, tree ab31bc6b).
+  Scratch may be cleared. If it is, the keys chain is run again on `sim` e2052fca, about 25 min.
+- **Exact next step, on the lead's word:**
+  1. When `b-economy-drop-joined` is filed and read, lay it at item 5 and match the tree.
+  2. Make (B)'s keys commit last: 58 files under `content/builds`, keys only, no [soak] line.
+  3. Then (C): lay `s1-cam-light-pedal` 7a7b59e4 and `s1-tune-loads` 62fbb326 (once their tiers are in),
+     `fp-tune-dots` 1fa18590, C's one file (C's estimate 17:00 to 17:30), then P's one values bake.
+- **Owed to others:** nothing. IE-C and X still need "fc2edd1a / e2052fca, keys only". P asked the lead to pass it on,
+  having no session id for either.
