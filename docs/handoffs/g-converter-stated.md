@@ -38,3 +38,18 @@ Every build's converter loss is one rule today (`slots.fm:1280` on the window's 
 
 - No build is given a value here. N4's whole exhaust for the four, and card (A)'s matched builds, state theirs in their own files.
 - No rule for high-flow bricks beyond the stated value.
+
+## 5. Made and read (09:40:41Z, 1 Jan; my tree over (B) b4435b58, commit 2fc8d5a3; not filed)
+
+- **The null:** every shipped build, 2 s of its key start hashed, the field at 0: **305 of 305 the same to the bit**
+  against (B)'s sim.
+- **A stated value** (case 1): 6 kPa stated, the resistance 60000.00 Pa s/m^3 at 700 K (to 1e-4), under the derived, a
+  45 and a 62 mm pipe, as kind 1 and kind 2; kind 0 none. The rule's on first reads 28252 at 700 K. GREEN.
+- **At work, my prediction MISSED.** first at 0.85 of the redline: the pressure before the brick 33.4 kPa with the rule,
+  49.7 with 10 kPa stated, 70.5 with 20. Its rise against R Q within 15 % does not hold by either honest read of the flow
+  through the brick: the main pipe's smoothed Mach x c x A gives 0.82 of R Q, and the compressor's mass (and its fuel)
+  as a volume at the brick's gas gives 0.53. The two reads of the flow disagree by some 40 %; I cannot say which is
+  right from outside the brick. So case 2 holds what it can (the pressure before the brick rises with the drop, in its
+  order, 2 kPa at least a step) and SAYS R Q beside it. A clean read of the flow through a junction is owed (a field
+  of the network's, the junction's own signed flow averaged): named, not done.
+- **The tier:** not yet run (the machine runs X's click rows).
