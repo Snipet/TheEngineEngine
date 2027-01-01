@@ -341,3 +341,20 @@ at b9e7fa17. It applies plain on 7e8569e6 too. It touches B's paths only.
   - the app tree with no warning of ours: the window step passed 22, failed 0, skipped 0 of 22; its other `shell.`
     entries passed 43, failed 0, skipped 0 of 43.
 - **Not run** on Windows or on a wheel.
+
+### VER-S's GO on v4, and its one LOW (1 Jan, 00:24 UTC)
+
+VER-S's GO: the difference read, the 16 cases green twice, and the real program with a pretended wheel on a terminal
+giving the right words at each of the three ends and after a failed first write, with two writes at the most.
+
+**The LOW: 5 s to come back may be too short.** VER-S measured a pretended wheel back after 8 s: it was told "did not
+come back ... unplug it", though it had switched. Unplugging then undoes what the trial was to see. Windows' first
+set-up of a new USB device may take longer than 5 s (VER-S's judgement).
+
+**For the owner, while v4 is as it is:** if the probe says the wheel did not come back, do NOT unplug it at once. Leave
+it plugged in for half a minute, then run `TheEngineEngine.exe --probe-input --probe-wheel` again, WITHOUT `--switch`.
+That run sends nothing and shows which mode the wheel is in: its own (0xC24F: the switch took) or compatibility
+(0xC294: it did not). Unplug it only after that, to undo the switch.
+
+The cure is a wait of 30 s in place of 5 (`WheelProbeOptions::comeBackMs`). It costs nothing with a quick wheel. It
+would be a v5, on the lead's word.
